@@ -4,24 +4,30 @@ export const cookiePolicy: LegalDoc = {
   slug: "cookies",
   title: "Cookie Policy",
   summary: "Which cookies Connect uses, and why there is no cookie banner.",
-  version: "0.1 (draft)",
+  version: "0.2 (draft)",
   effective: null,
   updated: "2026-12-20",
   reviewed: false,
   sections: [
     {
-      id: "today",
-      heading: "Today: no cookies",
+      id: "website",
+      heading: "Browsing the website: no cookies",
       blocks: [
-        "This website sets no cookies and uses no similar tracking technology. It has no analytics, no ads and no third-party scripts. That is why there is no cookie banner.",
+        "Reading the website sets no cookies and uses no similar tracking technology. It has no analytics, no ads and no third-party scripts. That is why there is no cookie banner.",
       ],
     },
     {
-      id: "when-accounts-open",
-      heading: "When sign-in opens",
+      id: "signed-in",
+      heading: "When you sign in: strictly necessary cookies only",
       blocks: [
-        "Signing in will need one strictly necessary cookie to keep you signed in. It will be secure, not readable by scripts, sent only to Connect, and listed here by name with how long it lasts before sign-in opens. Strictly necessary cookies do not need consent, but we will always tell you about them.",
-        "We may also store small settings on your own device (for example your camera choice) so the app remembers them. These stay on your device.",
+        "Signing in uses these cookies. They are secure, cannot be read by scripts on the page, and are sent only to Connect. On the live site their names start with __Secure-.",
+        {
+          list: [
+            "better-auth.session_token: keeps you signed in. Lasts up to 30 days, or until you sign out.",
+            "better-auth.state and related short-lived cookies: protect the Continue with Google step from forgery. Removed within minutes.",
+          ],
+        },
+        "Strictly necessary cookies do not need consent, but we always tell you about them. We may also store small settings on your own device (for example your camera choice) so the app remembers them. These stay on your device.",
       ],
     },
     {

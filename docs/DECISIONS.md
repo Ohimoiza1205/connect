@@ -154,6 +154,28 @@ Architecture and product decision records. Newest decisions take precedence over
   - Sign-up and sign-in pages are left out until Phase 05, rather than shipping placeholders.
   - Nothing is deployed (CLAUDE.md rule 7). Hosting choice remains D-OPEN-08.
 
+### D-021 Every page rendered per request, with nonce CSP (amends D-018 and D-019)
+- **Date:** 2026-12-20
+- **Status:** Accepted
+- **Context:** D-019 required removing `'unsafe-inline'` from `script-src` before sign-in exists. Nonces only work when each page is rendered per request. Next.js cache components and partial prefetching (D-018) prerender static shells that cannot carry a per-request nonce. Next's experimental `sri` option was tried: it hashes the bundled script files but not Next's inline bootstrap scripts (16 CSP violations, pages did not hydrate).
+- **Decision:** Remove `cacheComponents` and `partialPrefetching`. The root layout calls `connection()` so every page renders per request. `src/proxy.ts` sets a fresh nonce and a CSP with `'nonce-...' 'strict-dynamic'` and no `'unsafe-inline'` for scripts. API routes and `/.well-known` keep a fixed, locked-down policy from `next.config.ts`. `style-src` still allows inline styles (needed by Next and React for style attributes; much lower risk than scripts).
+- **Consequence:** Slightly more server work per page view, which is fine at our scale. Revisit if Next.js adds nonce support to prerendered shells.
+
+### D-022 Accounts and sign-in (Phase 05)
+- **Date:** 2026-12-20
+- **Status:** Accepted, pending owner review
+- **Decision:**
+  - Better Auth with its email one-time-code plugin: one screen for sign-in and sign-up, 6-digit codes, valid 10 minutes, 5 tries, stored hashed. Code emails limited to one per 30 seconds and 5 per hour per address, plus per-IP limits stored in the database. Sessions last 30 days; deleting an account needs a sign-in within the last 15 minutes.
+  - Google sign-in is built but only switches on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set, so nothing half-working is shown.
+  - Date of birth is asked as month and year only (data minimisation). Age is worked out conservatively (birthday counted at the end of that month). Under 12: the account and every record about it are erased at once and nothing is kept except an anonymous count. Age 12: the account waits until a parent or guardian approves through an emailed link valid for 7 days; declining erases the account. Under 18 is marked as a minor for stricter defaults in later phases.
+  - Every sign-up records the Terms and Privacy Policy versions accepted, with a fingerprint of their text.
+  - Account deletion: signs out everywhere, 30-day grace period, signing in again offers "Keep my account". The job that erases accounts after 30 days is built in Phase 16 (FEATURE_MATRIX ACC-08).
+  - Security log (`audit_event`) for sign-ins, sign-outs, profile, session and deletion changes. IP addresses are truncated (IPv4 to /24, IPv6 to /48) before storing.
+  - Email goes through SMTP (Mailpit locally). An `outbox` transport writes emails to a local file for tests; it is refused on any real host.
+- **Risks:** Email approval by a parent may not meet COPPA's "verifiable parental consent" bar for under-13 users; a lawyer must confirm before any under-13 person signs up (ties to D-012). A real email provider with good deliverability is needed before launch (Gmail SMTP limits are low).
+- **Dependencies added and why:** better-auth 1.7.31 (sign-in, sessions, codes, rate limits); @prisma/client, @prisma/adapter-pg and prisma 7.10.1 (database access and migrations, per D-018); nodemailer 10.6.8 and @types/nodemailer (sending email over SMTP). npm override `effect` 3.22.6 fixes a high-severity ReDoS advisory pulled in by Prisma's config package. End-to-end tests use `pg`, which comes with @prisma/adapter-pg.
+- **Deferred:** optional password (ACC-04), MFA and passkeys (ACC-07), avatar upload, data export (ACC-09).
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

@@ -17,8 +17,26 @@ jobs:
     name: Lint, types, unit tests, build, end-to-end
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: connect
+          POSTGRES_PASSWORD: connect_ci_only
+          POSTGRES_DB: connect
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U connect -d connect"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     env:
       NEXT_TELEMETRY_DISABLED: "1"
+      # CI-only values for a throwaway database. Not secrets.
+      DATABASE_URL: postgresql://connect:connect_ci_only@localhost:5432/connect
+      EMAIL_TRANSPORT: outbox
+      APP_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v5
 
@@ -29,6 +47,9 @@ jobs:
 
       - name: Install
         run: npm ci
+
+      - name: Generate a throwaway auth secret
+        run: echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
 
       - name: Check formatting
         run: npm run format:check
@@ -41,6 +62,9 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      - name: Apply database migrations
+        run: npm run db:deploy -w @connect/web
 
       - name: Build
         run: npm run build

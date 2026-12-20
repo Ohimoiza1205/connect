@@ -24,6 +24,8 @@ export default defineConfig({
     command: `npx next start --port ${PORT}`,
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: !process.env.CI,
+    // Codes and guardian links are written to .outbox/emails.jsonl instead of being emailed.
+    env: { APP_URL: `http://localhost:${PORT}`, EMAIL_TRANSPORT: "outbox" },
     timeout: 120_000,
   },
 });

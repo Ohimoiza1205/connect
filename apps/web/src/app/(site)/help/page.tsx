@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const faqs: { q: string; a: ReactNode }[] = [
   {
     q: "Can I use Connect yet?",
-    a: "Not yet. Connect is being built in stages. Accounts and sign-in are the next stage, then meetings, whiteboards and classes.",
+    a: "You can create an account, but there is nothing to do with it yet. Connect is being built in stages: meetings, whiteboards and classes come next.",
   },
   {
     q: "Will it cost anything?",

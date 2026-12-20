@@ -24,8 +24,8 @@ const principles = [
 const progress: { step: string; state: "Done" | "Now" | "Next" | "Later" }[] = [
   { step: "Plan, brand and design", state: "Done" },
   { step: "Engineering foundations", state: "Done" },
-  { step: "This website", state: "Now" },
-  { step: "Accounts and sign-in", state: "Next" },
+  { step: "This website", state: "Done" },
+  { step: "Accounts and sign-in", state: "Now" },
   { step: "Meetings, whiteboards, classes", state: "Later" },
 ];
 
@@ -46,14 +46,18 @@ export default function HomePage() {
               one simple app, free for everyone.
             </p>
             <p className="mt-3 text-muted">
-              It is being built now. There is nothing to sign up for yet.
+              It is being built now. Accounts work today; meetings, classes and whiteboards come
+              next.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/features" className={buttonVariants({ size: "lg" })}>
-                See what is planned
+              <Link href="/sign-in" className={buttonVariants({ size: "lg" })}>
+                Get started
               </Link>
-              <Link href="/about" className={buttonVariants({ variant: "secondary", size: "lg" })}>
-                Why Connect
+              <Link
+                href="/features"
+                className={buttonVariants({ variant: "secondary", size: "lg" })}
+              >
+                See what is planned
               </Link>
             </div>
           </div>

@@ -1,0 +1,14 @@
+import { headers } from "next/headers";
+import { NextResponse } from "next/server";
+import { auth } from "@/server/auth";
+import { destinationFor } from "@/server/session";
+import { safeNext } from "@/lib/safe-next";
+
+/** After sign-in: send the person to onboarding, the waiting page, or where they were going. */
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const session = await auth().api.getSession({ headers: await headers() });
+  if (!session) return NextResponse.redirect(new URL("/sign-in", url));
+  const target = destinationFor(session.user) ?? safeNext(url.searchParams.get("next"));
+  return NextResponse.redirect(new URL(target, url));
+}

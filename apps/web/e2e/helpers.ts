@@ -1,0 +1,88 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { expect, type Page } from "@playwright/test";
+import { Client } from "pg";
+
+const OUTBOX = path.join(__dirname, "..", ".outbox", "emails.jsonl");
+
+type Sent = { to: string; subject: string; text: string; at: string };
+
+/** A unique address per test, so tests never share accounts. */
+export function testEmail(label: string): string {
+  return `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
+}
+
+/** A unique client IP per test, so rate limits (keyed by IP) do not leak between tests. */
+export function randomIp(): string {
+  const n = () => Math.floor(Math.random() * 254) + 1;
+  return `10.${n()}.${n()}.${n()}`;
+}
+
+/** Wait for the newest email to an address that matches, from the development outbox. */
+export async function latestEmail(to: string, match: RegExp, after = 0): Promise<Sent> {
+  let found: Sent | undefined;
+  await expect
+    .poll(
+      async () => {
+        const raw = await readFile(OUTBOX, "utf8").catch(() => "");
+        const mails = raw
+          .split("\n")
+          .filter(Boolean)
+          .map((line) => JSON.parse(line) as Sent)
+          .filter((m) => m.to === to && match.test(m.subject) && Date.parse(m.at) >= after);
+        found = mails.at(-1);
+        return Boolean(found);
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(true);
+  return found as Sent;
+}
+
+export async function latestCode(email: string, after = 0): Promise<string> {
+  const mail = await latestEmail(email, /is your Connect code/, after);
+  return /(\d{6})/.exec(mail.subject)?.[1] ?? "";
+}
+
+/** Email step plus code step. Leaves the page wherever the app sends the person next. */
+export async function signIn(page: Page, email: string) {
+  await forgetCodeEmails(email);
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  const started = Date.now() - 1000;
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  const code = await latestCode(email, started);
+  await page.getByLabel("Digit 1").pressSequentially(code);
+}
+
+export async function finishWelcome(page: Page, name: string, month: number, year: number) {
+  await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeVisible();
+  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("Month").selectOption(String(month));
+  await page.getByLabel("Year").selectOption(String(year));
+  await page.getByRole("button", { name: "Continue" }).click();
+}
+
+function databaseUrl(): string {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  try {
+    process.loadEnvFile(path.join(__dirname, "..", ".env.local"));
+  } catch {
+    // fall through
+  }
+  return process.env.DATABASE_URL ?? "";
+}
+
+/**
+ * Forget the code emails sent to an address, so a test can sign in again at once instead of
+ * waiting out the 30-second resend gap (SEC-07). Test setup only.
+ */
+export async function forgetCodeEmails(email: string) {
+  const client = new Client({ connectionString: databaseUrl() });
+  await client.connect();
+  const hash = createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
+  await client.query('DELETE FROM "email_send_log" WHERE "emailHash" = $1', [hash]);
+  await client.end();
+}

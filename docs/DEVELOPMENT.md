@@ -28,7 +28,35 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. You should see "Connect is being built".
+Open http://localhost:3000 to see the website.
+
+## Setting up accounts (Phase 05, once)
+
+Sign-in needs a database and somewhere for emails to go. With Docker Desktop running:
+
+```
+npm run services:up
+copy .env.example apps\web\.env.local
+```
+
+Open `apps/web/.env.local` and set `BETTER_AUTH_SECRET` to a random value. This prints one:
+
+```
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+Then create the tables and start the app:
+
+```
+npm run db:migrate -w @connect/web
+npm run dev
+```
+
+Go to http://localhost:3000/sign-in and enter any email address. The 6-digit code arrives in Mailpit at http://localhost:8025 (nothing leaves your computer). Without Docker for email, set `EMAIL_TRANSPORT=outbox` and the code is written to `apps/web/.outbox/emails.jsonl`.
+
+"Continue with Google" only appears when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (see `.env.example`). It needs a free OAuth client in your own Google Cloud account.
+
+After pulling changes that add a migration, run `npm run db:migrate -w @connect/web` again.
 
 ## Everyday commands (run from the repo folder)
 
@@ -41,6 +69,8 @@ Open http://localhost:3000. You should see "Connect is being built".
 | `npm run test:e2e` | End-to-end and accessibility tests against a production build (run `npm run build` first; first time also run `npx playwright install chromium` inside `apps/web`) |
 | `npm run format` | Fixes formatting |
 | `npm run services:up` / `services:down` | Starts or stops Postgres, Valkey and Mailpit in Docker |
+| `npm run db:migrate -w @connect/web` | Applies database migrations locally (and creates a new one after a schema change) |
+| `npm run db:reset -w @connect/web` | Wipes the local database and reapplies every migration |
 
 ## Repository layout
 
@@ -49,7 +79,9 @@ apps/web/                 Next.js app (website, product and admin, one codebase)
   src/app/                Routes (App Router)
   src/components/         UI building blocks (brand, ui)
   src/lib/                Shared helpers (env validation, class names)
+  src/server/             Server-only code: auth, database, email, age rules, audit log
   src/server/policy/      Central permission rules (every server action must use them)
+  prisma/                 Database schema and migrations
   e2e/                    Playwright end-to-end and accessibility tests
 brand/                    Logo files
 design/                   Design tokens, mockups and the sign-in prototype
@@ -74,4 +106,4 @@ Copy `.env.example` to `apps/web/.env.local` and fill in values. Every variable 
 
 ## Continuous integration
 
-Every push and pull request runs `.github/workflows/ci.yml`: formatting, lint, type check, unit tests, build, end-to-end and accessibility tests (desktop and phone), `npm audit` (fails on high or critical) and a secret scan. GitHub's free minutes for private repositories cover this comfortably.
+Every push and pull request runs `.github/workflows/ci.yml` against a throwaway Postgres: formatting, lint, type check, unit tests, build, end-to-end and accessibility tests (desktop and phone), `npm audit` (fails on high or critical) and a secret scan. GitHub's free minutes for private repositories cover this comfortably.

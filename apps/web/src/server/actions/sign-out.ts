@@ -1,0 +1,16 @@
+"use server";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { audit } from "@/server/audit";
+import { auth } from "@/server/auth";
+import { getSession } from "@/server/session";
+
+export async function signOut() {
+  const h = await headers();
+  const session = await getSession();
+  if (session) {
+    await audit("signed_out", { actorId: session.user.id, headers: h });
+    await auth().api.signOut({ headers: h });
+  }
+  redirect("/");
+}

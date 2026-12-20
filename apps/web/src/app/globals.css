@@ -144,3 +144,56 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Sign-in motion (D-016). All of it is switched off by the reduced-motion rule above. */
+@keyframes connect-sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes connect-fade-up {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes connect-shake {
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(7px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+@keyframes connect-pop {
+  50% {
+    transform: scale(1.06);
+  }
+}
+.connect-sheet-up {
+  animation: connect-sheet-up 420ms var(--ease-out) both;
+}
+.connect-step {
+  animation: connect-fade-up 240ms var(--ease-out) both;
+}
+.connect-shake {
+  animation: connect-shake 360ms var(--ease-standard);
+}
+.connect-pop {
+  animation: connect-pop 160ms var(--ease-standard);
+}

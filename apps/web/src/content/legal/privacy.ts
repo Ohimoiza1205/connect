@@ -4,7 +4,7 @@ export const privacyPolicy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
   summary: "What we collect, why, how long we keep it, and your rights.",
-  version: "0.1 (draft)",
+  version: "0.2 (draft)",
   effective: null,
   updated: "2026-12-20",
   reviewed: false,
@@ -29,20 +29,21 @@ export const privacyPolicy: LegalDoc = {
       id: "website",
       heading: "What this website collects today",
       blocks: [
-        "Connect is not open for sign-up, so we hold no accounts and no personal data from users.",
-        "This website sets no cookies, runs no analytics, shows no ads and loads nothing from other companies. Its fonts are served from our own server.",
+        "Connect is not open to the public yet, so we hold no personal data from members of the public.",
+        "Reading this website sets no cookies, runs no analytics, shows no ads and loads nothing from other companies. Its fonts are served from our own server.",
         "When the website is hosted publicly, the hosting provider will keep standard technical logs (such as the address of the device that made a request and the time). We will shorten or scramble those addresses where the full address is not needed, and keep security logs for no more than 12 months.",
       ],
     },
     {
       id: "app",
-      heading: "What the app will collect",
+      heading: "What the app collects",
       blocks: [
-        "When accounts open, Connect will collect the following, only for the purposes shown:",
+        "When you have an account, Connect collects the following, only for the purposes shown. We ask for your birth month and year, not the full date.",
         {
           list: [
-            "Account details: your name, email address, date of birth (to check the minimum age), profile picture if you add one, and time zone. Used to run your account.",
-            "Sign-in and security information: sessions, device type, IP address and sign-in codes (stored scrambled). Used to keep your account safe.",
+            "Account details: your name, email address, birth month and year (to apply the age rules), time zone, language, and a profile picture if you add one. Used to run your account.",
+            "Sign-in and security information: sessions, browser and device type, IP address, and sign-in codes (stored scrambled). Security logs keep only a shortened IP address. Used to keep your account safe.",
+            "For users aged 12: a parent or guardian's email address and their decision. Used only to ask for and record their permission.",
             "Records of which policy versions you accepted and when. Kept because the law requires it.",
             "Meeting details: meeting times, who hosted and who joined. Used to run meetings and show your history.",
             "Meeting audio, video and screen shares: passed through our servers in real time and not stored, unless someone records the meeting. Recording is always visible to everyone in the meeting.",

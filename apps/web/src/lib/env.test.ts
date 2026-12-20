@@ -21,4 +21,29 @@ describe("server environment", () => {
     );
     expect(() => parseServerEnv({ CONTACT_EMAIL: "nope" })).toThrow(/CONTACT_EMAIL/);
   });
+
+  it("refuses the file outbox for email in production", () => {
+    expect(() =>
+      parseServerEnv({
+        NODE_ENV: "production",
+        EMAIL_TRANSPORT: "outbox",
+        APP_URL: "https://connect.example",
+      }),
+    ).toThrow(/EMAIL_TRANSPORT/);
+    // Local production builds (end-to-end tests) may use it.
+    expect(
+      parseServerEnv({ NODE_ENV: "production", EMAIL_TRANSPORT: "outbox" }).EMAIL_TRANSPORT,
+    ).toBe("outbox");
+  });
+
+  it("requires both Google settings or neither", () => {
+    expect(() => parseServerEnv({ GOOGLE_CLIENT_ID: "abc" })).toThrow(/GOOGLE_CLIENT_SECRET/);
+    expect(
+      parseServerEnv({ GOOGLE_CLIENT_ID: "a", GOOGLE_CLIENT_SECRET: "b" }).GOOGLE_CLIENT_ID,
+    ).toBe("a");
+  });
+
+  it("rejects a short auth secret", () => {
+    expect(() => parseServerEnv({ BETTER_AUTH_SECRET: "short" })).toThrow(/BETTER_AUTH_SECRET/);
+  });
 });

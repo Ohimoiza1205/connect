@@ -15,14 +15,17 @@ const inPlace = [
   "No third-party scripts, trackers, analytics or ads. Fonts are served by Connect itself, not by Google.",
   "Every code change is checked automatically for known vulnerable packages and for accidentally committed passwords or keys.",
   "Access rules are written once, on the server, and deny by default. They are covered by automated tests.",
+  "Sign-in codes are random, stored only in scrambled (hashed) form, expire after 10 minutes and stop working after 5 wrong tries. Code requests are limited per email address and per network address.",
+  "Each page allows only the scripts Connect sent with it (a fresh, one-time key per request), which blocks injected scripts.",
+  "You can see where you are signed in and sign out any device. Deleting your account needs a recent sign-in.",
+  "Sign-ins, sign-outs and account changes are recorded in a security log. Network addresses in the log are shortened so they do not point to one home.",
 ];
 
 const planned = [
-  "Sign-in codes that are random, stored only in scrambled (hashed) form, expire after 10 minutes and lock after 5 wrong tries.",
   "Optional passkeys for your account, and required strong two-step sign-in for staff.",
   "Encryption of stored data and backups, and encrypted connections everywhere.",
   "Short-lived, single-room access tokens for meetings and whiteboards.",
-  "A log of security events, such as sign-ins and staff actions.",
+  "Security log entries for staff actions, once the admin console exists.",
 ];
 
 export default function SecurityPage() {

@@ -1,0 +1,156 @@
+// Connect database schema. Change it only through migrations (`npm run db:migrate`).
+// Tables user, session, account, verification and rateLimit follow Better Auth's core schema.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  /// Date of birth, collected once for the age rules (D-012). Null until onboarding is finished.
+  birthDate           DateTime? @db.Date
+  /// "active", or "pending_guardian" while a 12-year-old waits for a parent's approval.
+  status              String    @default("active")
+  /// Under 18 at sign-up: stricter privacy defaults apply (ACC-12).
+  isMinor             Boolean   @default(false)
+  timeZone            String?
+  language            String    @default("en")
+  onboardedAt         DateTime?
+  /// Set when the person asks to delete their account; the account is removed after the grace period.
+  deletionRequestedAt DateTime?
+
+  sessions          Session[]
+  accounts          Account[]
+  policyAcceptances PolicyAcceptance[]
+  guardianRequests  GuardianRequest[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
+/// Which policy versions a person accepted, and when (ACC-10, LEG-02).
+model PolicyAcceptance {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  policy      String
+  version     String
+  /// SHA-256 of the policy text accepted, so the exact wording can be proven later (LEG-01).
+  contentHash String
+  acceptedAt  DateTime @default(now())
+
+  @@index([userId])
+  @@map("policy_acceptance")
+}
+
+/// A 12-year-old's request for a parent or guardian to approve the account (D-012, ACC-12).
+model GuardianRequest {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guardianEmail String
+  /// SHA-256 of the link token. The token itself is only in the email.
+  tokenHash     String    @unique
+  expiresAt     DateTime
+  createdAt     DateTime  @default(now())
+  decidedAt     DateTime?
+  /// "approved" or "declined"
+  decision      String?
+
+  @@index([userId])
+  @@map("guardian_request")
+}
+
+/// Security-relevant events (SEC-40). Never holds message content, codes or full IP addresses.
+model AuditEvent {
+  id        String   @id @default(cuid())
+  action    String
+  actorId   String?
+  targetId  String?
+  /// Truncated IP: first three parts of IPv4 or first three groups of IPv6 (PRIV-12).
+  ipPrefix  String?
+  userAgent String?
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([actorId])
+  @@index([action, createdAt])
+  @@map("audit_event")
+}
+
+/// Sign-in code emails sent, by hashed address, to enforce resend limits (SEC-07).
+model EmailSendLog {
+  id        String   @id @default(cuid())
+  emailHash String
+  sentAt    DateTime @default(now())
+
+  @@index([emailHash, sentAt])
+  @@map("email_send_log")
+}

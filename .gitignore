@@ -16,3 +16,5 @@ next-env.d.ts
 .DS_Store
 Thumbs.db
 dist/
+apps/web/src/generated/
+.outbox/

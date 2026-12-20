@@ -1,0 +1,41 @@
+import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
+import { SignOutButton } from "@/components/auth/sign-out-button";
+import { requireActiveUser } from "@/server/session";
+
+/** Signed-in area. Every page here is guarded on the server (SEC-10). */
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const { user } = await requireActiveUser();
+  return (
+    <>
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to content
+      </a>
+      <header className="border-b border-border-subtle">
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-5">
+          <Link href="/home" aria-label="Connect home" className="rounded-md">
+            <Logo />
+          </Link>
+          <nav aria-label="Account" className="flex items-center gap-4 text-sm">
+            <Link href="/home" className="text-text-2 hover:text-text">
+              Home
+            </Link>
+            <Link href="/settings" className="text-text-2 hover:text-text">
+              Settings
+            </Link>
+            <span className="hidden text-muted sm:inline" aria-label="Signed in as">
+              {user.name}
+            </span>
+            <SignOutButton />
+          </nav>
+        </div>
+      </header>
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
+        {children}
+      </main>
+    </>
+  );
+}

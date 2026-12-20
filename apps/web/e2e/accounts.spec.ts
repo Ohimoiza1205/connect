@@ -1,0 +1,201 @@
+import { expect, test } from "@playwright/test";
+import { finishWelcome, latestCode, latestEmail, randomIp, signIn, testEmail } from "./helpers";
+
+// A fresh client address per test, so per-IP rate limits never leak between tests.
+test.beforeEach(async ({ context }) => {
+  await context.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
+});
+
+const now = new Date();
+const thisYear = now.getUTCFullYear();
+const thisMonth = now.getUTCMonth() + 1;
+
+test("a new adult signs up with an email code and lands on Home", async ({ page }) => {
+  const email = testEmail("adult");
+  await signIn(page, email);
+  await finishWelcome(page, "Ada Obi", 5, 1990);
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Ada");
+
+  // Consent was recorded with the policy versions (ACC-10).
+  await page.goto("/settings/privacy");
+  await expect(page.getByRole("link", { name: "Terms of Service" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Privacy Policy" })).toBeVisible();
+});
+
+test("a returning person goes straight to Home", async ({ page, context }) => {
+  const email = testEmail("returning");
+  await signIn(page, email);
+  await finishWelcome(page, "Sam Bello", 3, 1985);
+  await expect(page).toHaveURL(/\/home$/);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await context.clearCookies();
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Sam");
+});
+
+test("a wrong code is rejected and the boxes clear", async ({ page }) => {
+  const email = testEmail("wrong");
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  const code = await latestCode(email);
+  const wrong = code === "000000" ? "111111" : "000000";
+  await page.getByLabel("Digit 1").pressSequentially(wrong);
+  await expect(page.getByText("That code isn't right.")).toBeVisible();
+  await expect(page.getByLabel("Digit 1")).toHaveValue("");
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test("pasting a code fills every box", async ({ page }) => {
+  const email = testEmail("paste");
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  const code = await latestCode(email);
+  await page.getByLabel("Digit 1").focus();
+  await page.evaluate((c) => {
+    const data = new DataTransfer();
+    data.setData("text", c);
+    document.activeElement?.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true }),
+    );
+  }, code);
+  await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeVisible();
+});
+
+test("under 12: a friendly stop and nothing is kept", async ({ page }) => {
+  const email = testEmail("child");
+  await signIn(page, email);
+  await finishWelcome(page, "Tiny Tester", 1, thisYear - 10);
+  await expect(page).toHaveURL(/\/too-young$/);
+  await expect(
+    page.getByRole("heading", { name: "Connect is for people 12 and older" }),
+  ).toBeVisible();
+  // The session and account are gone: Home sends them to sign in.
+  await page.goto("/home");
+  await expect(page).toHaveURL(/\/sign-in$/);
+  // Signing in again starts from scratch, as a new person.
+  await signIn(page, email);
+  await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeVisible();
+  await expect(page.getByLabel("Your name")).toHaveValue("");
+});
+
+test("age 12: a parent approves before the account works", async ({ page, browser }) => {
+  const email = testEmail("twelve");
+  const parent = testEmail("parent");
+  await signIn(page, email);
+  await finishWelcome(page, "Kemi Ade", thisMonth, thisYear - 13);
+  await expect(page.getByRole("heading", { name: "Let's ask a parent" })).toBeVisible();
+  await page.getByLabel("Parent or guardian's email").fill(parent);
+  await page.getByRole("button", { name: "Send request" }).click();
+  await expect(page.getByRole("heading", { name: "Request sent" })).toBeVisible();
+
+  // Before approval the app is closed to them.
+  await page.goto("/home");
+  await expect(page).toHaveURL(/\/waiting$/);
+
+  const mail = await latestEmail(parent, /would like to use Connect/);
+  const link = /http\S+\/guardian\/\S+/.exec(mail.text)?.[0] ?? "";
+  const parentPage = await (await browser.newContext()).newPage();
+  await parentPage.goto(link);
+  await expect(
+    parentPage.getByRole("heading", { name: "Kemi Ade would like to use Connect" }),
+  ).toBeVisible();
+  await parentPage.getByRole("button", { name: "Yes, I approve" }).click();
+  await expect(
+    parentPage.getByRole("heading", { name: "Thank you, the account is active" }),
+  ).toBeVisible();
+
+  // The link cannot be used twice.
+  await parentPage.goto(link);
+  await expect(
+    parentPage.getByRole("heading", { name: "This link no longer works" }),
+  ).toBeVisible();
+
+  await page.goto("/home");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Kemi");
+});
+
+test("signed-out visitors cannot open app pages", async ({ page }) => {
+  for (const path of [
+    "/home",
+    "/settings",
+    "/settings/security",
+    "/settings/privacy",
+    "/welcome",
+    "/waiting",
+  ]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(/\/sign-in$/);
+  }
+});
+
+test("profile changes are saved", async ({ page }) => {
+  await signIn(page, testEmail("profile"));
+  await finishWelcome(page, "Old Name", 2, 1980);
+  await expect(page).toHaveURL(/\/home$/);
+  await page.goto("/settings");
+  await page.getByLabel("Name").fill("New Name");
+  await page.getByLabel("Time zone").selectOption("Africa/Lagos");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await page.reload();
+  await expect(page.getByLabel("Name")).toHaveValue("New Name");
+  await expect(page.getByLabel("Time zone")).toHaveValue("Africa/Lagos");
+});
+
+test("signing out another device ends that session", async ({ page, browser }) => {
+  const email = testEmail("devices");
+  await signIn(page, email);
+  await finishWelcome(page, "Two Devices", 6, 1975);
+  await expect(page).toHaveURL(/\/home$/);
+
+  const other = await (
+    await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } })
+  ).newPage();
+  await signIn(other, email);
+  await expect(other).toHaveURL(/\/home$/);
+
+  await page.goto("/settings/security");
+  await expect(page.getByText("This device")).toBeVisible();
+  await page.getByRole("button", { name: "Sign out everywhere else" }).click();
+  await expect(page.getByRole("button", { name: "Sign out everywhere else" })).toHaveCount(0);
+
+  await other.goto("/home");
+  await expect(other).toHaveURL(/\/sign-in$/);
+});
+
+test("deleting an account signs out and can be undone by signing in", async ({ page, context }) => {
+  const email = testEmail("delete");
+  await signIn(page, email);
+  await finishWelcome(page, "Leaving Soon", 8, 1970);
+  await expect(page).toHaveURL(/\/home$/);
+  await page.goto("/settings/privacy");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page.locator("#delete-error")).toContainText('Type "delete"');
+  await page.getByLabel('Type "delete" to confirm').fill("delete");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page.getByRole("heading", { name: "Your account will be deleted" })).toBeVisible();
+  await page.goto("/home");
+  await expect(page).toHaveURL(/\/sign-in$/);
+
+  await context.clearCookies();
+  await signIn(page, email);
+  await expect(page.getByText("Your account is scheduled for deletion")).toBeVisible();
+  await page.getByRole("button", { name: "Keep my account" }).click();
+  await expect(page.getByText("Your account is scheduled for deletion")).toHaveCount(0);
+});
+
+test("pages carry a nonce-based policy with no inline scripts allowed", async ({ page }) => {
+  const response = await page.goto("/sign-in");
+  const csp = response?.headers()["content-security-policy"] ?? "";
+  const scripts = csp.split("; ").find((d) => d.startsWith("script-src")) ?? "";
+  expect(scripts).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
+  expect(scripts).not.toContain("unsafe-inline");
+  // The page still works: the email field enables the Continue button through React.
+  await page.getByLabel("Email").fill("someone@example.com");
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeEnabled();
+});

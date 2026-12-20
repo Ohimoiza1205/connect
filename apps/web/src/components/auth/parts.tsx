@@ -1,0 +1,57 @@
+import {
+  forwardRef,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from "react";
+import { cn } from "@/lib/cn";
+
+export const StepHeading = forwardRef<HTMLHeadingElement, { title: string; children?: ReactNode }>(
+  function StepHeading({ title, children }, ref) {
+    return (
+      <div>
+        <h1 ref={ref} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
+          {title}
+        </h1>
+        {children ? <p className="mt-1.5 text-text-2">{children}</p> : null}
+      </div>
+    );
+  },
+);
+
+export function Field({
+  label,
+  htmlFor,
+  hint,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={htmlFor} className="block text-sm font-medium">
+        {label}
+      </label>
+      {children}
+      {hint ? <p className="text-sm text-muted">{hint}</p> : null}
+    </div>
+  );
+}
+
+const control =
+  "h-12 w-full rounded-[10px] border border-border-strong bg-raised px-3.5 text-base outline-none transition-colors focus:border-accent focus:ring-3 focus:ring-accent/20 aria-invalid:border-danger";
+
+export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return <input className={cn(control, className)} {...props} />;
+}
+
+export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select className={cn(control, "appearance-auto", className)} {...props} />;
+}
+
+export function FinePrint({ children }: { children: ReactNode }) {
+  return <p className="text-sm text-muted">{children}</p>;
+}

@@ -23,6 +23,12 @@ export function SiteHeader() {
             ))}
           </ul>
         </nav>
+        <Link
+          href="/sign-in"
+          className="ml-auto rounded-md border border-border-strong px-3 py-2 text-sm font-medium hover:bg-surface sm:ml-2"
+        >
+          Sign in
+        </Link>
         {/* Small screens: a native disclosure, so the menu works without JavaScript. */}
         <details className="relative sm:hidden">
           <summary className="flex h-10 cursor-pointer list-none items-center rounded-md border border-border px-3 text-sm [&::-webkit-details-marker]:hidden">

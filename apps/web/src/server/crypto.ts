@@ -1,0 +1,16 @@
+import { createHash, randomBytes } from "node:crypto";
+
+/** SHA-256 as hex. Used to store tokens and email addresses where only matching is needed. */
+export function sha256(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+/** A URL-safe random token with 256 bits of entropy. */
+export function randomToken(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+/** Normalise an email address for comparison and hashing. */
+export function normaliseEmail(email: string): string {
+  return email.trim().toLowerCase();
+}

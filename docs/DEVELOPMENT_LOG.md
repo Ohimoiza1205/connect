@@ -74,3 +74,15 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Added `/.well-known/security.txt` (RFC 9116), optional `CONTACT_EMAIL` and `SECURITY_EMAIL` settings, and a status module with unit tests.
 - Tests: 113 unit tests; 100 end-to-end tests on desktop and phone, including axe WCAG 2.2 AA scans of every page in light and dark, draft notices on every policy, a banned-claims scan, footer links, skip link, no cookies, and no requests to other servers.
 - Recorded D-020 and open decision D-OPEN-16 (contact email). Nothing deployed.
+
+## 2026-12-20: Phase 05, accounts and sign-in (proposal)
+
+- Owner said "next". Built passwordless sign-in and sign-up following the approved prototype (D-016): email, 6-digit code with auto-advance and paste, resend timer, shake on a wrong code, logo loader between steps.
+- New accounts give a name and birth month and year on one screen. Under 12 is stopped with nothing kept; age 12 waits for a parent's emailed approval; adults land on Home.
+- Home (greeting and honest empty state) and Settings: profile, signed-in devices with sign-out, policy versions accepted, and account deletion with a 30-day grace period and undo.
+- Database (PostgreSQL through Prisma 7) with the first migration. Security log with truncated IPs. Rate limits on code requests.
+- Security headers reworked: per-request nonce CSP with no inline scripts allowed (D-021).
+- Website updated: Sign in link, Home copy, Help answers, Security page, Cookie Policy (session cookie only after sign-in) and Privacy Policy (birth month and year, guardian email, truncated IPs), still drafts.
+- Tests: 142 unit tests; 22 new sign-in end-to-end tests (desktop and phone) on a real database, alongside the website tests. CI now runs a throwaway Postgres.
+- Recorded D-021 and D-022. Nothing deployed.
+

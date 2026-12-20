@@ -1,27 +1,9 @@
 import type { NextConfig } from "next";
+import { API_CSP } from "./src/lib/csp";
 
 const isDev = process.env.NODE_ENV === "development";
 
-// Baseline Content Security Policy (SEC-30). Inline scripts are allowed for now because
-// Next.js injects inline bootstrap scripts into prerendered pages. Phase 05 moves pages
-// that handle accounts to per-request nonces (see docs/DECISIONS.md, D-019).
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "media-src 'self' blob:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  ...(isDev ? [] : ["upgrade-insecure-requests"]),
-].join("; ");
-
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -38,8 +20,6 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
   poweredByHeader: false,
   reactStrictMode: true,
   turbopack: {
@@ -51,7 +31,15 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      // Pages get their policy (with a nonce) from src/proxy.ts. API responses get a strict one.
+      { source: "/api/(.*)", headers: [{ key: "Content-Security-Policy", value: API_CSP }] },
+      {
+        source: "/.well-known/(.*)",
+        headers: [{ key: "Content-Security-Policy", value: API_CSP }],
+      },
+    ];
   },
 };
 

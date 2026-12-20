@@ -1,23 +1,23 @@
 # Feature matrix
 
-> Status values: **Planned** (not started), **In progress**, **Behind flag** (built, not generally available), **Beta**, **Released**. As of Phase 00, every feature is **Planned**. Nothing exists yet.
+> Status values: **Planned** (not started), **In progress**, **Built** (works and is tested locally, not deployed anywhere), **Behind flag** (built, not generally available), **Beta**, **Released**. As of Phase 00, every feature is **Planned**. Nothing exists yet.
 >
 > Priority: P0 private beta, P1 public launch, P2 after launch. Phase numbers refer to `ROADMAP.md`.
 
 | Area | Feature | Req ID | Priority | Phase | Status |
 | --- | --- | --- | --- | --- | --- |
-| Accounts | Email and password registration | ACC-01 | P0 | 05 | Planned |
-| Accounts | Google sign-in | ACC-02 | P0 | 05 | Planned |
-| Accounts | Email verification | ACC-03 | P0 | 05 | Planned |
-| Accounts | Password recovery | ACC-04 | P0 | 05 | Planned |
-| Accounts | Profile | ACC-05 | P0 | 05 | Planned |
-| Accounts | Session management | ACC-06 | P0 | 05 | Planned |
-| Accounts | User MFA | ACC-07 | P1 | 05 | Planned |
-| Accounts | Account deletion | ACC-08 | P0 | 05 / 16 | Planned |
+| Accounts | Sign-in and sign-up with a 6-digit email code (passwordless, D-016) | ACC-01 | P0 | 05 | Built |
+| Accounts | Google sign-in | ACC-02 | P0 | 05 | Built, hidden until the owner adds a Google OAuth client |
+| Accounts | Email verification (by the sign-in code itself) | ACC-03 | P0 | 05 | Built |
+| Accounts | Optional password and recovery | ACC-04 | P1 | later | Planned (not needed while sign-in is passwordless) |
+| Accounts | Profile (name, time zone, language; avatar upload later) | ACC-05 | P0 | 05 | Built (no avatar upload yet) |
+| Accounts | Session management | ACC-06 | P0 | 05 | Built |
+| Accounts | User MFA and passkeys | ACC-07 | P1 | later | Planned |
+| Accounts | Account deletion | ACC-08 | P0 | 05 / 16 | In progress (request, 30-day grace and undo built; the job that erases after 30 days comes in Phase 16) |
 | Accounts | Data export | ACC-09 | P1 | 16 | Planned |
-| Accounts | Policy acceptance records | ACC-10 | P0 | 05 | Planned |
-| Accounts | Age gate (12+) | ACC-11 | P0 | 05 | Planned |
-| Accounts | Parental consent and minor protections | ACC-12 | P0 | 05 / 16 | Planned |
+| Accounts | Policy acceptance records | ACC-10 | P0 | 05 | Built |
+| Accounts | Age gate (12+) | ACC-11 | P0 | 05 | Built |
+| Accounts | Parental consent and minor protections | ACC-12 | P0 | 05 / 16 | In progress (email approval by a parent built; needs legal review before any under-13 user, D-022) |
 | Meetings | Instant meetings | MEET-01 | P0 | 07 / 08 | Planned |
 | Meetings | Join by link or code, pre-join check | MEET-02 | P0 | 08 | Planned |
 | Meetings | Scheduling | MEET-03 | P0 | 07 | Planned |
