@@ -201,6 +201,17 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Decision:** Only the owner uses Connect Admin. Inviting other staff is switched off (`STAFF_INVITES_ENABLED = false` in `src/server/admin/constants.ts`): the Staff page shows no invite form and the server action refuses. The first owner is still created with `npm run admin:invite-owner`, which refuses when an owner exists. The six-role system stays in the code and its tests stay, so switching staff back on later is a one-line change plus a new decision record.
 - **Consequence:** If the owner loses their authenticator, recovery is through the setup script with `--force` on a machine with database access. A self-service portal for schools or families to manage their own people is a separate, later idea (around the Classroom phases), not part of Admin.
 
+### D-025 How people meet: links, direct calls, lobby, plain UI
+- **Date:** 2026-12-20
+- **Status:** Accepted (owner asked Claude to decide: "I need you to decide... I need an actual realistic industry standard ui")
+- **Decision:**
+  1. Meetings are links, as in Google Meet and Microsoft Teams. **New meeting** starts one now and gives a link to share. **Schedule** creates one for later, with a calendar invitation (.ics). The link stays the same for that meeting.
+  2. A **Call** button on a person starts a 1:1 call that rings them, as in Teams. If they do not answer, it ends as a missed call.
+  3. No passcode by default. Meeting links are long and unguessable. A host can turn on a passcode for a single meeting.
+  4. Lobby: people invited to the meeting and signed-in members of the host's organization join directly. Everyone else (guests and people who were not invited) waits in a lobby until a host or co-host admits them. The host can change this per meeting (everyone waits, or everyone joins directly) and can lock a meeting.
+  5. The call interface follows today's industry standard (Teams, Meet, Zoom): dark stage, bottom toolbar with icon buttons and labels, side panels for chat and people, host controls in the people panel. Static and plain: no playful styling and no decorative motion. This narrows the motion part of D-016 for in-call screens.
+- **Consequence:** The ideas page options are withdrawn. "Organization" membership needs a model before the lobby rule can use it; until then, "invited" and "signed in with an account" stand in for it. Direct calls (MEET-09) need presence and ringing, planned for Phase 08.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

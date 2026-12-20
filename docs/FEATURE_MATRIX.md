@@ -26,6 +26,9 @@
 | Meetings | Meeting history | MEET-06 | P1 | 07 | Planned |
 | Meetings | Guest access | MEET-07 | P1 | 08 | Planned |
 | Meetings | No time limits | MEET-08 | P0 | 08 | Planned |
+| Meetings | Direct 1:1 calls that ring (D-025) | MEET-09 | P0 | 08 | Planned |
+| Meetings | Optional passcode per meeting (D-025) | MEET-10 | P1 | 08 | Planned |
+| Meetings | Lobby: uninvited people and guests wait to be admitted (D-025) | MEET-11 | P0 | 08 | Planned |
 | Video and audio | HD adaptive video | AV-01 | P0 | 08 | Planned |
 | Video and audio | Device selection | AV-02 | P0 | 08 | Planned |
 | Video and audio | Noise suppression | AV-03 | P1 | 14 | Planned |
