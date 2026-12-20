@@ -73,7 +73,7 @@ The owner's proposed stack is largely sound. Two items need adjustment.
 | Database | PostgreSQL | Right default for relational data | **Keep** |
 | ORM | Prisma | Strong migrations and types | **Keep** (alternative: Drizzle, lighter and closer to SQL) |
 | Authentication | Auth.js | Auth.js became part of Better Auth in 2025 and is now in maintenance mode with Better Auth as the recommended path. It also lacks built-in MFA and admin features | **Change to Better Auth** (open source, self-hosted, data in our Postgres, plugins for 2FA, passkeys, organizations, admin, rate limiting). Confirm in Phase 03 |
-| Cache, presence, jobs | Redis | Standard | **Keep**, with BullMQ for jobs (alternative: pg-boss to avoid Redis for jobs early) |
+| Cache, presence, jobs | Redis protocol (Valkey locally, D-018) | Standard | **Keep**, with BullMQ for jobs (alternative: pg-boss to avoid Redis for jobs early) |
 | Object storage | S3-compatible | Portable | **Keep** (Cloudflare R2, AWS S3, Backblaze B2, or MinIO for local) |
 | Observability | OpenTelemetry | Vendor-neutral | **Keep** |
 | Monitoring | Prometheus + Grafana | Standard, self-hostable | **Keep** (Grafana Cloud free tier is an option early) |

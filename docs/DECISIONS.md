@@ -39,14 +39,14 @@ Architecture and product decision records. Newest decisions take precedence over
 
 ### D-007 Better Auth instead of Auth.js
 - **Date:** 2026-12-20
-- **Status:** Proposed
+- **Status:** Accepted (re-verified in Phase 03: Better Auth 1.7 is current, has email OTP, passkeys, two-factor and admin plugins; adopted in Phase 05)
 - **Context:** Auth.js became part of Better Auth in 2025 and is now in maintenance mode, with Better Auth as the recommended path. Connect needs MFA, passkeys, session management and admin capabilities.
 - **Decision:** Use Better Auth, self-hosted, with data in our PostgreSQL.
 - **Consequence:** Re-verify library status and features in Phase 03 before adopting.
 
 ### D-008 Excalidraw plus Yjs, subject to spike
 - **Date:** 2026-12-20
-- **Status:** Proposed
+- **Status:** Superseded by D-017 after the Phase 03 spike
 - **Decision:** Start with Excalidraw (MIT) and Yjs. Run a Phase 03 spike on stylus quality, PDF annotation and the community Yjs binding. Fallbacks: custom canvas with perfect-freehand on Yjs, or tldraw (commercial licence).
 
 ### D-009 Managed-first hosting for beta
@@ -112,19 +112,46 @@ Architecture and product decision records. Newest decisions take precedence over
   - Sign in with Apple is left out for now because it needs a paid Apple developer account (conflicts with D-011).
 - **Consequence:** Phase 05 uses Better Auth's email OTP plugin plus Google, then passkeys. Email deliverability becomes critical (free tier email provider with good reputation). Prototype: `design/prototype/signup.html`.
 
+### D-017 Whiteboard: Excalidraw plus Yjs, own sync binding (resolves D-OPEN-04)
+- **Date:** 2026-12-20
+- **Status:** Accepted (Phase 03 spike, see `spikes/whiteboard/README.md`), pending the owner's stylus test
+- **Findings:** Excalidraw 0.18.1 runs on React 19.3; two-way Yjs sync of ink, shapes and moves works; pen pressure is stored per point; no outside requests while drawing. The community binding y-excalidraw (MIT) works but is unmaintained since December 2024 and declares Excalidraw 0.17 only. Excalidraw pulls in Mermaid, which brings 9 high audit findings. PDF import is not built in.
+- **Decision:** Keep Excalidraw plus Yjs. In Phase 09: copy the binding into `packages/whiteboard-sync` with credit, update it for 0.18 and add tests; load the board lazily (dynamic import) only on board and meeting pages; self-host Excalidraw fonts; resolve the Mermaid findings with npm overrides or by excluding Mermaid; use pdf.js for PDF pages as images.
+- **Fallback:** If the owner finds the stylus feel poor, build our own ink layer with perfect-freehand (MIT) on the same Yjs document. tldraw stays out because it needs a commercial licence (conflicts with D-011).
+
+### D-018 Phase 03 stack and versions
+- **Date:** 2026-12-20
+- **Status:** Accepted
+- **Decision:**
+  - npm workspaces, app in `apps/web`. Node 24 LTS locally and in CI (`.nvmrc`), engines `>=22.12`.
+  - Next.js 16.5 (App Router, cache components), React 19.3, TypeScript 5.9 in strict mode. TypeScript 7 (native) is skipped for now because Next.js and its tooling still target 5.x.
+  - Tailwind CSS 4.3 with our tokens as CSS variables; class-variance-authority, clsx and tailwind-merge for component variants; zod 4 for validation and environment parsing.
+  - Inter and JetBrains Mono self-hosted through Fontsource, so pages make no requests to Google (privacy, and fits `font-src 'self'`).
+  - Tests: Vitest for logic, Playwright plus axe-core for end-to-end and accessibility. ESLint (Next config) and Prettier.
+  - Local services through Docker Compose: PostgreSQL 17, Valkey 8 (open source, BSD licensed, drop-in for Redis) and Mailpit for catching email. MinIO, LiveKit and the collaboration server join in their own phases.
+  - Prisma is not installed yet. It arrives in Phase 05, pinned to 7.x because Better Auth supports Prisma up to 7 (Prisma 8 is still a release candidate).
+  - CI on GitHub Actions (free for private repositories within monthly minutes): format, lint, typecheck, unit tests, build, end-to-end tests, `npm audit --audit-level=high` and gitleaks secret scanning.
+  - Dependabot: weekly, grouped minor and patch updates only. Major upgrades are done by hand in a planned change, because they need reading release notes.
+- **Dependencies added and why:** next, react, react-dom (app framework); tailwindcss and @tailwindcss/postcss (styling with tokens); class-variance-authority, clsx, tailwind-merge (component variants); zod (validation); @fontsource-variable/inter and jetbrains-mono (self-hosted fonts); typescript, @types/* (types); eslint, eslint-config-next, prettier (code quality); vitest (unit tests); @playwright/test, @axe-core/playwright (end-to-end and accessibility tests). The whiteboard spike has its own isolated dependencies in `spikes/whiteboard` that are not part of the app.
+
+### D-019 Content Security Policy now, nonces in Phase 05
+- **Date:** 2026-12-20
+- **Status:** Accepted
+- **Decision:** Ship strict security headers from day one (CSP with `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, HSTS in production, COOP, Permissions-Policy limiting camera, microphone and screen share to our own origin). Scripts currently allow `'unsafe-inline'` because the holding page has no user content and Next.js needs inline bootstrap scripts. In Phase 05, before any user data or sign-in exists, switch to per-request nonces with `'strict-dynamic'` through the Next.js proxy.
+- **Consequence:** A Phase 05 exit criterion: no `'unsafe-inline'` in `script-src`.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
 | D-OPEN-03 | Fair-use limits (participants, storage, recording retention) | Use the proposed values in `FEATURE_MATRIX.md`, then adjust to fit free tiers and load tests |
-| D-OPEN-04 | Whiteboard foundation | Decide after Phase 03 spike |
 | D-OPEN-05 | Admin as part of main app or separate deployment | Same codebase, separate subdomain and deployment for isolation |
 | D-OPEN-07 | Source code licence (proprietary or open source) | Given the owner's non-commercial goals, consider AGPL-3.0 open source later; private for now |
-| D-OPEN-08 | Hosting providers and region | Free-tier providers, one region near the first users, confirm in Phase 03 |
+| D-OPEN-08 | Hosting providers and region | Free-tier providers, one region near the first users. Not needed until the first deployment (Phase 04 or later); nothing is deployed yet |
 | D-OPEN-10 | Pull a thin meeting slice forward after Phase 05 | Yes, to de-risk WebRTC early |
 | D-OPEN-11 | Jurisdiction of incorporation | Owner and counsel |
 | D-OPEN-12 | Native mobile and desktop apps | Web-first; revisit after beta |
 | D-OPEN-15 | Buy a domain (connect.study or joinconnect.org were available) | Not yet; use a free subdomain under D-011 |
 | D-OPEN-14 | Whether and how a Pro plan exists | Defer until after private beta; if added, only for costly extra capacity or voluntary support |
 
-Resolved: D-OPEN-01 (D-010), D-OPEN-02 and D-OPEN-09 (D-011), D-OPEN-06 (D-012), D-OPEN-13 (D-013).
+Resolved: D-OPEN-01 (D-010), D-OPEN-04 (D-017), D-OPEN-02 and D-OPEN-09 (D-011), D-OPEN-06 (D-012), D-OPEN-13 (D-013).

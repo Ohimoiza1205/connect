@@ -53,3 +53,16 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Owner asked for a seamless sign-up and UI, with two reference videos (a 6-digit code verification flow and a polished travel app sign-in).
 - Replaced the password sign-up with one passwordless flow (Google or email code) and built a clickable, animated prototype in `design/prototype/signup.html` with desktop and phone screenshots.
 - Updated motion rules, design system (code input, logo loader, step transitions), flows F1 and F2, screens S1 to S4, requirements ACC-01, 03, 04, and security SEC-07. Removed the old static sign-up mockup.
+
+## 2026-12-20: Phase 03, engineering architecture and repository setup (proposal)
+
+- Owner approved the sign-in prototype ("fantastic, move on"); Phase 03 started.
+- Monorepo with npm workspaces; Next.js 16.5 app in `apps/web` with design tokens as CSS variables (light and dark), self-hosted fonts, logo and loader components, button component, and an honest holding page ("Connect is being built").
+- Security from day one: strict security headers and CSP (D-019), validated server environment (zod), `.env` files ignored, health endpoint with no caching.
+- Deny-by-default permission module (`src/server/policy`) covering account, meeting, classroom and whiteboard roles from `USER_ROLES.md`, with 90+ unit tests.
+- Tests: Vitest unit tests and Playwright end-to-end tests on desktop and phone, including axe accessibility checks in light and dark themes and a security header check.
+- CI on GitHub Actions: format, lint, typecheck, unit, build, end-to-end, npm audit and gitleaks. First run passed. Dependabot set to weekly grouped minor and patch updates.
+- Docker Compose for local PostgreSQL 17, Valkey 8 and Mailpit. Windows setup guide in `docs/DEVELOPMENT.md`.
+- Whiteboard spike in `spikes/whiteboard`: Excalidraw plus Yjs sync works, with caveats (D-017).
+- Recorded D-017, D-018, D-019; D-007 accepted, D-008 superseded.
+- Waiting on owner: review, and a stylus test of the whiteboard spike on a tablet.

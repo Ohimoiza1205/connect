@@ -6,7 +6,7 @@
 
 | Environment | Purpose | Data |
 | --- | --- | --- |
-| Local | Development via Docker Compose (Postgres, Redis, MinIO, LiveKit dev server, collab server, Mailpit) | Synthetic only |
+| Local | Development via Docker Compose (Postgres, Valkey (Redis compatible, D-018), Mailpit now; MinIO, LiveKit dev server, collab server in their phases) | Synthetic only |
 | Preview | Per pull request deployments of the web app (where practical) | Synthetic only |
 | Staging | Production-like, full stack, used for acceptance testing | Synthetic only |
 | Production | Real users | Real data |

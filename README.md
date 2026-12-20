@@ -10,8 +10,8 @@ Connect is a unified communications, education and collaboration platform. It br
 
 | Item | Status |
 | --- | --- |
-| Current phase | Phase 02 design system complete, awaiting review. Next: Phase 03 |
-| Application code | None yet. Implementation starts in Phase 03. |
+| Current phase | Phase 03 engineering setup complete, awaiting review. Next: Phase 04 |
+| Application code | App shell only: a holding page, health endpoint, theme, permission rules and tests. No user features yet. |
 | Deployments | None |
 | Legal entity | Not incorporated. No legal claims should be made. |
 
@@ -26,9 +26,21 @@ Connect is a unified communications, education and collaboration platform. It br
 
 Users experience these as one application, not four products.
 
-## Proposed technology (pending Phase 03 confirmation)
+## Technology
 
-Next.js and TypeScript, Tailwind CSS with shadcn/ui, LiveKit for real-time media, Excalidraw with Yjs for whiteboards, PostgreSQL with Prisma, Auth.js, Redis, S3-compatible object storage, OpenTelemetry with Prometheus and Grafana, Docker, Vitest and Playwright, GitHub Actions. Rationale and trade-offs are in `docs/ARCHITECTURE.md`.
+In use now (D-018): Next.js 16 and TypeScript, Tailwind CSS 4, zod, Vitest, Playwright with axe-core, GitHub Actions, Docker Compose for PostgreSQL, Valkey and Mailpit.
+
+Planned in later phases: Better Auth (D-007), Prisma, LiveKit for real-time media, Excalidraw with Yjs for whiteboards (D-017), S3-compatible object storage, OpenTelemetry. Rationale and trade-offs are in `docs/ARCHITECTURE.md`.
+
+## Getting started
+
+Requires Node 24 and npm. Full Windows guide: `docs/DEVELOPMENT.md`.
+
+```
+npm install
+npm run dev        # http://localhost:3000
+npm run check      # format, lint, typecheck, unit tests
+```
 
 ## Documentation
 

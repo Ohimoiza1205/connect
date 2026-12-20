@@ -1,16 +1,22 @@
+# Keep update pull requests few and calm: one grouped PR per week for npm minor and patch
+# updates, one per month for GitHub Actions. Major upgrades are planned by hand (D-018).
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
-      next-and-react:
-        patterns: ["next", "react", "react-dom", "eslint-config-next", "@types/react*"]
-      testing:
-        patterns: ["vitest", "@playwright/test", "@axe-core/*"]
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

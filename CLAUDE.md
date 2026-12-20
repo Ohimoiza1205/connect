@@ -16,7 +16,10 @@ You act as founding CTO, principal architect, senior product designer, security 
 
 - Phase 00 (company definition and product requirements): **complete**, owner answers recorded in `docs/DECISIONS.md` (D-010 to D-013).
 - Phase 01 (branding and visual identity): **complete** (logo A, D-014).
-- Phase 02 (UX flows and design system): **complete, awaiting owner review**. Next is Phase 03 (engineering architecture and repository setup); do not start it until instructed.
+- Phase 02 (UX flows and design system): **complete**, approved with the seamless passwordless sign-in (D-016).
+- Phase 03 (engineering architecture and repository setup): **complete, awaiting owner review**. App shell in `apps/web`, CI, whiteboard spike (D-017), stack (D-018), CSP plan (D-019). Next is Phase 04; do not start it until instructed.
+
+Commands (from the repo root): `npm run dev`, `npm run check` (format, lint, typecheck, unit tests), `npm run build`, `npm run test:e2e`, `npm run services:up`. Setup steps are in `docs/DEVELOPMENT.md`. Read `apps/web/AGENTS.md` before writing Next.js code: Next.js 16 differs from older versions, and its docs ship in `node_modules/next/dist/docs`.
 
 Key owner decisions to respect: keep the name Connect; build on free tiers, free plan is the default and a Pro plan may never lock features (D-011); minimum age 12 with parental consent for under-13 users (D-012); private GitHub repo cloned locally (D-013).
 
@@ -86,4 +89,7 @@ Then append an entry to `docs/DEVELOPMENT_LOG.md`, record any decisions in `docs
 | `docs/INFRASTRUCTURE.md` | Environments, hosting, operations, cost |
 | `docs/ROADMAP.md` | Phases 00 to 20 with exit criteria |
 | `docs/DECISIONS.md` | Architecture and product decision records |
+| `docs/DEVELOPMENT.md` | Local setup on Windows, commands, repo layout, CI (Phase 03) |
+| `apps/web/` | The Next.js application (Phase 03 onward) |
+| `spikes/` | Throwaway experiments, not part of the app |
 | `docs/DEVELOPMENT_LOG.md` | Chronological log of phase work |

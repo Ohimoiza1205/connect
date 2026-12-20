@@ -1,0 +1,22 @@
+{
+  "name": "spike-whiteboard",
+  "private": true,
+  "type": "module",
+  "description": "Phase 03 spike: Excalidraw plus Yjs. Not part of the app. See README.md.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@excalidraw/excalidraw": "0.18.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "y-excalidraw": "2.0.12",
+    "y-protocols": "^1.0.7",
+    "yjs": "13.6.33"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.4"
+  }
+}
