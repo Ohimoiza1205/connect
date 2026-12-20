@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Connect mockup: Teaching on a whiteboard</title><style>{{css}}
+.film{display:flex;flex-direction:column;gap:8px}.film .tile{aspect-ratio:16/10;min-height:0}
+.hostbar{position:absolute;top:12px;right:12px;display:flex;gap:8px;align-items:center}
+.hostbar .btn{background:#fff;color:#14171C;border-color:#C9CDD4}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:4px;align-items:center;font-size:12px;color:#3D434D;background:#fff;border:1px solid #E4E7EB;border-radius:6px;padding:2px 8px}
+.cursor{position:absolute;font-size:11px;font-weight:500;color:#fff;background:#6B3FC4;padding:1px 6px;border-radius:4px}
+</style></head>
+<body class="dark"><div class="meet">
+<div class="stage" style="grid-template-columns:1fr 220px;position:relative">
+  <div class="chips" style="left:24px;top:24px"><span class="chip" style="background:#F6F7F9;color:#14171C">{{i:pen-tool}}Ms Bello is presenting</span></div>
+  <div class="board">
+    <div class="wb-tools" role="toolbar" aria-label="Drawing tools">
+      <button class="iconbtn" aria-label="Select">{{i:mouse-pointer-2}}</button>
+      <button class="iconbtn active" aria-label="Pen">{{i:pencil}}</button>
+      <button class="iconbtn" aria-label="Highlighter">{{i:highlighter}}</button>
+      <button class="iconbtn" aria-label="Eraser">{{i:eraser}}</button>
+      <button class="iconbtn" aria-label="Shapes">{{i:square}}</button>
+      <button class="iconbtn" aria-label="Text">{{i:type}}</button>
+      <button class="iconbtn" aria-label="Insert image or PDF">{{i:image}}</button>
+      <span class="sep"></span>
+      <span class="swatch sel" style="background:#14171C"></span><span class="swatch" style="background:#1D5BD6"></span><span class="swatch" style="background:#C8302A"></span><span class="swatch" style="background:#1E7F4F"></span>
+      <span class="sep"></span>
+      <button class="iconbtn" aria-label="Undo">{{i:undo-2}}</button><button class="iconbtn" aria-label="Redo">{{i:redo-2}}</button>
+    </div>
+    <div class="hostbar"><button class="btn sm">{{i:users}}Everyone can draw{{i:chevron-down}}</button></div>
+    <svg viewBox="0 0 800 460" style="position:absolute;inset:70px 40px 40px 40px;width:calc(100% - 80px);height:calc(100% - 110px)" aria-label="Board content: solving 2x plus 3 equals 11">
+      <g fill="none" stroke="#14171C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" font-family="Inter, sans-serif" font-weight="500">
+        <text x="60" y="80" font-size="44" fill="#14171C" stroke="none">2x + 3 = 11</text>
+        <text x="60" y="160" font-size="44" fill="#14171C" stroke="none">2x = 11 − 3</text>
+        <text x="60" y="240" font-size="44" fill="#14171C" stroke="none">2x = 8</text>
+        <text x="60" y="320" font-size="44" fill="#1D5BD6" stroke="none">x = 4</text>
+        <path d="M52 338 C 110 350, 160 345, 205 336" stroke="#1D5BD6"/>
+        <path d="M262 150 C 290 120, 320 112, 345 120" stroke="#C8302A"/>
+        <text x="350" y="130" font-size="26" fill="#C8302A" stroke="none">take 3 from both sides</text>
+        <rect x="470" y="210" width="260" height="140" rx="8" stroke="#1E7F4F"/>
+        <text x="490" y="260" font-size="26" fill="#1E7F4F" stroke="none">Check:</text>
+        <text x="490" y="310" font-size="26" fill="#1E7F4F" stroke="none">2(4) + 3 = 11 ✓</text>
+      </g>
+      <rect x="50" y="202" width="170" height="48" fill="#F0A848" opacity=".35"/>
+    </svg>
+    <span class="cursor" style="left:62%;top:30%">Sam</span>
+    <div class="zoom">{{i:check}}Saved · 100%</div>
+  </div>
+  <div class="film">
+    <div class="tile cam speaking"><div class="person"></div><span class="name">Ms Bello</span></div>
+    <div class="tile cam"><div class="person"></div><span class="name">{{i:mic-off}}Sam</span></div>
+    <div class="tile"><span class="av">AO</span><span class="name">{{i:mic-off}}Ada O.</span></div>
+    <div class="tile cam"><div class="person"></div><span class="name">{{i:mic-off}}Grace</span></div>
+    <div class="small muted" style="text-align:center">+2 more</div>
+  </div>
+</div>
+<div class="bar">
+  <div class="small" style="width:220px">4:31 PM · Mathematics lesson</div>
+  <div class="center">
+    <button class="cc" aria-label="Microphone on">{{i:mic}}</button>
+    <button class="cc" aria-label="Camera on">{{i:video}}</button>
+    <button class="cc" aria-label="Share screen">{{i:monitor-up}}</button>
+    <button class="cc on" aria-label="Whiteboard, presenting">{{i:pen-tool}}</button>
+    <button class="cc" aria-label="Raise hand">{{i:hand}}</button>
+    <button class="cc" aria-label="More options">{{i:more-vertical}}</button>
+    <button class="cc leave" aria-label="Leave meeting">{{i:phone-off}}</button>
+  </div>
+  <div class="row" style="width:220px;justify-content:flex-end;gap:4px">
+    <button class="cc" aria-label="People">{{i:users}}</button><button class="cc" aria-label="Chat">{{i:message-square}}</button>
+  </div>
+</div></div>
+<div class="mock-label">Mockup, sample data</div>
+</body></html>

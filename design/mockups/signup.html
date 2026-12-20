@@ -1,0 +1,143 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Connect mockup: Sign up</title><style>/* Connect mockup styles. Values mirror design/tokens.json. Static mockups only, not app code. */
+@font-face { font-family: Inter; src: local("Inter"), local("Inter Regular"); }
+:root {
+  --bg:#FFFFFF; --surface:#F6F7F9; --raised:#FFFFFF; --border:#C9CDD4; --border-subtle:#E4E7EB; --border-strong:#8A919C;
+  --text:#14171C; --text-2:#3D434D; --muted:#5F6672; --accent:#1D5BD6; --accent-hover:#1747A6; --accent-subtle:#EEF3FD;
+  --danger:#C8302A; --danger-subtle:#FCEEED; --success:#1E7F4F; --success-subtle:#EAF6EF; --warning:#A35400; --warning-subtle:#FDF3E6;
+  --on-accent:#FFFFFF;
+  --r-md:6px; --r-lg:8px; --r-xl:12px;
+  font-family: Inter, system-ui, "Segoe UI", Roboto, sans-serif; font-size:14px; line-height:1.5; color:var(--text);
+}
+.dark {
+  --bg:#111317; --surface:#1A1D23; --raised:#22262D; --border:#2A2E36; --border-subtle:#22262D; --border-strong:#6B717C;
+  --text:#E8EAED; --text-2:#C4C8CF; --muted:#A4AAB4; --accent:#6B9BFF; --accent-hover:#8FB3FF; --accent-subtle:#1B2740;
+  --danger:#F2726A; --danger-subtle:#3A1E1D; --on-accent:#0B1A33;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); }
+h1,h2,h3 { margin:0; font-weight:600; line-height:1.25; }
+h1 { font-size:24px; } h2 { font-size:16px; } h3 { font-size:14px; }
+p { margin:0; }
+a { color:var(--accent); }
+.muted { color:var(--muted); } .small { font-size:12px; }
+.ic { width:20px; height:20px; flex:none; }
+.mark { flex:none; }
+.mono { font-family:"JetBrains Mono", ui-monospace, Consolas, monospace; }
+.row { display:flex; align-items:center; gap:12px; }
+.grow { flex:1; min-width:0; }
+.stack > * + * { margin-top:8px; }
+
+/* mockup label */
+.mock-label { position:fixed; right:12px; bottom:12px; font-size:12px; padding:2px 8px; border-radius:4px;
+  background:var(--warning-subtle); color:var(--warning); border:1px solid currentColor; z-index:99; }
+.dark .mock-label { background:#33270F; color:#F0A848; bottom:auto; top:2px; right:auto; left:50%; transform:translateX(-50%); }
+
+/* buttons */
+.btn { display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 16px; border-radius:var(--r-md);
+  font:inherit; font-weight:500; border:1px solid transparent; background:none; color:var(--text); cursor:pointer; white-space:nowrap; }
+.btn.sm { height:32px; padding:0 12px; }
+.btn.primary { background:var(--accent); color:var(--on-accent); }
+.btn.secondary { border-color:var(--border-strong); background:var(--raised); }
+.btn.ghost:hover { background:var(--surface); }
+.btn.danger { background:#C8302A; color:#fff; }
+.iconbtn { width:40px; height:40px; display:inline-grid; place-items:center; border-radius:var(--r-md); border:none; background:none; color:var(--text-2); }
+
+/* inputs */
+.field label { display:block; font-weight:500; margin-bottom:4px; }
+.input { height:40px; width:100%; border:1px solid var(--border-strong); border-radius:var(--r-md); padding:0 12px; font:inherit;
+  background:var(--raised); color:var(--text); display:flex; align-items:center; gap:8px; }
+.input.placeholder { color:var(--muted); }
+
+/* badge */
+.badge { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:500; padding:1px 8px; border-radius:4px;
+  background:var(--surface); color:var(--text-2); border:1px solid var(--border-subtle); }
+.badge.success { background:var(--success-subtle); color:var(--success); border-color:transparent; }
+.badge.warning { background:var(--warning-subtle); color:var(--warning); border-color:transparent; }
+.badge.danger { background:var(--danger-subtle); color:var(--danger); border-color:transparent; }
+.badge.accent { background:var(--accent-subtle); color:var(--accent); border-color:transparent; }
+
+/* avatar */
+.av { width:32px; height:32px; border-radius:50%; display:inline-grid; place-items:center; font-size:12px; font-weight:600;
+  background:var(--surface); color:var(--text-2); border:1px solid var(--border-subtle); flex:none; }
+.av.lg { width:72px; height:72px; font-size:24px; }
+
+/* app shell */
+.shell { display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
+.side { border-right:1px solid var(--border-subtle); padding:16px 12px; display:flex; flex-direction:column; gap:4px; background:var(--bg); }
+.brand { display:flex; align-items:center; gap:8px; padding:4px 8px 16px; font-weight:600; font-size:18px; letter-spacing:-0.3px; }
+.nav a { display:flex; align-items:center; gap:12px; height:40px; padding:0 12px; border-radius:var(--r-md); color:var(--text-2);
+  text-decoration:none; font-weight:500; }
+.nav a.active { background:var(--accent-subtle); color:var(--accent); }
+.top { height:56px; border-bottom:1px solid var(--border-subtle); display:flex; align-items:center; gap:12px; padding:0 24px; }
+.search { width:360px; }
+.main { padding:32px 24px; max-width:1120px; }
+.section { margin-top:32px; }
+.section > h2 { margin-bottom:8px; }
+.list { border-top:1px solid var(--border-subtle); }
+.li { display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid var(--border-subtle); }
+.li .t { font-weight:500; }
+.tile-ic { width:36px; height:36px; border-radius:var(--r-md); display:grid; place-items:center; background:var(--surface); color:var(--text-2); flex:none; }
+
+/* tables */
+table { border-collapse:collapse; width:100%; }
+th { text-align:left; font-weight:500; color:var(--muted); font-size:12px; padding:8px; border-bottom:1px solid var(--border); }
+td { padding:10px 8px; border-bottom:1px solid var(--border-subtle); }
+
+/* meeting */
+.meet { height:100vh; display:grid; grid-template-rows:1fr 80px; background:var(--bg); }
+.stage { display:grid; grid-template-columns:1fr 360px; gap:16px; padding:16px 16px 0; min-height:0; }
+.stage.full { grid-template-columns:1fr; }
+.grid { display:grid; gap:8px; grid-template-columns:repeat(3,1fr); grid-auto-rows:1fr; min-height:0; }
+.tile { position:relative; border-radius:var(--r-xl); background:var(--surface); overflow:hidden; display:grid; place-items:center; min-height:0; }
+.tile.cam { background:linear-gradient(#2b3038,#2b3038); }
+.tile.speaking { outline:2px solid var(--accent); outline-offset:-2px; }
+.tile .name { position:absolute; left:8px; bottom:8px; font-size:12px; font-weight:500; padding:2px 8px; border-radius:4px;
+  background:rgba(0,0,0,.55); color:#fff; display:flex; gap:4px; align-items:center; }
+.tile .name .ic { width:14px; height:14px; }
+.person { width:46%; aspect-ratio:1; max-height:70%; border-radius:50% 50% 12px 12px; background:#3a4049; position:absolute; bottom:0; left:27%; }
+.person::before { content:""; position:absolute; width:46%; aspect-ratio:1; border-radius:50%; background:#4a515c; left:27%; top:-38%; }
+.chips { position:absolute; top:16px; left:16px; display:flex; gap:8px; z-index:2; }
+.chip { display:flex; align-items:center; gap:6px; height:28px; padding:0 10px; border-radius:var(--r-md); background:var(--raised);
+  font-size:12px; font-weight:500; color:var(--text); }
+.dot { width:8px; height:8px; border-radius:50%; background:#F2726A; }
+.bar { display:flex; align-items:center; padding:0 16px; gap:12px; }
+.bar .center { flex:1; display:flex; justify-content:center; gap:10px; }
+.cc { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:var(--raised); color:var(--text); border:none; }
+.cc.off { background:#C8302A; color:#fff; }
+.cc.leave { width:64px; border-radius:24px; background:#C8302A; color:#fff; }
+.cc.on { background:var(--accent-subtle); color:var(--accent); }
+.panel { background:var(--surface); border-radius:var(--r-xl); padding:16px; overflow:hidden; display:flex; flex-direction:column; gap:12px; }
+
+/* whiteboard */
+.board { position:relative; background:#FFFFFF; border-radius:var(--r-xl); overflow:hidden; color:#14171C; }
+.wb-tools { position:absolute; top:12px; left:50%; transform:translateX(-50%); display:flex; gap:2px; padding:4px; border-radius:var(--r-lg);
+  background:#FFFFFF; border:1px solid #E4E7EB; box-shadow:0 4px 16px rgba(20,23,28,.12); }
+.wb-tools .iconbtn { color:#3D434D; width:36px; height:36px; }
+.wb-tools .iconbtn.active { background:#EEF3FD; color:#1D5BD6; }
+.sep { width:1px; background:#E4E7EB; margin:4px 4px; }
+.swatch { width:18px; height:18px; border-radius:50%; margin:9px 5px; }
+.swatch.sel { outline:2px solid #1D5BD6; outline-offset:2px; }
+
+.box{width:400px;margin:64px auto}.or{display:flex;align-items:center;gap:12px;color:var(--muted);margin:20px 0}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--border-subtle)}
+.check{display:flex;gap:10px;align-items:flex-start}.cb{width:18px;height:18px;border:1.5px solid var(--border-strong);border-radius:4px;flex:none;margin-top:2px}
+.g{width:18px;height:18px;border-radius:50%;border:2px solid var(--text-2)}
+</style></head><body style="background:var(--surface)">
+<div class="box">
+  <div class="row" style="justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" class="mark" role="img" aria-label="Connect" xmlns:c2pa="http://c2pa.org/manifest"><title>Connect</title><path d="M47.32 19.14 A20 20 0 1 0 47.32 44.86" fill="none" stroke="#1D5BD6" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="32" r="5.5" fill="#1D5BD6"/><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTozYmM1NTRlMy0yMTdhLTRlYWUtYjhjOS02ZGI0N2Y1OWU5MjAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaKzGowEUZEcNwqLHRsdTs0EAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpjYTMwMzFlNi03NTFkLTQzNGQtOTc1YS1mYmQ4NTcyMWQ4NWRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoC+DZUboLnejDZT5GkmFICAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg3QNg4M2lu1a4HPZ3+u2qn9EEIMAvpBtYr56/rtmfko2kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaCMRc4JiShQ+3nAwhG+IyboAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIEyKhMsSanrQocv5jCE2eEH4pwAp3c/aY0Izs4altMsgZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQFwZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjNiYzU1NGUzLTIxN2EtNGVhZS1iOGM5LTZkYjQ3ZjU5ZTkyMC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjI2N2JkZTVlLTFhODgtNDY2MC1hOWIyLTUxMmRkY2UyM2MyZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDdA2DgzaW7Vrgc9nf67aqf0QQgwC+kG1ivnr+u2Z+SjaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggu79TGv7XUTSUWHZA4s/qfiS6Qw5WaXaO3Gy+KP8ByKCiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggBD3I6ipYVnz2qs+1n4uK+4PO+USwin5ClG5kJZ/6qGh0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQNblzCE4OXBtG5TsAHcx/KdNKPQ4pRxT8BMd77EWfk1MVtwwxmgePWyvsjDVaUKm4kWN3fWzPjDiRcoKdhvCWik=</c2pa:manifest></metadata></svg>
+<span style="font-weight:600;font-size:20px">connect</span></div>
+  <div style="background:var(--bg);border:1px solid var(--border-subtle);border-radius:8px;padding:32px;margin-top:24px">
+    <h1 style="font-size:20px">Create your Connect account</h1>
+    <p class="muted" style="margin-top:4px">Free for everyone.</p>
+    <button class="btn secondary" style="width:100%;justify-content:center;margin-top:20px"><span class="g" aria-hidden="true"></span>Continue with Google</button>
+    <div class="or">or</div>
+    <div class="stack" style="--gap:16px">
+      <div class="field"><label>Full name</label><div class="input"></div></div>
+      <div class="field" style="margin-top:16px"><label>Email</label><div class="input"></div></div>
+      <div class="field" style="margin-top:16px"><label>Password</label><div class="input" style="justify-content:space-between"><span></span><span class="small" style="color:var(--accent);font-weight:500">Show</span></div><p class="small muted" style="margin-top:4px">At least 10 characters.</p></div>
+      <div class="field" style="margin-top:16px"><label>Date of birth</label><div class="row" style="gap:8px"><div class="input placeholder" style="justify-content:space-between">Month<svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></div><div class="input placeholder" style="justify-content:space-between">Year<svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></div></div><p class="small muted" style="margin-top:4px">Connect is for people 12 and older. Under 13 needs a parent's OK.</p></div>
+      <div class="check" style="margin-top:16px"><span class="cb" aria-hidden="true"></span><span>I agree to the <a href="#">Terms of Service</a> and have read the <a href="#">Privacy Policy</a>.</span></div>
+    </div>
+    <button class="btn primary" style="width:100%;justify-content:center;margin-top:20px">Create account</button>
+  </div>
+  <p class="muted" style="text-align:center;margin-top:16px">Already have an account? <a href="#">Sign in</a></p>
+</div><div class="mock-label">Mockup</div></body></html>

@@ -1,6 +1,6 @@
 # Brand and visual identity (Phase 01)
 
-> Status: proposal for owner review. Logo files are in `brand/logo/`, preview in `brand/logo-options-preview.png`. Nothing here is final until the owner picks a logo option and it is recorded in `DECISIONS.md`.
+> Status: **approved** (D-014). Final logo files are in `brand/logo/` (preview: `brand/logo-final-preview.png`). The rejected options are kept in `brand/logo/options/` for reference.
 
 ## 1. Name
 
@@ -38,6 +38,19 @@ Recommendation: **connect.study** fits the education focus and is short. **joinc
 
 ## 2. Logo
 
+**Chosen: option A, Ring** (D-014). Final files, wordmark converted to outlines so no font is needed:
+
+| File | Use |
+| --- | --- |
+| `connect-logo.svg` | Main logo on light backgrounds |
+| `connect-logo-dark.svg` | On dark backgrounds |
+| `connect-logo-mono-black.svg`, `connect-logo-mono-white.svg` | Single-colour use |
+| `connect-mark.svg`, `connect-mark-dark.svg` | Mark alone (avatars, small spaces) |
+| `connect-app-icon.svg` | App icon, home screen, social avatar |
+| `favicon.svg` | Browser tab icon (heavier stroke for 16 px) |
+
+The options that were considered:
+
 Three original options. All are simple geometric shapes that work at 16 px (favicon) and in one colour.
 
 | Option | File | Idea | Notes |
@@ -53,7 +66,7 @@ Each option has a light and dark (`-dark.svg`) version.
 - Minimum size: mark 16 px, lockup 96 px wide.
 - Colours: blue mark with dark wordmark on light; light blue mark with light wordmark on dark; single-colour white or black allowed.
 - Do not stretch, rotate, add gradients, shadows or outlines, or put the logo on busy photos.
-- The wordmark uses Inter SemiBold. Before final use, convert the text to outlines so the logo does not depend on an installed font.
+- The wordmark is Inter SemiBold, already converted to outlines in the final files.
 
 ## 3. Colour
 
@@ -155,6 +168,6 @@ Not allowed until verified: certifications, "secure" superlatives, user counts, 
 
 ## 8. Decisions needed from the owner
 
-1. Pick a logo option (recommendation: A, Ring).
-2. Confirm blue accent #1D5BD6 and Inter.
+1. ~~Pick a logo option~~ Done: A, Ring (D-014).
+2. Blue accent #1D5BD6 and Inter are adopted as the defaults; the owner can still change them during Phase 02 review.
 3. Domain: buy one now (recommendation: connect.study or joinconnect.org) or stay on a free subdomain for now (recommended under D-011).

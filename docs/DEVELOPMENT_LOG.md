@@ -36,3 +36,14 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Domain availability checked: connect.study, joinconnect.org, connectmeet.org, connectroom.app and others available; nothing bought.
 - Colour palette for light and dark themes with calculated WCAG contrast ratios; Inter typeface; voice and tone guide.
 - Waiting on owner: logo choice, palette and type confirmation, domain decision.
+
+## 2026-12-20: Phase 01 closed
+
+- Owner chose logo A (Ring). Produced final outlined logo files, dark and single-colour versions, app icon and favicon in `brand/logo/`; moved other options to `brand/logo/options/`.
+- Recorded D-014. Phase 02 started.
+
+## 2026-12-20: Phase 02, UX flows and design system (proposal)
+
+- Added `design/tokens.json` (all colour pairs contrast-checked), `docs/DESIGN_SYSTEM.md` (foundations, layout, components, required states, responsive rules, meeting shortcuts, accessibility checklist) and `docs/UX_SCREENS.md` (25-screen inventory mapped to flows, key screen specs).
+- Built 9 static mockups in `design/mockups/` (Home desktop and phone, sign up, pre-join, meeting, teaching on a whiteboard, class stream, student assignment, admin overview) with screenshots and an overview sheet. All labelled as mockups with sample data.
+- Recorded D-015. Waiting on owner review before Phase 03.

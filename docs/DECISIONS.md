@@ -86,6 +86,18 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Status:** Accepted (owner decision)
 - **Decision:** Source lives in a private GitHub repository under the owner's account. The owner clones it to their Windows computer, Claude Code works from the local copy, and changes are pushed to GitHub.
 
+### D-014 Logo A (Ring), blue accent, Inter
+- **Date:** 2026-12-20
+- **Status:** Accepted (owner chose logo A; palette and type adopted as defaults)
+- **Decision:** The Ring mark with the lowercase "connect" wordmark is the Connect logo. Accent #1D5BD6, Inter for interface text. Phase 01 is closed.
+- **Consequence:** Domain purchase is still open (D-OPEN-15); Connect stays on a free hosting subdomain until the owner decides.
+
+### D-015 Design system basics
+- **Date:** 2026-12-20
+- **Status:** Proposed (Phase 02, awaiting owner review)
+- **Decision:** Lists and sections instead of cards; Lucide icons (ISC, free); meetings use the dark theme by default with whiteboards on a light canvas; whiteboard toolbar at the top on desktop and at the bottom on tablets and phones; parent consent step in sign up for under-13 users.
+- **Consequence:** Phase 03 sets these up as the Tailwind theme and restyled shadcn/ui components, using `design/tokens.json`.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |
@@ -98,6 +110,7 @@ Architecture and product decision records. Newest decisions take precedence over
 | D-OPEN-10 | Pull a thin meeting slice forward after Phase 05 | Yes, to de-risk WebRTC early |
 | D-OPEN-11 | Jurisdiction of incorporation | Owner and counsel |
 | D-OPEN-12 | Native mobile and desktop apps | Web-first; revisit after beta |
+| D-OPEN-15 | Buy a domain (connect.study or joinconnect.org were available) | Not yet; use a free subdomain under D-011 |
 | D-OPEN-14 | Whether and how a Pro plan exists | Defer until after private beta; if added, only for costly extra capacity or voluntary support |
 
 Resolved: D-OPEN-01 (D-010), D-OPEN-02 and D-OPEN-09 (D-011), D-OPEN-06 (D-012), D-OPEN-13 (D-013).

@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Connect mockup: Admin overview</title><style>{{css}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--border-subtle);border-radius:8px;margin-top:20px}
+.stat{padding:16px 20px;border-right:1px solid var(--border-subtle)}.stat:last-child{border-right:0}.stat b{display:block;font-size:28px;font-weight:600;margin-top:4px}
+.adminside .nav a{height:36px}
+</style></head><body><div class="shell">
+<nav class="side adminside" aria-label="Admin"><div class="brand">{{mark}}<span>connect</span><span class="badge accent" style="margin-left:4px">Admin</span></div><div class="nav">
+<a class="active" href="#" aria-current="page">{{i:activity}}Overview</a><a href="#">{{i:users}}Users</a><a href="#">{{i:video}}Meetings</a><a href="#">{{i:school}}Classrooms</a><a href="#">{{i:monitor-up}}Infrastructure</a><a href="#">{{i:folder}}Storage</a><a href="#">{{i:shield}}Security</a><a href="#">{{i:message-square}}Support</a><a href="#">{{i:file-text}}Audit log</a><a href="#">{{i:settings}}Feature flags</a></div></nav>
+<div><header class="top"><h2 class="grow">Overview</h2><span class="badge warning">Sample data</span><span class="muted small">Signed in as Owner · MFA verified</span><span class="av">OA</span></header>
+<main class="main">
+  <div class="stats">
+    <div class="stat"><span class="muted">Total users</span><b>1,284</b><span class="small muted">48 more than last week</span></div>
+    <div class="stat"><span class="muted">New signups, 7 days</span><b>48</b><span class="small muted">6 fewer than last week</span></div>
+    <div class="stat"><span class="muted">Active users, 30 days</span><b>316</b><span class="small muted">25% of all users</span></div>
+    <div class="stat"><span class="muted">Live meetings now</span><b>12</b><span class="small muted">64 participants</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:32px">
+  <section class="section"><div class="row"><h2 class="grow">Registrations</h2><button class="btn ghost sm">Last 30 days{{i:chevron-down}}</button><button class="btn ghost sm">Show as table</button></div>
+    <svg viewBox="0 0 600 200" style="width:100%;margin-top:8px" role="img" aria-label="Line chart: registrations rose from about 1,060 to 1,284 over 30 days">
+      <g stroke="#E4E7EB">
+        <line x1="40" y1="20" x2="600" y2="20"/><line x1="40" y1="70" x2="600" y2="70"/><line x1="40" y1="120" x2="600" y2="120"/><line x1="40" y1="170" x2="600" y2="170"/></g>
+      <g fill="#5F6672" font-size="11"><text x="0" y="24">1.3K</text><text x="0" y="74">1.2K</text><text x="0" y="124">1.1K</text><text x="0" y="174">1.0K</text>
+        <text x="40" y="192">Nov 21</text><text x="300" y="192">Dec 5</text><text x="555" y="192">Dec 20</text></g>
+      <polyline fill="none" stroke="#1D5BD6" stroke-width="2" points="40,150 80,146 120,140 160,138 200,130 240,122 280,118 320,104 360,98 400,86 440,72 480,60 520,48 560,38 600,28"/>
+    </svg></section>
+  <section class="section"><h2>System health</h2><div class="list" style="margin-top:8px">
+    <div class="li"><span class="grow">Web app</span><span class="badge success">{{i:check}}Operational</span></div>
+    <div class="li"><span class="grow">Media servers</span><span class="badge success">{{i:check}}Operational</span></div>
+    <div class="li"><span class="grow">Whiteboard sync</span><span class="badge success">{{i:check}}Operational</span></div>
+    <div class="li"><span class="grow">Email delivery</span><span class="badge warning">Delayed, 2 min</span></div>
+    <div class="li"><span class="grow">Free tier usage</span><span class="small muted">Storage 31% · Media 44%</span></div></div></section>
+  </div>
+  <section class="section"><div class="row"><h2 class="grow">Recent registrations</h2><a href="#" class="small">All users</a></div>
+    <table style="margin-top:8px"><thead><tr><th>User</th><th>Email</th><th>Registered</th><th>Method</th><th>Status</th></tr></thead><tbody>
+      <tr><td>Alex Morgan</td><td>alex.m@example.com</td><td>Today, 10:42 AM</td><td>Google</td><td><span class="badge success">Verified</span></td></tr>
+      <tr><td>Sarah Johnson</td><td>sarahj@example.com</td><td>Today, 9:16 AM</td><td>Email</td><td><span class="badge success">Verified</span></td></tr>
+      <tr><td>David Smith</td><td>d.smith@example.com</td><td>Today, 8:03 AM</td><td>Email</td><td><span class="badge warning">Pending</span></td></tr>
+    </tbody></table></section>
+</main></div></div><div class="mock-label">Mockup, sample data</div></body></html>

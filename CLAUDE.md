@@ -15,7 +15,8 @@ You act as founding CTO, principal architect, senior product designer, security 
 ## Current phase
 
 - Phase 00 (company definition and product requirements): **complete**, owner answers recorded in `docs/DECISIONS.md` (D-010 to D-013).
-- Phase 01 (branding and visual identity): **in progress**.
+- Phase 01 (branding and visual identity): **complete** (logo A, D-014).
+- Phase 02 (UX flows and design system): **complete, awaiting owner review**. Next is Phase 03 (engineering architecture and repository setup); do not start it until instructed.
 
 Key owner decisions to respect: keep the name Connect; build on free tiers, free plan is the default and a Pro plan may never lock features (D-011); minimum age 12 with parental consent for under-13 users (D-012); private GitHub repo cloned locally (D-013).
 
@@ -74,6 +75,9 @@ Then append an entry to `docs/DEVELOPMENT_LOG.md`, record any decisions in `docs
 | `docs/USER_FLOWS.md` | Primary user journeys |
 | `docs/DESIGN_PRINCIPLES.md` | UX and visual rules |
 | `docs/BRAND.md` | Name, logo, colour, type, voice (Phase 01) |
+| `docs/DESIGN_SYSTEM.md` | Components, states, layout, responsive and keyboard rules (Phase 02) |
+| `docs/UX_SCREENS.md` | Screen inventory and key screen specs (Phase 02) |
+| `design/` | Design tokens and static mockups (Phase 02) |
 | `docs/ARCHITECTURE.md` | System design, options and trade-offs |
 | `docs/ADMIN_REQUIREMENTS.md` | Connect Admin console |
 | `docs/SECURITY.md` | Security requirements and threat model |

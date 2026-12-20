@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Connect mockup: Pre-join</title><style>{{css}}
+.wrap{min-height:100vh;display:grid;grid-template-columns:1.4fr 1fr;gap:48px;align-items:center;padding:48px 64px}
+.preview{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#2b3038}
+.pv-controls{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:12px}
+.meter{display:flex;gap:3px;align-items:flex-end;height:16px}.meter i{width:4px;background:var(--success);border-radius:2px}
+</style></head>
+<body class="dark">
+<header class="row" style="position:absolute;top:16px;left:24px">{{mark}}<span style="font-weight:600;font-size:18px">connect</span></header>
+<div class="wrap">
+  <div>
+    <div class="preview"><div class="person"></div>
+      <div class="pv-controls"><button class="cc" aria-label="Turn off microphone">{{i:mic}}</button><button class="cc" aria-label="Turn off camera">{{i:video}}</button></div>
+    </div>
+    <div class="row" style="margin-top:16px;gap:24px">
+      <div class="row" style="gap:8px">{{i:mic}}<span class="small">Microphone (Realtek Audio)</span>{{i:chevron-down}}</div>
+      <div class="meter" aria-label="Microphone level"><i style="height:6px"></i><i style="height:10px"></i><i style="height:14px"></i><i style="height:8px"></i><i style="height:4px;background:var(--border)"></i></div>
+      <div class="row" style="gap:8px">{{i:video}}<span class="small">HD Webcam</span>{{i:chevron-down}}</div>
+    </div>
+  </div>
+  <div class="stack" style="text-align:center">
+    <h1>Mathematics lesson</h1>
+    <p class="muted">Ada, Sam and 3 others are here</p>
+    <div style="margin-top:24px"><button class="btn primary" style="height:48px;padding:0 32px;font-size:16px">Join now</button></div>
+    <div><button class="btn ghost">Join without video</button></div>
+    <p class="muted small mono" style="margin-top:24px">Meeting code: kfm-rzpd-qta</p>
+  </div>
+</div>
+<div class="mock-label">Mockup, sample data</div>
+</body></html>

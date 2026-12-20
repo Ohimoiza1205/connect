@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Connect mockup: Home on a phone</title><meta name="viewport" content="width=390"><style>{{css}}
+body{width:390px;min-height:844px;position:relative}.mtop{display:flex;align-items:center;gap:8px;padding:12px 16px}
+.tabbar{position:absolute;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--border-subtle);background:var(--bg);padding:6px 0 18px}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);text-decoration:none;font-weight:500}.tabbar a.active{color:var(--accent)}
+</style></head><body>
+<header class="mtop">{{mark}}<span style="font-weight:600;font-size:18px" class="grow">connect</span><button class="iconbtn" aria-label="Notifications">{{i:bell}}</button><span class="av">OA</span></header>
+<main style="padding:8px 16px 100px">
+  <p class="muted">Sunday, December 20</p><h1 style="margin-top:2px">Good morning, Ohinoyi</h1>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px">
+    <button class="btn primary" style="height:48px;justify-content:center">{{i:video}}New meeting</button>
+    <button class="btn secondary" style="height:48px;justify-content:center">{{i:link}}Join</button></div>
+  <section class="section" style="margin-top:28px"><h2>Upcoming</h2><div class="list" style="margin-top:8px">
+    <div class="li"><div class="grow"><div class="t">Mathematics lesson</div><div class="muted small">Today, 4:00 PM</div></div><button class="btn secondary sm" style="height:40px">Join</button></div>
+    <div class="li"><div class="grow"><div class="t">Family call</div><div class="muted small">Today, 7:30 PM</div></div></div></div></section>
+  <section class="section" style="margin-top:28px"><h2>Recent whiteboards</h2><div class="list" style="margin-top:8px">
+    <div class="li"><div class="tile-ic">{{i:pen-tool}}</div><div class="grow"><div class="t">Algebra lesson</div><div class="muted small">Edited yesterday</div></div></div></div></section>
+</main>
+<nav class="tabbar" aria-label="Main"><a class="active" href="#" aria-current="page">{{i:home}}Home</a><a href="#">{{i:video}}Meetings</a><a href="#">{{i:school}}Classes</a><a href="#">{{i:calendar}}Calendar</a><a href="#">{{i:more-vertical}}More</a></nav>
+<div class="mock-label" style="top:8px;bottom:auto">Mockup, sample data</div></body></html>

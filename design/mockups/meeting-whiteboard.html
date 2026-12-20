@@ -1,0 +1,187 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Connect mockup: Teaching on a whiteboard</title><style>/* Connect mockup styles. Values mirror design/tokens.json. Static mockups only, not app code. */
+@font-face { font-family: Inter; src: local("Inter"), local("Inter Regular"); }
+:root {
+  --bg:#FFFFFF; --surface:#F6F7F9; --raised:#FFFFFF; --border:#C9CDD4; --border-subtle:#E4E7EB; --border-strong:#8A919C;
+  --text:#14171C; --text-2:#3D434D; --muted:#5F6672; --accent:#1D5BD6; --accent-hover:#1747A6; --accent-subtle:#EEF3FD;
+  --danger:#C8302A; --danger-subtle:#FCEEED; --success:#1E7F4F; --success-subtle:#EAF6EF; --warning:#A35400; --warning-subtle:#FDF3E6;
+  --on-accent:#FFFFFF;
+  --r-md:6px; --r-lg:8px; --r-xl:12px;
+  font-family: Inter, system-ui, "Segoe UI", Roboto, sans-serif; font-size:14px; line-height:1.5; color:var(--text);
+}
+.dark {
+  --bg:#111317; --surface:#1A1D23; --raised:#22262D; --border:#2A2E36; --border-subtle:#22262D; --border-strong:#6B717C;
+  --text:#E8EAED; --text-2:#C4C8CF; --muted:#A4AAB4; --accent:#6B9BFF; --accent-hover:#8FB3FF; --accent-subtle:#1B2740;
+  --danger:#F2726A; --danger-subtle:#3A1E1D; --on-accent:#0B1A33;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); }
+h1,h2,h3 { margin:0; font-weight:600; line-height:1.25; }
+h1 { font-size:24px; } h2 { font-size:16px; } h3 { font-size:14px; }
+p { margin:0; }
+a { color:var(--accent); }
+.muted { color:var(--muted); } .small { font-size:12px; }
+.ic { width:20px; height:20px; flex:none; }
+.mark { flex:none; }
+.mono { font-family:"JetBrains Mono", ui-monospace, Consolas, monospace; }
+.row { display:flex; align-items:center; gap:12px; }
+.grow { flex:1; min-width:0; }
+.stack > * + * { margin-top:8px; }
+
+/* mockup label */
+.mock-label { position:fixed; right:12px; bottom:12px; font-size:12px; padding:2px 8px; border-radius:4px;
+  background:var(--warning-subtle); color:var(--warning); border:1px solid currentColor; z-index:99; }
+.dark .mock-label { background:#33270F; color:#F0A848; bottom:auto; top:2px; right:auto; left:50%; transform:translateX(-50%); }
+
+/* buttons */
+.btn { display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 16px; border-radius:var(--r-md);
+  font:inherit; font-weight:500; border:1px solid transparent; background:none; color:var(--text); cursor:pointer; white-space:nowrap; }
+.btn.sm { height:32px; padding:0 12px; }
+.btn.primary { background:var(--accent); color:var(--on-accent); }
+.btn.secondary { border-color:var(--border-strong); background:var(--raised); }
+.btn.ghost:hover { background:var(--surface); }
+.btn.danger { background:#C8302A; color:#fff; }
+.iconbtn { width:40px; height:40px; display:inline-grid; place-items:center; border-radius:var(--r-md); border:none; background:none; color:var(--text-2); }
+
+/* inputs */
+.field label { display:block; font-weight:500; margin-bottom:4px; }
+.input { height:40px; width:100%; border:1px solid var(--border-strong); border-radius:var(--r-md); padding:0 12px; font:inherit;
+  background:var(--raised); color:var(--text); display:flex; align-items:center; gap:8px; }
+.input.placeholder { color:var(--muted); }
+
+/* badge */
+.badge { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:500; padding:1px 8px; border-radius:4px;
+  background:var(--surface); color:var(--text-2); border:1px solid var(--border-subtle); }
+.badge.success { background:var(--success-subtle); color:var(--success); border-color:transparent; }
+.badge.warning { background:var(--warning-subtle); color:var(--warning); border-color:transparent; }
+.badge.danger { background:var(--danger-subtle); color:var(--danger); border-color:transparent; }
+.badge.accent { background:var(--accent-subtle); color:var(--accent); border-color:transparent; }
+
+/* avatar */
+.av { width:32px; height:32px; border-radius:50%; display:inline-grid; place-items:center; font-size:12px; font-weight:600;
+  background:var(--surface); color:var(--text-2); border:1px solid var(--border-subtle); flex:none; }
+.av.lg { width:72px; height:72px; font-size:24px; }
+
+/* app shell */
+.shell { display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
+.side { border-right:1px solid var(--border-subtle); padding:16px 12px; display:flex; flex-direction:column; gap:4px; background:var(--bg); }
+.brand { display:flex; align-items:center; gap:8px; padding:4px 8px 16px; font-weight:600; font-size:18px; letter-spacing:-0.3px; }
+.nav a { display:flex; align-items:center; gap:12px; height:40px; padding:0 12px; border-radius:var(--r-md); color:var(--text-2);
+  text-decoration:none; font-weight:500; }
+.nav a.active { background:var(--accent-subtle); color:var(--accent); }
+.top { height:56px; border-bottom:1px solid var(--border-subtle); display:flex; align-items:center; gap:12px; padding:0 24px; }
+.search { width:360px; }
+.main { padding:32px 24px; max-width:1120px; }
+.section { margin-top:32px; }
+.section > h2 { margin-bottom:8px; }
+.list { border-top:1px solid var(--border-subtle); }
+.li { display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid var(--border-subtle); }
+.li .t { font-weight:500; }
+.tile-ic { width:36px; height:36px; border-radius:var(--r-md); display:grid; place-items:center; background:var(--surface); color:var(--text-2); flex:none; }
+
+/* tables */
+table { border-collapse:collapse; width:100%; }
+th { text-align:left; font-weight:500; color:var(--muted); font-size:12px; padding:8px; border-bottom:1px solid var(--border); }
+td { padding:10px 8px; border-bottom:1px solid var(--border-subtle); }
+
+/* meeting */
+.meet { height:100vh; display:grid; grid-template-rows:1fr 80px; background:var(--bg); }
+.stage { display:grid; grid-template-columns:1fr 360px; gap:16px; padding:16px 16px 0; min-height:0; }
+.stage.full { grid-template-columns:1fr; }
+.grid { display:grid; gap:8px; grid-template-columns:repeat(3,1fr); grid-auto-rows:1fr; min-height:0; }
+.tile { position:relative; border-radius:var(--r-xl); background:var(--surface); overflow:hidden; display:grid; place-items:center; min-height:0; }
+.tile.cam { background:linear-gradient(#2b3038,#2b3038); }
+.tile.speaking { outline:2px solid var(--accent); outline-offset:-2px; }
+.tile .name { position:absolute; left:8px; bottom:8px; font-size:12px; font-weight:500; padding:2px 8px; border-radius:4px;
+  background:rgba(0,0,0,.55); color:#fff; display:flex; gap:4px; align-items:center; }
+.tile .name .ic { width:14px; height:14px; }
+.person { width:46%; aspect-ratio:1; max-height:70%; border-radius:50% 50% 12px 12px; background:#3a4049; position:absolute; bottom:0; left:27%; }
+.person::before { content:""; position:absolute; width:46%; aspect-ratio:1; border-radius:50%; background:#4a515c; left:27%; top:-38%; }
+.chips { position:absolute; top:16px; left:16px; display:flex; gap:8px; z-index:2; }
+.chip { display:flex; align-items:center; gap:6px; height:28px; padding:0 10px; border-radius:var(--r-md); background:var(--raised);
+  font-size:12px; font-weight:500; color:var(--text); }
+.dot { width:8px; height:8px; border-radius:50%; background:#F2726A; }
+.bar { display:flex; align-items:center; padding:0 16px; gap:12px; }
+.bar .center { flex:1; display:flex; justify-content:center; gap:10px; }
+.cc { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:var(--raised); color:var(--text); border:none; }
+.cc.off { background:#C8302A; color:#fff; }
+.cc.leave { width:64px; border-radius:24px; background:#C8302A; color:#fff; }
+.cc.on { background:var(--accent-subtle); color:var(--accent); }
+.panel { background:var(--surface); border-radius:var(--r-xl); padding:16px; overflow:hidden; display:flex; flex-direction:column; gap:12px; }
+
+/* whiteboard */
+.board { position:relative; background:#FFFFFF; border-radius:var(--r-xl); overflow:hidden; color:#14171C; }
+.wb-tools { position:absolute; top:12px; left:50%; transform:translateX(-50%); display:flex; gap:2px; padding:4px; border-radius:var(--r-lg);
+  background:#FFFFFF; border:1px solid #E4E7EB; box-shadow:0 4px 16px rgba(20,23,28,.12); }
+.wb-tools .iconbtn { color:#3D434D; width:36px; height:36px; }
+.wb-tools .iconbtn.active { background:#EEF3FD; color:#1D5BD6; }
+.sep { width:1px; background:#E4E7EB; margin:4px 4px; }
+.swatch { width:18px; height:18px; border-radius:50%; margin:9px 5px; }
+.swatch.sel { outline:2px solid #1D5BD6; outline-offset:2px; }
+
+.film{display:flex;flex-direction:column;gap:8px}.film .tile{aspect-ratio:16/10;min-height:0}
+.hostbar{position:absolute;top:12px;right:12px;display:flex;gap:8px;align-items:center}
+.hostbar .btn{background:#fff;color:#14171C;border-color:#C9CDD4}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:4px;align-items:center;font-size:12px;color:#3D434D;background:#fff;border:1px solid #E4E7EB;border-radius:6px;padding:2px 8px}
+.cursor{position:absolute;font-size:11px;font-weight:500;color:#fff;background:#6B3FC4;padding:1px 6px;border-radius:4px}
+</style></head>
+<body class="dark"><div class="meet">
+<div class="stage" style="grid-template-columns:1fr 220px;position:relative">
+  <div class="chips" style="left:24px;top:24px"><span class="chip" style="background:#F6F7F9;color:#14171C"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 13-.654-4.736a4 4 0 0 0-2.756-3.266l-9.163-2.9a2 2 0 0 0-2.017.493l-.82.819a2 2 0 0 0-.492 2.017l2.9 9.163a4 4 0 0 0 3.266 2.756L13 18" /> <path d="M18.648 12.352a1.205 1.205 0 0 1 1.704 0l1.296 1.296a1.205 1.205 0 0 1 0 1.704l-6.296 6.296a1.205 1.205 0 0 1-1.704 0l-1.296-1.296a1.205 1.205 0 0 1 0-1.704z" /> <path d="m3 3 6.586 6.586" /> <circle cx="11" cy="11" r="2" /></svg>Ms Bello is presenting</span></div>
+  <div class="board">
+    <div class="wb-tools" role="toolbar" aria-label="Drawing tools">
+      <button class="iconbtn" aria-label="Select"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.97 15.76a3 3 0 0 1 1.8-1.8l5.71-2.08a1 1 0 0 0-.1-1.8l-17-7a1 1 0 0 0-1.3 1.3l7 17a1 1 0 0 0 1.86-.04z" /></svg></button>
+      <button class="iconbtn active" aria-label="Pen"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></svg></button>
+      <button class="iconbtn" aria-label="Highlighter"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3" /> <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg></button>
+      <button class="iconbtn" aria-label="Eraser"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21" /> <path d="m5.082 11.09 8.828 8.828" /></svg></button>
+      <button class="iconbtn" aria-label="Shapes"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /></svg></button>
+      <button class="iconbtn" aria-label="Text"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16" /> <path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" /> <path d="M9 20h6" /></svg></button>
+      <button class="iconbtn" aria-label="Insert image or PDF"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /> <circle cx="9" cy="9" r="2" /> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg></button>
+      <span class="sep"></span>
+      <span class="swatch sel" style="background:#14171C"></span><span class="swatch" style="background:#1D5BD6"></span><span class="swatch" style="background:#C8302A"></span><span class="swatch" style="background:#1E7F4F"></span>
+      <span class="sep"></span>
+      <button class="iconbtn" aria-label="Undo"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" /></svg></button><button class="iconbtn" aria-label="Redo"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5" /> <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13" /></svg></button>
+    </div>
+    <div class="hostbar"><button class="btn sm"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></svg>Everyone can draw<svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button></div>
+    <svg viewBox="0 0 800 460" style="position:absolute;inset:70px 40px 40px 40px;width:calc(100% - 80px);height:calc(100% - 110px)" aria-label="Board content: solving 2x plus 3 equals 11">
+      <g fill="none" stroke="#14171C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" font-family="Inter, sans-serif" font-weight="500">
+        <text x="60" y="80" font-size="44" fill="#14171C" stroke="none">2x + 3 = 11</text>
+        <text x="60" y="160" font-size="44" fill="#14171C" stroke="none">2x = 11 − 3</text>
+        <text x="60" y="240" font-size="44" fill="#14171C" stroke="none">2x = 8</text>
+        <text x="60" y="320" font-size="44" fill="#1D5BD6" stroke="none">x = 4</text>
+        <path d="M52 338 C 110 350, 160 345, 205 336" stroke="#1D5BD6"/>
+        <path d="M262 150 C 290 120, 320 112, 345 120" stroke="#C8302A"/>
+        <text x="350" y="130" font-size="26" fill="#C8302A" stroke="none">take 3 from both sides</text>
+        <rect x="470" y="210" width="260" height="140" rx="8" stroke="#1E7F4F"/>
+        <text x="490" y="260" font-size="26" fill="#1E7F4F" stroke="none">Check:</text>
+        <text x="490" y="310" font-size="26" fill="#1E7F4F" stroke="none">2(4) + 3 = 11 ✓</text>
+      </g>
+      <rect x="50" y="202" width="170" height="48" fill="#F0A848" opacity=".35"/>
+    </svg>
+    <span class="cursor" style="left:62%;top:30%">Sam</span>
+    <div class="zoom"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>Saved · 100%</div>
+  </div>
+  <div class="film">
+    <div class="tile cam speaking"><div class="person"></div><span class="name">Ms Bello</span></div>
+    <div class="tile cam"><div class="person"></div><span class="name"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3" /> <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33" /> <path d="M16.95 16.95A7 7 0 0 1 5 12v-2" /> <path d="M18.89 13.23A7 7 0 0 0 19 12v-2" /> <path d="m2 2 20 20" /> <path d="M9 9v3a3 3 0 0 0 5.12 2.12" /></svg>Sam</span></div>
+    <div class="tile"><span class="av">AO</span><span class="name"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3" /> <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33" /> <path d="M16.95 16.95A7 7 0 0 1 5 12v-2" /> <path d="M18.89 13.23A7 7 0 0 0 19 12v-2" /> <path d="m2 2 20 20" /> <path d="M9 9v3a3 3 0 0 0 5.12 2.12" /></svg>Ada O.</span></div>
+    <div class="tile cam"><div class="person"></div><span class="name"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3" /> <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33" /> <path d="M16.95 16.95A7 7 0 0 1 5 12v-2" /> <path d="M18.89 13.23A7 7 0 0 0 19 12v-2" /> <path d="m2 2 20 20" /> <path d="M9 9v3a3 3 0 0 0 5.12 2.12" /></svg>Grace</span></div>
+    <div class="small muted" style="text-align:center">+2 more</div>
+  </div>
+</div>
+<div class="bar">
+  <div class="small" style="width:220px">4:31 PM · Mathematics lesson</div>
+  <div class="center">
+    <button class="cc" aria-label="Microphone on"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3" /> <path d="M19 10v2a7 7 0 0 1-14 0v-2" /> <rect x="9" y="2" width="6" height="13" rx="3" /></svg></button>
+    <button class="cc" aria-label="Camera on"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" /> <rect x="2" y="6" width="14" height="12" rx="2" /></svg></button>
+    <button class="cc" aria-label="Share screen"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 10 3-3 3 3" /> <path d="M12 13V7" /> <rect width="20" height="14" x="2" y="3" rx="2" /> <path d="M12 17v4" /> <path d="M8 21h8" /></svg></button>
+    <button class="cc on" aria-label="Whiteboard, presenting"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 13-.654-4.736a4 4 0 0 0-2.756-3.266l-9.163-2.9a2 2 0 0 0-2.017.493l-.82.819a2 2 0 0 0-.492 2.017l2.9 9.163a4 4 0 0 0 3.266 2.756L13 18" /> <path d="M18.648 12.352a1.205 1.205 0 0 1 1.704 0l1.296 1.296a1.205 1.205 0 0 1 0 1.704l-6.296 6.296a1.205 1.205 0 0 1-1.704 0l-1.296-1.296a1.205 1.205 0 0 1 0-1.704z" /> <path d="m3 3 6.586 6.586" /> <circle cx="11" cy="11" r="2" /></svg></button>
+    <button class="cc" aria-label="Raise hand"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" /> <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" /> <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" /> <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></svg></button>
+    <button class="cc" aria-label="More options"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="12" cy="5" r="1" /> <circle cx="12" cy="19" r="1" /></svg></button>
+    <button class="cc leave" aria-label="Leave meeting"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.1 13.9a14 14 0 0 0 3.732 2.668 1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 18 18 0 0 1-12.728-5.272" /> <path d="M22 2 2 22" /> <path d="M4.76 13.582A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 .244.473" /></svg></button>
+  </div>
+  <div class="row" style="width:220px;justify-content:flex-end;gap:4px">
+    <button class="cc" aria-label="People"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></svg></button><button class="cc" aria-label="Chat"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></svg></button>
+  </div>
+</div></div>
+<div class="mock-label">Mockup, sample data</div>
+</body></html>

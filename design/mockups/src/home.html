@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Connect mockup: Home</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>{{css}}</style></head>
+<body><div class="shell">
+<nav class="side" aria-label="Main">
+  <div class="brand">{{mark}}<span>connect</span></div>
+  <div class="nav">
+    <a class="active" href="#" aria-current="page">{{i:home}}Home</a>
+    <a href="#">{{i:video}}Meetings</a>
+    <a href="#">{{i:school}}Classrooms</a>
+    <a href="#">{{i:pen-tool}}Whiteboards</a>
+    <a href="#">{{i:folder}}Files</a>
+    <a href="#">{{i:calendar}}Calendar</a>
+  </div>
+</nav>
+<div>
+  <header class="top">
+    <div class="input placeholder search">{{i:search}}Search meetings, classes and boards</div>
+    <div class="grow"></div>
+    <button class="iconbtn" aria-label="Notifications">{{i:bell}}</button>
+    <span class="av" aria-label="Account">OA</span>
+  </header>
+  <main class="main">
+    <p class="muted">Sunday, December 20</p>
+    <h1 style="margin-top:4px">Good morning, Ohinoyi</h1>
+    <div class="row" style="margin-top:20px">
+      <button class="btn primary">{{i:video}}New meeting{{i:chevron-down}}</button>
+      <div class="input placeholder" style="width:240px">{{i:link}}Enter a code or link</div>
+      <button class="btn secondary">Join</button>
+    </div>
+
+    <section class="section">
+      <h2>Upcoming</h2>
+      <div class="list">
+        <div class="li"><div class="tile-ic">{{i:school}}</div><div class="grow"><div class="t">Mathematics lesson</div><div class="muted small">Today, 4:00 PM · Year 7 Maths</div></div><button class="btn secondary sm">Join</button></div>
+        <div class="li"><div class="tile-ic">{{i:video}}</div><div class="grow"><div class="t">Family call</div><div class="muted small">Today, 7:30 PM · 5 invited</div></div><button class="btn ghost sm">Details</button></div>
+        <div class="li"><div class="tile-ic">{{i:school}}</div><div class="grow"><div class="t">Algebra revision</div><div class="muted small">Tomorrow, 4:00 PM · Year 7 Maths</div></div><button class="btn ghost sm">Details</button></div>
+      </div>
+    </section>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:32px">
+      <section class="section">
+        <h2>To grade</h2>
+        <div class="list">
+          <div class="li"><div class="tile-ic">{{i:file-text}}</div><div class="grow"><div class="t">Fractions worksheet</div><div class="muted small">Year 7 Maths · 14 of 20 turned in</div></div><button class="btn ghost sm">Review</button></div>
+        </div>
+      </section>
+      <section class="section">
+        <h2>Recent whiteboards</h2>
+        <div class="list">
+          <div class="li"><div class="tile-ic">{{i:pen-tool}}</div><div class="grow"><div class="t">Algebra lesson</div><div class="muted small">Edited yesterday</div></div></div>
+          <div class="li"><div class="tile-ic">{{i:pen-tool}}</div><div class="grow"><div class="t">Holiday plans</div><div class="muted small">Edited Dec 15</div></div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div></div>
+<div class="mock-label">Mockup, sample data</div>
+</body></html>

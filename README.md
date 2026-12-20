@@ -10,7 +10,7 @@ Connect is a unified communications, education and collaboration platform. It br
 
 | Item | Status |
 | --- | --- |
-| Current phase | Phase 01, branding and visual identity (Phase 00 complete) |
+| Current phase | Phase 02 design system complete, awaiting review. Next: Phase 03 |
 | Application code | None yet. Implementation starts in Phase 03. |
 | Deployments | None |
 | Legal entity | Not incorporated. No legal claims should be made. |
@@ -38,7 +38,7 @@ Start with `CLAUDE.md`, then read in this order:
 2. `docs/PRODUCT_REQUIREMENTS.md`
 3. `docs/FEATURE_MATRIX.md`
 4. `docs/USER_ROLES.md` and `docs/USER_FLOWS.md`
-5. `docs/DESIGN_PRINCIPLES.md` and `docs/BRAND.md`
+5. `docs/DESIGN_PRINCIPLES.md`, `docs/BRAND.md`, `docs/DESIGN_SYSTEM.md`, `docs/UX_SCREENS.md` and `design/`
 6. `docs/ARCHITECTURE.md` and `docs/INFRASTRUCTURE.md`
 7. `docs/ADMIN_REQUIREMENTS.md`
 8. `docs/SECURITY.md`, `docs/PRIVACY_REQUIREMENTS.md`, `docs/LEGAL_REQUIREMENTS.md`
