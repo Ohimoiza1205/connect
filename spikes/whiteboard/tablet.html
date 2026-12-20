@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whiteboard stylus test</title>
+<meta name="claude:search" content="A full-screen drawing board for trying a stylus or finger on a tablet or phone. It is a test of the Excalidraw whiteboard that Connect plans to use, with a small bar that reports whether real pen pressure is coming through. Nothing is saved or sent anywhere.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@excalidraw/excalidraw@0.18.1/dist/prod/index.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1420);--ink:light-dark(#141a26,#e8ecf4);--muted:light-dark(#5a6475,#a3adbf);--line:light-dark(#dde2ea,#2a3244);--accent:light-dark(#1d5bd6,#6b9bff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:8px 14px;border-bottom:1px solid var(--line)}
+header b{font-weight:600}
+header span{color:var(--muted);font-size:13px}
+#pen{margin-inline-start:auto;font-size:13px}
+#pen.yes{color:var(--accent);font-weight:600}
+#board{flex:1;position:relative}
+#status{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <b>Whiteboard stylus test</b>
+  <span>An experiment for Connect, not the real app. Nothing is saved or sent.</span>
+  <span id="pen" aria-live="polite">Draw with the pen tool to check pressure</span>
+</header>
+<div id="board"><div id="status">Loading the board...</div></div>
+<!-- Libraries on the CDN pin different React copies; send them all to one copy. -->
+<script type="importmap">
+{
+ "imports": {
+  "https://cdn.jsdelivr.net/npm/react@18.2.0/+esm": "https://cdn.jsdelivr.net/npm/react@19.2.5/+esm",
+  "https://cdn.jsdelivr.net/npm/react@18.2.0/jsx-runtime/+esm": "https://cdn.jsdelivr.net/npm/react@19.2.5/jsx-runtime/+esm",
+  "https://cdn.jsdelivr.net/npm/react-dom@18.2.0/+esm": "https://cdn.jsdelivr.net/npm/react-dom@19.2.5/+esm",
+  "https://cdn.jsdelivr.net/npm/react@18.3.1/+esm": "https://cdn.jsdelivr.net/npm/react@19.2.5/+esm",
+  "https://cdn.jsdelivr.net/npm/react@18.3.1/jsx-runtime/+esm": "https://cdn.jsdelivr.net/npm/react@19.2.5/jsx-runtime/+esm",
+  "https://cdn.jsdelivr.net/npm/react-dom@18.3.1/+esm": "https://cdn.jsdelivr.net/npm/react-dom@19.2.5/+esm",
+  "https://cdn.jsdelivr.net/npm/react@19.0.0/+esm": "https://cdn.jsdelivr.net/npm/react@19.2.5/+esm",
+  "https://cdn.jsdelivr.net/npm/react@19.0.0/jsx-runtime/+esm": "https://cdn.jsdelivr.net/npm/react@19.2.5/jsx-runtime/+esm",
+  "https://cdn.jsdelivr.net/npm/react-dom@19.0.0/+esm": "https://cdn.jsdelivr.net/npm/react-dom@19.2.5/+esm",
+  "https://cdn.jsdelivr.net/npm/react@19.2.7/+esm": "https://cdn.jsdelivr.net/npm/react@19.2.5/+esm",
+  "https://cdn.jsdelivr.net/npm/react@19.2.7/jsx-runtime/+esm": "https://cdn.jsdelivr.net/npm/react@19.2.5/jsx-runtime/+esm",
+  "https://cdn.jsdelivr.net/npm/react-dom@19.2.7/+esm": "https://cdn.jsdelivr.net/npm/react-dom@19.2.5/+esm"
+ }
+}
+</script>
+<script>window.EXCALIDRAW_ASSET_PATH="https://cdn.jsdelivr.net/npm/@excalidraw/excalidraw@0.18.1/dist/prod/";</script>
+<script type="module">
+{
+  const status = document.getElementById("status");
+  try {
+    const [React, { createRoot }, { Excalidraw }] = await Promise.all([
+      import("https://cdn.jsdelivr.net/npm/react@19.2.5/+esm"),
+      import("https://cdn.jsdelivr.net/npm/react-dom@19.2.5/client/+esm"),
+      import("https://cdn.jsdelivr.net/npm/@excalidraw/excalidraw@0.18.1/+esm"),
+    ]);
+    const pen = document.getElementById("pen");
+    const dark = () => {
+      const t = document.documentElement.dataset.theme;
+      return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    };
+    let last = "";
+    const onChange = (elements) => {
+      const strokes = elements.filter((e) => e.type === "freedraw" && !e.isDeleted);
+      if (!strokes.length) return;
+      const s = strokes[strokes.length - 1];
+      const p = s.pressures || [];
+      const varied = !s.simulatePressure && p.length > 2 && Math.max(...p) - Math.min(...p) > 0.05;
+      const msg = varied
+        ? `Real pen pressure detected (${strokes.length} strokes)`
+        : `No pen pressure on the last stroke (finger or mouse?)`;
+      if (msg !== last) { last = msg; pen.textContent = msg; pen.className = varied ? "yes" : ""; }
+    };
+    status.remove();
+    createRoot(document.getElementById("board")).render(
+      React.createElement(Excalidraw, {
+        onChange,
+        theme: dark() ? "dark" : "light",
+        UIOptions: { canvasActions: { loadScene: false, saveToActiveFile: false, export: false, saveAsImage: false } },
+      })
+    );
+  } catch (err) {
+    status.textContent = "The board could not load. Try reloading the page.";
+    console.error(err);
+  }
+}
+</script>
+</body>
+</html>

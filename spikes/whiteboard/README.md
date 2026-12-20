@@ -16,6 +16,10 @@ Open the address it prints. Two boards sit side by side, each with its own Yjs d
 
 To try a tablet or phone with a stylus on the same Wi-Fi: `npm run dev -- --host`, then open the "Network" address on the tablet.
 
+## Tablet test page
+
+`tablet.html` is a single page that loads Excalidraw from the jsDelivr CDN (no install) and reports whether real pen pressure arrives. The owner's copy opens at a private Claude link. Libraries on the CDN pin different React versions, so the page uses an import map to send them all to one copy of React.
+
 ## Results (2026-12-20)
 
 | Check | Result |
