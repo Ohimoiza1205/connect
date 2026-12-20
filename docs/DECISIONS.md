@@ -195,6 +195,12 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Not done yet:** passkeys or security keys for Owner and Administrator (ADM-AC-02 asks for them; TOTP is used until Phase 16 adds WebAuthn), suspicious sign-in detection, live meetings and infrastructure dashboards (Phases 08 and 17).
 - **Dependencies added and why:** qrcode 1.5.4 and @types/qrcode (QR code for setting up the authenticator app, rendered as SVG on the server).
 
+### D-024 Connect Admin is owner-only
+- **Date:** 2026-12-20
+- **Status:** Accepted (owner: "just let it be limited to me only")
+- **Decision:** Only the owner uses Connect Admin. Inviting other staff is switched off (`STAFF_INVITES_ENABLED = false` in `src/server/admin/constants.ts`): the Staff page shows no invite form and the server action refuses. The first owner is still created with `npm run admin:invite-owner`, which refuses when an owner exists. The six-role system stays in the code and its tests stay, so switching staff back on later is a one-line change plus a new decision record.
+- **Consequence:** If the owner loses their authenticator, recovery is through the setup script with `--force` on a machine with database access. A self-service portal for schools or families to manage their own people is a separate, later idea (around the Classroom phases), not part of Admin.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

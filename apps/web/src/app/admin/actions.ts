@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { accountsEnv } from "@/lib/env";
-import { STAFF_INVITE_HOURS, TOTP_PURPOSE } from "@/server/admin/constants";
+import { STAFF_INVITE_HOURS, STAFF_INVITES_ENABLED, TOTP_PURPOSE } from "@/server/admin/constants";
 import {
   checkStaffTotp,
   finishStaffSignIn,
@@ -120,6 +120,9 @@ async function reauth(staff: Staff, form: FormData): Promise<string | null> {
 
 export async function inviteStaff(_prev: AdminState, form: FormData): Promise<AdminState> {
   const staff = await requireStaff("manage_staff");
+  if (!STAFF_INVITES_ENABLED) {
+    return { error: "Connect Admin is limited to the owner, so new staff cannot be invited." };
+  }
   const email = normaliseEmail(text(form, "email"));
   const role = text(form, "role");
   if (!z.email().safeParse(email).success) return { error: "Please enter a valid email address." };

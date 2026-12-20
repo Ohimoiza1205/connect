@@ -94,7 +94,7 @@
 | Admin | Roles enforced on the server, 403 and logging on refusal | ADM-AC-03 | P0 | 06 | Built |
 | Admin | Optional IP allowlist, separate /admin path, not indexed | ADM-AC-05 | P0 | 06 | Built |
 | Admin | No content access, checked by an automated test | ADM-AC-07 | P0 | 06 | Built |
-| Admin | Staff invitations (72 hours), removal signs out at once | ADM-AC-08 | P0 | 06 | Built |
+| Admin | Staff invitations (72 hours), removal signs out at once | ADM-AC-08 | P0 | 06 | Built, switched off: Admin is owner-only (D-024) |
 | Admin | Overview | ADM 3.1 | P0 | 06 | Built (live meetings arrive with Phase 08) |
 | Admin | User directory and account detail | ADM 3.2 | P0 | 06 | Built (storage, classes and reports arrive with their phases) |
 | Admin | Sign-up analytics | ADM 3.3 | P0 | 06 | Built (no referral tracking, by choice) |

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { dbCount, inviteLink, joinFromInvite, ownerInvitePath, staffSignIn } from "./admin-helpers";
+import { dbCount, joinFromInvite, ownerInvitePath, staffSignIn } from "./admin-helpers";
 import { finishWelcome, randomIp, signIn, testEmail } from "./helpers";
 
 // Staff flows wait for authenticator time steps, so give them room.
@@ -64,25 +64,23 @@ test("overview counts match the database", async ({ page }) => {
   expect(shown).toBeLessThanOrEqual(after);
 });
 
-test("a support agent cannot manage staff or pause accounts", async ({ page, browser }) => {
-  const ownerEmail = testEmail("owner2");
-  const auth = await joinFromInvite(page, await ownerInvitePath(ownerEmail), "Ada Owner");
-  const agentEmail = testEmail("support");
-  const sent = Date.now();
+test("Admin is owner-only: there is no way to invite staff", async ({ page }) => {
+  await joinFromInvite(page, await ownerInvitePath(testEmail("solo")), "Solo Owner");
   await page.goto("/admin/staff");
-  await page.getByLabel("Their email").fill(agentEmail);
-  await page.getByLabel("Role").last().selectOption("support");
-  await page
-    .getByLabel("Authenticator code")
-    .last()
-    .fill(await auth.code());
-  await page.getByRole("button", { name: "Send invitation" }).click();
-  await expect(page.getByText(`Invitation sent to ${agentEmail}`)).toBeVisible();
+  await expect(page.getByText("Connect Admin is limited to the owner.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send invitation" })).toHaveCount(0);
+});
 
+test("roles are still enforced: a support account cannot manage staff", async ({
+  page,
+  browser,
+}) => {
+  await joinFromInvite(page, await ownerInvitePath(testEmail("owner2")), "Ada Owner");
+  const agentEmail = testEmail("support");
   const agent = await (
     await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } })
   ).newPage();
-  await joinFromInvite(agent, await inviteLink(agentEmail, sent), "Sam Support");
+  await joinFromInvite(agent, await ownerInvitePath(agentEmail, "support"), "Sam Support");
   // Support lands on People, and the menu has no Staff link.
   await expect(agent).toHaveURL(/\/admin\/users$/);
   await expect(agent.getByRole("link", { name: "Staff", exact: true })).toHaveCount(0);

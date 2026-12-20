@@ -8,6 +8,11 @@ export const STAFF_CODE_ATTEMPTS = 5;
 export const STAFF_CODES_PER_HOUR = 5;
 export const STAFF_INVITE_HOURS = 72;
 export const TOTP_PURPOSE = "staff-totp";
+/**
+ * D-024: Connect Admin is for the owner alone. Inviting other staff is switched off. The role
+ * system stays, and stays tested, so a later recorded decision can switch it back on.
+ */
+export const STAFF_INVITES_ENABLED = false;
 
 /** Is a staff session still usable at this time? */
 export function staffSessionLive(

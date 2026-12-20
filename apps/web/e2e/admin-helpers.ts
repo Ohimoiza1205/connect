@@ -4,17 +4,21 @@ import { Client } from "pg";
 import { codeForStep, base32Decode, stepAt } from "../src/server/totp";
 import { databaseUrl, latestEmail } from "./helpers";
 
-/** An owner invitation straight in the database, as scripts/invite-owner.mjs does. */
-export async function ownerInvitePath(email: string): Promise<string> {
+/**
+ * An invitation straight in the database, as scripts/invite-owner.mjs does. Other roles can only
+ * be created this way while Admin is owner-only (D-024); tests use them to prove roles still work.
+ */
+export async function ownerInvitePath(email: string, role = "owner"): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   const client = new Client({ connectionString: databaseUrl() });
   await client.connect();
   await client.query(
     `INSERT INTO "staff_invite" (id, email, role, "tokenHash", "expiresAt")
-     VALUES ($1, $2, 'owner', $3, now() + interval '72 hours')`,
+     VALUES ($1, $2, $3, $4, now() + interval '72 hours')`,
     [
       `inv_${randomBytes(8).toString("hex")}`,
       email,
+      role,
       createHash("sha256").update(token).digest("hex"),
     ],
   );

@@ -5,6 +5,7 @@ import { TotpField } from "@/components/admin/fields";
 import { PageTitle, Section, When } from "@/components/admin/ui";
 import { Field, Select, TextInput } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
+import { STAFF_INVITES_ENABLED } from "@/server/admin/constants";
 import { requireStaff } from "@/server/admin/staff-auth";
 import { db } from "@/server/db";
 import { STAFF_ROLE_NAMES, STAFF_ROLES, type StaffRole } from "@/server/policy/staff";
@@ -40,8 +41,8 @@ export default async function StaffPage() {
   return (
     <>
       <PageTitle title="Staff">
-        Give each person the narrowest role that fits. Changes need a fresh authenticator code, and
-        a changed or removed person is signed out at once.
+        Everyone with access to Connect Admin. Changes need a fresh authenticator code, and a
+        changed or removed person is signed out at once.
       </PageTitle>
       <div className="space-y-8">
         {team.map((s) => (
@@ -79,21 +80,29 @@ export default async function StaffPage() {
           </section>
         ))}
       </div>
-      <Section title="Invite someone">
-        <ActionForm
-          action={inviteStaff}
-          submitLabel="Send invitation"
-          className="max-w-md space-y-4"
-        >
-          <Field label="Their email" htmlFor="invite-email">
-            <TextInput id="invite-email" name="email" type="email" required />
-          </Field>
-          <Field label="Role" htmlFor="invite-role">
-            <RoleSelect id="invite-role" />
-          </Field>
-          <TotpField id="totp-invite" />
-        </ActionForm>
-      </Section>
+      {STAFF_INVITES_ENABLED ? (
+        <Section title="Invite someone">
+          <ActionForm
+            action={inviteStaff}
+            submitLabel="Send invitation"
+            className="max-w-md space-y-4"
+          >
+            <Field label="Their email" htmlFor="invite-email">
+              <TextInput id="invite-email" name="email" type="email" required />
+            </Field>
+            <Field label="Role" htmlFor="invite-role">
+              <RoleSelect id="invite-role" />
+            </Field>
+            <TotpField id="totp-invite" />
+          </ActionForm>
+        </Section>
+      ) : (
+        <Section title="Who can use Admin">
+          <p className="max-w-2xl text-sm text-text-2">
+            Connect Admin is limited to the owner. Inviting other staff is switched off.
+          </p>
+        </Section>
+      )}
       {invites.length > 0 ? (
         <Section title="Invitations not yet accepted">
           <ul className="space-y-2 text-sm">

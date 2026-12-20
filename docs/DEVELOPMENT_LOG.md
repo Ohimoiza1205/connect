@@ -94,4 +94,4 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Account actions with required reasons: pause, reactivate, sign out everywhere, mark for deletion. Paused people see a clear page.
 - Tests: unit tests for TOTP (RFC vectors), encryption, the permission matrix, flags, session lifetime and the content boundary; 16 new end-to-end tests (desktop and phone) including a 403 for a support agent and axe scans of admin pages.
 - Privacy Policy draft 0.3 discloses staff access and sign-up emails. Recorded D-023. Nothing deployed.
-
+- Owner asked for Admin to be limited to them only (D-024): staff invitations switched off, roles kept and still tested.
