@@ -95,3 +95,13 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Tests: unit tests for TOTP (RFC vectors), encryption, the permission matrix, flags, session lifetime and the content boundary; 16 new end-to-end tests (desktop and phone) including a 403 for a support agent and axe scans of admin pages.
 - Privacy Policy draft 0.3 discloses staff access and sign-up emails. Recorded D-023. Nothing deployed.
 - Owner asked for Admin to be limited to them only (D-024): staff invitations switched off, roles kept and still tested.
+
+## 2026-12-20: Phase 07, Home and meeting management
+
+- Owner reviewed the call design page, decided how meetings work (D-025: links, ringing 1:1 calls, no passcode by default, lobby for guests and uninvited people, plain industry standard interface) and asked for feature tips and backgrounds (D-026). Then: "Build... make every good engineering decision. Build it all." Phase 06 treated as approved.
+- Home now has New meeting (one click to a link), Schedule, a join box for links and codes, upcoming meetings and a tip card.
+- Scheduling: title, date, time, length, time zone, repeat, invitees and security options (lobby, guests, optional passcode). Invitees get an email with a calendar invite; edits update it; cancelling sends cancellations. Meeting page with link, code, copy, .ics download, invite list (host only), edit and cancel.
+- Meeting link page `/m/<code>` applies the lobby and passcode rules for hosts, invitees, other people and guests. The call itself is labelled as coming in Phase 08.
+- Tips: "OK" and "Don't show tips again", plus a switch in Settings.
+- Tests: unit tests for codes, time zones and daylight saving, recurrence, .ics, the join rules and tips (217 in total); 12 new end-to-end tests (desktop and phone) including invitation emails, lobby rules, passcodes, cancellation and axe scans. Full end-to-end suite passes.
+- Recorded D-027. No new dependencies. Nothing deployed.

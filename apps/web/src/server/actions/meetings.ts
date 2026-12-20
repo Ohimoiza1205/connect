@@ -1,0 +1,184 @@
+"use server";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { audit } from "@/server/audit";
+import { db } from "@/server/db";
+import { parseJoinInput } from "@/server/meetings/code";
+import { RECURRENCES, isTimeZone, zonedToUtc } from "@/server/meetings/time";
+import {
+  MAX_INVITES,
+  cancelMeeting,
+  createInstantMeeting,
+  saveScheduledMeeting,
+} from "@/server/meetings/service";
+import { requireActiveUser } from "@/server/session";
+import { isTipId } from "@/server/tips";
+
+export type MeetingFormState = { error?: string; field?: string };
+
+/** New meeting: start one now and go straight to it (F3, two clicks). */
+export async function startInstantMeeting() {
+  const { user } = await requireActiveUser();
+  const meeting = await createInstantMeeting(user);
+  await audit("meeting_created", {
+    actorId: user.id,
+    targetId: meeting.id,
+    headers: await headers(),
+    meta: { kind: "instant" },
+  });
+  redirect(`/m/${meeting.code}`);
+}
+
+/** Join box on Home: accepts a link or a code. */
+export async function joinByCode(
+  _prev: MeetingFormState,
+  formData: FormData,
+): Promise<MeetingFormState> {
+  await requireActiveUser();
+  const code = parseJoinInput(String(formData.get("code") ?? ""));
+  if (!code) {
+    return {
+      error: "That does not look like a meeting link or code. Codes look like abc-defg-hij.",
+    };
+  }
+  redirect(`/m/${code}`);
+}
+
+const emailList = z
+  .string()
+  .max(20_000)
+  .transform((raw) =>
+    raw
+      .split(/[\s,;]+/)
+      .map((e) => e.trim())
+      .filter(Boolean),
+  )
+  .pipe(
+    z
+      .array(z.email("One of the invite addresses is not a valid email."))
+      .max(MAX_INVITES, `You can invite up to ${MAX_INVITES} people.`),
+  );
+
+const scheduleSchema = z.object({
+  id: z.string().max(64).optional(),
+  title: z
+    .string()
+    .trim()
+    .min(1, "Please give the meeting a title.")
+    .max(120, "That title is too long."),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Please choose a date."),
+  time: z.string().regex(/^\d{2}:\d{2}$/, "Please choose a start time."),
+  durationMin: z.coerce
+    .number()
+    .int()
+    .min(5)
+    .max(24 * 60),
+  timeZone: z.string().refine(isTimeZone, "Please choose a time zone from the list."),
+  recurrence: z.enum(RECURRENCES),
+  lobby: z.enum(["uninvited", "everyone", "nobody"]),
+  allowGuests: z.literal("on").optional(),
+  passcodeMode: z.enum(["keep", "off", "set"]).default("off"),
+  passcode: z.string().max(64).optional(),
+  invitees: emailList,
+});
+
+export async function saveMeeting(
+  _prev: MeetingFormState,
+  formData: FormData,
+): Promise<MeetingFormState> {
+  const { user } = await requireActiveUser();
+  const raw = Object.fromEntries(formData);
+  const parsed = scheduleSchema.safeParse({ ...raw, invitees: raw.invitees ?? "" });
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return {
+      error: issue?.message ?? "Please check the form.",
+      field: String(issue?.path[0] ?? ""),
+    };
+  }
+  const v = parsed.data;
+  const startsAt = zonedToUtc(v.date, v.time, v.timeZone);
+  if (!startsAt) return { error: "That date or time does not exist.", field: "date" };
+  if (!v.id && startsAt.getTime() < Date.now() - 5 * 60_000) {
+    return { error: "That time has already passed. Please pick a later time.", field: "date" };
+  }
+  let passcode: string | undefined;
+  if (v.passcodeMode === "off") passcode = "";
+  if (v.passcodeMode === "set") {
+    passcode = (v.passcode ?? "").trim();
+    if (!/^[A-Za-z0-9]{4,20}$/.test(passcode)) {
+      return { error: "A passcode needs 4 to 20 letters or numbers.", field: "passcode" };
+    }
+  }
+  const input = {
+    title: v.title,
+    startsAt,
+    durationMin: v.durationMin,
+    timeZone: v.timeZone,
+    recurrence: v.recurrence,
+    lobby: v.lobby,
+    allowGuests: v.allowGuests === "on",
+    passcode,
+    invitees: v.invitees,
+  };
+  let id: string;
+  try {
+    const meeting = await saveScheduledMeeting(user, input, v.id || undefined);
+    id = meeting.id;
+  } catch (error) {
+    if (error instanceof Error && error.message === "not_found") {
+      return { error: "This meeting can no longer be changed." };
+    }
+    throw error;
+  }
+  await audit(v.id ? "meeting_updated" : "meeting_created", {
+    actorId: user.id,
+    targetId: id,
+    headers: await headers(),
+    meta: { kind: "scheduled", invites: v.invitees.length },
+  });
+  revalidatePath("/home");
+  revalidatePath("/meetings");
+  redirect(`/meetings/${id}?saved=1`);
+}
+
+export async function cancelMeetingAction(formData: FormData) {
+  const { user } = await requireActiveUser();
+  const id = String(formData.get("id") ?? "");
+  if (await cancelMeeting(user, id)) {
+    await audit("meeting_cancelled", { actorId: user.id, targetId: id, headers: await headers() });
+  }
+  revalidatePath("/home");
+  revalidatePath("/meetings");
+  redirect(`/meetings/${id}`);
+}
+
+/** Close a tip. "Don't show tips again" turns all tips off for this account (D-026). */
+export async function dismissTip(formData: FormData) {
+  const { user } = await requireActiveUser();
+  const tipId = String(formData.get("tipId") ?? "");
+  const prisma = db();
+  if (formData.get("never") === "on") {
+    await prisma.user.update({ where: { id: user.id }, data: { tipsOff: true } });
+  }
+  if (isTipId(tipId)) {
+    await prisma.tipDismissal.upsert({
+      where: { userId_tipId: { userId: user.id, tipId } },
+      create: { userId: user.id, tipId },
+      update: {},
+    });
+  }
+  revalidatePath("/", "layout");
+}
+
+/** Settings switch to bring tips back. */
+export async function setTips(formData: FormData) {
+  const { user } = await requireActiveUser();
+  const on = formData.get("tips") === "on";
+  const prisma = db();
+  await prisma.user.update({ where: { id: user.id }, data: { tipsOff: !on } });
+  if (on) await prisma.tipDismissal.deleteMany({ where: { userId: user.id } });
+  revalidatePath("/", "layout");
+}

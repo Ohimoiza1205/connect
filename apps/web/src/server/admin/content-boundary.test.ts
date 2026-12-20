@@ -24,6 +24,10 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   StaffInvite: "metadata",
   FeatureFlag: "metadata",
   FeatureFlagChange: "metadata",
+  // Meeting titles and invite lists are people's own content: Admin never reads them.
+  Meeting: "content",
+  MeetingInvite: "content",
+  TipDismissal: "metadata",
 };
 
 const root = path.join(__dirname, "..", "..");

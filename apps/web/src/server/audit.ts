@@ -33,7 +33,12 @@ export type AuditAction =
   | "admin_marked_for_deletion"
   | "admin_flag_changed"
   | "admin_exported_audit"
-  | "admin_access_denied";
+  | "admin_access_denied"
+  // Meetings (Phase 07). Titles and invitee addresses are never stored in the audit log.
+  | "meeting_created"
+  | "meeting_updated"
+  | "meeting_cancelled"
+  | "meeting_passcode_failed";
 
 /**
  * Record a security event (SEC-40). Stores no codes, tokens, message content or full IPs (SEC-41).

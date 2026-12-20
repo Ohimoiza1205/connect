@@ -31,11 +31,15 @@ model User {
   onboardedAt         DateTime?
   /// Set when the person asks to delete their account; the account is removed after the grace period.
   deletionRequestedAt DateTime?
+  /// "Don't show tips again" (D-026).
+  tipsOff             Boolean   @default(false)
 
   sessions          Session[]
   accounts          Account[]
   policyAcceptances PolicyAcceptance[]
   guardianRequests  GuardianRequest[]
+  hostedMeetings    Meeting[]          @relation("hostedMeetings")
+  tipDismissals     TipDismissal[]
 
   @@map("user")
 }
@@ -265,4 +269,67 @@ model FeatureFlagChange {
 
   @@index([flagKey, createdAt])
   @@map("feature_flag_change")
+}
+
+/// A meeting (Phase 07, D-025). Instant meetings start now; scheduled ones have a start time.
+/// The code is the readable part of the link (connect.app/m/abc-defg-hij): about 47 bits of
+/// randomness, so links cannot be guessed and need no passcode by default.
+model Meeting {
+  id           String    @id
+  code         String    @unique
+  hostId       String
+  host         User      @relation("hostedMeetings", fields: [hostId], references: [id], onDelete: Cascade)
+  title        String
+  /// "instant" or "scheduled".
+  kind         String
+  /// UTC start of the first occurrence. Null for instant meetings.
+  startsAt     DateTime?
+  durationMin  Int       @default(30)
+  /// IANA time zone the host scheduled in, used for recurrence and invitations.
+  timeZone     String    @default("UTC")
+  /// "none", "daily", "weekdays" or "weekly".
+  recurrence   String    @default("none")
+  /// "scheduled", "cancelled" or "ended".
+  status       String    @default("scheduled")
+  /// Who waits in the lobby: "uninvited" (default), "everyone" or "nobody".
+  lobby        String    @default("uninvited")
+  allowGuests  Boolean   @default(true)
+  /// scrypt hash of an optional passcode (off by default, D-025).
+  passcodeHash String?
+  locked       Boolean   @default(false)
+  /// Calendar SEQUENCE, increased on every change so calendars update the event.
+  icsSequence  Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  invites MeetingInvite[]
+
+  @@index([hostId, startsAt])
+  @@map("meeting")
+}
+
+/// A person invited to a scheduled meeting, by email. userId is filled when they have an account.
+model MeetingInvite {
+  id        String   @id
+  meetingId String
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  email     String
+  userId    String?
+  createdAt DateTime @default(now())
+
+  @@unique([meetingId, email])
+  @@index([userId])
+  @@index([email])
+  @@map("meeting_invite")
+}
+
+/// Feature tips a person has closed (D-026). Turning tips off is User.tipsOff.
+model TipDismissal {
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tipId  String
+  at     DateTime @default(now())
+
+  @@id([userId, tipId])
+  @@map("tip_dismissal")
 }

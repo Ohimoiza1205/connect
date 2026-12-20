@@ -20,7 +20,9 @@ You act as founding CTO, principal architect, senior product designer, security 
 - Phase 03 (engineering architecture and repository setup): **complete**. App shell in `apps/web`, CI, whiteboard spike (D-017), stack (D-018), CSP plan (D-019).
 - Phase 04 (public company website): **complete** (D-020). Pages in `apps/web/src/app/(site)`, content and draft policies in `apps/web/src/content`. Not deployed.
 - Phase 05 (accounts and sign-in): **complete** (D-021, D-022). Auth in `apps/web/src/server/auth.ts`, schema in `apps/web/prisma`, routes in `(auth)` and `(app)`. Needs Postgres locally (see `docs/DEVELOPMENT.md`).
-- Phase 06 (Connect Admin): **complete, awaiting owner review** (D-023, owner-only per D-024). Routes in `apps/web/src/app/admin`, server code in `apps/web/src/server/admin`, roles in `src/server/policy/staff.ts`. First owner: `npm run admin:invite-owner -w @connect/web -- email`. Next is Phase 07 (dashboard and meeting management); do not start it until instructed.
+- Phase 06 (Connect Admin): **complete** (D-023, owner-only per D-024). Routes in `apps/web/src/app/admin`, server code in `apps/web/src/server/admin`. First owner: `npm run admin:invite-owner -w @connect/web -- email`.
+- Phase 07 (Home and meeting management): **complete** (D-025, D-026, D-027). Meetings code in `apps/web/src/server/meetings`, actions in `src/server/actions/meetings.ts`, pages in `(app)/meetings` and `app/m/[code]`.
+- The owner has asked for continuous building ("Build it all"): continue phase by phase without waiting for approval between phases, but still stop for anything only the owner can do (accounts, payments, deployment, legal). Next is Phase 08 (real-time video and audio with LiveKit).
 
 Commands (from the repo root): `npm run dev`, `npm run check` (format, lint, typecheck, unit tests), `npm run build`, `npm run test:e2e`, `npm run services:up`, `npm run db:migrate -w @connect/web`. Setup steps are in `docs/DEVELOPMENT.md`. Read `apps/web/AGENTS.md` before writing Next.js code: Next.js 16 differs from older versions, and its docs ship in `node_modules/next/dist/docs`.
 

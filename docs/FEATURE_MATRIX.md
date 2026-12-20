@@ -18,18 +18,18 @@
 | Accounts | Policy acceptance records | ACC-10 | P0 | 05 | Built |
 | Accounts | Age gate (12+) | ACC-11 | P0 | 05 | Built |
 | Accounts | Parental consent and minor protections | ACC-12 | P0 | 05 / 16 | In progress (email approval by a parent built; needs legal review before any under-13 user, D-022) |
-| Meetings | Instant meetings | MEET-01 | P0 | 07 / 08 | Planned |
-| Meetings | Join by link or code, pre-join check | MEET-02 | P0 | 08 | Planned |
-| Meetings | Scheduling | MEET-03 | P0 | 07 | Planned |
-| Meetings | Recurring meetings | MEET-04 | P1 | 07 | Planned |
-| Meetings | Invitations with .ics | MEET-05 | P0 | 07 | Planned |
-| Meetings | Meeting history | MEET-06 | P1 | 07 | Planned |
+| Meetings | Instant meetings | MEET-01 | P0 | 07 / 08 | In progress (New meeting creates the link in one click; the call itself is Phase 08) |
+| Meetings | Join by link or code, pre-join check | MEET-02 | P0 | 08 | In progress (links, codes and the join box work; pre-join check is Phase 08) |
+| Meetings | Scheduling | MEET-03 | P0 | 07 | Built (create, edit, cancel, time zones) |
+| Meetings | Recurring meetings | MEET-04 | P1 | 07 | Built (daily, weekdays, weekly; whole series only, single occurrences later) |
+| Meetings | Invitations with .ics | MEET-05 | P0 | 07 | Built (email with calendar invite, updates and cancellations, .ics download) |
+| Meetings | Meeting history | MEET-06 | P1 | 07 / 08 | In progress (upcoming and cancelled lists; past meetings need real calls, Phase 08) |
 | Meetings | Guest access | MEET-07 | P1 | 08 | Planned |
 | Meetings | No time limits | MEET-08 | P0 | 08 | Planned |
 | Meetings | Direct 1:1 calls that ring (D-025) | MEET-09 | P0 | 08 | Planned |
-| Meetings | Optional passcode per meeting (D-025) | MEET-10 | P1 | 08 | Planned |
-| Meetings | Lobby: uninvited people and guests wait to be admitted (D-025) | MEET-11 | P0 | 08 | Planned |
-| Meetings | Feature tips with OK and don't show again (D-026) | MEET-12 | P1 | 07 / 08 | Planned |
+| Meetings | Optional passcode per meeting (D-025) | MEET-10 | P1 | 07 | Built (hashed, throttled, asked before the lobby) |
+| Meetings | Lobby: uninvited people and guests wait to be admitted (D-025) | MEET-11 | P0 | 07 / 08 | In progress (rules and settings built; the waiting and admitting screens are Phase 08) |
+| Meetings | Feature tips with OK and don't show again (D-026) | MEET-12 | P1 | 07 / 08 | In progress (Home tips and the Settings switch built; in-call tips Phase 08) |
 | Video and audio | HD adaptive video | AV-01 | P0 | 08 | Planned |
 | Video and audio | Device selection | AV-02 | P0 | 08 | Planned |
 | Video and audio | Noise suppression | AV-03 | P1 | 14 | Planned |
@@ -84,8 +84,8 @@
 | Calendar | Calendar view | CAL-01 | P0 | 13 | Planned |
 | Calendar | Reminders | CAL-02 | P1 | 13 | Planned |
 | Calendar | iCal feed | CAL-03 | P2 | 13 | Planned |
-| Storage | Files and quotas | FILE-01 | P0 | 07 / 11 | Planned |
-| Storage | Upload safety | FILE-02 | P0 | 07 | Planned |
+| Storage | Files and quotas | FILE-01 | P0 | 11 / 13 | Planned (moved from Phase 07, D-027) |
+| Storage | Upload safety | FILE-02 | P0 | 11 | Planned (moved from Phase 07, D-027) |
 | Notifications | In-app | NOT-01 | P0 | 13 | Planned |
 | Notifications | Email with preferences | NOT-02 | P0 | 05 / 13 | Planned |
 | Settings | Settings pages | SET-01 | P0 | 05 / 07 | Planned |

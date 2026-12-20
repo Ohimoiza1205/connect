@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { buildIcs, escapeText, fold, type IcsMeeting } from "./ics";
+
+const base: IcsMeeting = {
+  id: "m1",
+  title: "Weekly review; Q4, plans",
+  startsAt: new Date("2026-12-28T19:30:00Z"),
+  durationMin: 45,
+  timeZone: "America/Chicago",
+  recurrence: "none",
+  sequence: 0,
+  link: "https://connect.app/m/hqx-tvwp-mrd",
+  organizer: { name: "Peace O.", email: "host@example.com" },
+  attendees: ["a@example.com", "b@example.com"],
+};
+const NOW = new Date("2026-12-20T12:00:00Z");
+
+describe("ics", () => {
+  it("escapes text values", () => {
+    expect(escapeText("a;b,c\\d\ne")).toBe("a\\;b\\,c\\\\d\\ne");
+  });
+
+  it("folds long lines at 75 octets", () => {
+    const folded = fold(`SUMMARY:${"x".repeat(200)}`);
+    for (const line of folded.split("\r\n"))
+      expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    expect(
+      folded
+        .split("\r\n")
+        .slice(1)
+        .every((l) => l.startsWith(" ")),
+    ).toBe(true);
+  });
+
+  it("builds a one-off invitation in UTC", () => {
+    const ics = buildIcs(base, "REQUEST", NOW);
+    expect(ics).toContain("METHOD:REQUEST\r\n");
+    expect(ics).toContain("DTSTART:20261228T193000Z\r\n");
+    expect(ics).toContain("DTEND:20261228T201500Z\r\n");
+    expect(ics).toContain("SUMMARY:Weekly review\\; Q4\\, plans\r\n");
+    expect(ics).toContain("ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=TRUE:mailto:b@example.com");
+    expect(ics).not.toContain("RRULE");
+    expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
+  });
+
+  it("uses local time and a rule for repeating meetings", () => {
+    const ics = buildIcs({ ...base, recurrence: "weekdays", sequence: 2 }, "REQUEST", NOW);
+    expect(ics).toContain("DTSTART;TZID=America/Chicago:20261228T133000\r\n");
+    expect(ics).toContain("RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR\r\n");
+    expect(ics).toContain("SEQUENCE:2\r\n");
+  });
+
+  it("builds a cancellation", () => {
+    const ics = buildIcs(base, "CANCEL", NOW);
+    expect(ics).toContain("METHOD:CANCEL\r\n");
+    expect(ics).toContain("STATUS:CANCELLED\r\n");
+  });
+});

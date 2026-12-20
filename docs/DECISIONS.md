@@ -220,6 +220,19 @@ Architecture and product decision records. Newest decisions take precedence over
   2. Backgrounds: none, slight blur, blur, a small set of built-in images and the person's own upload, chosen before joining or from More in a call, with an option to keep it for every call. Processing runs on the person's device (LiveKit track processors, evaluated in Phase 08), so no extra video leaves the device. This moves AV-04 from Phase 14 to Phase 08. Noise reduction (AV-03) stays in Phase 14 unless the browser's built-in noise suppression is enough.
 - **Consequence:** Tips need a small catalogue and a per-account "seen" list (Phase 07 for app tips, Phase 08 for call tips). Background effects need a device performance check: on slow devices Connect offers blur only, or turns effects off with a plain message.
 
+### D-027 Phase 07 meetings: links, invitations and what waits for Phase 08
+- **Date:** 2026-12-20
+- **Status:** Accepted (owner: "Build... make every good engineering decision")
+- **Decision:**
+  1. Meeting codes are 10 random letters as `abc-defg-hij` (no letter "l"), about 46 bits, generated with `crypto.randomInt` and unique in the database. Links are `APP_URL/m/<code>`. The join box accepts a link or a code with or without dashes.
+  2. Scheduling stores the first start in UTC plus the host's IANA time zone. Repeats (daily, weekdays, weekly) keep the same local time across daylight saving changes. Times skipped by a daylight saving change move forward. Our own small helpers, no date library.
+  3. Invitations are plain emails with an RFC 5545 calendar invite (METHOD:REQUEST, sent through nodemailer's `icalEvent`), so mail apps offer Add to calendar. Edits raise SEQUENCE and resend; removed invitees and cancellations get METHOD:CANCEL. One-off meetings use UTC times; repeating ones use TZID with the IANA name (works in Google Calendar and Apple Calendar; older Outlook may want VTIMEZONE blocks, to check in Phase 18).
+  4. Who gets in is a pure policy function (`joinRoute`) with tests. Passcodes are hashed with scrypt; a correct one sets an HMAC cookie scoped to that meeting link, tied to the passcode hash so changing the passcode revokes it. Ten wrong tries in 15 minutes from one network pause attempts, counted from the audit log.
+  5. Meeting titles and invite lists are content: Connect Admin never reads them (content-boundary test updated). The audit log stores only ids and counts, never titles or addresses.
+  6. The meeting link page works now for hosts, invitees, other signed-in people and guests, and says clearly that the call itself arrives in Phase 08. Its buttons are disabled and labelled "coming soon" (rule 2).
+  7. "Basic files" moves out of Phase 07 to the Classroom and chat phases (11 and 13), where uploads are first needed, so upload safety is built once.
+- **Dependencies:** none added.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

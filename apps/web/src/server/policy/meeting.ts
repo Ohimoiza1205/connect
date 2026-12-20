@@ -79,3 +79,39 @@ export function canInMeeting(ctx: MeetingContext, action: MeetingAction): Decisi
       return deny("unknown_action");
   }
 }
+
+/** Lobby setting of a meeting (D-025): who waits to be admitted. */
+export type LobbySetting = "uninvited" | "everyone" | "nobody";
+
+export interface JoinFacts {
+  status: "scheduled" | "cancelled" | "ended";
+  isHost: boolean;
+  signedIn: boolean;
+  /** Signed in with an account whose email was invited. */
+  isInvited: boolean;
+  lobby: LobbySetting;
+  allowGuests: boolean;
+  locked: boolean;
+  hasPasscode: boolean;
+  passcodeOk: boolean;
+}
+
+export type JoinRoute =
+  "join" | "lobby" | "passcode" | "locked" | "sign_in" | "cancelled" | "ended";
+
+/**
+ * Where a person goes when they open a meeting link (D-025). The host always gets in. Invited,
+ * signed-in people join directly unless the host sends everyone to the lobby. Guests and
+ * uninvited people wait in the lobby. A passcode, when set, is asked before the lobby.
+ */
+export function joinRoute(f: JoinFacts): JoinRoute {
+  if (f.status === "cancelled") return "cancelled";
+  if (f.status === "ended") return "ended";
+  if (f.isHost) return "join";
+  if (f.locked) return "locked";
+  if (!f.signedIn && !f.allowGuests) return "sign_in";
+  if (f.hasPasscode && !f.passcodeOk) return "passcode";
+  if (f.lobby === "nobody") return "join";
+  if (f.lobby === "everyone") return "lobby";
+  return f.signedIn && f.isInvited ? "join" : "lobby";
+}

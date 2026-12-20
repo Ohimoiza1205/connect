@@ -1,0 +1,232 @@
+"use client";
+import { useActionState, useState } from "react";
+import { Field, Select, TextInput } from "@/components/auth/parts";
+import { Button } from "@/components/ui/button";
+import { saveMeeting, type MeetingFormState } from "@/server/actions/meetings";
+
+export interface MeetingFormValues {
+  id?: string;
+  title: string;
+  date: string;
+  time: string;
+  durationMin: number;
+  timeZone: string;
+  recurrence: string;
+  invitees: string;
+  lobby: string;
+  allowGuests: boolean;
+  hasPasscode: boolean;
+}
+
+const DURATIONS = [15, 30, 45, 60, 90, 120, 180];
+const durationLabel = (m: number) =>
+  m < 60
+    ? `${m} minutes`
+    : m % 60 === 0
+      ? `${m / 60} hour${m === 60 ? "" : "s"}`
+      : `${Math.floor(m / 60)} h ${m % 60} min`;
+
+/** Schedule or edit a meeting (F5). Security options follow D-025. */
+export function MeetingForm({
+  values,
+  timeZones,
+}: {
+  values: MeetingFormValues;
+  timeZones: string[];
+}) {
+  const [state, action, pending] = useActionState<MeetingFormState, FormData>(saveMeeting, {});
+  const [passcodeMode, setPasscodeMode] = useState(values.hasPasscode ? "keep" : "off");
+  const invalid = (name: string) => (state.field === name ? true : undefined);
+  const durations = DURATIONS.includes(values.durationMin)
+    ? DURATIONS
+    : [...DURATIONS, values.durationMin].sort((a, b) => a - b);
+
+  return (
+    <form action={action} className="space-y-6" noValidate>
+      {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
+      <Field label="Title" htmlFor="title">
+        <TextInput
+          id="title"
+          name="title"
+          defaultValue={values.title}
+          required
+          maxLength={120}
+          aria-invalid={invalid("title")}
+        />
+      </Field>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Date" htmlFor="date">
+          <TextInput
+            id="date"
+            name="date"
+            type="date"
+            defaultValue={values.date}
+            required
+            aria-invalid={invalid("date")}
+          />
+        </Field>
+        <Field label="Start time" htmlFor="time">
+          <TextInput
+            id="time"
+            name="time"
+            type="time"
+            defaultValue={values.time}
+            required
+            aria-invalid={invalid("time")}
+          />
+        </Field>
+        <Field label="Length" htmlFor="durationMin">
+          <Select id="durationMin" name="durationMin" defaultValue={String(values.durationMin)}>
+            {durations.map((d) => (
+              <option key={d} value={d}>
+                {durationLabel(d)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Time zone" htmlFor="timeZone">
+          <Select
+            id="timeZone"
+            name="timeZone"
+            defaultValue={values.timeZone}
+            aria-invalid={invalid("timeZone")}
+          >
+            {timeZones.map((tz) => (
+              <option key={tz} value={tz}>
+                {tz.replaceAll("_", " ")}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Repeat" htmlFor="recurrence">
+          <Select id="recurrence" name="recurrence" defaultValue={values.recurrence}>
+            <option value="none">Does not repeat</option>
+            <option value="daily">Every day</option>
+            <option value="weekdays">Every weekday (Monday to Friday)</option>
+            <option value="weekly">Every week</option>
+          </Select>
+        </Field>
+      </div>
+
+      <Field
+        label="Invite people"
+        htmlFor="invitees"
+        hint="Email addresses, separated by commas or new lines. Each person gets an email with a calendar invite."
+      >
+        <textarea
+          id="invitees"
+          name="invitees"
+          rows={3}
+          defaultValue={values.invitees}
+          aria-invalid={invalid("invitees")}
+          className="w-full rounded-[10px] border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20 aria-invalid:border-danger"
+        />
+      </Field>
+
+      <fieldset className="space-y-3 border-t border-border-subtle pt-5">
+        <legend className="text-base font-semibold">Security</legend>
+        <div className="space-y-2">
+          <p id="lobby-label" className="text-sm font-medium">
+            Who waits in the lobby until you let them in
+          </p>
+          <div role="radiogroup" aria-labelledby="lobby-label" className="space-y-1.5 text-sm">
+            {[
+              ["uninvited", "People you did not invite, and guests (recommended)"],
+              ["everyone", "Everyone except you"],
+              ["nobody", "Nobody: anyone with the link joins directly"],
+            ].map(([value, label]) => (
+              <label key={value} className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="lobby"
+                  value={value}
+                  defaultChecked={values.lobby === value}
+                  className="size-4 accent-accent"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="allowGuests"
+            defaultChecked={values.allowGuests}
+            className="mt-0.5 size-4 accent-accent"
+          />
+          <span>
+            <span className="font-medium">Allow guests without an account</span>
+            <span className="block text-muted">They always wait in the lobby.</span>
+          </span>
+        </label>
+        <div className="space-y-2">
+          <p id="pc-label" className="text-sm font-medium">
+            Passcode
+          </p>
+          <p className="text-sm text-muted">
+            Not needed in most cases: meeting links are long and cannot be guessed.
+          </p>
+          <div
+            role="radiogroup"
+            aria-labelledby="pc-label"
+            className="flex flex-wrap gap-4 text-sm"
+          >
+            {(values.hasPasscode
+              ? [
+                  ["keep", "Keep the current passcode"],
+                  ["set", "Set a new passcode"],
+                  ["off", "Remove the passcode"],
+                ]
+              : [
+                  ["off", "No passcode"],
+                  ["set", "Require a passcode"],
+                ]
+            ).map(([value, label]) => (
+              <label key={value} className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="passcodeMode"
+                  value={value}
+                  checked={passcodeMode === value}
+                  onChange={() => setPasscodeMode(value!)}
+                  className="size-4 accent-accent"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          {passcodeMode === "set" ? (
+            <Field
+              label="New passcode"
+              htmlFor="passcode"
+              hint="4 to 20 letters or numbers. Share it with the people you invite."
+            >
+              <TextInput
+                id="passcode"
+                name="passcode"
+                autoComplete="off"
+                maxLength={20}
+                aria-invalid={invalid("passcode")}
+                className="max-w-60"
+              />
+            </Field>
+          ) : null}
+        </div>
+      </fieldset>
+
+      <div className="flex flex-wrap items-center gap-4 border-t border-border-subtle pt-5">
+        <Button type="submit" disabled={pending}>
+          {values.id ? "Save and update invites" : "Save and send invites"}
+        </Button>
+        <p role="status" className="text-sm text-danger">
+          {state.error}
+        </p>
+      </div>
+    </form>
+  );
+}

@@ -4,7 +4,14 @@ import path from "node:path";
 import nodemailer, { type Transporter } from "nodemailer";
 import { serverEnv } from "@/lib/env";
 
-export type Email = { to: string; subject: string; text: string; html: string };
+export type Email = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  /** A calendar invitation (RFC 5545), sent so mail apps show Add to calendar buttons. */
+  icalEvent?: { method: "REQUEST" | "CANCEL"; content: string };
+};
 
 /** Where the development outbox writes emails (one JSON object per line). */
 export const OUTBOX_FILE = path.join(process.cwd(), ".outbox", "emails.jsonl");
@@ -27,7 +34,20 @@ export async function sendEmail(email: Email): Promise<void> {
   }
   if (!env.SMTP_URL) throw new Error("SMTP_URL is not set, so email cannot be sent.");
   transporter ??= nodemailer.createTransport(env.SMTP_URL);
-  await transporter.sendMail({ from: env.EMAIL_FROM, ...email });
+  const { icalEvent, ...rest } = email;
+  await transporter.sendMail({
+    from: env.EMAIL_FROM,
+    ...rest,
+    ...(icalEvent
+      ? {
+          icalEvent: {
+            method: icalEvent.method.toLowerCase(),
+            filename: "invite.ics",
+            content: icalEvent.content,
+          },
+        }
+      : {}),
+  });
 }
 
 const escapeHtml = (value: string) =>
@@ -126,5 +146,40 @@ export function newSignupEmail(to: string, name: string, email: string, link: st
       link,
       "Open in Connect Admin",
     ),
+  };
+}
+
+export function meetingInviteEmail(
+  to: string,
+  m: { title: string; host: string; when: string; link: string; code: string; ics: string },
+): Email {
+  return {
+    to,
+    subject: `Invitation: ${m.title} (${m.when})`,
+    text: `${m.host} invited you to a Connect meeting.\n\n${m.title}\n${m.when}\n\nJoin: ${m.link}\nMeeting code: ${m.code}\n\nIt opens in your browser. No download needed.`,
+    html: withLink(
+      layout([
+        `${m.host} invited you to a Connect meeting.`,
+        m.title,
+        m.when,
+        `Meeting code: ${m.code}. It opens in your browser, no download needed.`,
+      ]),
+      m.link,
+      "Join the meeting",
+    ),
+    icalEvent: { method: "REQUEST", content: m.ics },
+  };
+}
+
+export function meetingCancelledEmail(
+  to: string,
+  m: { title: string; host: string; when: string; ics: string },
+): Email {
+  return {
+    to,
+    subject: `Cancelled: ${m.title} (${m.when})`,
+    text: `${m.host} cancelled this meeting.\n\n${m.title}\n${m.when}`,
+    html: layout([`${m.host} cancelled this meeting.`, m.title, m.when]),
+    icalEvent: { method: "CANCEL", content: m.ics },
   };
 }
