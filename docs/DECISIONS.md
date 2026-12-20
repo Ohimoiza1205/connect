@@ -98,6 +98,20 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Decision:** Lists and sections instead of cards; Lucide icons (ISC, free); meetings use the dark theme by default with whiteboards on a light canvas; whiteboard toolbar at the top on desktop and at the bottom on tablets and phones; parent consent step in sign up for under-13 users.
 - **Consequence:** Phase 03 sets these up as the Tailwind theme and restyled shadcn/ui components, using `design/tokens.json`.
 
+### D-016 Seamless, passwordless sign-in and motion
+- **Date:** 2026-12-20
+- **Status:** Accepted (owner direction after Phase 02 review, based on two reference videos of polished mobile sign-in flows)
+- **What the owner liked:** a sign-in sheet rising over a brand area; soft, roomy inputs; a 6-box verification code that moves to the next box by itself; a branded "checking" animation; a friendly retry ("That code isn't right"); a clear success moment; and a smooth hand-off into a personal greeting on Home.
+- **Decision:**
+  - One entry point for sign-in and sign-up: "Continue with Google" or an email address. No separate sign-up form.
+  - Email sign-in uses a 6-digit code instead of a password. The code also verifies the email, so there is no separate "verify your email" step or banner.
+  - New accounts answer one short screen: name and date of birth. Terms acceptance sits under the Continue button ("By continuing, you agree to..."), recorded with version and timestamp. Counsel to confirm this wording is enough (otherwise switch to a checkbox).
+  - Under 13: a parent or guardian request step. Under 12: friendly stop, nothing stored.
+  - Passwords become optional (can be added later in Settings); passkeys are the recommended second option (P1).
+  - Motion principle updated (DESIGN_PRINCIPLES 2a). The logo is the loader.
+  - Sign in with Apple is left out for now because it needs a paid Apple developer account (conflicts with D-011).
+- **Consequence:** Phase 05 uses Better Auth's email OTP plugin plus Google, then passkeys. Email deliverability becomes critical (free tier email provider with good reputation). Prototype: `design/prototype/signup.html`.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

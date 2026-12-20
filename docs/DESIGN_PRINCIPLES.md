@@ -11,8 +11,11 @@
 ### 1. Purpose over decoration
 Every element earns its place by helping someone do something. No decorative cards, illustrations for their own sake, hero banners inside the app, or statistics that users did not ask for.
 
-### 2. Calm and quiet
-Neutral surfaces, one accent colour used sparingly for primary actions and focus. No gradients, glows, glassmorphism or heavy shadows. Motion is brief and functional (under 200 ms) and respects reduced-motion settings.
+### 2. Calm and quiet, but alive
+Neutral surfaces, one accent colour used sparingly for primary actions and focus. No gradients, glows, glassmorphism or heavy shadows.
+
+### 2a. Seamless motion (owner direction, D-016)
+Moving from one step to the next should feel continuous, never like a page reload. Steps slide and fade into each other (about 300 ms), waiting moments use the Connect logo as a branded loader (the ring turning with the dot in its gap), and finishing a flow closes the ring with a check before the next screen fades in. Small interactions (pressing a button, filling a code box) get a quick, subtle response (100 to 160 ms). Motion always carries meaning (where you are going, that something is happening, that it worked), never decoration. Everything respects reduced-motion settings, where transitions become instant.
 
 ### 3. Familiar, not copied
 People already know how Google Meet, Zoom and Google Classroom work. Use familiar patterns (bottom control bar in calls, stream and classwork in classes), but with Connect's own visual identity, icons, names and layouts.
@@ -85,4 +88,4 @@ The admin console may show charts and metrics because that is its job, but the s
 
 ## Things we avoid
 
-Generic AI-styled interfaces, card grids for everything, gradient buttons, oversized hero text in the app, giant border radii, emoji as UI, confetti, celebratory animations for routine actions, upgrade buttons, and placeholder lorem ipsum in shipped screens.
+Generic AI-styled interfaces, card grids for everything, gradient buttons, oversized hero text in the app, giant border radii, emoji as UI, confetti, long or bouncy celebratory animations for routine actions, upgrade buttons, and placeholder lorem ipsum in shipped screens.

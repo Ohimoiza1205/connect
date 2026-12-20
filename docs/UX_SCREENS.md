@@ -6,10 +6,10 @@
 
 | # | Screen | Flow | Mockup |
 | --- | --- | --- | --- |
-| S1 | Sign up | F1 | `signup.html` |
-| S2 | Sign in, forgot password, reset password | F2 | |
-| S3 | Verify email (banner and landing) | F1 | |
-| S4 | Parent or guardian consent (under 13) | F1, D-012 | |
+| S1 | Welcome (sign in and sign up in one) | F1 | `../prototype/signup.html` |
+| S2 | Email code, checking, wrong code | F1 | `../prototype/signup.html` |
+| S3 | About you (new accounts) and setting up | F1 | `../prototype/signup.html` |
+| S4 | Parent or guardian request (under 13) | F1, D-012 | `../prototype/signup.html` |
 | S5 | Home | F3, F4 | `home.html`, `home-mobile.html` |
 | S6 | Join meeting dialog | F4 | |
 | S7 | Pre-join | F3, F4 | `prejoin.html` |
@@ -34,11 +34,13 @@
 
 ## Key screen specs
 
-### S1 Sign up
-- Logo, heading "Create your Connect account", Continue with Google, divider, name, email, password, date of birth (month and year only), Terms and Privacy checkbox (unticked, links open in new tab), Create account.
-- If the date of birth shows under 13: stop, explain that a parent or guardian needs to set up the account, and offer "Send a request to my parent" (email field). Nothing else is stored until a parent consents (D-012).
-- If under 12: explain Connect is for people 12 and older; store nothing.
-- Errors inline per field. Do not reveal whether an email is already registered; tell the person to check their email.
+### S1 to S4 Sign in and sign up (revised, D-016)
+See the clickable prototype `design/prototype/signup.html` and screenshots in `design/prototype/png/`.
+- **Desktop:** split screen. Left: calm brand area (logo, one line, large faint ring). Right: the step, max 380 px wide.
+- **Phone:** brand area at the top third, and the step sits in a sheet that rises from the bottom when the app opens.
+- **Steps:** Welcome (Google or email), Check your email (6 boxes), Checking your code (logo loader), About you (new accounts only: name and date of birth), Parent request (age 12), Setting up (logo loader, ring closes with a check), then Home fades in with a personal greeting.
+- Every step slides in from the right (Back slides from the left). Focus moves to the first field of each step. A screen reader hears each status ("Code sent", "Checking your code", "Signed in").
+- Do not reveal whether an email already has an account.
 
 ### S5 Home
 Exactly the blueprint:

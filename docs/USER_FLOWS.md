@@ -4,25 +4,30 @@
 
 Each flow lists the steps, the success outcome and key edge cases. Target click counts are design goals, not hard rules.
 
-## F1. Sign up
+## F1. Sign up and sign in (one flow, D-016)
 
-1. Visitor clicks **Sign up** on the website.
-2. Chooses **Continue with Google** or enters name, email, password.
-3. Confirms age eligibility (per legal decision on minors).
-4. Accepts Terms of Service and acknowledges Privacy Policy (version and timestamp recorded).
-5. Lands on Home with a banner asking them to verify their email.
-6. Clicks the verification link; banner disappears.
+Prototype: `design/prototype/signup.html`.
+
+1. Visitor clicks **Get started** or **Sign in** on the website (both open the same screen).
+2. **Welcome to Connect:** Continue with Google, or type an email and press Continue.
+3. **Check your email:** a 6-digit code arrives. Typing moves box to box by itself; pasting fills all six. The code is checked automatically when the last digit is entered.
+4. **Checking your code:** the Connect logo turns while the code is checked (about one second).
+5. Wrong code: the boxes shake gently, turn red and clear, with "That code isn't right." Resend becomes available after 30 seconds.
+6. Returning user: "Signing you in", the ring closes with a check, and Home fades in with "Good morning, Ohinoyi".
+7. New user: **What should we call you?** Name and date of birth, with the Terms line under Continue (version and timestamp recorded).
+8. Age 13 and over: "Setting up your space", ring closes, Home fades in with their name. Age 12: parent or guardian request, then "Request sent". Under 12: friendly stop, nothing stored.
 
 Success: verified account, consent recorded, signup event recorded for Admin analytics.
 Edge cases: email already registered (do not reveal whether an account exists on the public form; send an email instead), Google account email unverified, verification link expired, disposable email abuse, user under minimum age (stop and explain, store nothing beyond what law requires).
 
-## F2. Sign in and recovery
+## F2. Sign in extras and recovery
 
-1. User enters email and password, or uses Google.
-2. If MFA is enabled, enters code or uses passkey.
-3. Lands on the page they were trying to reach, or Home.
+Sign in is the same flow as F1. Extras:
+1. People who added a passkey can use it instead of a code (one tap on supported devices).
+2. If MFA is enabled, the passkey or authenticator step comes after the code.
+3. People land on the page they were trying to reach, or Home.
 
-Recovery: **Forgot password** sends a single-use link; setting a new password signs out other sessions.
+Recovery: there is no password to forget by default. If someone loses access to their email, they contact support (identity checks defined in Phase 05).
 Edge cases: rate limiting after repeated failures, locked account, suspended account (show reason and appeal route).
 
 ## F3. Start an instant meeting (target: 2 clicks)

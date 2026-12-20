@@ -54,10 +54,10 @@ Priority key: **P0** required for private beta, **P1** required for public launc
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| ACC-01 | Register with name, email and password; password strength checked against breached-password lists | P0 |
+| ACC-01 | One entry for sign-in and sign-up: Google, or email plus a 6-digit code (no password required). New accounts add name and date of birth on one screen (D-016) | P0 |
 | ACC-02 | Sign in with Google | P0 |
-| ACC-03 | Email verification required before creating classrooms or inviting others | P0 |
-| ACC-04 | Password reset by single-use, time-limited email link | P0 |
+| ACC-03 | Email is verified by the sign-in code itself; Google accounts must have a verified email | P0 |
+| ACC-04 | Optional password (added in Settings), checked against breached-password lists; reset by single-use, time-limited link | P1 |
 | ACC-05 | Profile: display name, avatar, time zone, language | P0 |
 | ACC-06 | Session list with sign-out of individual or all sessions | P0 |
 | ACC-07 | Optional user MFA (TOTP, later passkeys) | P1 |
@@ -68,8 +68,9 @@ Priority key: **P0** required for private beta, **P1** required for public launc
 | ACC-12 | Parent or guardian consent and supervision flow; high-privacy defaults for users under 18 | P0 before any under-13 user |
 
 Acceptance criteria (examples):
-- Given a new user, when they register, then a verification email is sent within 60 seconds and the account is marked unverified until the link is used.
-- Given a reset link older than 60 minutes or already used, when it is opened, then it is rejected with a clear message.
+- Given a person enters their email, then a 6-digit code arrives within 60 seconds, expires after 10 minutes, works once, and is locked after 5 wrong tries.
+- Given all 6 digits are entered (typed or pasted), then the code is checked automatically without pressing a button.
+- Given a returning user enters a correct code, then they reach Home with no further questions.
 - Given a user deletes their account, then they can cancel during the grace period, and after it all personal data is deleted or anonymised per the retention schedule.
 
 ### 4.2 Meetings (MEET)

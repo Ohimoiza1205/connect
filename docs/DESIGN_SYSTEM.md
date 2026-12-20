@@ -12,7 +12,7 @@
 | Radius | 6 px controls, 8 px panels and dialogs, 12 px video tiles, full for avatars and call buttons |
 | Elevation | Flat by default. Shadows only on popovers, menus, dialogs, toasts |
 | Icons | Lucide, 20 px, 1.75 stroke. Every icon-only button has a text label for screen readers and a tooltip |
-| Motion | 100 to 200 ms, standard easing. Nothing moves for decoration. Reduced motion removes transitions |
+| Motion | Micro feedback 100 to 160 ms; step transitions about 320 ms (slide 24 px plus fade); hand-off to a new screen about 500 ms. Ease-out curves. Nothing moves for decoration. Reduced motion makes transitions instant (D-016) |
 | Focus | 2 px focus ring in `focus-ring` with 2 px offset, visible on every interactive element, never removed |
 
 ## 2. Layout
@@ -55,6 +55,17 @@ Each component lists variants, states and accessibility notes. All components su
 | Textarea | For announcements, feedback; auto-grow |
 | File drop | Click or drag; shows size limit and allowed types up front; per-file progress and scan status ("Checking file") |
 | Search | In top bar; `/` shortcut focuses it |
+
+### Seamless flow components (D-016)
+
+| Component | Notes |
+| --- | --- |
+| Auth layout | Desktop split screen (brand area plus step panel); phone brand area plus bottom sheet that rises on open |
+| Step transition | Steps slide and fade (forward from the right, Back from the left); focus moves to the first field; status announced politely |
+| Code input | 6 boxes, 56 px tall, mono digits; auto-advance, Backspace goes back, arrow keys move, paste fills all; auto-submits on the 6th digit; filled boxes tint to `accent-subtle`; wrong code shakes once, tints red and clears |
+| Logo loader | The Connect ring turning with the dot in its gap; used for any wait over 400 ms in flows (checking, signing in, setting up, joining a meeting). Replaces generic spinners |
+| Success moment | Ring closes around a check (about 500 ms), then the next screen fades in. No confetti |
+| Resend timer | "Resend code in 30s", becomes a link when ready |
 
 ### Navigation
 

@@ -48,6 +48,7 @@
 - SEC-04 Generic responses on sign-in and reset to avoid account enumeration.
 - SEC-05 Optional TOTP and passkeys for users (P1); mandatory phishing-resistant MFA for staff.
 - SEC-06 Google OAuth with PKCE and state; only verified Google emails link to existing accounts.
+- SEC-07 Email sign-in codes: 6 digits from a secure random source, stored hashed, valid 10 minutes, single use, invalidated after 5 wrong attempts, resend limited (30 s apart, 5 per hour per email and per IP). Responses never reveal whether an account exists.
 
 ### Authorization
 - SEC-10 All access checks server-side through one policy module.

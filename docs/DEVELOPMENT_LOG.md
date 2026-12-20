@@ -45,5 +45,11 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 ## 2026-12-20: Phase 02, UX flows and design system (proposal)
 
 - Added `design/tokens.json` (all colour pairs contrast-checked), `docs/DESIGN_SYSTEM.md` (foundations, layout, components, required states, responsive rules, meeting shortcuts, accessibility checklist) and `docs/UX_SCREENS.md` (25-screen inventory mapped to flows, key screen specs).
-- Built 9 static mockups in `design/mockups/` (Home desktop and phone, sign up, pre-join, meeting, teaching on a whiteboard, class stream, student assignment, admin overview) with screenshots and an overview sheet. All labelled as mockups with sample data.
+- Built 9 static mockups (the sign-up mockup was later replaced by the prototype, see below) in `design/mockups/` (Home desktop and phone, pre-join, meeting, teaching on a whiteboard, class stream, student assignment, admin overview) with screenshots and an overview sheet. All labelled as mockups with sample data.
 - Recorded D-015. Waiting on owner review before Phase 03.
+
+## 2026-12-20: Phase 02 revision, seamless sign-in (D-016)
+
+- Owner asked for a seamless sign-up and UI, with two reference videos (a 6-digit code verification flow and a polished travel app sign-in).
+- Replaced the password sign-up with one passwordless flow (Google or email code) and built a clickable, animated prototype in `design/prototype/signup.html` with desktop and phone screenshots.
+- Updated motion rules, design system (code input, logo loader, step transitions), flows F1 and F2, screens S1 to S4, requirements ACC-01, 03, 04, and security SEC-07. Removed the old static sign-up mockup.
