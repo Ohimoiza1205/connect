@@ -18,25 +18,25 @@
 | Accounts | Policy acceptance records | ACC-10 | P0 | 05 | Built |
 | Accounts | Age gate (12+) | ACC-11 | P0 | 05 | Built |
 | Accounts | Parental consent and minor protections | ACC-12 | P0 | 05 / 16 | In progress (email approval by a parent built; needs legal review before any under-13 user, D-022) |
-| Meetings | Instant meetings | MEET-01 | P0 | 07 / 08 | In progress (New meeting creates the link in one click; the call itself is Phase 08) |
-| Meetings | Join by link or code, pre-join check | MEET-02 | P0 | 08 | In progress (links, codes and the join box work; pre-join check is Phase 08) |
+| Meetings | Instant meetings | MEET-01 | P0 | 07 / 08 | Built |
+| Meetings | Join by link or code, pre-join check | MEET-02 | P0 | 08 | Built (camera preview, device choice, microphone level, permission help) |
 | Meetings | Scheduling | MEET-03 | P0 | 07 | Built (create, edit, cancel, time zones) |
 | Meetings | Recurring meetings | MEET-04 | P1 | 07 | Built (daily, weekdays, weekly; whole series only, single occurrences later) |
 | Meetings | Invitations with .ics | MEET-05 | P0 | 07 | Built (email with calendar invite, updates and cancellations, .ics download) |
 | Meetings | Meeting history | MEET-06 | P1 | 07 / 08 | In progress (upcoming and cancelled lists; past meetings need real calls, Phase 08) |
-| Meetings | Guest access | MEET-07 | P1 | 08 | Planned |
-| Meetings | No time limits | MEET-08 | P0 | 08 | Planned |
-| Meetings | Direct 1:1 calls that ring (D-025) | MEET-09 | P0 | 08 | Planned |
+| Meetings | Guest access | MEET-07 | P1 | 08 | Built (name, then lobby; host can turn guests off) |
+| Meetings | No time limits | MEET-08 | P0 | 08 | Built (no limit in the app; media server capacity is the only limit) |
+| Meetings | Direct 1:1 calls that ring (D-025) | MEET-09 | P0 | 13 | Planned (needs live notifications, moved to Phase 13, D-028) |
 | Meetings | Optional passcode per meeting (D-025) | MEET-10 | P1 | 07 | Built (hashed, throttled, asked before the lobby) |
-| Meetings | Lobby: uninvited people and guests wait to be admitted (D-025) | MEET-11 | P0 | 07 / 08 | In progress (rules and settings built; the waiting and admitting screens are Phase 08) |
-| Meetings | Feature tips with OK and don't show again (D-026) | MEET-12 | P1 | 07 / 08 | In progress (Home tips and the Settings switch built; in-call tips Phase 08) |
-| Video and audio | HD adaptive video | AV-01 | P0 | 08 | Planned |
-| Video and audio | Device selection | AV-02 | P0 | 08 | Planned |
+| Meetings | Lobby: uninvited people and guests wait to be admitted (D-025) | MEET-11 | P0 | 07 / 08 | Built |
+| Meetings | Feature tips with OK and don't show again (D-026) | MEET-12 | P1 | 07 / 08 | Built (Home and in-call tips, Settings switch) |
+| Video and audio | HD adaptive video | AV-01 | P0 | 08 | Built (720p, simulcast, adaptive stream) |
+| Video and audio | Device selection | AV-02 | P0 | 08 | Built (before joining; switching during a call comes later) |
 | Video and audio | Noise suppression | AV-03 | P1 | 14 | Planned |
-| Video and audio | Background blur and images, on device (D-026) | AV-04 | P0 | 08 | Planned |
-| Video and audio | Gallery and speaker views | AV-05 | P0 | 08 | Planned |
-| Video and audio | Connection quality, reconnection | AV-06 | P0 | 08 | Planned |
-| Video and audio | Mute, raise hand, reactions | AV-07 | P0 | 08 | Planned |
+| Video and audio | Background blur and images, on device (D-026) | AV-04 | P0 | 08 | Built (slight blur, blur, 4 built-in images; own uploads later) |
+| Video and audio | Gallery and speaker views | AV-05 | P0 | 08 | In progress (gallery with speaker outline built; a speaker view comes with screen sharing, Phase 10) |
+| Video and audio | Connection quality, reconnection | AV-06 | P0 | 08 | Built (plain-words warnings, automatic reconnect, rejoin) |
+| Video and audio | Mute, raise hand, reactions | AV-07 | P0 | 08 | In progress (mute and raise hand built; reactions later) |
 | Screen sharing | Screen, window, tab | SHARE-01 | P0 | 10 | Planned |
 | Screen sharing | Tab audio | SHARE-02 | P1 | 10 | Planned |
 | Screen sharing | Annotations | SHARE-03 | P2 | 10 | Planned |
@@ -64,14 +64,14 @@
 | Assignments | Private comments | ASG-05 | P1 | 12 | Planned |
 | Assignments | Gradebook and export | ASG-06 | P1 | 12 | Planned |
 | Assignments | Rubrics | ASG-07 | P2 | 12 | Planned |
-| Communication | Meeting chat | COM-01 | P0 | 08 / 13 | Planned |
+| Communication | Meeting chat | COM-01 | P0 | 08 / 13 | In progress (in-call chat built, not saved after the call; saved chat in Phase 13) |
 | Communication | Class discussions | COM-02 | P0 | 11 | Planned |
 | Communication | Direct messages | COM-03 | P1 | 13 | Planned |
 | Communication | Attachments | COM-04 | P1 | 13 | Planned |
 | Communication | Report and block | COM-05 | P0 | 13 | Planned |
-| Host controls | Waiting room | HOST-01 | P0 | 08 | Planned |
-| Host controls | Mute, stop video, remove | HOST-02 | P0 | 08 | Planned |
-| Host controls | Lock meeting | HOST-03 | P0 | 08 | Planned |
+| Host controls | Waiting room | HOST-01 | P0 | 08 | Built (lobby with admit, deny, admit all) |
+| Host controls | Mute, stop video, remove | HOST-02 | P0 | 08 | In progress (mute, mute all and remove built; stop someone's video later) |
+| Host controls | Lock meeting | HOST-03 | P0 | 08 | Built (plus end for everyone) |
 | Host controls | Co-hosts | HOST-04 | P0 | 14 | Planned |
 | Host controls | Participant permissions | HOST-05 | P0 | 14 | Planned |
 | Host controls | Breakout rooms | HOST-06 | P1 | 14 | Planned |

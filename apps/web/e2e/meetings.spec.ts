@@ -47,10 +47,7 @@ test("New meeting starts an instant meeting in one click and shows on Home", asy
   const host = await person(browser, "instant", "Ola Host");
   await host.page.getByRole("button", { name: "New meeting" }).click();
   await expect(host.page).toHaveURL(/\/m\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/);
-  await expect(host.page.getByText("You are the host.")).toBeVisible();
-  await expect(
-    host.page.getByRole("button", { name: "Start meeting (coming soon)" }),
-  ).toBeDisabled();
+  await expect(host.page.getByRole("button", { name: "Start meeting" })).toBeEnabled();
   await host.page.goto("/home");
   await expect(
     host.page.getByRole("link", { name: "Ola Host's meeting", exact: true }),
@@ -90,16 +87,12 @@ test("scheduling sends calendar invites and the lobby rules apply (D-025)", asyn
     invitee.page.getByRole("link", { name: "Planning review", exact: true }),
   ).toBeVisible();
   await invitee.page.goto(`/m/${code}`);
-  await expect(
-    invitee.page.getByText("You are invited, so you will go straight in."),
-  ).toBeVisible();
+  await expect(invitee.page.getByRole("button", { name: "Join now" })).toBeVisible();
 
   // Someone signed in but not invited waits in the lobby, and cannot open the details page.
   const other = await person(browser, "other", "Otto Other");
   await other.page.goto(`/m/${code}`);
-  await expect(
-    other.page.getByText(/wait in the lobby here until the host lets you in/),
-  ).toBeVisible();
+  await expect(other.page.getByRole("button", { name: "Ask to join" })).toBeVisible();
   const details = await other.page.goto(url.split("?")[0]!);
   expect(details?.status()).toBe(404);
 
@@ -107,7 +100,8 @@ test("scheduling sends calendar invites and the lobby rules apply (D-025)", asyn
   const guest = await browser.newContext();
   const guestPage = await guest.newPage();
   await guestPage.goto(`/m/${code}`);
-  await expect(guestPage.getByText(/join as a guest by entering your name/)).toBeVisible();
+  await expect(guestPage.getByLabel("Your name")).toBeVisible();
+  await expect(guestPage.getByRole("button", { name: "Ask to join" })).toBeVisible();
   await expect(guestPage.getByText("Planning review")).toBeVisible();
   await expect(guestPage.getByText(invitee.email)).toHaveCount(0);
 
@@ -133,10 +127,10 @@ test("a passcode is asked before the lobby, and wrong ones are refused", async (
   await expect(page.getByText("That passcode is not right.", { exact: false })).toBeVisible();
   await page.getByLabel("Passcode").fill("river42");
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText(/join as a guest by entering your name/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ask to join" })).toBeVisible();
   // The host never needs the passcode.
   await host.page.goto(`/m/${code}`);
-  await expect(host.page.getByText("You are the host.")).toBeVisible();
+  await expect(host.page.getByRole("button", { name: "Start meeting" })).toBeVisible();
   await guest.close();
   await host.context.close();
 });

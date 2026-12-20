@@ -7,6 +7,8 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    // Third-party files copied in by scripts/copy-media-assets.mjs.
+    "public/vendor/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

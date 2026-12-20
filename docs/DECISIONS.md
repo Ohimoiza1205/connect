@@ -233,6 +233,20 @@ Architecture and product decision records. Newest decisions take precedence over
   7. "Basic files" moves out of Phase 07 to the Classroom and chat phases (11 and 13), where uploads are first needed, so upload safety is built once.
 - **Dependencies:** none added.
 
+### D-028 Phase 08: video calls on LiveKit
+- **Date:** 2026-12-20
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated)
+- **Decision:**
+  1. Media goes through LiveKit (SFU). Locally and in CI a LiveKit server runs in development mode (Docker image `livekit/livekit-server:v1.14.1`, also in `docker-compose.yml`). For real use the owner needs a free LiveKit Cloud project (5,000 minutes a month, 100 people at once on the free Build plan) or a self-hosted server. Nothing is deployed.
+  2. Our own call interface on `livekit-client` (no prebuilt component kit), so it matches the approved plain design (D-025) and stays small.
+  3. The lobby lives in our database (`meeting_attendee`): the browser asks to enter, waits, and gets a 10-minute media token only once admitted. Guests are recognised by a random key in an HttpOnly cookie, stored only as a hash. Removed people cannot rejoin that meeting. At most 100 people can wait at once.
+  4. Tokens let people publish camera, microphone and screen and send data, but not change their own name, role or metadata, so a guest cannot pose as the host. Host controls (admit, deny, mute, remove, lock, end) run on the server through LiveKit's API after checking the host on every request; removals, locks and endings are in the audit log.
+  5. In-call chat and raised hands travel over LiveKit's data channel and are never stored. The privacy policy draft (0.5) says so.
+  6. Background effects use `@livekit/track-processors` (MediaPipe selfie segmentation). The model and WebAssembly files are served from our own site (copied at install, model committed), so no third-party CDN sees users' IP addresses. The CSP adds `'wasm-unsafe-eval'` for this; JavaScript eval stays blocked. Effects are remembered per device only if the person asks.
+  7. Exit check: a 10-person call with cameras on stayed up and every person joined in under 0.6 seconds on a local server (`LOAD_TEST=1` runs `e2e/load.spec.ts`). Real-network numbers need the hosted server.
+  8. Moved out of Phase 08: ringing 1:1 calls (MEET-09) to Phase 13 with live notifications; screen sharing and a speaker view stay in Phase 10; co-hosts in Phase 14.
+- **Dependencies added:** `livekit-client` 2.26.3 (browser media), `livekit-server-sdk` 2.21.0 (tokens and host controls), `@livekit/track-processors` 0.9.1 (background effects; brings `@mediapipe/tasks-vision`). All Apache 2.0.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

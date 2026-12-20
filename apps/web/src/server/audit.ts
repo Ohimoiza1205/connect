@@ -38,7 +38,8 @@ export type AuditAction =
   | "meeting_created"
   | "meeting_updated"
   | "meeting_cancelled"
-  | "meeting_passcode_failed";
+  | "meeting_passcode_failed"
+  | "meeting_moderated";
 
 /**
  * Record a security event (SEC-40). Stores no codes, tokens, message content or full IPs (SEC-41).

@@ -1,0 +1,37 @@
+import { z } from "zod";
+import { decideLobby, lobbyList, meetingByCode } from "@/server/calls/attendees";
+import { json, sameOrigin } from "@/server/calls/http";
+import { isMeetingCode } from "@/server/meetings/code";
+import { getSession } from "@/server/session";
+
+/** Only the host manages the lobby (USER_ROLES: admit from waiting room). */
+async function hostMeeting(code: string) {
+  if (!isMeetingCode(code)) return null;
+  const session = await getSession();
+  if (!session) return null;
+  const meeting = await meetingByCode(code);
+  if (!meeting || meeting.hostId !== session.user.id) return null;
+  return meeting;
+}
+
+export async function GET(_req: Request, ctx: { params: Promise<{ code: string }> }) {
+  const meeting = await hostMeeting((await ctx.params).code);
+  if (!meeting) return json({ error: "forbidden" }, 403);
+  const waiting = await lobbyList(meeting.id);
+  return json({ waiting, locked: meeting.locked });
+}
+
+const decision = z.object({
+  attendeeId: z.union([z.uuid(), z.literal("all")]),
+  admit: z.boolean(),
+});
+
+export async function POST(req: Request, ctx: { params: Promise<{ code: string }> }) {
+  if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
+  const meeting = await hostMeeting((await ctx.params).code);
+  if (!meeting) return json({ error: "forbidden" }, 403);
+  const parsed = decision.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return json({ error: "bad_request" }, 400);
+  await decideLobby(meeting.id, parsed.data.attendeeId, parsed.data.admit);
+  return json({ ok: true });
+}

@@ -19,7 +19,7 @@ export function proxy(request: NextRequest) {
     return new NextResponse("Not found", { status: 404 });
   }
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const csp = buildCsp(nonce, process.env.NODE_ENV === "development");
+  const csp = buildCsp(nonce, process.env.NODE_ENV === "development", process.env.LIVEKIT_URL);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);

@@ -18,3 +18,4 @@ Thumbs.db
 dist/
 apps/web/src/generated/
 .outbox/
+apps/web/public/vendor/mediapipe/wasm/

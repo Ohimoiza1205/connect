@@ -22,7 +22,8 @@ You act as founding CTO, principal architect, senior product designer, security 
 - Phase 05 (accounts and sign-in): **complete** (D-021, D-022). Auth in `apps/web/src/server/auth.ts`, schema in `apps/web/prisma`, routes in `(auth)` and `(app)`. Needs Postgres locally (see `docs/DEVELOPMENT.md`).
 - Phase 06 (Connect Admin): **complete** (D-023, owner-only per D-024). Routes in `apps/web/src/app/admin`, server code in `apps/web/src/server/admin`. First owner: `npm run admin:invite-owner -w @connect/web -- email`.
 - Phase 07 (Home and meeting management): **complete** (D-025, D-026, D-027). Meetings code in `apps/web/src/server/meetings`, actions in `src/server/actions/meetings.ts`, pages in `(app)/meetings` and `app/m/[code]`.
-- The owner has asked for continuous building ("Build it all"): continue phase by phase without waiting for approval between phases, but still stop for anything only the owner can do (accounts, payments, deployment, legal). Next is Phase 08 (real-time video and audio with LiveKit).
+- Phase 08 (video and audio calls): **complete** (D-028). Server code in `apps/web/src/server/calls`, call UI in `src/components/call`, API routes in `src/app/api/meetings/[code]`. Needs a LiveKit server (`npm run services:up` locally).
+- The owner has asked for continuous building ("Build it all"): continue phase by phase without waiting for approval between phases, but still stop for anything only the owner can do (accounts, payments, deployment, legal). Next is Phase 09 (whiteboards and teaching tools, D-017).
 
 Commands (from the repo root): `npm run dev`, `npm run check` (format, lint, typecheck, unit tests), `npm run build`, `npm run test:e2e`, `npm run services:up`, `npm run db:migrate -w @connect/web`. Setup steps are in `docs/DEVELOPMENT.md`. Read `apps/web/AGENTS.md` before writing Next.js code: Next.js 16 differs from older versions, and its docs ship in `node_modules/next/dist/docs`.
 

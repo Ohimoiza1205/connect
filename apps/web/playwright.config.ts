@@ -13,7 +13,12 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
-    launchOptions: { executablePath },
+    // Fake camera and microphone, so calls can be tested without devices (Phase 08).
+    launchOptions: {
+      executablePath,
+      args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
+    },
+    permissions: ["camera", "microphone"],
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },

@@ -33,6 +33,12 @@ const serverEnvSchema = z
     // Connect Admin (Phase 06). Comma-separated addresses or IPv4 prefixes such as "203.0.113.".
     // Read directly by src/proxy.ts; listed here so a typo is caught at start-up.
     ADMIN_IP_ALLOWLIST: optional(z.string().min(1)),
+
+    // Video calls (Phase 08): a LiveKit server. Locally `livekit-server --dev` uses
+    // ws://localhost:7880 with key "devkey" and secret "secret". Set all three or none.
+    LIVEKIT_URL: optional(z.url()),
+    LIVEKIT_API_KEY: optional(z.string().min(3)),
+    LIVEKIT_API_SECRET: optional(z.string().min(6)),
   })
   .superRefine((env, ctx) => {
     // The outbox is allowed for local production builds (end-to-end tests), never on a real host.
@@ -44,6 +50,14 @@ const serverEnvSchema = z
         code: "custom",
         path: ["EMAIL_TRANSPORT"],
         message: "the outbox transport is only for local development and tests",
+      });
+    }
+    const lk = [env.LIVEKIT_URL, env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET].filter(Boolean);
+    if (lk.length !== 0 && lk.length !== 3) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["LIVEKIT_URL"],
+        message: "set LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET together, or none",
       });
     }
     if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
@@ -83,4 +97,11 @@ export function accountsEnv() {
     throw new Error("BETTER_AUTH_SECRET is not set. See docs/DEVELOPMENT.md.");
   }
   return { ...env, DATABASE_URL: env.DATABASE_URL, BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET };
+}
+
+/** LiveKit settings, or null when video calls are not configured on this server. */
+export function mediaEnv() {
+  const env = serverEnv();
+  if (!env.LIVEKIT_URL || !env.LIVEKIT_API_KEY || !env.LIVEKIT_API_SECRET) return null;
+  return { url: env.LIVEKIT_URL, apiKey: env.LIVEKIT_API_KEY, apiSecret: env.LIVEKIT_API_SECRET };
 }

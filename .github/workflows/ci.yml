@@ -37,6 +37,10 @@ jobs:
       DATABASE_URL: postgresql://connect:connect_ci_only@localhost:5432/connect
       EMAIL_TRANSPORT: outbox
       APP_URL: http://localhost:3000
+      # LiveKit in development mode for real call tests (fixed, public dev key). Not secrets.
+      LIVEKIT_URL: ws://localhost:7880
+      LIVEKIT_API_KEY: devkey
+      LIVEKIT_API_SECRET: secret
     steps:
       - uses: actions/checkout@v5
 
@@ -68,6 +72,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Start a LiveKit media server (development mode)
+        run: docker run -d --name livekit --network host livekit/livekit-server:v1.14.1 --dev --bind 127.0.0.1 --node-ip 127.0.0.1
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium

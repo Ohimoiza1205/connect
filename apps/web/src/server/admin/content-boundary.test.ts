@@ -28,6 +28,8 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   Meeting: "content",
   MeetingInvite: "content",
   TipDismissal: "metadata",
+  // Display names typed by guests are content; state and timestamps are also kept here.
+  MeetingAttendee: "content",
 };
 
 const root = path.join(__dirname, "..", "..");

@@ -37,7 +37,7 @@ export const TIPS: readonly Tip[] = [
     id: "call-background-blur",
     place: "call",
     title: "Blur your background",
-    body: "Keep the focus on you. Open More, then Backgrounds and effects, to blur what is behind you or pick a background.",
+    body: "Keep the focus on you. Press Effects to blur what is behind you or pick a background.",
   },
   {
     id: "call-raise-hand",

@@ -54,6 +54,12 @@ npm run dev
 
 Go to http://localhost:3000/sign-in and enter any email address. The 6-digit code arrives in Mailpit at http://localhost:8025 (nothing leaves your computer). Without Docker for email, set `EMAIL_TRANSPORT=outbox` and the code is written to `apps/web/.outbox/emails.jsonl`.
 
+### Video calls (Phase 08)
+
+`npm run services:up` also starts a LiveKit media server in development mode. The `LIVEKIT_*` values in `.env.example` already point at it, so copy them into `apps/web/.env.local`. Without them, meeting links still work but say that calls are not set up. Real calls between different computers need a hosted LiveKit server (for example a free LiveKit Cloud project), which only the owner can create.
+
+The call tests use fake cameras and run with the normal end-to-end suite when `LIVEKIT_URL` is set. `LOAD_TEST=1 npm run test:e2e -w @connect/web -- load.spec.ts` runs the 10-person check.
+
 "Continue with Google" only appears when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (see `.env.example`). It needs a free OAuth client in your own Google Cloud account.
 
 ### Connect Admin (Phase 06)

@@ -105,3 +105,13 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Tips: "OK" and "Don't show tips again", plus a switch in Settings.
 - Tests: unit tests for codes, time zones and daylight saving, recurrence, .ics, the join rules and tips (217 in total); 12 new end-to-end tests (desktop and phone) including invitation emails, lobby rules, passcodes, cancellation and axe scans. Full end-to-end suite passes.
 - Recorded D-027. No new dependencies. Nothing deployed.
+
+## 2026-12-20: Phase 08, video and audio calls
+
+- Real calls through LiveKit: pre-join with camera preview, device choice, microphone level and help when the browser blocks the camera; guests type a name.
+- Lobby: invited people go straight in, others wait until the host admits or denies them; the host gets a notice with Admit all.
+- In the call: even gallery with a blue outline on whoever is talking, mute and camera buttons, raise hand, chat that is not saved, People panel, weak-connection and reconnect messages, a button when the browser blocks sound, phone layout.
+- Host controls: admit, deny, mute, mute all, remove (cannot rejoin), lock, end for everyone.
+- Background effects (D-026): slight blur, blur and four built-in backgrounds, processed on the device with files served from our own site. In-call tips after two minutes, never while talking.
+- Tests: 229 unit tests; real two-person call tests on desktop and phone (lobby, chat, hands, blur, remove, end) and a 10-person load check (all joined in under 0.6 s locally). CI now runs a LiveKit server.
+- Recorded D-028. New dependencies: livekit-client, livekit-server-sdk, @livekit/track-processors. Nothing deployed: hosting needs the owner's LiveKit account.

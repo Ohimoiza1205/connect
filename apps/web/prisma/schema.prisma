@@ -302,7 +302,8 @@ model Meeting {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  invites MeetingInvite[]
+  invites   MeetingInvite[]
+  attendees MeetingAttendee[]
 
   @@index([hostId, startsAt])
   @@map("meeting")
@@ -332,4 +333,25 @@ model TipDismissal {
 
   @@id([userId, tipId])
   @@map("tip_dismissal")
+}
+
+/// One person's place in a meeting (Phase 08): waiting in the lobby, admitted, denied or removed.
+/// Guests have no userId; their browser holds a random key whose hash is keyHash.
+model MeetingAttendee {
+  id          String   @id
+  meetingId   String
+  meeting     Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  userId      String?
+  displayName String
+  /// "host", "participant" or "guest".
+  role        String
+  /// "waiting", "admitted", "denied" or "removed".
+  state       String
+  keyHash     String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([meetingId, userId])
+  @@index([meetingId, state])
+  @@map("meeting_attendee")
 }

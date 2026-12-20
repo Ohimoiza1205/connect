@@ -37,5 +37,15 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
 
+  # LiveKit media server for video calls (Phase 08). --dev uses the fixed key "devkey" and
+  # secret "secret" and is for local development only.
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    command: --dev --bind 0.0.0.0 --node-ip 127.0.0.1
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+
 volumes:
   postgres-data:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCsp } from "./csp";
+import { buildCsp, mediaOrigins } from "./csp";
 
 describe("content security policy", () => {
   const csp = buildCsp("abc123", false);
@@ -7,7 +7,9 @@ describe("content security policy", () => {
     const scripts = csp.split("; ").find((d) => d.startsWith("script-src")) ?? "";
     expect(scripts).toContain("'nonce-abc123'");
     expect(scripts).not.toContain("unsafe-inline");
-    expect(scripts).not.toContain("unsafe-eval");
+    expect(scripts).not.toContain("'unsafe-eval'");
+    // WebAssembly for background effects only (D-026); JavaScript eval stays blocked.
+    expect(scripts).toContain("'wasm-unsafe-eval'");
   });
   it("blocks framing and plugins", () => {
     expect(csp).toContain("frame-ancestors 'none'");
@@ -15,4 +17,18 @@ describe("content security policy", () => {
   });
   it("allows eval only in development", () =>
     expect(buildCsp("n", true)).toContain("'unsafe-eval'"));
+});
+
+describe("media server origins", () => {
+  it("adds the LiveKit server to connect-src", () => {
+    expect(buildCsp("n", false, "wss://media.example.com")).toContain(
+      "connect-src 'self' wss://media.example.com https://media.example.com",
+    );
+    expect(mediaOrigins("ws://localhost:7880")).toBe(" ws://localhost:7880 http://localhost:7880");
+  });
+  it("ignores missing or odd values", () => {
+    expect(mediaOrigins(undefined)).toBe("");
+    expect(mediaOrigins("javascript:alert(1)")).toBe("");
+    expect(mediaOrigins("not a url")).toBe("");
+  });
 });
