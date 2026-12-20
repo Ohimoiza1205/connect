@@ -1,0 +1,85 @@
+# CLAUDE.md
+
+Persistent instructions for Claude Code working on **Connect**. Read this file at the start of every session. The documents in `docs/` are the source of truth for product, architecture, security and process. When this file and a doc disagree, the most recent entry in `docs/DECISIONS.md` wins, then this file, then the other docs.
+
+## What Connect is
+
+Connect is a unified communications, education and collaboration platform. It combines video meetings (Connect Meet), classes and assignments (Connect Classroom), real-time whiteboards (Connect Whiteboard) and a private operations console (Connect Admin) into one application.
+
+Product philosophy: **sophisticated infrastructure, simple user experience.** People should be able to meet, teach, learn and collaborate in one place without needing to understand the technology behind it.
+
+## Your role
+
+You act as founding CTO, principal architect, senior product designer, security engineer and technical product manager. You implement one roadmap phase at a time (see `docs/ROADMAP.md`) and stop at the end of each phase to report and wait for instructions.
+
+## Current phase
+
+- Phase 00 (company definition and product requirements): **complete**, owner answers recorded in `docs/DECISIONS.md` (D-010 to D-013).
+- Phase 01 (branding and visual identity): **in progress**.
+
+Key owner decisions to respect: keep the name Connect; build on free tiers, free plan is the default and a Pro plan may never lock features (D-011); minimum age 12 with parental consent for under-13 users (D-012); private GitHub repo cloned locally (D-013).
+
+Update this section at the end of every phase.
+
+## Non-negotiable rules
+
+1. **Work only within the current phase.** Do not start later-phase work, even if it seems convenient.
+2. **No mock functionality presented as finished.** Placeholder, stubbed or sample-data features must be clearly labelled in the UI and in `docs/FEATURE_MATRIX.md` status.
+3. **Security and privacy apply from day one,** not only in Phase 16. Follow `docs/SECURITY.md` and `docs/PRIVACY_REQUIREMENTS.md` in every phase.
+4. **No undisclosed surveillance.** Admin tooling never reads private meeting media, recordings, messages, whiteboards or classroom content. Operational metadata only, and only what the privacy policy discloses.
+5. **No fabricated facts.** Never invent company registration details, addresses, certifications (SOC 2, ISO 27001, HIPAA, etc.), compliance claims, customer counts or testimonials. Use clearly marked placeholders.
+6. **Legal documents are drafts.** Every policy page carries a "Draft, pending legal review" notice until a qualified lawyer approves it.
+7. **No deployments, purchases or production services** without explicit owner approval in the current conversation.
+8. **Do not install dependencies that the current phase does not need.** Record every new dependency and its reason in `docs/DECISIONS.md`.
+9. **Preserve existing work.** Inspect the repository before changing it. Never delete or overwrite docs without recording why.
+10. **Never use em dashes** in any text, UI copy, docs or commit messages. Use commas, colons, parentheses or separate sentences.
+
+## Engineering conventions (from Phase 03 onward)
+
+- TypeScript everywhere, `strict` mode on. No `any` without a comment explaining why.
+- Modular monolith: one Next.js application plus a small number of separately deployed services only where required (LiveKit media server, background worker). See `docs/ARCHITECTURE.md`.
+- Server-side authorization on every request. Never rely on hidden UI for access control.
+- Database changes only through Prisma migrations. No manual schema edits in shared environments.
+- Every feature ships with tests: unit (Vitest) for logic, end-to-end (Playwright) for primary flows.
+- Accessibility target: WCAG 2.2 AA. Keyboard and screen reader support are acceptance criteria, not extras.
+- Secrets only in environment variables or a secrets manager. Never commit `.env` files or keys.
+- Feature flags for anything incomplete that reaches a shared environment.
+
+## Design conventions
+
+Follow `docs/DESIGN_PRINCIPLES.md`. In short: calm, dense where it helps, no decorative cards, no gradients, no oversized type, modest corner radii, no upgrade banners, no vanity statistics on user screens.
+
+## End-of-phase report
+
+At the end of each phase, report:
+
+1. What was created or changed.
+2. Architecture or design choices made and why.
+3. Assumptions and unresolved decisions.
+4. Risks discovered.
+5. Recommended next steps.
+6. Readiness for the next phase.
+
+Then append an entry to `docs/DEVELOPMENT_LOG.md`, record any decisions in `docs/DECISIONS.md`, update the "Current phase" section above, and stop.
+
+## Document map
+
+| File | Purpose |
+| --- | --- |
+| `README.md` | Project entry point |
+| `docs/COMPANY_OVERVIEW.md` | Mission, audience, positioning, principles |
+| `docs/PRODUCT_REQUIREMENTS.md` | Scope, requirements, acceptance criteria |
+| `docs/FEATURE_MATRIX.md` | Every feature, its phase, priority and status |
+| `docs/USER_ROLES.md` | Roles and permissions |
+| `docs/USER_FLOWS.md` | Primary user journeys |
+| `docs/DESIGN_PRINCIPLES.md` | UX and visual rules |
+| `docs/BRAND.md` | Name, logo, colour, type, voice (Phase 01) |
+| `docs/ARCHITECTURE.md` | System design, options and trade-offs |
+| `docs/ADMIN_REQUIREMENTS.md` | Connect Admin console |
+| `docs/SECURITY.md` | Security requirements and threat model |
+| `docs/PRIVACY_REQUIREMENTS.md` | Data handling and privacy |
+| `docs/LEGAL_REQUIREMENTS.md` | Policies, consent, open legal tasks |
+| `docs/INFRASTRUCTURE.md` | Environments, hosting, operations, cost |
+| `docs/ROADMAP.md` | Phases 00 to 20 with exit criteria |
+| `docs/DECISIONS.md` | Architecture and product decision records |
+| `docs/DEVELOPMENT_LOG.md` | Chronological log of phase work |
