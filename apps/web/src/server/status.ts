@@ -69,11 +69,20 @@ export const liveChecks: Check[] = [
       return `Answering requests (version ${env.APP_VERSION}).`;
     },
   },
+  {
+    id: "accounts",
+    name: "Accounts and sign-in",
+    run: async () => {
+      // Loaded here so the website still renders its status when no database is configured.
+      const { db } = await import("./db");
+      await db().$queryRaw`SELECT 1`;
+      return "Sign-in and the account database are answering.";
+    },
+  },
 ];
 
 /** Components that do not exist yet. Move each to `liveChecks` in the phase that ships it. */
 export const notLaunched: { id: string; name: string; phase: string }[] = [
-  { id: "accounts", name: "Accounts and sign-in", phase: "next stage" },
   { id: "meetings", name: "Meetings", phase: "later stage" },
   { id: "whiteboards", name: "Whiteboards", phase: "later stage" },
   { id: "classes", name: "Classes and assignments", phase: "later stage" },

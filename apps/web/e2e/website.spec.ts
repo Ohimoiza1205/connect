@@ -84,6 +84,9 @@ test("status page runs live checks", async ({ page }) => {
   await expect(page.getByText("Everything that is live is working.")).toBeVisible();
   const web = page.getByRole("listitem").filter({ hasText: "Website and app server" });
   await expect(web).toContainText("Operational");
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Accounts and sign-in" }),
+  ).toContainText("Operational");
   await expect(page.getByRole("listitem").filter({ hasText: "Meetings" })).toContainText(
     "Not launched",
   );

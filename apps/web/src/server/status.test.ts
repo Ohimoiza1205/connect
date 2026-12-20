@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getSystemStatus, overallState, runCheck } from "./status";
+import { getSystemStatus, liveChecks, overallState, runCheck } from "./status";
 
 describe("system status", () => {
   it("reports a passing check as operational", async () => {
@@ -35,7 +35,8 @@ describe("system status", () => {
   });
 
   it("runs the real checks and lists future components as not launched", async () => {
-    const status = await getSystemStatus();
+    // The database check runs in the end-to-end tests, where a database exists.
+    const status = await getSystemStatus(liveChecks.filter((c) => c.id === "web"));
     expect(status.overall).toBe("operational");
     expect(status.components.find((c) => c.id === "web")?.state).toBe("operational");
     expect(status.components.find((c) => c.id === "meetings")?.state).toBe("not_launched");
