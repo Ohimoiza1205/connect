@@ -12,8 +12,10 @@ describe("server environment", () => {
     expect(() => parseServerEnv({ APP_URL: "not a url" })).toThrow(/APP_URL/);
   });
 
-  it("treats empty contact addresses as unset and validates real ones", () => {
-    expect(parseServerEnv({ CONTACT_EMAIL: "" }).CONTACT_EMAIL).toBeUndefined();
+  it("uses the project mailbox by default and validates overrides", () => {
+    expect(parseServerEnv({}).CONTACT_EMAIL).toBe("joinconnect.team@gmail.com");
+    expect(parseServerEnv({ CONTACT_EMAIL: "" }).CONTACT_EMAIL).toBe("joinconnect.team@gmail.com");
+    expect(parseServerEnv({ SECURITY_EMAIL: "" }).SECURITY_EMAIL).toBeUndefined();
     expect(parseServerEnv({ SECURITY_EMAIL: "help@example.org" }).SECURITY_EMAIL).toBe(
       "help@example.org",
     );

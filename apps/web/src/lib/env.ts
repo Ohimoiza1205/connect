@@ -10,9 +10,9 @@ const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_URL: z.url().default("http://localhost:3000"),
   APP_VERSION: z.string().min(1).default("0.1.0"),
-  // Public contact addresses shown on the website. Optional until the owner sets them up;
-  // pages say plainly when one does not exist yet. An empty value counts as unset.
-  CONTACT_EMAIL: optionalEmail,
+  // Public contact addresses shown on the website (D-OPEN-16 resolved: the project's own
+  // mailbox). SECURITY_EMAIL falls back to CONTACT_EMAIL. An empty value counts as unset.
+  CONTACT_EMAIL: optionalEmail.default("joinconnect.team@gmail.com"),
   SECURITY_EMAIL: optionalEmail,
 });
 
