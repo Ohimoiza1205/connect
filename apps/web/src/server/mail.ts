@@ -74,3 +74,57 @@ export function guardianRequestEmail(to: string, childName: string, link: string
     )}`,
   };
 }
+
+function withLink(html: string, link: string, label: string): string {
+  return html.replace(
+    "</body>",
+    `<p><a href="${escapeHtml(link)}" style="color:#1d5bd6">${escapeHtml(label)}</a></p></body>`,
+  );
+}
+
+export function staffCodeEmail(to: string, code: string): Email {
+  return {
+    to,
+    subject: `${code} is your Connect Admin code`,
+    text: `Your Connect Admin sign-in code is ${code}\n\nIt works for 10 minutes. You will also need your authenticator app. If you did not try to sign in, tell the owner.`,
+    html: layout(
+      [
+        "Use this code to sign in to Connect Admin. It works for 10 minutes. You will also need your authenticator app.",
+        "If you did not try to sign in, tell the owner.",
+      ],
+      code,
+    ),
+  };
+}
+
+export function staffInviteEmail(to: string, roleName: string, link: string): Email {
+  return {
+    to,
+    subject: "You have been invited to Connect Admin",
+    text: `You have been invited to Connect Admin as ${roleName}.\n\nSet up your account here (the link works for 72 hours). You will need an authenticator app such as Google Authenticator, Microsoft Authenticator or 2FAS:\n${link}\n\nIf you were not expecting this, you can ignore it.`,
+    html: withLink(
+      layout([
+        `You have been invited to Connect Admin as ${roleName}.`,
+        "You will need an authenticator app such as Google Authenticator, Microsoft Authenticator or 2FAS. The link works for 72 hours. If you were not expecting this, you can ignore it.",
+      ]),
+      link,
+      "Set up your staff account",
+    ),
+  };
+}
+
+export function newSignupEmail(to: string, name: string, email: string, link: string): Email {
+  return {
+    to,
+    subject: `New Connect account: ${name}`,
+    text: `${name} (${email}) just finished signing up to Connect.\n\nSee them in Connect Admin:\n${link}\n\nYou get these emails because sign-up notifications are on in your Admin settings.`,
+    html: withLink(
+      layout([
+        `${name} (${email}) just finished signing up to Connect.`,
+        "You get these emails because sign-up notifications are on in your Admin settings.",
+      ]),
+      link,
+      "Open in Connect Admin",
+    ),
+  };
+}

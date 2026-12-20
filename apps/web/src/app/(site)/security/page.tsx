@@ -19,13 +19,14 @@ const inPlace = [
   "Each page allows only the scripts Connect sent with it (a fresh, one-time key per request), which blocks injected scripts.",
   "You can see where you are signed in and sign out any device. Deleting your account needs a recent sign-in.",
   "Sign-ins, sign-outs and account changes are recorded in a security log. Network addresses in the log are shortened so they do not point to one home.",
+  "Staff use separate accounts that always need two steps to sign in: a code sent by email and a code from an authenticator app. Each role sees only what its job needs, staff sessions end after 30 idle minutes, and every staff action is recorded in a log that cannot be edited.",
+  "The staff console has no way to open anyone's calls, messages, whiteboards or files. An automated test fails if it ever tries.",
 ];
 
 const planned = [
-  "Optional passkeys for your account, and required strong two-step sign-in for staff.",
+  "Optional passkeys for your account, and passkeys or security keys for staff.",
   "Encryption of stored data and backups, and encrypted connections everywhere.",
   "Short-lived, single-room access tokens for meetings and whiteboards.",
-  "Security log entries for staff actions, once the admin console exists.",
 ];
 
 export default function SecurityPage() {

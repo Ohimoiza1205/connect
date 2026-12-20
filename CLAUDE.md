@@ -19,7 +19,8 @@ You act as founding CTO, principal architect, senior product designer, security 
 - Phase 02 (UX flows and design system): **complete**, approved with the seamless passwordless sign-in (D-016).
 - Phase 03 (engineering architecture and repository setup): **complete**. App shell in `apps/web`, CI, whiteboard spike (D-017), stack (D-018), CSP plan (D-019).
 - Phase 04 (public company website): **complete** (D-020). Pages in `apps/web/src/app/(site)`, content and draft policies in `apps/web/src/content`. Not deployed.
-- Phase 05 (accounts and sign-in): **complete, awaiting owner review** (D-021, D-022). Auth in `apps/web/src/server/auth.ts`, schema in `apps/web/prisma`, routes in `(auth)` and `(app)`. Needs Postgres locally (see `docs/DEVELOPMENT.md`). Next is Phase 06 (admin console); do not start it until instructed.
+- Phase 05 (accounts and sign-in): **complete** (D-021, D-022). Auth in `apps/web/src/server/auth.ts`, schema in `apps/web/prisma`, routes in `(auth)` and `(app)`. Needs Postgres locally (see `docs/DEVELOPMENT.md`).
+- Phase 06 (Connect Admin): **complete, awaiting owner review** (D-023). Routes in `apps/web/src/app/admin`, server code in `apps/web/src/server/admin`, roles in `src/server/policy/staff.ts`. First owner: `npm run admin:invite-owner -w @connect/web -- email`. Next is Phase 07 (dashboard and meeting management); do not start it until instructed.
 
 Commands (from the repo root): `npm run dev`, `npm run check` (format, lint, typecheck, unit tests), `npm run build`, `npm run test:e2e`, `npm run services:up`, `npm run db:migrate -w @connect/web`. Setup steps are in `docs/DEVELOPMENT.md`. Read `apps/web/AGENTS.md` before writing Next.js code: Next.js 16 differs from older versions, and its docs ship in `node_modules/next/dist/docs`.
 

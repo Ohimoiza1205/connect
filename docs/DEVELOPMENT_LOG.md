@@ -86,3 +86,12 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Tests: 142 unit tests; 22 new sign-in end-to-end tests (desktop and phone) on a real database, alongside the website tests. CI now runs a throwaway Postgres.
 - Recorded D-021 and D-022. Nothing deployed.
 
+## 2026-12-20: Phase 05 closed, Phase 06 Connect Admin (proposal)
+
+- Owner shown a roadmap page, chose to keep the plan order (admin before a meeting slice). Phase 05 treated as approved.
+- Built Connect Admin at `/admin`: separate staff accounts with invitations, two-step sign-in (emailed code and authenticator app), 8-hour and 30-minute-idle sessions, six roles enforced on the server with 403 and logging.
+- Modules: overview with real counts and system checks, people directory and account detail (every view logged), sign-up analytics, security view, append-only audit log with CSV export, feature flags with history, legal view, staff management, sign-up notification emails.
+- Account actions with required reasons: pause, reactivate, sign out everywhere, mark for deletion. Paused people see a clear page.
+- Tests: unit tests for TOTP (RFC vectors), encryption, the permission matrix, flags, session lifetime and the content boundary; 16 new end-to-end tests (desktop and phone) including a 403 for a support agent and axe scans of admin pages.
+- Privacy Policy draft 0.3 discloses staff access and sign-up emails. Recorded D-023. Nothing deployed.
+

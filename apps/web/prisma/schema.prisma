@@ -21,7 +21,8 @@ model User {
 
   /// Date of birth, collected once for the age rules (D-012). Null until onboarding is finished.
   birthDate           DateTime? @db.Date
-  /// "active", or "pending_guardian" while a 12-year-old waits for a parent's approval.
+  /// "active", "pending_guardian" while a 12-year-old waits for a parent's approval, or
+  /// "suspended" by staff (reason in the audit log).
   status              String    @default("active")
   /// Under 18 at sign-up: stricter privacy defaults apply (ACC-12).
   isMinor             Boolean   @default(false)
@@ -132,15 +133,20 @@ model GuardianRequest {
 model AuditEvent {
   id        String   @id @default(cuid())
   action    String
+  /// "user", "staff" or "system". Staff actions record the staff member's id as actorId.
+  actorKind String   @default("user")
   actorId   String?
   targetId  String?
   /// Truncated IP: first three parts of IPv4 or first three groups of IPv6 (PRIV-12).
   ipPrefix  String?
   userAgent String?
+  /// Why a staff member took the action (required for account actions, ADM 3.11).
+  reason    String?
   meta      Json?
   createdAt DateTime @default(now())
 
   @@index([actorId])
+  @@index([createdAt])
   @@index([action, createdAt])
   @@map("audit_event")
 }
@@ -153,4 +159,110 @@ model EmailSendLog {
 
   @@index([emailHash, sentAt])
   @@map("email_send_log")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Connect Admin (Phase 06). Staff accounts are separate from product accounts (ADM-AC-01).
+// ---------------------------------------------------------------------------------------------
+
+model StaffMember {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  /// owner, administrator, support, trust_safety, operations or auditor (USER_ROLES.md section 3)
+  role          String
+  /// Authenticator secret, encrypted with the server secret (never stored in plain text).
+  totpSealed    String
+  /// The last authenticator time step used, so a code cannot be used twice.
+  totpLastStep  Int?
+  /// New sign-up emails: "off" or "instant" (ADM 3.4).
+  notifySignups String    @default("off")
+  invitedById   String?
+  createdAt     DateTime  @default(now())
+  /// Set when the owner removes this person. Removed staff cannot sign in.
+  removedAt     DateTime?
+
+  sessions   StaffSession[]
+  loginCodes StaffLoginCode[]
+
+  @@map("staff_member")
+}
+
+model StaffSession {
+  id         String      @id @default(cuid())
+  /// SHA-256 of the cookie value. The value itself is only in the browser.
+  tokenHash  String      @unique
+  staffId    String
+  staff      StaffMember @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  createdAt  DateTime    @default(now())
+  lastSeenAt DateTime    @default(now())
+  /// 8 hours after sign-in, whatever happens (ADM-AC-04).
+  expiresAt  DateTime
+  ipPrefix   String?
+  userAgent  String?
+
+  @@index([staffId])
+  @@map("staff_session")
+}
+
+/// The emailed 6-digit code, the first of the two sign-in steps for staff.
+model StaffLoginCode {
+  id        String      @id @default(cuid())
+  staffId   String
+  staff     StaffMember @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  codeHash  String
+  attempts  Int         @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime    @default(now())
+
+  @@index([staffId, createdAt])
+  @@map("staff_login_code")
+}
+
+model StaffInvite {
+  id          String    @id @default(cuid())
+  email       String
+  role        String
+  /// SHA-256 of the link token.
+  tokenHash   String    @unique
+  /// Authenticator secret offered on the invite page, encrypted, until the invite is accepted.
+  totpSealed  String?
+  invitedById String?
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@map("staff_invite")
+}
+
+/// Feature flags for anything incomplete in a shared environment (ADM 3.14).
+model FeatureFlag {
+  key         String   @id
+  description String
+  enabled     Boolean  @default(false)
+  /// Share of people who get the flag, 0 to 100, chosen by a stable hash of their id.
+  percentage  Int      @default(0)
+  /// People who always get the flag while it is enabled.
+  userIds     String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  changes FeatureFlagChange[]
+
+  @@map("feature_flag")
+}
+
+model FeatureFlagChange {
+  id        String      @id @default(cuid())
+  flagKey   String
+  flag      FeatureFlag @relation(fields: [flagKey], references: [key], onDelete: Cascade)
+  staffId   String
+  before    Json?
+  after     Json
+  createdAt DateTime    @default(now())
+
+  @@index([flagKey, createdAt])
+  @@map("feature_flag_change")
 }

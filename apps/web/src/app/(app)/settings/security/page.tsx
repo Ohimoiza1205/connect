@@ -6,34 +6,9 @@ import { revokeOtherSessions, revokeSession } from "@/server/actions/account";
 import { db } from "@/server/db";
 import { truncateIp } from "@/server/ip";
 import { requireActiveUser } from "@/server/session";
+import { deviceName } from "@/lib/device";
 
 export const metadata: Metadata = { title: "Sign-in and devices" };
-
-/** A short, readable device name from a user agent string. */
-function deviceName(ua: string | null): string {
-  if (!ua) return "Unknown device";
-  const browser = /Edg\//.test(ua)
-    ? "Edge"
-    : /Firefox\//.test(ua)
-      ? "Firefox"
-      : /Chrome\//.test(ua)
-        ? "Chrome"
-        : /Safari\//.test(ua)
-          ? "Safari"
-          : "Browser";
-  const os = /Windows/.test(ua)
-    ? "Windows"
-    : /Android/.test(ua)
-      ? "Android"
-      : /iPhone|iPad/.test(ua)
-        ? "iPhone or iPad"
-        : /Mac OS/.test(ua)
-          ? "Mac"
-          : /Linux/.test(ua)
-            ? "Linux"
-            : "";
-  return os ? `${browser} on ${os}` : browser;
-}
 
 export default async function SecuritySettingsPage() {
   const { user, session } = await requireActiveUser();

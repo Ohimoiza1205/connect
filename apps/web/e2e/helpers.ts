@@ -65,7 +65,7 @@ export async function finishWelcome(page: Page, name: string, month: number, yea
   await page.getByRole("button", { name: "Continue" }).click();
 }
 
-function databaseUrl(): string {
+export function databaseUrl(): string {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
   try {
     process.loadEnvFile(path.join(__dirname, "..", ".env.local"));

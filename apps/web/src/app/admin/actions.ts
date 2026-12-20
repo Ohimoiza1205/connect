@@ -1,0 +1,405 @@
+"use server";
+import { headers } from "next/headers";
+import { forbidden, redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
+import { accountsEnv } from "@/lib/env";
+import { STAFF_INVITE_HOURS, TOTP_PURPOSE } from "@/server/admin/constants";
+import {
+  checkStaffTotp,
+  finishStaffSignIn,
+  requireStaff,
+  sendStaffCode,
+  signOutStaff,
+  startStaffSession,
+  type Staff,
+} from "@/server/admin/staff-auth";
+import { audit, type AuditAction } from "@/server/audit";
+import { normaliseEmail, randomToken, sha256 } from "@/server/crypto";
+import { db } from "@/server/db";
+import { FLAG_KEY } from "@/server/flags";
+import { sendEmail, staffInviteEmail } from "@/server/mail";
+import { canStaff, isStaffRole, STAFF_ROLE_NAMES, type StaffAction } from "@/server/policy/staff";
+import { unseal } from "@/server/seal";
+import { verifyTotp } from "@/server/totp";
+
+export type AdminState = { ok?: boolean; error?: string; message?: string; step?: string };
+
+const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
+
+// ---------------------------------------------------------------------------------------------
+// Staff sign-in (two steps: emailed code, then email code plus authenticator code)
+// ---------------------------------------------------------------------------------------------
+
+export async function requestStaffCode(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const email = text(form, "email");
+  if (!z.email().safeParse(email).success) return { error: "Please enter a valid email address." };
+  await sendStaffCode(email);
+  // The same answer for everyone, so the form cannot be used to find staff addresses.
+  return { step: "codes", message: email };
+}
+
+export async function completeStaffSignIn(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const result = await finishStaffSignIn(
+    text(form, "email"),
+    text(form, "code"),
+    text(form, "totp"),
+  );
+  if (!result.ok) return { step: "codes", message: text(form, "email"), error: result.error };
+  redirect("/admin");
+}
+
+export async function staffSignOut() {
+  await signOutStaff();
+  redirect("/admin/sign-in");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Invitations
+// ---------------------------------------------------------------------------------------------
+
+export async function acceptInvite(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const token = text(form, "token");
+  const name = text(form, "name");
+  const code = text(form, "totp");
+  if (!name || name.length > 80) return { error: "Please enter your name." };
+  const invite = await db().staffInvite.findUnique({ where: { tokenHash: sha256(token) } });
+  if (
+    !invite ||
+    invite.acceptedAt ||
+    invite.revokedAt ||
+    invite.expiresAt < new Date() ||
+    !invite.totpSealed
+  ) {
+    return { error: "This invitation is no longer valid. Ask the owner for a new one." };
+  }
+  const secretKey = accountsEnv().BETTER_AUTH_SECRET;
+  const secret = unseal(invite.totpSealed, secretKey, TOTP_PURPOSE);
+  const step = verifyTotp(secret, code);
+  if (step === null) {
+    return { error: "That code did not match. Check the time on your phone and try again." };
+  }
+  const data = {
+    name,
+    role: invite.role,
+    totpSealed: invite.totpSealed,
+    totpLastStep: step,
+    invitedById: invite.invitedById,
+    removedAt: null,
+  };
+  const staff = await db().$transaction(async (tx) => {
+    const claimed = await tx.staffInvite.updateMany({
+      where: { id: invite.id, acceptedAt: null },
+      data: { acceptedAt: new Date() },
+    });
+    if (claimed.count !== 1) return null;
+    return tx.staffMember.upsert({
+      where: { email: invite.email },
+      create: { email: invite.email, ...data },
+      update: data,
+    });
+  });
+  if (!staff) return { error: "This invitation was already used." };
+  await startStaffSession(staff.id);
+  await audit("staff_joined", {
+    actorKind: "staff",
+    actorId: staff.id,
+    headers: await headers(),
+    meta: { role: staff.role },
+  });
+  redirect("/admin");
+}
+
+/** Sensitive changes need a fresh authenticator code, not only an open session (ADM-AC-04). */
+async function reauth(staff: Staff, form: FormData): Promise<string | null> {
+  return (await checkStaffTotp(staff.id, text(form, "totp")))
+    ? null
+    : "That authenticator code did not work. Use a fresh one.";
+}
+
+export async function inviteStaff(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const staff = await requireStaff("manage_staff");
+  const email = normaliseEmail(text(form, "email"));
+  const role = text(form, "role");
+  if (!z.email().safeParse(email).success) return { error: "Please enter a valid email address." };
+  if (!isStaffRole(role)) return { error: "Please choose a role." };
+  const existing = await db().staffMember.findUnique({ where: { email } });
+  if (existing && !existing.removedAt) return { error: "That person is already on the team." };
+  const denied = await reauth(staff, form);
+  if (denied) return { error: denied };
+
+  const token = randomToken();
+  await db().staffInvite.create({
+    data: {
+      email,
+      role,
+      tokenHash: sha256(token),
+      invitedById: staff.id,
+      expiresAt: new Date(Date.now() + STAFF_INVITE_HOURS * 60 * 60 * 1000),
+    },
+  });
+  const link = `${accountsEnv().APP_URL}/admin/invite/${token}`;
+  await sendEmail(staffInviteEmail(email, STAFF_ROLE_NAMES[role], link));
+  await audit("staff_invited", {
+    actorKind: "staff",
+    actorId: staff.id,
+    headers: await headers(),
+    meta: { email, role },
+  });
+  revalidatePath("/admin/staff");
+  return { ok: true, message: `Invitation sent to ${email}. It works for 72 hours.` };
+}
+
+export async function revokeInvite(form: FormData) {
+  const staff = await requireStaff("manage_staff");
+  const id = text(form, "id");
+  await db().staffInvite.updateMany({
+    where: { id, acceptedAt: null, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  await audit("staff_invite_revoked", { actorKind: "staff", actorId: staff.id, targetId: id });
+  revalidatePath("/admin/staff");
+}
+
+async function ownersLeft(exceptId: string) {
+  return db().staffMember.count({
+    where: { role: "owner", removedAt: null, id: { not: exceptId } },
+  });
+}
+
+export async function changeStaffRole(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const staff = await requireStaff("manage_staff");
+  const id = text(form, "id");
+  const role = text(form, "role");
+  if (!isStaffRole(role)) return { error: "Please choose a role." };
+  const target = await db().staffMember.findUnique({ where: { id } });
+  if (!target || target.removedAt) return { error: "That person is not on the team." };
+  if (target.role === "owner" && role !== "owner" && (await ownersLeft(id)) === 0) {
+    return { error: "Connect needs at least one owner." };
+  }
+  const denied = await reauth(staff, form);
+  if (denied) return { error: denied };
+  await db().$transaction([
+    db().staffMember.update({ where: { id }, data: { role } }),
+    // A new role takes effect at the next sign-in, so nothing runs with old permissions.
+    db().staffSession.deleteMany({ where: { staffId: id } }),
+  ]);
+  await audit("staff_role_changed", {
+    actorKind: "staff",
+    actorId: staff.id,
+    targetId: id,
+    headers: await headers(),
+    meta: { from: target.role, to: role },
+  });
+  revalidatePath("/admin/staff");
+  return { ok: true, message: `${target.name} is now ${STAFF_ROLE_NAMES[role]}.` };
+}
+
+export async function removeStaff(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const staff = await requireStaff("manage_staff");
+  const id = text(form, "id");
+  const target = await db().staffMember.findUnique({ where: { id } });
+  if (!target || target.removedAt) return { error: "That person is not on the team." };
+  if (target.role === "owner" && (await ownersLeft(id)) === 0) {
+    return { error: "Connect needs at least one owner." };
+  }
+  const denied = await reauth(staff, form);
+  if (denied) return { error: denied };
+  // Removal ends every session at once (ADM-AC-08).
+  await db().$transaction([
+    db().staffMember.update({ where: { id }, data: { removedAt: new Date() } }),
+    db().staffSession.deleteMany({ where: { staffId: id } }),
+  ]);
+  await audit("staff_removed", {
+    actorKind: "staff",
+    actorId: staff.id,
+    targetId: id,
+    headers: await headers(),
+  });
+  if (id === staff.id) redirect("/admin/sign-in");
+  revalidatePath("/admin/staff");
+  return { ok: true, message: `${target.name} was removed and signed out.` };
+}
+
+export async function setSignupNotifications(
+  _prev: AdminState,
+  form: FormData,
+): Promise<AdminState> {
+  const staff = await requireStaff();
+  const value = text(form, "notify") === "instant" ? "instant" : "off";
+  if (value === "instant" && !canStaff(staff.role, "view_user_detail").allowed) {
+    return { error: "Your role cannot see people's details, so it cannot get these emails." };
+  }
+  await db().staffMember.update({ where: { id: staff.id }, data: { notifySignups: value } });
+  await audit("staff_notifications_changed", {
+    actorKind: "staff",
+    actorId: staff.id,
+    meta: { notifySignups: value },
+  });
+  revalidatePath("/admin/settings");
+  return {
+    ok: true,
+    message: value === "instant" ? "Notifications are on." : "Notifications are off.",
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Account actions (ADM 3.11). Every one needs a reason and is audit-logged.
+// ---------------------------------------------------------------------------------------------
+
+const reasonSchema = z
+  .string()
+  .trim()
+  .min(5, "Please give a reason (at least a few words).")
+  .max(500, "Please keep the reason under 500 characters.");
+
+type AccountAction = "suspend" | "reactivate" | "sign_out" | "mark_for_deletion";
+
+const ACCOUNT_ACTIONS: Record<
+  AccountAction,
+  { permission: StaffAction; audit: AuditAction; reauth: boolean; done: string }
+> = {
+  suspend: {
+    permission: "suspend_account",
+    audit: "admin_suspended_user",
+    reauth: false,
+    done: "Account paused and signed out everywhere.",
+  },
+  reactivate: {
+    permission: "suspend_account",
+    audit: "admin_reactivated_user",
+    reauth: false,
+    done: "Account active again.",
+  },
+  sign_out: {
+    permission: "force_sign_out",
+    audit: "admin_signed_out_user",
+    reauth: false,
+    done: "Signed out of every device.",
+  },
+  mark_for_deletion: {
+    permission: "mark_for_deletion",
+    audit: "admin_marked_for_deletion",
+    reauth: true,
+    done: "Marked for deletion. The 30-day grace period has started and they were signed out.",
+  },
+};
+
+export async function accountAction(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const kind = text(form, "action") as AccountAction;
+  const spec = ACCOUNT_ACTIONS[kind];
+  if (!spec) forbidden();
+  const staff = await requireStaff(spec.permission);
+  const userId = text(form, "userId");
+  const reason = reasonSchema.safeParse(form.get("reason"));
+  if (!reason.success) return { error: reason.error.issues[0]?.message };
+  const user = await db().user.findUnique({
+    where: { id: userId },
+    select: { id: true, status: true, onboardedAt: true },
+  });
+  if (!user) return { error: "That account no longer exists." };
+  if (spec.reauth) {
+    const denied = await reauth(staff, form);
+    if (denied) return { error: denied };
+  }
+
+  const prisma = db();
+  const endSessions = prisma.session.deleteMany({ where: { userId } });
+  let ops: Prisma.PrismaPromise<unknown>[];
+  switch (kind) {
+    case "suspend":
+      if (user.status === "suspended") return { error: "This account is already paused." };
+      ops = [
+        prisma.user.update({ where: { id: userId }, data: { status: "suspended" } }),
+        endSessions,
+      ];
+      break;
+    case "reactivate":
+      if (user.status !== "suspended") return { error: "This account is not paused." };
+      ops = [prisma.user.update({ where: { id: userId }, data: { status: "active" } })];
+      break;
+    case "sign_out":
+      ops = [endSessions];
+      break;
+    case "mark_for_deletion":
+      ops = [
+        prisma.user.update({ where: { id: userId }, data: { deletionRequestedAt: new Date() } }),
+        endSessions,
+      ];
+      break;
+  }
+  await prisma.$transaction(ops);
+  await audit(spec.audit, {
+    actorKind: "staff",
+    actorId: staff.id,
+    targetId: userId,
+    reason: reason.data,
+    headers: await headers(),
+  });
+  revalidatePath(`/admin/users/${userId}`);
+  return { ok: true, message: spec.done };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Feature flags (ADM 3.14)
+// ---------------------------------------------------------------------------------------------
+
+const flagSchema = z.object({
+  key: z.string().trim().regex(FLAG_KEY, "Use lowercase words joined by dots, such as meet.beta."),
+  description: z.string().trim().min(3, "Say what the flag controls.").max(200),
+  enabled: z.boolean(),
+  percentage: z.coerce.number().int().min(0).max(100),
+  userIds: z.array(z.string().trim().min(1)).max(200),
+});
+
+function readFlag(form: FormData) {
+  return flagSchema.safeParse({
+    key: form.get("key"),
+    description: form.get("description"),
+    enabled: form.get("enabled") === "on",
+    percentage: form.get("percentage") || 0,
+    userIds: String(form.get("userIds") ?? "")
+      .split(/[\s,]+/)
+      .filter(Boolean),
+  });
+}
+
+export async function saveFlag(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const staff = await requireStaff("manage_flags");
+  const parsed = readFlag(form);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form." };
+  const { key, ...rest } = parsed.data;
+  const before = await db().featureFlag.findUnique({ where: { key } });
+  if (form.get("mode") === "create" && before) return { error: "A flag with that key exists." };
+  const snapshot = (f: {
+    enabled: boolean;
+    percentage: number;
+    userIds: string[];
+    description: string;
+  }) => ({
+    enabled: f.enabled,
+    percentage: f.percentage,
+    userIds: f.userIds,
+    description: f.description,
+  });
+  await db().$transaction([
+    db().featureFlag.upsert({ where: { key }, create: { key, ...rest }, update: rest }),
+    db().featureFlagChange.create({
+      data: {
+        flagKey: key,
+        staffId: staff.id,
+        before: before ? snapshot(before) : undefined,
+        after: snapshot(rest),
+      },
+    }),
+  ]);
+  await audit("admin_flag_changed", {
+    actorKind: "staff",
+    actorId: staff.id,
+    targetId: key,
+    meta: { enabled: rest.enabled, percentage: rest.percentage },
+  });
+  revalidatePath("/admin/flags");
+  return { ok: true, message: before ? "Flag saved." : "Flag created." };
+}

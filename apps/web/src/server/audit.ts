@@ -15,7 +15,25 @@ export type AuditAction =
   | "guardian_declined"
   | "profile_updated"
   | "deletion_requested"
-  | "deletion_cancelled";
+  | "deletion_cancelled"
+  // Connect Admin (staff actions and staff security events)
+  | "staff_invited"
+  | "staff_invite_revoked"
+  | "staff_joined"
+  | "staff_signed_in"
+  | "staff_sign_in_failed"
+  | "staff_signed_out"
+  | "staff_role_changed"
+  | "staff_removed"
+  | "staff_notifications_changed"
+  | "admin_viewed_user"
+  | "admin_suspended_user"
+  | "admin_reactivated_user"
+  | "admin_signed_out_user"
+  | "admin_marked_for_deletion"
+  | "admin_flag_changed"
+  | "admin_exported_audit"
+  | "admin_access_denied";
 
 /**
  * Record a security event (SEC-40). Stores no codes, tokens, message content or full IPs (SEC-41).
@@ -24,7 +42,9 @@ export type AuditAction =
 export async function audit(
   action: AuditAction,
   opts: {
+    actorKind?: "user" | "staff" | "system";
     actorId?: string | null;
+    reason?: string | null;
     targetId?: string | null;
     headers?: Headers | null;
     ip?: string | null;
@@ -36,7 +56,9 @@ export async function audit(
     await db().auditEvent.create({
       data: {
         action,
+        actorKind: opts.actorKind ?? "user",
         actorId: opts.actorId ?? null,
+        reason: opts.reason ?? null,
         targetId: opts.targetId ?? opts.actorId ?? null,
         ipPrefix: truncateIp(ip),
         userAgent: opts.headers?.get("user-agent")?.slice(0, 200) ?? null,

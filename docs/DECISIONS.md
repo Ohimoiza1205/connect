@@ -176,18 +176,35 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added and why:** better-auth 1.7.31 (sign-in, sessions, codes, rate limits); @prisma/client, @prisma/adapter-pg and prisma 7.10.1 (database access and migrations, per D-018); nodemailer 10.6.8 and @types/nodemailer (sending email over SMTP). npm override `effect` 3.22.6 fixes a high-severity ReDoS advisory pulled in by Prisma's config package. End-to-end tests use `pg`, which comes with @prisma/adapter-pg.
 - **Deferred:** optional password (ACC-04), MFA and passkeys (ACC-07), avatar upload, data export (ACC-09).
 
+### D-023 Connect Admin (Phase 06)
+- **Date:** 2026-12-20
+- **Status:** Accepted, pending owner review
+- **Context:** The owner chose to keep the roadmap order (admin console before a meeting slice), which answers D-OPEN-10.
+- **Decision:**
+  - Same codebase and deployment, under `/admin` (resolves D-OPEN-05 for now). A separate subdomain can be added at deployment without code changes. Optional `ADMIN_IP_ALLOWLIST`; admin pages are `noindex` and `no-store`.
+  - Staff accounts are their own tables (`staff_member`, `staff_session`, `staff_invite`), not Better Auth users, so a product account can never become a staff account by mistake (ADM-AC-01).
+  - Staff sign-in always needs two factors: a 6-digit code emailed to the staff address and a code from an authenticator app (TOTP, RFC 6238, written in `src/server/totp.ts` and tested against the RFC vectors rather than adding a library). Codes cannot be reused. The authenticator secret is encrypted with AES-256-GCM using a key derived from `BETTER_AUTH_SECRET`.
+  - Staff sessions: 8 hours absolute, 30 minutes idle, cookie limited to `/admin`, `SameSite=Strict`. Inviting, changing roles, removing staff and marking an account for deletion need a fresh authenticator code. Role changes and removal end that person's sessions at once.
+  - Roles and permissions follow USER_ROLES.md section 3 in `src/server/policy/staff.ts` (deny by default). Pages call `requireStaff(action)`; refusals return 403 via Next's `forbidden()` (experimental `authInterrupts`) and are logged.
+  - The first owner is created with `npm run admin:invite-owner -w @connect/web -- email`, which prints a one-time link. Owners invite everyone else from Admin.
+  - Content boundary (ADM-AC-07): all admin reads of people's data use explicit field lists, and a unit test classifies every database model and fails if admin code touches anything not marked as metadata.
+  - The audit log gains `actorKind` and `reason`, and a database trigger blocks any edit of audit rows. Deleting rows stays possible only for erasing a person (under-12 rule, future retention jobs).
+  - Account actions: pause (sessions ended, the person sees a paused page), reactivate, sign out everywhere, mark for deletion (starts the 30-day grace period). Each needs a reason of at least 5 characters. Permanent deletion is not offered in Admin.
+  - Registration notifications: off or one email per new account (name and email only), disclosed in the Privacy Policy (now draft 0.3). A daily digest waits for a scheduler.
+  - Times in Admin are shown in UTC, labelled.
+- **Not done yet:** passkeys or security keys for Owner and Administrator (ADM-AC-02 asks for them; TOTP is used until Phase 16 adds WebAuthn), suspicious sign-in detection, live meetings and infrastructure dashboards (Phases 08 and 17).
+- **Dependencies added and why:** qrcode 1.5.4 and @types/qrcode (QR code for setting up the authenticator app, rendered as SVG on the server).
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
 | D-OPEN-03 | Fair-use limits (participants, storage, recording retention) | Use the proposed values in `FEATURE_MATRIX.md`, then adjust to fit free tiers and load tests |
-| D-OPEN-05 | Admin as part of main app or separate deployment | Same codebase, separate subdomain and deployment for isolation |
 | D-OPEN-07 | Source code licence (proprietary or open source) | Given the owner's non-commercial goals, consider AGPL-3.0 open source later; private for now |
 | D-OPEN-08 | Hosting providers and region | Free-tier providers, one region near the first users. Not needed until the first deployment (Phase 04 or later); nothing is deployed yet |
-| D-OPEN-10 | Pull a thin meeting slice forward after Phase 05 | Yes, to de-risk WebRTC early |
 | D-OPEN-11 | Jurisdiction of incorporation | Owner and counsel |
 | D-OPEN-12 | Native mobile and desktop apps | Web-first; revisit after beta |
 | D-OPEN-15 | Buy a domain (connect.study or joinconnect.org were available) | Not yet; use a free subdomain under D-011 |
 | D-OPEN-14 | Whether and how a Pro plan exists | Defer until after private beta; if added, only for costly extra capacity or voluntary support |
 
-Resolved: D-OPEN-01 (D-010), D-OPEN-04 (D-017), D-OPEN-02 and D-OPEN-09 (D-011), D-OPEN-06 (D-012), D-OPEN-13 (D-013).
+Resolved: D-OPEN-05 and D-OPEN-10 (D-023), D-OPEN-01 (D-010), D-OPEN-04 (D-017), D-OPEN-02 and D-OPEN-09 (D-011), D-OPEN-06 (D-012), D-OPEN-13 (D-013).

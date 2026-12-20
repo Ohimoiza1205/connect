@@ -1,11 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { adminIpAllowed } from "@/lib/admin-ip";
 import { buildCsp } from "@/lib/csp";
+
+/** Optional ADMIN_IP_ALLOWLIST (ADM-AC-05): when set, Connect Admin answers only those addresses. */
+function adminAllowed(request: NextRequest): boolean {
+  const list = process.env.ADMIN_IP_ALLOWLIST;
+  if (!list) return true;
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+  return adminIpAllowed(ip, list);
+}
 
 /**
  * Per-request Content Security Policy with a fresh nonce (D-019, D-021). Next.js reads the nonce
  * from the request header and adds it to its own scripts, so no inline script runs without it.
  */
 export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/admin") && !adminAllowed(request)) {
+    return new NextResponse("Not found", { status: 404 });
+  }
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const csp = buildCsp(nonce, process.env.NODE_ENV === "development");
   const requestHeaders = new Headers(request.headers);

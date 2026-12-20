@@ -29,6 +29,10 @@ const serverEnvSchema = z
     EMAIL_FROM: z.string().min(3).default("Connect <joinconnect.team@gmail.com>"),
     GOOGLE_CLIENT_ID: optional(z.string().min(1)),
     GOOGLE_CLIENT_SECRET: optional(z.string().min(1)),
+
+    // Connect Admin (Phase 06). Comma-separated addresses or IPv4 prefixes such as "203.0.113.".
+    // Read directly by src/proxy.ts; listed here so a typo is caught at start-up.
+    ADMIN_IP_ALLOWLIST: optional(z.string().min(1)),
   })
   .superRefine((env, ctx) => {
     // The outbox is allowed for local production builds (end-to-end tests), never on a real host.

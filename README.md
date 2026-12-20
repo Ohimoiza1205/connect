@@ -10,8 +10,8 @@ Connect is a unified communications, education and collaboration platform. It br
 
 | Item | Status |
 | --- | --- |
-| Current phase | Phase 05 accounts and sign-in complete, awaiting review. Next: Phase 06 (admin console) |
-| Application code | Public website, passwordless accounts (email code, optional Google), age gate with parent approval, Home and Settings, permission rules and tests. No meetings, classes or whiteboards yet. |
+| Current phase | Phase 06 Connect Admin complete, awaiting review. Next: Phase 07 (dashboard and meeting management) |
+| Application code | Public website, passwordless accounts (email code, optional Google), age gate with parent approval, Home and Settings, the Connect Admin staff console, permission rules and tests. No meetings, classes or whiteboards yet. |
 | Deployments | None |
 | Legal entity | Not incorporated. No legal claims should be made. |
 

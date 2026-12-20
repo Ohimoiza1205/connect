@@ -90,7 +90,21 @@
 | Accessibility | Screen reader announcements | A11Y-03 | P0 | 08 onward | Planned |
 | Accessibility | Reduced motion and contrast | A11Y-05 | P0 | 02 onward | Planned |
 | Website | Public pages | WEB-01..06 | P0 | 04 | In progress (built and tested, not deployed; policies are drafts pending legal review) |
-| Admin | See `ADMIN_REQUIREMENTS.md` | ADM-xx | P0 / P1 | 06, 17 | Planned |
+| Admin | Separate staff accounts, two-step sign-in (email code and authenticator), short sessions | ADM-AC-01, 02, 04 | P0 | 06 | Built (passkeys for staff still planned, Phase 16) |
+| Admin | Roles enforced on the server, 403 and logging on refusal | ADM-AC-03 | P0 | 06 | Built |
+| Admin | Optional IP allowlist, separate /admin path, not indexed | ADM-AC-05 | P0 | 06 | Built |
+| Admin | No content access, checked by an automated test | ADM-AC-07 | P0 | 06 | Built |
+| Admin | Staff invitations (72 hours), removal signs out at once | ADM-AC-08 | P0 | 06 | Built |
+| Admin | Overview | ADM 3.1 | P0 | 06 | Built (live meetings arrive with Phase 08) |
+| Admin | User directory and account detail | ADM 3.2 | P0 | 06 | Built (storage, classes and reports arrive with their phases) |
+| Admin | Sign-up analytics | ADM 3.3 | P0 | 06 | Built (no referral tracking, by choice) |
+| Admin | Registration notifications | ADM 3.4 | P0 | 06 | Built: off or instant email. Daily digest waits for a scheduler (Phase 17 or 19) |
+| Admin | Security view | ADM 3.10 | P0 | 06 | Built (staff events; suspicious-sign-in detection later) |
+| Admin | Account actions: pause, reactivate, sign out everywhere, mark for deletion | ADM 3.11 | P0 | 06 | Built (password reset not applicable: no passwords) |
+| Admin | Audit log, append-only, CSV export for Owner and Auditor | ADM 3.13 | P0 | 06 | Built |
+| Admin | Feature flags with percentage, named accounts and history | ADM 3.14 | P0 | 06 | Built |
+| Admin | Legal compliance view | ADM 3.16 | P0 | 06 | Built (read-only; publishing policy versions from Admin comes in Phase 16) |
+| Admin | Meeting and classroom operations, infrastructure, storage, support, email, cost, reports | ADM 3.5 to 3.9, 3.12, 3.15, 3.17, 3.18 | P0 / P1 | 08 to 17 | Planned |
 
 ## Fair-use limits (proposed, to confirm)
 

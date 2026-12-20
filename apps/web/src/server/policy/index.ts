@@ -8,3 +8,4 @@ export * from "./account";
 export * from "./meeting";
 export * from "./classroom";
 export * from "./whiteboard";
+export * from "./staff";

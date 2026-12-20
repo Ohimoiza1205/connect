@@ -4,7 +4,7 @@ export const privacyPolicy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
   summary: "What we collect, why, how long we keep it, and your rights.",
-  version: "0.2 (draft)",
+  version: "0.3 (draft)",
   effective: null,
   updated: "2026-12-20",
   reviewed: false,
@@ -84,6 +84,7 @@ export const privacyPolicy: LegalDoc = {
         "We will use a small number of service providers (sub-processors) to host the app, store files, send email and, at first, run meeting media servers. None have been chosen yet. The full list, with what each one does and where it is based, will be published here before anyone can sign up, and kept up to date.",
         "We will share data with authorities only when the law requires it, and will tell you when we are allowed to.",
         "Inside a meeting or class, other participants see what you share with them, such as your name, video and messages.",
+        "Connect staff: a small team can see account details (name, email, account status, sign-up date, signed-in devices and policy versions accepted) to run the service and help you. Each person gets only the access their job needs, and every time staff open an account it is recorded. Staff who choose to can get an email when someone new signs up, with that person's name and email address only. Staff never see your meetings, recordings, messages, whiteboards, files or classwork.",
       ],
     },
     {

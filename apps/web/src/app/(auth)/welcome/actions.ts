@@ -1,6 +1,7 @@
 "use server";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { notifyNewSignup } from "@/server/admin/notify";
 import { z } from "zod";
 import { serverEnv } from "@/lib/env";
 import { ADULT_AGE, ageFromMonthYear, ageOutcome, todayUtc } from "@/server/age";
@@ -89,6 +90,8 @@ export async function completeOnboarding(input: {
   });
   await recordSignupConsent(session.user.id);
   await audit("onboarding_completed", { actorId: session.user.id, headers: await headers() });
+  // Not awaited: staff notification emails must not slow down sign-up.
+  void notifyNewSignup({ id: session.user.id, name, email: session.user.email });
   return { ok: true, next: outcome === "needs_guardian" ? "guardian" : "home" };
 }
 

@@ -22,6 +22,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // forbidden() for staff without permission in Connect Admin (Phase 06, ADM-AC-03).
+  experimental: { authInterrupts: true },
   turbopack: {
     rules: {
       "*.css": {
@@ -35,6 +37,14 @@ const nextConfig: NextConfig = {
       { source: "/(.*)", headers: securityHeaders },
       // Pages get their policy (with a nonce) from src/proxy.ts. API responses get a strict one.
       { source: "/api/(.*)", headers: [{ key: "Content-Security-Policy", value: API_CSP }] },
+      // Connect Admin is never indexed or cached by shared caches (ADM-AC-05).
+      {
+        source: "/admin/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
       {
         source: "/.well-known/(.*)",
         headers: [{ key: "Content-Security-Policy", value: API_CSP }],

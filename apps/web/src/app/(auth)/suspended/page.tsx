@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { SignOutButton } from "@/components/auth/sign-out-button";
+import { StepHeading } from "@/components/auth/parts";
+import { serverEnv } from "@/lib/env";
+import { getSession } from "@/server/session";
+
+export const metadata: Metadata = { title: "Account paused" };
+
+export default async function SuspendedPage() {
+  const session = await getSession();
+  if (!session) redirect("/sign-in");
+  if (session.user.status !== "suspended") redirect("/continue");
+  const contact = serverEnv().CONTACT_EMAIL;
+  return (
+    <div className="connect-step space-y-6">
+      <StepHeading title="Your account is paused">
+        The Connect team has paused this account, so it can&apos;t be used right now. If you think
+        this is a mistake, email {contact} from this address and we will look into it.
+      </StepHeading>
+      <SignOutButton />
+    </div>
+  );
+}

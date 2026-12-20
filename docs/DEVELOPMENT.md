@@ -56,6 +56,16 @@ Go to http://localhost:3000/sign-in and enter any email address. The 6-digit cod
 
 "Continue with Google" only appears when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (see `.env.example`). It needs a free OAuth client in your own Google Cloud account.
 
+### Connect Admin (Phase 06)
+
+Create the first owner (yourself) once:
+
+```
+npm run admin:invite-owner -w @connect/web -- you@example.com
+```
+
+Open the printed link, scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator or 2FAS) and enter the code. After that, sign in at http://localhost:3000/admin with your email: you need the emailed code (in Mailpit) and the authenticator code. Invite other staff from Admin > Staff.
+
 After pulling changes that add a migration, run `npm run db:migrate -w @connect/web` again.
 
 ## Everyday commands (run from the repo folder)
@@ -79,7 +89,9 @@ apps/web/                 Next.js app (website, product and admin, one codebase)
   src/app/                Routes (App Router)
   src/components/         UI building blocks (brand, ui)
   src/lib/                Shared helpers (env validation, class names)
+  src/app/admin/          Connect Admin pages (staff only)
   src/server/             Server-only code: auth, database, email, age rules, audit log
+  src/server/admin/       Staff sign-in, admin queries (metadata only), notifications
   src/server/policy/      Central permission rules (every server action must use them)
   prisma/                 Database schema and migrations
   e2e/                    Playwright end-to-end and accessibility tests

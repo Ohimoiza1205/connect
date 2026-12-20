@@ -8,7 +8,10 @@ export async function getSession(): Promise<Session | null> {
 }
 
 /** Where a signed-in person should be, given their account state. */
-export function destinationFor(user: Session["user"]): "/welcome" | "/waiting" | null {
+export function destinationFor(
+  user: Session["user"],
+): "/welcome" | "/waiting" | "/suspended" | null {
+  if (user.status === "suspended") return "/suspended";
   if (!user.onboardedAt) return "/welcome";
   if (user.status === "pending_guardian") return "/waiting";
   return null;
