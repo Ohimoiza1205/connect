@@ -212,6 +212,14 @@ Architecture and product decision records. Newest decisions take precedence over
   5. The call interface follows today's industry standard (Teams, Meet, Zoom): dark stage, bottom toolbar with icon buttons and labels, side panels for chat and people, host controls in the people panel. Static and plain: no playful styling and no decorative motion. This narrows the motion part of D-016 for in-call screens.
 - **Consequence:** The ideas page options are withdrawn. "Organization" membership needs a model before the lobby rule can use it; until then, "invited" and "signed in with an account" stand in for it. Direct calls (MEET-09) need presence and ringing, planned for Phase 08.
 
+### D-026 Feature tips and background effects
+- **Date:** 2026-12-20
+- **Status:** Accepted (owner asked for pop-up tips with "OK" and "don't show again", and for background blur and backgrounds like Meet and Zoom)
+- **Decision:**
+  1. Feature tips: a small card that points at the control it describes, with **OK**, **Show me** and a **Don't show tips again** checkbox. Shown in the app and during calls. Rules: at most one tip per call and one per day in the app, never in the first two minutes of a call, never while the person is speaking, presenting or a host action is pending, never the same tip twice, and never to someone who turned tips off. The choice is stored on the account and can be changed in Settings. Tips are information only, never upgrade prompts (D-011).
+  2. Backgrounds: none, slight blur, blur, a small set of built-in images and the person's own upload, chosen before joining or from More in a call, with an option to keep it for every call. Processing runs on the person's device (LiveKit track processors, evaluated in Phase 08), so no extra video leaves the device. This moves AV-04 from Phase 14 to Phase 08. Noise reduction (AV-03) stays in Phase 14 unless the browser's built-in noise suppression is enough.
+- **Consequence:** Tips need a small catalogue and a per-account "seen" list (Phase 07 for app tips, Phase 08 for call tips). Background effects need a device performance check: on slow devices Connect offers blur only, or turns effects off with a plain message.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

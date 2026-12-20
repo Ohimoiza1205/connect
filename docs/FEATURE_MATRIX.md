@@ -29,10 +29,11 @@
 | Meetings | Direct 1:1 calls that ring (D-025) | MEET-09 | P0 | 08 | Planned |
 | Meetings | Optional passcode per meeting (D-025) | MEET-10 | P1 | 08 | Planned |
 | Meetings | Lobby: uninvited people and guests wait to be admitted (D-025) | MEET-11 | P0 | 08 | Planned |
+| Meetings | Feature tips with OK and don't show again (D-026) | MEET-12 | P1 | 07 / 08 | Planned |
 | Video and audio | HD adaptive video | AV-01 | P0 | 08 | Planned |
 | Video and audio | Device selection | AV-02 | P0 | 08 | Planned |
 | Video and audio | Noise suppression | AV-03 | P1 | 14 | Planned |
-| Video and audio | Backgrounds | AV-04 | P1 | 14 | Planned |
+| Video and audio | Background blur and images, on device (D-026) | AV-04 | P0 | 08 | Planned |
 | Video and audio | Gallery and speaker views | AV-05 | P0 | 08 | Planned |
 | Video and audio | Connection quality, reconnection | AV-06 | P0 | 08 | Planned |
 | Video and audio | Mute, raise hand, reactions | AV-07 | P0 | 08 | Planned |
