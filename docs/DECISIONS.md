@@ -140,6 +140,20 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Decision:** Ship strict security headers from day one (CSP with `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, HSTS in production, COOP, Permissions-Policy limiting camera, microphone and screen share to our own origin). Scripts currently allow `'unsafe-inline'` because the holding page has no user content and Next.js needs inline bootstrap scripts. In Phase 05, before any user data or sign-in exists, switch to per-request nonces with `'strict-dynamic'` through the Next.js proxy.
 - **Consequence:** A Phase 05 exit criterion: no `'unsafe-inline'` in `script-src`.
 
+### D-020 Public website approach (Phase 04)
+- **Date:** 2026-12-20
+- **Status:** Accepted, pending owner review
+- **Decision:**
+  - The website lives in the same Next.js app (`apps/web`, route group `(site)`), not a separate site, so it shares tokens, components and security headers.
+  - Page text and policies are TypeScript content files (`src/content/`), not a CMS or Markdown pipeline, so no new dependencies were added. Policies are structured (sections, version, dates, `reviewed` flag) and unit-tested for draft status and banned claims.
+  - Every policy shows version, "Not in effect yet" and a "Draft, pending legal review" notice (WEB-01). `reviewed: true` may only be set after a lawyer approves, recorded here.
+  - No cookies, analytics, third-party scripts or remote fonts, so no cookie banner (WEB-05, PRIV-08). End-to-end tests enforce this.
+  - The status page runs real checks per request (WEB-04). Today only the app server exists; other components are listed as "Not launched" and gain checks in the phases that build them.
+  - Contact and security addresses come from optional `CONTACT_EMAIL` and `SECURITY_EMAIL` settings. Until the owner provides one, pages say plainly that no address exists yet. They are read at build time for static pages.
+  - Product screenshots are Phase 02 mockups, always captioned as mockups with sample data. Features are all labelled "Planned".
+  - Sign-up and sign-in pages are left out until Phase 05, rather than shipping placeholders.
+  - Nothing is deployed (CLAUDE.md rule 7). Hosting choice remains D-OPEN-08.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |
@@ -151,6 +165,7 @@ Architecture and product decision records. Newest decisions take precedence over
 | D-OPEN-10 | Pull a thin meeting slice forward after Phase 05 | Yes, to de-risk WebRTC early |
 | D-OPEN-11 | Jurisdiction of incorporation | Owner and counsel |
 | D-OPEN-12 | Native mobile and desktop apps | Web-first; revisit after beta |
+| D-OPEN-16 | Public contact and security email address | A free mailbox the owner controls (for example a new Gmail or Proton address), set as `CONTACT_EMAIL` |
 | D-OPEN-15 | Buy a domain (connect.study or joinconnect.org were available) | Not yet; use a free subdomain under D-011 |
 | D-OPEN-14 | Whether and how a Pro plan exists | Defer until after private beta; if added, only for costly extra capacity or voluntary support |
 

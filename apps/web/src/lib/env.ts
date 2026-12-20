@@ -4,10 +4,16 @@ import { z } from "zod";
  * Server environment variables, validated once at startup. Add every new variable here and to
  * `.env.example`. Never import this module from client components: it may hold secrets.
  */
+const optionalEmail = z.preprocess((v) => (v === "" ? undefined : v), z.email().optional());
+
 const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_URL: z.url().default("http://localhost:3000"),
   APP_VERSION: z.string().min(1).default("0.1.0"),
+  // Public contact addresses shown on the website. Optional until the owner sets them up;
+  // pages say plainly when one does not exist yet. An empty value counts as unset.
+  CONTACT_EMAIL: optionalEmail,
+  SECURITY_EMAIL: optionalEmail,
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

@@ -1,0 +1,148 @@
+import { WHO_WE_ARE, type LegalDoc } from "./types";
+
+export const privacyPolicy: LegalDoc = {
+  slug: "privacy",
+  title: "Privacy Policy",
+  summary: "What we collect, why, how long we keep it, and your rights.",
+  version: "0.1 (draft)",
+  effective: null,
+  updated: "2026-12-20",
+  reviewed: false,
+  sections: [
+    {
+      id: "short-version",
+      heading: "The short version",
+      blocks: [
+        {
+          list: [
+            "We collect only what a feature needs to work.",
+            "We never sell personal data and never show ads.",
+            "Staff never look at your meetings, recordings, messages, whiteboards or classwork.",
+            "You can see, download, correct and delete your data.",
+            "We never train AI models on your content unless you separately opt in.",
+          ],
+        },
+      ],
+    },
+    { id: "who", heading: "Who we are", blocks: [WHO_WE_ARE] },
+    {
+      id: "website",
+      heading: "What this website collects today",
+      blocks: [
+        "Connect is not open for sign-up, so we hold no accounts and no personal data from users.",
+        "This website sets no cookies, runs no analytics, shows no ads and loads nothing from other companies. Its fonts are served from our own server.",
+        "When the website is hosted publicly, the hosting provider will keep standard technical logs (such as the address of the device that made a request and the time). We will shorten or scramble those addresses where the full address is not needed, and keep security logs for no more than 12 months.",
+      ],
+    },
+    {
+      id: "app",
+      heading: "What the app will collect",
+      blocks: [
+        "When accounts open, Connect will collect the following, only for the purposes shown:",
+        {
+          list: [
+            "Account details: your name, email address, date of birth (to check the minimum age), profile picture if you add one, and time zone. Used to run your account.",
+            "Sign-in and security information: sessions, device type, IP address and sign-in codes (stored scrambled). Used to keep your account safe.",
+            "Records of which policy versions you accepted and when. Kept because the law requires it.",
+            "Meeting details: meeting times, who hosted and who joined. Used to run meetings and show your history.",
+            "Meeting audio, video and screen shares: passed through our servers in real time and not stored, unless someone records the meeting. Recording is always visible to everyone in the meeting.",
+            "Recordings, captions and transcripts, when a host chooses to make them.",
+            "Messages, whiteboards, classes, materials, assignments, submissions, grades and files that you and others create.",
+            "Support requests and abuse reports you send us.",
+            "Delivery status of the emails we send you, such as sign-in codes.",
+            "Totals about how the service is used, such as the number of meetings per day, without tracking individuals across the web.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "why",
+      heading: "Why we may use it (legal bases)",
+      blocks: [
+        "Where data protection laws such as the GDPR apply, we rely on: providing the service you asked for (contract); keeping the service safe and working (legitimate interests); meeting legal duties such as keeping consent records (legal obligation); and your consent where we ask for it.",
+      ],
+    },
+    {
+      id: "never",
+      heading: "What we will never do",
+      blocks: [
+        {
+          list: [
+            "Sell or rent personal data.",
+            "Use your content for advertising.",
+            "Train AI models on your content without separate, explicit opt-in consent.",
+            "Let staff browse private content. Our admin tools show only operational information such as account status and service health.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "sharing",
+      heading: "Who we share it with",
+      blocks: [
+        "We will use a small number of service providers (sub-processors) to host the app, store files, send email and, at first, run meeting media servers. None have been chosen yet. The full list, with what each one does and where it is based, will be published here before anyone can sign up, and kept up to date.",
+        "We will share data with authorities only when the law requires it, and will tell you when we are allowed to.",
+        "Inside a meeting or class, other participants see what you share with them, such as your name, video and messages.",
+      ],
+    },
+    {
+      id: "retention",
+      heading: "How long we keep it",
+      blocks: [
+        {
+          list: [
+            "Account details: while your account is open. After you delete your account there is a short grace period, then the data is deleted within 30 days.",
+            "Sessions: up to 90 days. Security logs: up to 12 months.",
+            "Meeting details: 12 months.",
+            "Meeting audio and video: not stored unless recorded. Recordings: until deleted, or until an automatic expiry period that will be published with the recording feature.",
+            "Messages, boards, classes and files: until you or the class owner delete them. Earlier whiteboard versions are pruned after 90 days.",
+            "Support requests and abuse reports: 24 months.",
+            "Records of the policies you accepted: while your account exists, plus any period the law requires.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "rights",
+      heading: "Your rights",
+      blocks: [
+        "Depending on where you live, you can ask to see, download, correct or delete your data, to restrict or object to some uses, and to withdraw consent. Most of this will be possible directly in your settings. You can also complain to your local data protection authority.",
+        "We will answer requests within 30 days.",
+      ],
+    },
+    {
+      id: "children",
+      heading: "Children",
+      blocks: [
+        "You must be at least 12 to use Connect. People aged 12 can join only with a parent or guardian who sets up or approves the account. People under 18 get more private settings by default. We do not knowingly collect data from children under 12, and we delete it if we learn we have.",
+        "Before Connect is used by schools, we will add the agreements and protections schools need.",
+      ],
+    },
+    {
+      id: "security",
+      heading: "How we protect it",
+      blocks: [
+        "Our Security page lists the measures in place today and those planned. No system is perfectly secure. If we learn of a breach affecting your data, we will tell you and the authorities as the law requires.",
+      ],
+    },
+    {
+      id: "transfers",
+      heading: "International transfers",
+      blocks: [
+        "Our providers may store data in other countries. Where the law requires it, we will use recognised safeguards (such as standard contractual clauses) and list them here once providers are chosen.",
+      ],
+    },
+    {
+      id: "changes",
+      heading: "Changes to this policy",
+      blocks: [
+        "We will post every version here with its date. For important changes we will tell you by email and in the app before they take effect.",
+      ],
+    },
+    {
+      id: "contact",
+      heading: "Contact",
+      blocks: ["For privacy questions or requests, use the address on our Contact page."],
+    },
+  ],
+};

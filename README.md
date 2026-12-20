@@ -10,8 +10,8 @@ Connect is a unified communications, education and collaboration platform. It br
 
 | Item | Status |
 | --- | --- |
-| Current phase | Phase 03 engineering setup complete, awaiting review. Next: Phase 04 |
-| Application code | App shell only: a holding page, health endpoint, theme, permission rules and tests. No user features yet. |
+| Current phase | Phase 04 public website complete, awaiting review. Next: Phase 05 (accounts) |
+| Application code | Public website (home, features, about, contact, help, status, security, accessibility, draft policies), health endpoint, permission rules and tests. No user accounts or product features yet. |
 | Deployments | None |
 | Legal entity | Not incorporated. No legal claims should be made. |
 

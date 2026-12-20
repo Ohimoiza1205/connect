@@ -66,3 +66,11 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Whiteboard spike in `spikes/whiteboard`: Excalidraw plus Yjs sync works, with caveats (D-017).
 - Recorded D-017, D-018, D-019; D-007 accepted, D-008 superseded.
 - Waiting on owner: review, and a stylus test of the whiteboard spike on a tablet.
+
+## 2026-12-20: Phase 03 closed, Phase 04 public website (proposal)
+
+- Owner said "continue"; Phase 03 treated as approved. Dependabot's first eight update requests had already been closed by GitHub after the new grouped settings. A one-page stylus test of the whiteboard spike was shared with the owner (`spikes/whiteboard/tablet.html`).
+- Built the public website in `apps/web/src/app/(site)`: Home, Features (with proposed fair-use limits), About, Contact, Help Center (questions only, no guides for unreleased features), System status (live checks per request), Security (only measures that exist, plus a reporting process), Accessibility statement, and draft Privacy Policy, Terms of Service, Acceptable Use Policy, Cookie Policy and Community Guidelines.
+- Added `/.well-known/security.txt` (RFC 9116), optional `CONTACT_EMAIL` and `SECURITY_EMAIL` settings, and a status module with unit tests.
+- Tests: 113 unit tests; 100 end-to-end tests on desktop and phone, including axe WCAG 2.2 AA scans of every page in light and dark, draft notices on every policy, a banned-claims scan, footer links, skip link, no cookies, and no requests to other servers.
+- Recorded D-020 and open decision D-OPEN-16 (contact email). Nothing deployed.

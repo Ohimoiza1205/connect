@@ -11,4 +11,12 @@ describe("server environment", () => {
   it("rejects an invalid URL with a readable message", () => {
     expect(() => parseServerEnv({ APP_URL: "not a url" })).toThrow(/APP_URL/);
   });
+
+  it("treats empty contact addresses as unset and validates real ones", () => {
+    expect(parseServerEnv({ CONTACT_EMAIL: "" }).CONTACT_EMAIL).toBeUndefined();
+    expect(parseServerEnv({ SECURITY_EMAIL: "help@example.org" }).SECURITY_EMAIL).toBe(
+      "help@example.org",
+    );
+    expect(() => parseServerEnv({ CONTACT_EMAIL: "nope" })).toThrow(/CONTACT_EMAIL/);
+  });
 });

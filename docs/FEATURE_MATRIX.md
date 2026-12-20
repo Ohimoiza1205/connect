@@ -89,7 +89,7 @@
 | Accessibility | Keyboard operation | A11Y-02 | P0 | All | Planned |
 | Accessibility | Screen reader announcements | A11Y-03 | P0 | 08 onward | Planned |
 | Accessibility | Reduced motion and contrast | A11Y-05 | P0 | 02 onward | Planned |
-| Website | Public pages | WEB-01..06 | P0 | 04 | Planned |
+| Website | Public pages | WEB-01..06 | P0 | 04 | In progress (built and tested, not deployed; policies are drafts pending legal review) |
 | Admin | See `ADMIN_REQUIREMENTS.md` | ADM-xx | P0 / P1 | 06, 17 | Planned |
 
 ## Fair-use limits (proposed, to confirm)
