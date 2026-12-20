@@ -1,0 +1,41 @@
+# Local development services. Start with `npm run services:up` (needs Docker Desktop).
+# Development only: these settings are not secure and must never be used in production.
+name: connect
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: connect
+      POSTGRES_PASSWORD: connect_dev_only
+      POSTGRES_DB: connect
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U connect -d connect"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Valkey is the open source (BSD) continuation of Redis, compatible with Redis clients.
+  cache:
+    image: valkey/valkey:8-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Catches every email the app sends locally. Inbox at http://localhost:8025
+  mail:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  postgres-data:

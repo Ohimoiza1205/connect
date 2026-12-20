@@ -1,0 +1,11 @@
+node_modules
+.next
+coverage
+playwright-report
+test-results
+package-lock.json
+design/mockups/*.html
+design/prototype/*.html
+*.md
+design
+brand

@@ -1,8 +1,17 @@
 node_modules/
 .next/
+out/
+build/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets: never commit real environment files
 .env
 .env.*
 !.env.example
+
 .DS_Store
 Thumbs.db
-coverage/
