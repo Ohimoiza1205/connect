@@ -15,7 +15,7 @@ function Block({ block }: { block: LegalBlock }) {
 export function LegalDocument({ doc }: { doc: LegalDoc }) {
   return (
     <>
-      <PageIntro title={doc.title} lead={doc.summary}>
+      <PageIntro eyebrow="Legal" title={doc.title} lead={doc.summary}>
         <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm">
           <div className="flex gap-2">
             <dt className="text-muted">Version</dt>
@@ -33,10 +33,10 @@ export function LegalDocument({ doc }: { doc: LegalDoc }) {
           </div>
         </dl>
       </PageIntro>
-      <Section>
+      <Section className="pb-24">
         <div className="grid gap-10 lg:grid-cols-[14rem_minmax(0,1fr)]">
           <nav aria-label="On this page" className="hidden lg:block">
-            <ul className="sticky top-6 space-y-1.5 text-sm">
+            <ul className="sticky top-24 space-y-1.5 text-sm">
               {doc.sections.map((s) => (
                 <li key={s.id}>
                   <a href={`#${s.id}`} className="text-text-2 hover:text-text hover:underline">
@@ -56,7 +56,7 @@ export function LegalDocument({ doc }: { doc: LegalDoc }) {
               </div>
             ) : null}
             {doc.sections.map((s) => (
-              <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-6">
+              <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-24">
                 <h2 id={`${s.id}-h`} className="mb-3 text-xl font-semibold tracking-tight">
                   {s.heading}
                 </h2>

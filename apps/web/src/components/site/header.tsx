@@ -4,18 +4,18 @@ import { mainNav } from "@/lib/site";
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-border-subtle">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5">
+    <header className="sticky top-0 z-40 border-b border-border-subtle bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/80">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-8 px-5 lg:px-8">
         <Link href="/" aria-label="Connect home" className="rounded-md">
           <Logo />
         </Link>
-        <nav aria-label="Main" className="hidden sm:block">
+        <nav aria-label="Main" className="hidden md:block">
           <ul className="flex items-center gap-1">
             {mainNav.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="rounded-md px-3 py-2 text-sm text-text-2 hover:bg-surface hover:text-text"
+                  className="rounded-md px-3 py-2 text-[15px] text-text-2 hover:text-text"
                 >
                   {link.label}
                 </Link>
@@ -23,33 +23,63 @@ export function SiteHeader() {
             ))}
           </ul>
         </nav>
-        <Link
-          href="/sign-in"
-          className="ml-auto rounded-md border border-border-strong px-3 py-2 text-sm font-medium hover:bg-surface sm:ml-2"
-        >
-          Sign in
-        </Link>
-        {/* Small screens: a native disclosure, so the menu works without JavaScript. */}
-        <details className="relative sm:hidden">
-          <summary className="flex h-10 cursor-pointer list-none items-center rounded-md border border-border px-3 text-sm [&::-webkit-details-marker]:hidden">
-            Menu
-          </summary>
-          <nav
-            aria-label="Main"
-            className="absolute right-0 z-10 mt-2 w-48 rounded-lg border border-border bg-raised p-1 shadow-lg"
+        <div className="ml-auto flex items-center gap-2">
+          <Link
+            href="/sign-in"
+            className="hidden rounded-md px-3 py-2 text-[15px] text-text-2 hover:text-text sm:block"
           >
-            <ul>
-              {mainNav.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="block rounded-md px-3 py-2.5 hover:bg-surface">
-                    {link.label}
+            Sign in
+          </Link>
+          <Link
+            href="/sign-in"
+            className="rounded-md bg-accent px-4 py-2 text-[15px] font-medium text-on-accent hover:bg-accent-hover"
+          >
+            Start free
+          </Link>
+          {/* Small screens: a native disclosure, so the menu works without JavaScript. */}
+          <details className="relative md:hidden">
+            <summary className="flex h-10 cursor-pointer list-none items-center rounded-md border border-border px-3 text-sm [&::-webkit-details-marker]:hidden">
+              Menu
+            </summary>
+            <nav
+              aria-label="Main"
+              className="absolute right-0 z-10 mt-2 w-56 rounded-lg border border-border-subtle bg-white p-1.5 shadow-lg"
+            >
+              <ul>
+                {mainNav.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="block rounded-md px-3 py-2.5 hover:bg-surface"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+                <li className="mt-1 border-t border-border-subtle pt-1">
+                  <Link href="/sign-in" className="block rounded-md px-3 py-2.5 hover:bg-surface">
+                    Sign in
                   </Link>
                 </li>
-              ))}
-            </ul>
-          </nav>
-        </details>
+              </ul>
+            </nav>
+          </details>
+        </div>
       </div>
     </header>
+  );
+}
+
+/** One line above the header that says plainly where Connect is today. */
+export function SiteNotice() {
+  return (
+    <div className="border-b border-border-subtle bg-surface">
+      <p className="mx-auto max-w-7xl px-5 py-2 text-center text-xs text-text-2 sm:text-sm lg:px-8">
+        Connect is in development and not open to the public yet.{" "}
+        <Link href="/about" className="font-medium text-accent hover:underline">
+          Learn more
+        </Link>
+      </p>
+    </div>
   );
 }

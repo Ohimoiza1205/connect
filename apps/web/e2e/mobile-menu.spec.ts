@@ -6,7 +6,7 @@ test("the menu opens on small screens and reaches every main page", async ({ pag
   await page.getByText("Menu", { exact: true }).click();
   await page
     .getByRole("navigation", { name: "Main" })
-    .getByRole("link", { name: "Status" })
+    .getByRole("link", { name: "Security" })
     .click();
-  await expect(page).toHaveURL(/\/status$/);
+  await expect(page).toHaveURL(/\/security$/);
 });

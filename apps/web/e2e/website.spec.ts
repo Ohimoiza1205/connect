@@ -4,13 +4,13 @@ import { expect, test } from "@playwright/test";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const pages: { path: string; h1: string | RegExp }[] = [
-  { path: "/", h1: "Everyone you need, in one room." },
-  { path: "/features", h1: "What Connect will do" },
-  { path: "/about", h1: "Why Connect exists" },
-  { path: "/contact", h1: "Contact" },
-  { path: "/help", h1: "Help Center" },
+  { path: "/", h1: "Meetings, whiteboards and classes in one place." },
+  { path: "/features", h1: "Everything you need to meet, teach and work together." },
+  { path: "/about", h1: "One place to meet, teach and learn." },
+  { path: "/contact", h1: "Talk to us." },
+  { path: "/help", h1: "How can we help?" },
   { path: "/status", h1: "System status" },
-  { path: "/security", h1: "Security" },
+  { path: "/security", h1: "Built to keep your account and your content safe." },
   { path: "/accessibility", h1: "Accessibility statement" },
   { path: "/legal/privacy", h1: "Privacy Policy" },
   { path: "/legal/terms", h1: "Terms of Service" },
@@ -29,8 +29,7 @@ for (const { path, h1 } of pages) {
 
   for (const scheme of ["light", "dark"] as const) {
     test(`${path} has no accessibility violations (${scheme})`, async ({ page }) => {
-      // Reduced motion: scroll reveals on the home page settle at once, so axe never measures
-      // text halfway through fading in.
+      // The website is always light (D-041); dark checks that the system setting cannot break it.
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.goto(path);
       // Wait for streamed content such as live status checks.
@@ -84,18 +83,21 @@ test("skip link moves focus to the main content", async ({ page }) => {
 test("status page runs live checks", async ({ page }) => {
   await page.goto("/status");
   await expect(page.getByText("Everything that is live is working.")).toBeVisible();
-  const web = page.getByRole("listitem").filter({ hasText: "Website and app server" });
+  const web = page
+    .getByRole("main")
+    .getByRole("listitem")
+    .filter({ hasText: "Website and app server" });
   await expect(web).toContainText("Operational");
   await expect(
-    page.getByRole("listitem").filter({ hasText: "Accounts and sign-in" }),
+    page.getByRole("main").getByRole("listitem").filter({ hasText: "Accounts and sign-in" }),
   ).toContainText("Operational");
   // The test servers run LiveKit and the whiteboard sync server, so both are checked for real.
-  await expect(page.getByRole("listitem").filter({ hasText: "Meetings" })).toContainText(
-    "Operational",
-  );
-  await expect(page.getByRole("listitem").filter({ hasText: "Whiteboards" })).toContainText(
-    "Operational",
-  );
+  await expect(
+    page.getByRole("main").getByRole("listitem").filter({ hasText: "Meetings" }),
+  ).toContainText("Operational");
+  await expect(
+    page.getByRole("main").getByRole("listitem").filter({ hasText: "Whiteboards" }),
+  ).toContainText("Operational");
   const first = await page.locator("time").getAttribute("datetime");
   await page.reload();
   await expect(page.locator("time")).not.toHaveAttribute("datetime", first ?? "");

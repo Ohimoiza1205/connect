@@ -30,7 +30,7 @@ const PATHS = {
 export type IconName = keyof typeof PATHS;
 
 /** Call controls icons. Decorative: buttons always carry a text label. */
-export function CallIcon({ name, size = 22 }: { name: IconName; size?: number }) {
+export function CallIcon({ name, size = 22 }: { name: IconName; size?: number | string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d={PATHS[name]} />

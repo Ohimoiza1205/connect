@@ -220,3 +220,13 @@ The owner chose to see a hosting plan before anything goes live.
 - Wrote the owner's step list `docs/GO_LIVE.md`.
 - Tested in the container: image builds, migrations apply to an empty database, readiness reports database, whiteboards, jobs and email ok, worker jobs run, Caddy serves HTTPS and upgrades the whiteboard WebSocket, a backup is written. Video was not configured (needs the owner's LiveKit Cloud keys).
 - Nothing deployed, no accounts created.
+
+## 2026-12-21: Website redesign, light and structured (D-041)
+
+- Owner found the site busy, dark and "AI looking" and asked for a real company site that can stand next to Zoom, with much less text.
+- Every public page rebuilt on one structure: notice line, sticky header (Features, Security, Help, About, Sign in, Start free), single-message sections alternating white and light grey, plain footer. Always light, whatever the system theme.
+- Home: hero with "Start a meeting" and a working join box (`src/server/actions/join.ts`), a large meeting picture, rows for Meetings, Whiteboard and Classroom, six essentials, audiences, privacy, closing call to action.
+- Product pictures drawn in HTML (`src/components/site/shots.tsx`), scaled with container units.
+- Features, About, Help, Security, Contact, Status, Accessibility and policy pages tightened and brought up to date. 404 kept (drag the dot back into the ring) in the light style.
+- Removed the product film, its export script, the try-it demos and the serif font.
+- Tests: `e2e/landing.spec.ts` now covers the join box, the forced light theme and picture descriptions, plus the 404; website headings updated.

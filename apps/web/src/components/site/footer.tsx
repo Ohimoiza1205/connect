@@ -1,25 +1,24 @@
 import Link from "next/link";
-import { LogoMark } from "@/components/brand/logo";
+import { Logo } from "@/components/brand/logo";
 import { footerNav, site } from "@/lib/site";
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-border-subtle bg-surface">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-12 sm:grid-cols-[1.2fr_repeat(3,minmax(0,1fr))]">
-        <div className="space-y-3">
-          <LogoMark className="h-8 w-8" />
-          <p className="max-w-xs text-sm text-muted">{site.legalStatus}</p>
+    <footer className="mt-auto border-t border-border-subtle bg-white">
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-10 px-5 pt-16 pb-10 lg:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))] lg:px-8">
+        <div className="col-span-2 space-y-4 lg:col-span-1">
+          <Logo />
+          <p className="max-w-xs text-sm text-muted">
+            Meetings, whiteboards and classes in one place.
+          </p>
         </div>
         {footerNav.map((group) => (
           <nav key={group.heading} aria-label={group.heading}>
-            <h2 className="mb-3 text-sm font-semibold">{group.heading}</h2>
-            <ul className="space-y-2">
+            <h2 className="mb-4 text-sm font-medium text-text">{group.heading}</h2>
+            <ul className="space-y-3">
               {group.links.map((link) => (
                 <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-text-2 hover:text-text hover:underline"
-                  >
+                  <Link href={link.href} className="text-sm text-muted hover:text-text">
                     {link.label}
                   </Link>
                 </li>
@@ -27,6 +26,9 @@ export function SiteFooter() {
             </ul>
           </nav>
         ))}
+      </div>
+      <div className="mx-auto max-w-7xl px-5 lg:px-8">
+        <p className="border-t border-border-subtle py-6 text-sm text-muted">{site.legalStatus}</p>
       </div>
     </footer>
   );

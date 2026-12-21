@@ -10,7 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { cn } from "@/lib/cn";
-import { usePrefersReducedMotion } from "./use-film-clock";
+import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 
 /*
   The 404 page. The Connect mark is a ring with a dot stepping into its gap (D-014). Here the
@@ -280,38 +280,11 @@ export function LostConnection() {
   }, [connected]);
 
   return (
-    <div className="dark flex min-h-dvh flex-col bg-[#0b0d12] text-[#eef0f4]">
-      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5">
-        <Link
-          href="/"
-          className="flex items-center gap-2 rounded-md text-lg font-semibold tracking-tight"
-        >
-          <svg viewBox="0 0 64 64" className="h-7 w-7 text-[#6b9bff]" aria-hidden="true">
-            <path
-              d="M47.32 19.14 A20 20 0 1 0 47.32 44.86"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="9"
-              strokeLinecap="round"
-            />
-            <circle cx="50" cy="32" r="5.5" fill="currentColor" />
-          </svg>
-          connect
-        </Link>
-        <nav aria-label="Main" className="flex gap-1 text-sm">
-          <Link href="/help" className="rounded-md px-3 py-2 text-[#c4c8cf] hover:text-white">
-            Help
-          </Link>
-          <Link href="/status" className="rounded-md px-3 py-2 text-[#c4c8cf] hover:text-white">
-            Status
-          </Link>
-        </nav>
-      </header>
-
+    <>
       <main id="main" className="flex flex-1 flex-col">
         <div
           ref={stage}
-          className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pt-6 pb-16"
+          className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pt-14 pb-16"
         >
           {/* 4, ring, 4. The digits are text; the ring is the Connect mark without its dot. */}
           <div
@@ -325,7 +298,7 @@ export function LostConnection() {
               viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.size} ${VIEW.size}`}
               className={cn(
                 "h-[0.76em] w-[0.76em] transition-colors duration-500",
-                connected ? "text-[#6b9bff]" : "text-[#eef0f4]",
+                connected ? "text-accent" : "text-text",
               )}
               style={{
                 transform: connected ? "rotate(-360deg)" : "none",
@@ -353,7 +326,7 @@ export function LostConnection() {
             <path
               ref={rope}
               fill="none"
-              stroke="#6b9bff"
+              stroke="#1d5bd6"
               strokeWidth="3"
               strokeLinecap="round"
               opacity="0.9"
@@ -374,42 +347,34 @@ export function LostConnection() {
               if (e.detail === 0) reconnect();
             }}
             className={cn(
-              "absolute top-0 left-0 z-10 touch-none rounded-full bg-[#6b9bff] outline-offset-4 before:absolute before:-inset-4 before:content-['']",
+              "absolute top-0 left-0 z-10 touch-none rounded-full bg-accent outline-offset-4 before:absolute before:-inset-4 before:content-['']",
               connected ? "cursor-default" : grabbing ? "cursor-grabbing" : "cursor-grab",
             )}
             style={{ width: 0, height: 0 }}
           />
 
           <div className="relative z-20 mx-auto mt-[min(30vw,15rem)] max-w-xl text-center">
-            <p className="font-mono text-sm text-[#8b93a1]">404 · page not found</p>
+            <p className="text-sm font-medium text-accent">404 · Page not found</p>
             <h1 className="mt-4 text-4xl leading-[1.02] font-semibold tracking-[-0.03em] sm:text-6xl">
-              {connected ? (
-                <>
-                  Back <span className="accent-serif text-[#9dbbff]">online.</span>
-                </>
-              ) : (
-                <>
-                  We lost the <span className="accent-serif text-[#9dbbff]">connection.</span>
-                </>
-              )}
+              {connected ? <>Back online.</> : <>We lost the connection.</>}
             </h1>
-            <p className="mx-auto mt-5 max-w-md text-lg text-[#c4c8cf]" aria-live="polite">
+            <p className="mx-auto mt-5 max-w-md text-lg text-text-2" aria-live="polite">
               {connected
-                ? "That's better. This page still doesn't exist, but these ones do."
-                : "This page doesn't exist, or its link was typed a little wrong. Drag the dot back into the ring, or pick a way home."}
+                ? "Much better. This page still doesn't exist, but these do."
+                : "This page doesn't exist. Drag the dot back into the ring, or head home."}
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
                 ref={home}
                 href="/"
-                className="inline-flex h-12 items-center rounded-md bg-[#6b9bff] px-6 font-semibold text-[#0b1a33] hover:bg-[#8fb3ff]"
+                className="inline-flex h-12 items-center rounded-lg bg-accent px-6 font-medium text-on-accent hover:bg-accent-hover"
               >
                 Take me home
               </Link>
               {connected ? (
                 <Link
                   href="/sign-in"
-                  className="connect-step inline-flex h-12 items-center rounded-md border border-[#3a404b] px-5 font-medium hover:bg-white/5"
+                  className="connect-step inline-flex h-12 items-center rounded-lg border border-border-strong px-5 font-medium hover:bg-surface"
                 >
                   Sign in
                 </Link>
@@ -417,7 +382,7 @@ export function LostConnection() {
                 <button
                   type="button"
                   onClick={reconnect}
-                  className="inline-flex h-12 items-center rounded-md border border-[#3a404b] px-5 font-medium hover:bg-white/5"
+                  className="inline-flex h-12 items-center rounded-lg border border-border-strong px-5 font-medium hover:bg-surface"
                 >
                   Reconnect for me
                 </button>
@@ -426,6 +391,6 @@ export function LostConnection() {
           </div>
         </div>
       </main>
-    </div>
+    </>
   );
 }

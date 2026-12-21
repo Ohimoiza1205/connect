@@ -3,43 +3,36 @@ import { expect, test } from "@playwright/test";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-test.describe("home page (D-037)", () => {
-  test("the product film plays, pauses and jumps to a chapter", async ({ page }) => {
+test.describe("home page (D-041)", () => {
+  test("the join box explains a bad code and opens a meeting link", async ({ page }) => {
     await page.goto("/");
-    const pause = page.getByRole("button", { name: "Pause the film" });
-    await expect(pause).toBeVisible();
-    await pause.click();
-    await expect(page.getByRole("button", { name: "Play the film" })).toBeVisible();
-
-    const share = page.getByRole("button", { name: "Share and mark up" });
-    await share.click();
-    await expect(share).toHaveAttribute("aria-current", "step");
+    const box = page.getByRole("textbox", { name: "Meeting code or link" });
+    await box.fill("hello");
+    await page.getByRole("button", { name: "Join", exact: true }).click();
+    await expect(
+      page.getByText("Enter a meeting link, or a code like abc-defg-hij."),
+    ).toBeVisible();
+    await box.fill("https://example.test/m/ABC-DEFG-HIJ");
+    await page.getByRole("button", { name: "Join", exact: true }).click();
+    await expect(page).toHaveURL(/\/m\/abc-defg-hij$/);
   });
 
-  test("with reduced motion the film waits on a still frame", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
+  test("stays light when the system is dark", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
-    await expect(page.getByRole("button", { name: "Play the film" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Work it out together" })).toHaveAttribute(
-      "aria-current",
-      "step",
-    );
+    const bg = await page
+      .locator("main")
+      .evaluate((el) => getComputedStyle(el.parentElement as HTMLElement).backgroundColor);
+    expect(bg).toBe("rgb(255, 255, 255)");
   });
 
-  test("the meeting demo makes a sample link and switches views", async ({ page }) => {
-    await page.goto("/#meet");
-    await page.getByRole("button", { name: "New meeting" }).click();
-    await expect(page.getByText("Your meeting link (sample):")).toBeVisible();
-    const speaker = page.getByRole("radio", { name: "speaker" });
-    await speaker.click();
-    await expect(speaker).toHaveAttribute("aria-checked", "true");
-  });
-
-  test("the assignment preview toggles", async ({ page }) => {
-    await page.goto("/#classroom");
-    const toggle = page.getByRole("switch", { name: "Mark as handed in" });
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-checked", "true");
+  test("product pictures are described as single images", async ({ page }) => {
+    await page.goto("/");
+    await expect(
+      page.getByRole("img", { name: /A Connect meeting in gallery view/ }),
+    ).toBeVisible();
+    await expect(page.getByRole("img", { name: /shared whiteboard/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /class page for Year 7 Maths/ })).toBeVisible();
   });
 
   test("the handwriting font is served from our own site", async ({ request }) => {
@@ -50,7 +43,7 @@ test.describe("home page (D-037)", () => {
   });
 });
 
-test.describe("404 page (D-037)", () => {
+test.describe("404 page (D-037, light since D-041)", () => {
   test("answers 404 and reconnects from the keyboard button", async ({ page }) => {
     const response = await page.goto("/no-such-page");
     expect(response?.status()).toBe(404);

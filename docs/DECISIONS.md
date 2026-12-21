@@ -349,7 +349,7 @@ Architecture and product decision records. Newest decisions take precedence over
 
 ### D-037 Website: expressive landing page, live product film and a playful 404
 - **Date:** 2026-12-21
-- **Status:** Accepted (owner asked for it: "ui is trash ... surprise me", with 15 references)
+- **Status:** Superseded by D-041, except the 404 idea (point 5), which stays with a light look
 - **Decision:**
   1. The public website gets its own expressive layer; the app keeps the calm rules in DESIGN_PRINCIPLES. Allowed on marketing pages only: large display type, an italic serif for accent words (Instrument Serif), chapters with their own solid colour (blue Meet, paper Whiteboard, green Classroom, ink promises), scroll reveals, and small interactive demos. Still no gradient blobs, glassmorphism or vanity numbers.
   2. The home hero is a "product film" drawn live from code, not a video file: a 22 second story (call, lobby admit, whiteboard, shared screen with mark-up) built from the real screens' design, with sample people. Every frame is a function of time, so it pauses, jumps to chapters, holds a still frame with reduced motion, weighs almost nothing and never goes stale when the UI changes. Pause control and chapter buttons meet WCAG 2.2.2.
@@ -396,6 +396,19 @@ Architecture and product decision records. Newest decisions take precedence over
   4. `npm run preflight -w @connect/web` refuses unsafe production settings before start.
   5. Owner steps in `docs/GO_LIVE.md`. Claude creates no accounts and deploys nothing without the owner's go-ahead.
 - **Dependencies added:** none (Caddy and Postgres are container images used only on the server). Two security overrides in the root `package.json`: `katex` 0.18.11 (GHSA-238p-pmpm-9mq7, pulled in by Excalidraw's Mermaid import) and `mysql2` 3.27.0 (GHSA-f763-mv98-7rv9, pulled in by Prisma and Better Auth, unused because Connect runs on Postgres). Both advisories were published after Phase 18; same-major patch versions, board tests pass.
+
+### D-041 Website: a light, structured company site with product pictures
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "I don't like the dark background ... it looks AI ... too much text ... get this thing looking like an actual company and a product that we can present as a Zoom competitor")
+- **Decision:**
+  1. The public website and the 404 are always light, whatever the system setting (`.site-light` in globals.css re-sets the light tokens). The app keeps following the system theme.
+  2. One structure for every page, as on established product sites: a one-line notice ("in development, not open to the public yet"), a sticky header with four links plus Sign in and Start free, then sections of one message each (small label, short heading, one sentence, a picture), alternating white and light grey, and a plain footer. One type family (Inter), one accent colour, no serif accents, no colour chapters, no scroll reveals.
+  3. The home hero is the product: a large picture of a meeting, with "Start a meeting" and a working "Enter a code or link" box (a public server action, no account needed, because guests can open any meeting link and wait in the lobby, D-025). Below it: Meetings, Whiteboard and Classroom rows, a grid of six meeting essentials, who it is for, privacy, and one closing call to action.
+  4. Product pictures are drawn in HTML on a 1200 unit canvas that scales with its frame (`components/site/shots.tsx`): meeting, pre-join, whiteboard and class screens copied from the real app, with flat drawn sample people instead of photos. Each picture is one image to assistive technology with a full description.
+  5. The live product film, its MP4 export script and the try-it demos from D-037 are removed: the owner found the page busy. Exported MP4s from D-037 stay in the project files.
+  6. Copy is cut to the minimum and brought up to date (all three products are built; Connect is not public yet). The Features page lists what is built, with the same pictures.
+- **Dependencies removed:** `@fontsource/instrument-serif`.
+
 
 ## Open decisions (owner input needed)
 
