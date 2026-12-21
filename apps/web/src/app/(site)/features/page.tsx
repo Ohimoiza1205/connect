@@ -1,120 +1,136 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import { Badge, Notice, PageIntro, Section } from "@/components/site/page";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { PageIntro } from "@/components/site/page";
+import { BoardShot, ClassShot, MeetingShot } from "@/components/site/shots";
 import { fairUseLimits, productAreas } from "@/content/features";
-import classMockup from "@/assets/mockups/class.webp";
-import meetingMockup from "@/assets/mockups/meeting-whiteboard.webp";
-import meetingOnlyMockup from "@/assets/mockups/meeting.webp";
-import homeMockup from "@/assets/mockups/home.webp";
+import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = {
   title: "Features",
-  description: "What Connect is being built to do: meetings, classes, assignments and whiteboards.",
+  description: "Meetings, whiteboards, classes and assignments in one free app.",
 };
 
-const pictures = {
-  meet: {
-    src: meetingOnlyMockup,
-    alt: "Design mockup of a video meeting with participant tiles and controls.",
-  },
-  classroom: {
-    src: classMockup,
-    alt: "Design mockup of a class page with announcements and upcoming work.",
-  },
-  whiteboard: {
-    src: meetingMockup,
-    alt: "Design mockup of a teacher drawing on a shared whiteboard during a meeting.",
-  },
-  everyday: {
-    src: homeMockup,
-    alt: "Design mockup of the Connect home screen with today's meetings and deadlines.",
-  },
-} as const;
+const pictures: Record<string, ReactNode> = {
+  meet: <MeetingShot lobby={false} />,
+  whiteboard: <BoardShot />,
+  classroom: <ClassShot />,
+};
+
+function Check() {
+  return (
+    <svg viewBox="0 0 20 20" className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M10 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zm-1.2 12.1L5.1 9.9l1.2-1.2 2.5 2.5 4.9-4.9 1.2 1.2-6.1 6.1z"
+      />
+    </svg>
+  );
+}
 
 export default function FeaturesPage() {
   return (
     <>
       <PageIntro
-        title="What Connect will do"
-        lead="Everything below is planned and being built in stages. Nothing here is available yet, and each part will be marked when it is."
-      />
+        eyebrow="Features"
+        title="Everything you need to meet, teach and work together."
+        lead="All of this works today in our test builds. Connect opens to the public later."
+      >
+        <nav aria-label="On this page" className="mt-8">
+          <ul className="flex flex-wrap gap-2">
+            {[
+              ...productAreas.map((a) => ({ id: a.id, name: a.name })),
+              { id: "fair-use", name: "Fair use" },
+            ].map((a) => (
+              <li key={a.id}>
+                <Link
+                  href={`#${a.id}`}
+                  className="inline-flex h-9 items-center rounded-full border border-border-subtle px-4 text-sm text-text-2 hover:border-border hover:text-text"
+                >
+                  {a.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </PageIntro>
+
       {productAreas.map((area, i) => {
-        const pic = pictures[area.id as keyof typeof pictures];
+        const picture = pictures[area.id];
         return (
-          <Section
+          <section
             key={area.id}
             id={area.id}
-            className={i > 0 ? "border-t border-border-subtle" : undefined}
+            aria-labelledby={`${area.id}-title`}
+            className={cn("scroll-mt-16 py-20 sm:py-24", i % 2 === 0 ? "bg-white" : "bg-surface")}
           >
-            <div className="grid items-start gap-8 lg:grid-cols-2">
-              <div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <h2 className="text-2xl font-semibold tracking-tight">{area.name}</h2>
-                  <Badge>{area.status}</Badge>
-                </div>
-                <p className="mt-3 text-lg text-text-2">{area.summary}</p>
-                <ul className="mt-5 space-y-2">
-                  {area.items.map((item) => (
-                    <li key={item} className="flex gap-3">
-                      <span
-                        aria-hidden="true"
-                        className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
-                      />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+            <div className="mx-auto w-full max-w-7xl px-5 lg:px-8">
+              <div className="max-w-2xl">
+                <p className="text-sm font-medium text-accent">{area.name}</p>
+                <h2
+                  id={`${area.id}-title`}
+                  className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl"
+                >
+                  {area.title}
+                </h2>
+                <p className="mt-4 text-lg text-text-2">{area.summary}</p>
               </div>
-              <figure className="min-w-0">
-                <Image
-                  src={pic.src}
-                  alt={pic.alt}
-                  sizes="(min-width: 1024px) 560px, 100vw"
-                  className="h-auto w-full rounded-lg border border-border"
-                />
-                <figcaption className="mt-2 text-sm text-muted">
-                  Design mockup with sample data.
-                </figcaption>
-              </figure>
+              {picture ? <div className="mt-12">{picture}</div> : null}
+              <ul className="mt-12 grid gap-x-10 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                {area.items.map((item) => (
+                  <li key={item} className="flex gap-3">
+                    <Check />
+                    {item}
+                  </li>
+                ))}
+              </ul>
             </div>
-          </Section>
+          </section>
         );
       })}
-      <Section id="fair-use" title="Fair-use limits" className="border-t border-border-subtle">
-        <p className="mb-4 max-w-2xl text-text-2">
-          Connect is free and nothing is locked behind a paid plan. A few limits keep it running on
-          a small budget and apply the same to everyone. These are proposals until we measure real
-          use.
-        </p>
-        <table className="w-full max-w-2xl text-left">
-          <caption className="sr-only">Proposed fair-use limits</caption>
-          <thead>
-            <tr className="border-b border-border">
-              <th scope="col" className="py-2 pr-4 font-semibold">
-                What
-              </th>
-              <th scope="col" className="py-2 font-semibold">
-                Proposed limit
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {fairUseLimits.map((row) => (
-              <tr key={row.resource} className="border-b border-border-subtle">
-                <td className="py-2 pr-4">{row.resource}</td>
-                <td className="py-2 text-text-2">{row.limit}</td>
+
+      <section
+        id="fair-use"
+        aria-labelledby="fair-use-title"
+        className="scroll-mt-16 border-t border-border-subtle bg-white py-20 sm:py-24"
+      >
+        <div className="mx-auto grid w-full max-w-7xl gap-10 px-5 lg:grid-cols-12 lg:px-8">
+          <div className="lg:col-span-5">
+            <p className="text-sm font-medium text-accent">Fair use</p>
+            <h2
+              id="fair-use-title"
+              className="mt-3 text-3xl font-semibold tracking-[-0.025em] sm:text-4xl"
+            >
+              Free, with the same limits for everyone.
+            </h2>
+            <p className="mt-4 text-lg text-text-2">
+              No feature will ever need a paid plan. These limits are proposals until we measure
+              real use.
+            </p>
+          </div>
+          <table className="w-full self-start text-left lg:col-span-7">
+            <caption className="sr-only">Proposed fair-use limits</caption>
+            <thead>
+              <tr className="border-b border-border">
+                <th scope="col" className="py-3 pr-4 text-sm font-medium text-muted">
+                  What
+                </th>
+                <th scope="col" className="py-3 text-sm font-medium text-muted">
+                  Proposed limit
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="mt-6 max-w-2xl">
-          <Notice tone="neutral" title="No feature will ever need a paid plan">
-            If a Pro plan is ever offered, it can only add capacity that costs real money (such as
-            more storage) or be a way to support the project. It will never remove features from the
-            free plan.
-          </Notice>
+            </thead>
+            <tbody>
+              {fairUseLimits.map((row) => (
+                <tr key={row.resource} className="border-b border-border-subtle">
+                  <td className="py-4 pr-4">{row.resource}</td>
+                  <td className="py-4 text-text-2">{row.limit}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </Section>
+      </section>
     </>
   );
 }

@@ -192,3 +192,13 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - New 404 page: drag the Connect dot back into its ring to reconnect.
 - `npm run film:record -w @connect/web` exports the film as MP4 (wide or vertical for reels).
 - Tests: unit tests for the film timeline; `e2e/landing.spec.ts` (film controls, reduced motion, demos, font served, 404 status, drag and keyboard reconnect, axe in light and dark). Website axe tests now use reduced motion so reveals do not catch text mid-fade. Decision D-037.
+
+## 2026-12-21: Website redesign, light and structured (D-038)
+
+- Owner found the site busy, dark and "AI looking" and asked for a real company site that can stand next to Zoom, with much less text.
+- Every public page rebuilt on one structure: notice line, sticky header (Features, Security, Help, About, Sign in, Start free), single-message sections alternating white and light grey, plain footer. Always light, whatever the system theme.
+- Home: hero with "Start a meeting" and a working join box (`src/server/actions/join.ts`), a large meeting picture, rows for Meetings, Whiteboard and Classroom, six essentials, audiences, privacy, closing call to action.
+- Product pictures drawn in HTML (`src/components/site/shots.tsx`), scaled with container units.
+- Features, About, Help, Security, Contact, Status, Accessibility and policy pages tightened and brought up to date. 404 kept (drag the dot back into the ring) in the light style.
+- Removed the product film, its export script, the try-it demos and the serif font.
+- Tests: `e2e/landing.spec.ts` now covers the join box, the forced light theme and picture descriptions, plus the 404; website headings updated.

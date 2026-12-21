@@ -64,16 +64,14 @@ export default function StatusPage() {
   return (
     <>
       <PageIntro
+        eyebrow="Status"
         title="System status"
-        lead="Each live service is checked when you open this page. Parts of Connect that are not built yet are listed as not launched."
+        lead="Each service is checked when you open this page."
       />
       <Section>
         <Suspense fallback={<LogoLoader label="Checking services" className="items-start" />}>
           <LiveStatus />
         </Suspense>
-        <p className="mt-6 max-w-3xl text-sm text-muted">
-          Incident history and email alerts will be added when Connect has users to inform.
-        </p>
       </Section>
     </>
   );

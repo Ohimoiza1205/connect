@@ -1,21 +1,26 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-/** Standard top of a website page: one h1 and an optional lead paragraph. */
+/** Standard top of a website page: a small label, one h1 and an optional lead paragraph. */
 export function PageIntro({
+  eyebrow,
   title,
   lead,
   children,
 }: {
+  eyebrow?: string;
   title: string;
   lead?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <div className="border-b border-border-subtle">
-      <div className="mx-auto w-full max-w-6xl px-5 pt-14 pb-10">
-        <h1 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-        {lead ? <p className="mt-4 max-w-2xl text-lg text-text-2">{lead}</p> : null}
+      <div className="mx-auto w-full max-w-7xl px-5 pt-16 pb-12 sm:pt-20 lg:px-8">
+        {eyebrow ? <p className="mb-3 text-sm font-medium text-accent">{eyebrow}</p> : null}
+        <h1 className="max-w-3xl text-4xl font-semibold tracking-[-0.025em] text-balance sm:text-5xl">
+          {title}
+        </h1>
+        {lead ? <p className="mt-5 max-w-2xl text-lg text-text-2 text-pretty">{lead}</p> : null}
         {children}
       </div>
     </div>
@@ -34,8 +39,8 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section id={id} className={cn("mx-auto w-full max-w-6xl px-5 py-10", className)}>
-      {title ? <h2 className="mb-4 text-xl font-semibold tracking-tight">{title}</h2> : null}
+    <section id={id} className={cn("mx-auto w-full max-w-7xl px-5 py-12 lg:px-8", className)}>
+      {title ? <h2 className="mb-5 text-2xl font-semibold tracking-tight">{title}</h2> : null}
       {children}
     </section>
   );

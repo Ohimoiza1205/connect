@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactAddress } from "@/components/site/contact-address";
-import { PageIntro, Prose, Section } from "@/components/site/page";
+import { PageIntro, Section } from "@/components/site/page";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -12,26 +12,34 @@ export default function ContactPage() {
   return (
     <>
       <PageIntro
-        title="Contact"
-        lead="Questions, ideas or problems with this website are welcome."
+        eyebrow="Contact"
+        title="Talk to us."
+        lead="Questions, ideas and problems are all welcome."
       />
-      <Section>
-        <Prose>
-          <h2 className="text-xl font-semibold text-text">Email</h2>
-          <p>
-            <ContactAddress kind="general" />
-          </p>
-          <p>
-            Connect does not have a postal address or phone line. It will only list one once one
-            legally exists.
-          </p>
-          <h2 className="text-xl font-semibold text-text">Security problems</h2>
-          <p>
-            If you found a security weakness, please follow the steps on the{" "}
-            <Link href="/security#report">Security page</Link> so it can be fixed before it is
-            shared.
-          </p>
-        </Prose>
+      <Section className="pb-24">
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div className="rounded-xl border border-border-subtle p-7">
+            <h2 className="text-lg font-semibold">Email</h2>
+            <p className="mt-2 text-text-2">For questions, ideas and feedback.</p>
+            <p className="mt-5 font-medium">
+              <ContactAddress kind="general" />
+            </p>
+          </div>
+          <div className="rounded-xl border border-border-subtle p-7">
+            <h2 className="text-lg font-semibold">Security problems</h2>
+            <p className="mt-2 text-text-2">
+              Found a weakness? Please tell us privately so we can fix it first.
+            </p>
+            <p className="mt-5">
+              <Link href="/security#report" className="font-medium text-accent hover:underline">
+                How to report it <span aria-hidden="true">→</span>
+              </Link>
+            </p>
+          </div>
+        </div>
+        <p className="mt-8 text-sm text-muted">
+          Connect has no postal address or phone line yet. We will list one once it legally exists.
+        </p>
       </Section>
     </>
   );

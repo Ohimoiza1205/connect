@@ -17,16 +17,24 @@ export type NavLink = { href: string; label: string };
 
 export const mainNav: NavLink[] = [
   { href: "/features", label: "Features" },
-  { href: "/about", label: "About" },
+  { href: "/security", label: "Security" },
   { href: "/help", label: "Help" },
-  { href: "/status", label: "Status" },
+  { href: "/about", label: "About" },
 ];
 
 export const footerNav: { heading: string; links: NavLink[] }[] = [
   {
-    heading: "Connect",
+    heading: "Product",
     links: [
-      { href: "/features", label: "Features" },
+      { href: "/features#meet", label: "Meetings" },
+      { href: "/features#whiteboard", label: "Whiteboard" },
+      { href: "/features#classroom", label: "Classroom" },
+      { href: "/security", label: "Security" },
+    ],
+  },
+  {
+    heading: "Company",
+    links: [
       { href: "/about", label: "About" },
       { href: "/contact", label: "Contact" },
     ],
@@ -36,12 +44,11 @@ export const footerNav: { heading: string; links: NavLink[] }[] = [
     links: [
       { href: "/help", label: "Help Center" },
       { href: "/status", label: "System status" },
-      { href: "/security", label: "Security" },
       { href: "/accessibility", label: "Accessibility" },
     ],
   },
   {
-    heading: "Policies (drafts)",
+    heading: "Legal (drafts)",
     links: [
       { href: "/legal/privacy", label: "Privacy Policy" },
       { href: "/legal/terms", label: "Terms of Service" },

@@ -1,366 +1,330 @@
 import type { Metadata } from "next";
-import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
-import { LogoMark } from "@/components/brand/logo";
-import { HeroFilm } from "@/components/landing/hero-film";
-import {
-  AssignmentPreview,
-  DrawPad,
-  MagneticLink,
-  MeetDemo,
-  Reveal,
-} from "@/components/landing/interactive";
+import type { ReactNode } from "react";
+import { CallIcon, type IconName } from "@/components/call/icons";
+import { JoinForm } from "@/components/site/join-form";
+import { BoardShot, ClassShot, MeetingShot, PrejoinShot } from "@/components/site/shots";
+import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = {
-  title: { absolute: "Connect: video calls, classes and whiteboards in one place" },
+  title: { absolute: "Connect: meetings, whiteboards and classes in one place" },
   description:
-    "Connect brings video calls, shared whiteboards and classes into one calm app. Free for everyone, with nothing locked and no ads.",
+    "Video meetings with a shared whiteboard and a classroom built in. Free for everyone, right in your browser.",
   openGraph: {
-    title: "Connect: everyone you need, in one room",
-    description:
-      "Video calls, shared whiteboards and classes in one calm app. Free for everyone, with nothing locked.",
+    title: "Connect",
+    description: "Meetings, whiteboards and classes in one place.",
     type: "website",
   },
 };
 
-/** Where the project stands. Update at the end of each phase (docs/ROADMAP.md). */
-const progress: { step: string; state: "Built" | "Building now" | "Later" }[] = [
-  { step: "Accounts and sign-in", state: "Built" },
-  { step: "Meetings and video calls", state: "Built" },
-  { step: "Shared whiteboards", state: "Built" },
-  { step: "Screen sharing and mark-up", state: "Built" },
-  { step: "Classes, materials and class calls", state: "Built" },
-  { step: "Assignments, hand-ins and grades", state: "Built" },
-  { step: "Messages, notifications and calendar", state: "Built" },
-  { step: "Co-hosts, breakout rooms, recording, captions", state: "Built" },
-  { step: "Opening to the public", state: "Later" },
-];
+/* Home page (D-038): one message per section, real product pictures, very little text. */
 
-const promises = [
-  {
-    line: (
-      <>
-        Free for <span className="accent-serif">everyone.</span>
-      </>
-    ),
-    body: "Every feature is for everyone. If a paid plan ever exists, it can only add costly extra capacity, never take features away.",
-  },
-  {
-    line: (
-      <>
-        No ads. <span className="accent-serif">Ever.</span>
-      </>
-    ),
-    body: "We do not sell data and we do not show ads. The money question is answered by keeping costs low, not by watching you.",
-  },
-  {
-    line: (
-      <>
-        Your rooms stay <span className="accent-serif">yours.</span>
-      </>
-    ),
-    body: "Staff never look at your meetings, messages, boards or classwork. The admin tools only see what the privacy policy lists.",
-  },
-];
+export default function HomePage() {
+  return (
+    <>
+      <Hero />
+      <FeatureRow
+        id="meet"
+        tone="surface"
+        eyebrow="Meetings"
+        title="Start in one click. Join from a link."
+        lead="No downloads and no time limits. Guests wait in the lobby until you let them in."
+        points={[
+          "Gallery and speaker view",
+          "Screen sharing with sound",
+          "Breakout rooms and co-hosts",
+        ]}
+        href="/features#meet"
+        picture={<PrejoinShot />}
+      />
+      <FeatureRow
+        id="whiteboard"
+        flip
+        eyebrow="Whiteboard"
+        title="Explain it on the same page."
+        lead="Draw together in a meeting or on your own. Boards save as you go."
+        points={[
+          "Pen pressure for stylus and tablet",
+          "Import a PDF and mark it up",
+          "Export as PNG or SVG",
+        ]}
+        href="/features#whiteboard"
+        picture={<BoardShot />}
+      />
+      <FeatureRow
+        id="classroom"
+        tone="surface"
+        eyebrow="Classroom"
+        title="Teach, set work and grade in one place."
+        lead="Every class gets its own call, materials and assignments."
+        points={[
+          "Invite with a link or class code",
+          "Hand-ins, feedback and grades",
+          "Export grades to a spreadsheet",
+        ]}
+        href="/features#classroom"
+        picture={<ClassShot />}
+      />
+      <Essentials />
+      <Audiences />
+      <Privacy />
+      <ClosingCall />
+    </>
+  );
+}
 
-function Chapter({
+function Container({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("mx-auto w-full max-w-7xl px-5 lg:px-8", className)}>{children}</div>;
+}
+
+function Hero() {
+  return (
+    <section aria-labelledby="hero-title" className="overflow-hidden pt-12 sm:pt-24">
+      <Container className="text-center">
+        <h1
+          id="hero-title"
+          className="mx-auto max-w-4xl text-[2.25rem] leading-[1.08] font-semibold tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.25rem]"
+        >
+          Meetings, whiteboards and classes in one place.
+        </h1>
+        <p className="mx-auto mt-6 max-w-2xl text-lg text-text-2 text-pretty sm:text-xl">
+          Video calls with a shared whiteboard and a classroom built in. Free for everyone, right in
+          your browser.
+        </p>
+        <div className="mx-auto mt-9 flex max-w-xl flex-col items-stretch gap-3 sm:flex-row sm:items-start">
+          <Link
+            href="/sign-in"
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-6 font-medium text-on-accent hover:bg-accent-hover"
+          >
+            <CallIcon name="cam" size={20} />
+            Start a meeting
+          </Link>
+          <JoinForm className="text-left" />
+        </div>
+      </Container>
+      <Container className="mt-10 sm:mt-14">
+        <div className="relative isolate mx-auto max-w-6xl">
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-10 -bottom-10 top-16 -z-10 rounded-[2rem] bg-accent-subtle sm:inset-x-0"
+          />
+          <MeetingShot />
+        </div>
+      </Container>
+      <div className="h-20 sm:h-28" />
+    </section>
+  );
+}
+
+function Check() {
+  return (
+    <svg viewBox="0 0 20 20" className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M10 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zm-1.2 12.1L5.1 9.9l1.2-1.2 2.5 2.5 4.9-4.9 1.2 1.2-6.1 6.1z"
+      />
+    </svg>
+  );
+}
+
+function FeatureRow({
   id,
-  index,
-  kicker,
+  eyebrow,
   title,
   lead,
   points,
-  demo,
-  tone,
-  flip = false,
+  href,
+  picture,
+  flip,
+  tone = "white",
 }: {
   id: string;
-  index: string;
-  kicker: string;
-  title: ReactNode;
+  eyebrow: string;
+  title: string;
   lead: string;
   points: string[];
-  demo: ReactNode;
-  tone: { bg: string; text: string; muted: string; rule: string };
+  href: string;
+  picture: ReactNode;
   flip?: boolean;
+  tone?: "white" | "surface";
 }) {
   return (
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={tone.bg}
-      style={{ scrollMarginTop: "1rem" }}
+      className={cn("scroll-mt-16 py-20 sm:py-28", tone === "surface" ? "bg-surface" : "bg-white")}
     >
-      <Reveal className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-2 lg:gap-16 lg:py-28">
-        <div className={flip ? "lg:order-2" : undefined}>
-          <p data-reveal className={`flex items-center gap-3 text-sm font-medium ${tone.muted}`}>
-            <span className="font-mono tabular-nums">{index}</span>
-            <span className={`h-px w-8 ${tone.rule}`} aria-hidden="true" />
-            {kicker}
-          </p>
+      <Container className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
+        <div className={cn("lg:col-span-5", flip && "lg:order-2")}>
+          <p className="text-sm font-medium text-accent">{eyebrow}</p>
           <h2
             id={`${id}-title`}
-            data-reveal
-            style={{ "--i": 1 } as CSSProperties}
-            className={`mt-5 text-4xl leading-[1.02] font-semibold tracking-[-0.03em] sm:text-6xl ${tone.text}`}
+            className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl"
           >
             {title}
           </h2>
-          <p
-            data-reveal
-            style={{ "--i": 2 } as CSSProperties}
-            className={`mt-6 max-w-md text-lg ${tone.muted}`}
-          >
-            {lead}
-          </p>
-          <ul className={`mt-8 max-w-md space-y-3 ${tone.text}`}>
-            {points.map((p, i) => (
-              <li
-                key={p}
-                data-reveal
-                style={{ "--i": 3 + i } as CSSProperties}
-                className={`flex gap-3 border-t pt-3 ${tone.rule.replace("bg-", "border-")}`}
-              >
-                <span aria-hidden="true" className={`font-mono text-sm ${tone.muted}`}>
-                  +
-                </span>
+          <p className="mt-4 text-lg text-text-2 text-pretty">{lead}</p>
+          <ul className="mt-7 space-y-3">
+            {points.map((p) => (
+              <li key={p} className="flex gap-3 text-text">
+                <Check />
                 {p}
               </li>
             ))}
           </ul>
+          <Link
+            href={href}
+            className="mt-8 inline-flex items-center gap-1.5 font-medium text-accent hover:underline"
+          >
+            Learn more about {eyebrow.toLowerCase()}
+            <span aria-hidden="true">→</span>
+          </Link>
         </div>
-        <div data-reveal style={{ "--i": 2 } as CSSProperties} className="min-w-0">
-          {demo}
-        </div>
-      </Reveal>
+        <div className={cn("lg:col-span-7", flip && "lg:order-1")}>{picture}</div>
+      </Container>
     </section>
   );
 }
 
-export default function HomePage() {
+const essentials: { icon: IconName; title: string; text: string }[] = [
+  { icon: "people", title: "Lobby", text: "You decide who comes in." },
+  { icon: "cc", title: "Live captions", text: "Made on your device, never uploaded." },
+  { icon: "rec", title: "Recording", text: "Everyone can see when it is on." },
+  { icon: "mic", title: "Noise suppression", text: "Keyboard and street noise filtered out." },
+  { icon: "effects", title: "Backgrounds", text: "Blur or replace, processed on your device." },
+  { icon: "rooms", title: "Breakout rooms", text: "Split into groups and bring everyone back." },
+];
+
+function Essentials() {
   return (
-    <>
-      {/* Hero: the product is the picture. */}
-      <section aria-labelledby="hero-title" className="overflow-hidden">
-        <div className="mx-auto w-full max-w-6xl px-5 pt-14 sm:pt-20">
-          <p className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-sm text-text-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
-            In development. Free now, free later.
-          </p>
-          <h1
-            id="hero-title"
-            className="mt-6 max-w-5xl text-5xl leading-[0.98] font-semibold tracking-[-0.035em] text-balance sm:text-7xl lg:text-[5.5rem]"
-          >
-            Everyone you need, <br className="hidden sm:block" />
-            in <span className="accent-serif text-accent">one room.</span>
-          </h1>
-          <div className="mt-8 flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
-            <p className="max-w-xl text-lg text-text-2 sm:text-xl">
-              Video calls, shared whiteboards and classes in one calm app. Start a call, teach a
-              lesson or work something out together, without learning anything new.
-            </p>
-            <div className="flex shrink-0 flex-wrap items-center gap-3">
-              <MagneticLink
-                href="/sign-in"
-                className="h-12 items-center rounded-md bg-accent px-6 font-semibold text-on-accent hover:bg-accent-hover"
-              >
-                Start free
-              </MagneticLink>
-              <Link
-                href="#meet"
-                className="inline-flex h-12 items-center rounded-md px-4 font-medium text-text-2 hover:text-text"
-              >
-                See how it works
-                <span aria-hidden="true" className="ml-2">
-                  ↓
-                </span>
-              </Link>
-            </div>
-          </div>
-        </div>
-        <div className="mx-auto mt-12 w-full max-w-6xl px-5 pb-16 sm:mt-16 sm:pb-24">
-          <HeroFilm />
-        </div>
-      </section>
-
-      <Chapter
-        id="meet"
-        index="01"
-        kicker="Connect Meet"
-        title={
-          <>
-            Start a call in <span className="accent-serif">two clicks.</span>
-          </>
-        }
-        lead="New meeting, send the link, done. People join from the browser they already have, and guests wait in a lobby until you let them in."
-        points={[
-          "No time limits on any call",
-          "Gallery or speaker view, raise hand, chat",
-          "Blur or replace your background, on your own device",
-        ]}
-        demo={<MeetDemo />}
-        tone={{
-          bg: "bg-[#0e2a6b]",
-          text: "text-[#f1f5ff]",
-          muted: "text-[#bccbf3]",
-          rule: "bg-white/20",
-        }}
-      />
-
-      <Chapter
-        id="whiteboard"
-        index="02"
-        kicker="Connect Whiteboard"
-        title={
-          <>
-            Explain it <span className="accent-serif">by hand.</span>
-          </>
-        }
-        lead="A shared board inside the call or on its own. Everyone draws at once, everyone's pointer carries their name, and the board saves as you go."
-        points={[
-          "Pen pressure for styluses and tablets",
-          "Mark up PDFs and worksheets",
-          "Earlier versions, one click to bring them back",
-        ]}
-        demo={<DrawPad />}
-        tone={{
-          bg: "bg-[#f4efe3]",
-          text: "text-[#1b1d21]",
-          muted: "text-[#5c5545]",
-          rule: "bg-[#1b1d21]/15",
-        }}
-        flip
-      />
-
-      <Chapter
-        id="classroom"
-        index="03"
-        kicker="Connect Classroom"
-        title={
-          <>
-            Lessons and homework, <span className="accent-serif">same place.</span>
-          </>
-        }
-        lead="A class with its announcements, materials, assignments and its own call, next to the lessons you teach live. Students hand work in, teachers give feedback and grades."
-        points={[
-          "Invite a class with a link or a code",
-          "Assignments with deadlines, feedback and grades",
-          "Start the class call from the class page",
-        ]}
-        demo={<AssignmentPreview />}
-        tone={{
-          bg: "bg-[#0f3b2e]",
-          text: "text-[#eaf7f0]",
-          muted: "text-[#a9d4bf]",
-          rule: "bg-white/20",
-        }}
-      />
-
-      {/* Promises, set big. */}
-      <section aria-labelledby="promises-title" className="bg-[#0e1014] text-[#f4f1ea]">
-        <div className="mx-auto w-full max-w-6xl px-5 py-24 lg:py-32">
-          <h2 id="promises-title" className="text-sm font-medium text-[#a8a399]">
-            What we promise
-          </h2>
-          <Reveal as="ol" className="mt-10 divide-y divide-white/10">
-            {promises.map((p, i) => (
-              <li
-                key={i}
-                data-reveal
-                style={{ "--i": i } as CSSProperties}
-                className="grid gap-4 py-10 first:pt-0 md:grid-cols-[1fr_minmax(0,22rem)] md:items-end md:gap-12"
-              >
-                <p className="text-5xl leading-[0.95] font-semibold tracking-[-0.04em] sm:text-7xl lg:text-[6.5rem]">
-                  {p.line}
-                </p>
-                <p className="text-[#c9c4b8] md:pb-3">{p.body}</p>
-              </li>
-            ))}
-          </Reveal>
-        </div>
-      </section>
-
-      {/* Honest status. */}
-      <section aria-labelledby="status-title" className="border-b border-border-subtle">
-        <Reveal className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div>
-            <h2
-              id="status-title"
-              data-reveal
-              className="text-4xl leading-[1.02] font-semibold tracking-[-0.03em] sm:text-5xl"
+    <section aria-labelledby="essentials-title" className="bg-white py-20 sm:py-28">
+      <Container>
+        <h2
+          id="essentials-title"
+          className="max-w-2xl text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl"
+        >
+          Everything a good meeting needs.
+        </h2>
+        <ul className="mt-12 grid grid-cols-2 overflow-hidden rounded-xl border border-border-subtle lg:grid-cols-3">
+          {essentials.map((e) => (
+            <li
+              key={e.title}
+              className="-mt-px -ml-px border-t border-l border-border-subtle p-5 sm:p-8"
             >
-              Where things <span className="accent-serif">stand.</span>
-            </h2>
-            <p
-              data-reveal
-              style={{ "--i": 1 } as CSSProperties}
-              className="mt-5 max-w-md text-text-2"
-            >
-              Built and tested, not open to the public yet. When something is ready it shows up here
-              first, and the{" "}
-              <Link href="/status" className="text-accent underline">
-                status page
-              </Link>{" "}
-              shows what is running right now.
-            </p>
-          </div>
-          <ol className="divide-y divide-border-subtle border-y border-border-subtle">
-            {progress.map((p, i) => (
-              <li
-                key={p.step}
-                data-reveal
-                style={{ "--i": i } as CSSProperties}
-                className="flex items-center justify-between gap-4 py-4"
-              >
-                <span className="flex items-center gap-4">
-                  <span className="font-mono text-sm text-muted tabular-nums">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="font-medium">{p.step}</span>
-                </span>
-                <span
-                  className={
-                    p.state === "Built"
-                      ? "rounded bg-success-subtle px-2 py-0.5 text-sm text-success"
-                      : p.state === "Building now"
-                        ? "rounded bg-accent-subtle px-2 py-0.5 text-sm text-accent"
-                        : "rounded bg-surface px-2 py-0.5 text-sm text-muted"
-                  }
-                >
-                  {p.state}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </Reveal>
-      </section>
+              <span className="grid size-10 place-items-center rounded-lg bg-accent-subtle text-accent">
+                <CallIcon name={e.icon} size={20} />
+              </span>
+              <h3 className="mt-5 font-semibold">{e.title}</h3>
+              <p className="mt-1 text-text-2">{e.text}</p>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
+  );
+}
 
-      {/* Last word. */}
-      <section aria-labelledby="cta-title">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-10 px-5 py-24 sm:py-32">
-          <LogoMark className="h-12 w-12" />
+const audiences = [
+  {
+    title: "Teams",
+    text: "Stand-ups, reviews and all-hands, with a board ready when words are not enough.",
+  },
+  { title: "Schools", text: "Live lessons, homework and grades, without five different apps." },
+  { title: "Families", text: "Large buttons, clear words and one link to join. Easy at any age." },
+];
+
+function Audiences() {
+  return (
+    <section aria-labelledby="audiences-title" className="bg-surface py-20 sm:py-28">
+      <Container>
+        <h2
+          id="audiences-title"
+          className="max-w-2xl text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl"
+        >
+          Built for work, school and home.
+        </h2>
+        <ul className="mt-12 grid gap-10 sm:grid-cols-3 sm:gap-8">
+          {audiences.map((a) => (
+            <li key={a.title} className="border-t-2 border-text pt-5">
+              <h3 className="text-lg font-semibold">{a.title}</h3>
+              <p className="mt-2 text-text-2">{a.text}</p>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
+  );
+}
+
+function Privacy() {
+  const points = [
+    "No ads, ever",
+    "Your content is never sold",
+    "Staff tools cannot open your meetings, boards or classwork",
+  ];
+  return (
+    <section aria-labelledby="privacy-title" className="bg-white py-20 sm:py-28">
+      <Container className="grid gap-10 lg:grid-cols-12 lg:gap-16">
+        <div className="lg:col-span-6">
+          <p className="text-sm font-medium text-accent">Privacy</p>
           <h2
-            id="cta-title"
-            className="max-w-5xl text-5xl leading-[0.98] font-semibold tracking-[-0.035em] text-balance sm:text-7xl"
+            id="privacy-title"
+            className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl"
           >
-            Your first room is <span className="accent-serif text-accent">one click away.</span>
+            Private by design.
           </h2>
-          <div className="flex flex-wrap items-center gap-3">
-            <MagneticLink
+          <p className="mt-4 max-w-lg text-lg text-text-2">
+            Connect is free and carries no advertising. What you say and share stays yours.
+          </p>
+          <Link
+            href="/security"
+            className="mt-8 inline-flex items-center gap-1.5 font-medium text-accent hover:underline"
+          >
+            How we protect your data
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+        <ul className="divide-y divide-border-subtle self-center border-y border-border-subtle lg:col-span-6">
+          {points.map((p) => (
+            <li key={p} className="flex gap-3 py-5 text-lg">
+              <Check />
+              {p}
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
+  );
+}
+
+function ClosingCall() {
+  return (
+    <section aria-labelledby="closing-title" className="bg-white pb-24 sm:pb-32">
+      <Container>
+        <div className="rounded-2xl bg-accent px-6 py-16 text-center text-white sm:px-12 sm:py-20">
+          <h2
+            id="closing-title"
+            className="text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-5xl"
+          >
+            Start your first meeting.
+          </h2>
+          <p className="mt-4 text-lg text-white/85">Free for everyone. No time limits.</p>
+          <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link
               href="/sign-in"
-              className="h-14 items-center rounded-md bg-accent px-8 text-lg font-semibold text-on-accent hover:bg-accent-hover"
+              className="inline-flex h-12 items-center justify-center rounded-lg bg-white px-6 font-medium text-accent hover:bg-white/90"
             >
               Start free
-            </MagneticLink>
+            </Link>
             <Link
-              href="/features"
-              className="inline-flex h-14 items-center rounded-md border border-border-strong px-6 font-medium hover:bg-surface"
+              href="/contact"
+              className="inline-flex h-12 items-center justify-center rounded-lg px-6 font-medium text-white ring-1 ring-white/50 hover:bg-white/10"
             >
-              Everything Connect does
+              Contact us
             </Link>
           </div>
         </div>
-      </section>
-    </>
+      </Container>
+    </section>
   );
 }

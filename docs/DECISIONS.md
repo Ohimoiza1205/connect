@@ -349,7 +349,7 @@ Architecture and product decision records. Newest decisions take precedence over
 
 ### D-037 Website: expressive landing page, live product film and a playful 404
 - **Date:** 2026-12-21
-- **Status:** Accepted (owner asked for it: "ui is trash ... surprise me", with 15 references)
+- **Status:** Superseded by D-038, except the 404 idea (point 5), which stays with a light look
 - **Decision:**
   1. The public website gets its own expressive layer; the app keeps the calm rules in DESIGN_PRINCIPLES. Allowed on marketing pages only: large display type, an italic serif for accent words (Instrument Serif), chapters with their own solid colour (blue Meet, paper Whiteboard, green Classroom, ink promises), scroll reveals, and small interactive demos. Still no gradient blobs, glassmorphism or vanity numbers.
   2. The home hero is a "product film" drawn live from code, not a video file: a 22 second story (call, lobby admit, whiteboard, shared screen with mark-up) built from the real screens' design, with sample people. Every frame is a function of time, so it pauses, jumps to chapters, holds a still frame with reduced motion, weighs almost nothing and never goes stale when the UI changes. Pause control and chapter buttons meet WCAG 2.2.2.
@@ -358,6 +358,19 @@ Architecture and product decision records. Newest decisions take precedence over
   5. 404 page (`app/not-found.tsx`): "We lost the connection". The Connect ring stands in for the 0, and the logo's dot hangs from it on a cable (a small Verlet rope). Drag the dot back into the gap to reconnect; "Reconnect for me" does it for keyboard and switch users; reduced motion settles the cable without animation. Answers HTTP 404.
   6. The handwriting in the film uses Excalidraw's font, already served from our own site for the whiteboard (no new request to another host).
 - **Dependencies added:** `@fontsource/instrument-serif` 5.3.1 (OFL-1.1), self-hosted serif italic for display words.
+
+
+### D-038 Website: a light, structured company site with product pictures
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "I don't like the dark background ... it looks AI ... too much text ... get this thing looking like an actual company and a product that we can present as a Zoom competitor")
+- **Decision:**
+  1. The public website and the 404 are always light, whatever the system setting (`.site-light` in globals.css re-sets the light tokens). The app keeps following the system theme.
+  2. One structure for every page, as on established product sites: a one-line notice ("in development, not open to the public yet"), a sticky header with four links plus Sign in and Start free, then sections of one message each (small label, short heading, one sentence, a picture), alternating white and light grey, and a plain footer. One type family (Inter), one accent colour, no serif accents, no colour chapters, no scroll reveals.
+  3. The home hero is the product: a large picture of a meeting, with "Start a meeting" and a working "Enter a code or link" box (a public server action, no account needed, because guests can open any meeting link and wait in the lobby, D-025). Below it: Meetings, Whiteboard and Classroom rows, a grid of six meeting essentials, who it is for, privacy, and one closing call to action.
+  4. Product pictures are drawn in HTML on a 1200 unit canvas that scales with its frame (`components/site/shots.tsx`): meeting, pre-join, whiteboard and class screens copied from the real app, with flat drawn sample people instead of photos. Each picture is one image to assistive technology with a full description.
+  5. The live product film, its MP4 export script and the try-it demos from D-037 are removed: the owner found the page busy. Exported MP4s from D-037 stay in the project files.
+  6. Copy is cut to the minimum and brought up to date (all three products are built; Connect is not public yet). The Features page lists what is built, with the same pictures.
+- **Dependencies removed:** `@fontsource/instrument-serif`.
 
 
 ## Open decisions (owner input needed)

@@ -12,10 +12,11 @@ export default function AccessibilityPage() {
   return (
     <>
       <PageIntro
+        eyebrow="Accessibility"
         title="Accessibility statement"
         lead="Connect should work for everyone, including people who use a keyboard, a screen reader, zoom or captions."
       />
-      <Section>
+      <Section className="pb-24">
         <Prose>
           <h2 className="text-xl font-semibold text-text">Our goal</h2>
           <p>
@@ -26,11 +27,11 @@ export default function AccessibilityPage() {
           <h2 className="text-xl font-semibold text-text">How we check</h2>
           <ul>
             <li>
-              Every page of this website is scanned automatically for WCAG problems, in both light
-              and dark themes, on every code change.
+              Every page of this website is scanned automatically for WCAG problems on every code
+              change.
             </li>
             <li>All colour pairs in our design were checked for contrast.</li>
-            <li>Pages respect your system settings for dark mode and reduced motion.</li>
+            <li>The app follows your system settings for dark mode and reduced motion.</li>
             <li>Every page has a &quot;Skip to content&quot; link and works without a mouse.</li>
           </ul>
           <h2 className="text-xl font-semibold text-text">Known gaps</h2>
@@ -40,8 +41,9 @@ export default function AccessibilityPage() {
               site yet, and no independent audit has been done.
             </li>
             <li>
-              Screenshots on the website are design mockups. Their descriptions say what they show,
-              but the details inside the pictures are not readable by screen readers.
+              Product pictures on the website are drawings with sample people and content. Each has
+              a description of what it shows, but the details inside them are not read out one by
+              one.
             </li>
           </ul>
           <h2 className="text-xl font-semibold text-text">Tell us about a barrier</h2>

@@ -1,70 +1,69 @@
 /**
- * What Connect is being built to do, for the Features page. Every item here is a plan, not a
- * released feature (LEGAL_REQUIREMENTS section 6: feature claims only for released features).
- * Keep `status` in step with docs/FEATURE_MATRIX.md.
+ * What Connect does, for the Features page. Every item here is built and covered by tests, but
+ * Connect is not open to the public yet, and the page says so (LEGAL_REQUIREMENTS section 6:
+ * no claims about a released service before release). Keep in step with docs/FEATURE_MATRIX.md.
  */
-export type FeatureStatus = "Planned" | "In progress" | "Beta" | "Released";
-
 export type ProductArea = {
   id: string;
   name: string;
+  title: string;
   summary: string;
-  status: FeatureStatus;
   items: string[];
 };
 
 export const productAreas: ProductArea[] = [
   {
     id: "meet",
-    name: "Connect Meet",
-    summary: "Video and audio meetings that start in two clicks, with no time limits.",
-    status: "Planned",
+    name: "Meetings",
+    title: "Video meetings that just work.",
+    summary:
+      "Start one now or schedule it for later. Anyone with the link can join from a browser.",
     items: [
-      "Instant and scheduled meetings, joined by link or code",
-      "A check of camera, microphone and speakers before you join",
-      "Gallery and speaker views, mute, raise hand and reactions",
-      "Screen, window and tab sharing",
-      "Waiting room, lock meeting, co-hosts and breakout rooms",
-      "Recording that is always visible to everyone in the meeting",
-    ],
-  },
-  {
-    id: "classroom",
-    name: "Connect Classroom",
-    summary: "Classes, materials and assignments, next to the lessons you teach live.",
-    status: "Planned",
-    items: [
-      "Create a class and invite students with a link or class code",
-      "Announcements, materials and class discussions",
-      "Assignments with deadlines, submissions and late work",
-      "Grading with feedback and private comments",
-      "A gradebook you can export",
-      "Start a class meeting from the class page",
+      "Instant and scheduled meetings with calendar invites",
+      "Camera, microphone and speaker check before you join",
+      "Lobby, optional passcode, co-hosts and breakout rooms",
+      "Screen, window and tab sharing with sound, plus mark-up",
+      "Captions made on your device, and recording everyone can see",
+      "Background blur and noise suppression",
     ],
   },
   {
     id: "whiteboard",
-    name: "Connect Whiteboard",
-    summary: "Shared boards for drawing and explaining, inside meetings or on their own.",
-    status: "Planned",
+    name: "Whiteboard",
+    title: "A board for every idea.",
+    summary: "Draw together during a meeting or on your own. Every board saves as you go.",
     items: [
       "Pen, shapes, text and sticky notes, with stylus pressure",
       "Drawing together in real time",
-      "Boards that save automatically, with earlier versions",
+      "Saved automatically, with earlier versions",
       "PDF and image import for marking up worksheets",
-      "Export as an image or PDF",
+      "Export as PNG or SVG",
+    ],
+  },
+  {
+    id: "classroom",
+    name: "Classroom",
+    title: "The whole class in one place.",
+    summary: "Lessons, materials, homework and grades, next to the call you teach in.",
+    items: [
+      "Classes joined by link or class code",
+      "Announcements, materials and comments",
+      "Assignments with deadlines and hand-ins",
+      "Feedback, private comments and grades",
+      "Grades export to a spreadsheet",
+      "A class call that is always one click away",
     ],
   },
   {
     id: "everyday",
-    name: "Everyday essentials",
-    summary: "The pieces that tie it together.",
-    status: "Planned",
+    name: "Everyday",
+    title: "The pieces that tie it together.",
+    summary: "One account for everything, with nothing to install.",
     items: [
-      "Sign in with Google or a one-time email code, no password needed",
-      "One calendar for meetings, lessons and deadlines",
-      "Chat in meetings and direct messages",
-      "Files with fair, published storage limits",
+      "Sign in with a one-time email code, no password needed",
+      "Messages with classmates and colleagues",
+      "Notifications, reminders and one calendar",
+      "Download all your data, or delete your account",
       "Keyboard and screen reader support throughout",
     ],
   },

@@ -199,9 +199,35 @@
 }
 
 /* ------------------------------------------------------------------------------------------
-   Public website, expressive layer (D-037). Only the marketing pages and the 404 page use
-   these. The app itself keeps the calm rules in DESIGN_PRINCIPLES.md.
+   Public website (D-038). The marketing pages and the 404 are always light, whatever the
+   system setting, and use only the tokens above plus the handwriting font for whiteboard
+   pictures. The app itself keeps the calm rules in DESIGN_PRINCIPLES.md.
    ------------------------------------------------------------------------------------------ */
+
+.site-light {
+  --c-bg: #ffffff;
+  --c-surface: #f6f7f9;
+  --c-raised: #ffffff;
+  --c-border: #c9cdd4;
+  --c-border-subtle: #e4e7eb;
+  --c-border-strong: #8a919c;
+  --c-text: #14171c;
+  --c-text-2: #3d434d;
+  --c-muted: #5f6672;
+  --c-on-accent: #ffffff;
+  --c-accent: #1d5bd6;
+  --c-accent-hover: #1747a6;
+  --c-accent-subtle: #eef3fd;
+  --c-danger: #c8302a;
+  --c-danger-subtle: #fceeed;
+  --c-success: #1e7f4f;
+  --c-success-subtle: #eaf6ef;
+  --c-warning: #a35400;
+  --c-warning-subtle: #fdf3e6;
+  color-scheme: light;
+  background: var(--c-bg);
+  color: var(--c-text);
+}
 
 /* Excalidraw's handwriting font, already served from our own site for the whiteboard (D-017).
    This is its Latin subset for Excalidraw 0.18.1; the e2e test checks the file is there. */
@@ -213,50 +239,15 @@
 }
 
 @theme inline {
-  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --font-hand: "Connect Hand", "Segoe Print", "Comic Sans MS", cursive;
 }
 
-/* A word set in italic serif inside a sans headline. */
-.accent-serif {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+/* Product pictures are drawn in HTML on a 1200 unit wide canvas that scales with its frame:
+   one unit is 1/1200 of the frame width, so the picture stays sharp at every size. */
+.shot {
+  container-type: inline-size;
 }
-
-/* Scroll reveal: elements start slightly low and transparent, then settle. The reveal hook
-   adds .is-in. Without JavaScript nothing is hidden (the hook adds .reveal-ready first). */
-.reveal-ready [data-reveal] {
-  opacity: 0;
-  transform: translateY(18px);
-  transition:
-    opacity 600ms var(--ease-out),
-    transform 700ms var(--ease-out);
-  transition-delay: calc(var(--i, 0) * 60ms);
-}
-.reveal-ready.is-in [data-reveal] {
-  opacity: 1;
-  transform: none;
-}
-
-@keyframes connect-speak {
-  0%,
-  100% {
-    transform: scaleY(0.35);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-.speak-bar {
-  transform-origin: bottom;
-  animation: connect-speak 900ms ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal-ready [data-reveal] {
-    opacity: 1;
-    transform: none;
-  }
+.shot-canvas {
+  --u: calc(100cqw / 1200);
+  font-size: calc(var(--u) * 14);
 }

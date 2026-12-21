@@ -12,7 +12,15 @@ export const metadata: Metadata = {
 const faqs: { q: string; a: ReactNode }[] = [
   {
     q: "Can I use Connect yet?",
-    a: "You can create an account, but there is nothing to do with it yet. Connect is being built in stages: meetings, whiteboards and classes come next.",
+    a: "Not yet. Meetings, whiteboards and classes are built and being tested. Connect opens to the public later.",
+  },
+  {
+    q: "Do I need to install anything?",
+    a: "No. Connect runs in your web browser on a computer, tablet or phone.",
+  },
+  {
+    q: "How do I join a meeting?",
+    a: "Open the link you were sent, or type the meeting code on the home page. If you are not signed in, you wait in the lobby until the host lets you in.",
   },
   {
     q: "Will it cost anything?",
@@ -32,14 +40,14 @@ const faqs: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Will I need a password?",
-    a: "No. You will be able to sign in with Google or with a 6-digit code sent to your email.",
+    a: "No. You sign in with a 6-digit code sent to your email.",
   },
   {
     q: "What happens to my data?",
     a: (
       <>
-        Today, this website collects no personal data and sets no cookies. What the app will collect
-        is described in the draft{" "}
+        You can download all of it or delete your account at any time. What the app collects is
+        described in the draft{" "}
         <Link href="/legal/privacy" className="text-accent underline">
           Privacy Policy
         </Link>
@@ -65,14 +73,15 @@ export default function HelpPage() {
   return (
     <>
       <PageIntro
-        title="Help Center"
-        lead="Step-by-step guides will appear here as each part of Connect is released. For now, these are the common questions."
+        eyebrow="Help"
+        title="How can we help?"
+        lead="Answers to the questions people ask most."
       />
-      <Section>
+      <Section className="pb-24">
         <div className="max-w-3xl divide-y divide-border-subtle border-y border-border-subtle">
           {faqs.map((f) => (
             <details key={f.q} className="group py-1">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md py-3 font-medium [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md py-4 text-lg font-medium [&::-webkit-details-marker]:hidden">
                 {f.q}
                 <span
                   aria-hidden="true"
