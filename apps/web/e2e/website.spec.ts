@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const pages: { path: string; h1: string | RegExp }[] = [
-  { path: "/", h1: "Meet, teach and learn in one place." },
+  { path: "/", h1: "Everyone you need, in one room." },
   { path: "/features", h1: "What Connect will do" },
   { path: "/about", h1: "Why Connect exists" },
   { path: "/contact", h1: "Contact" },
@@ -29,7 +29,9 @@ for (const { path, h1 } of pages) {
 
   for (const scheme of ["light", "dark"] as const) {
     test(`${path} has no accessibility violations (${scheme})`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme: scheme });
+      // Reduced motion: scroll reveals on the home page settle at once, so axe never measures
+      // text halfway through fading in.
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.goto(path);
       // Wait for streamed content such as live status checks.
       await page.waitForLoadState("networkidle");

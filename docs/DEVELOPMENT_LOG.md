@@ -185,3 +185,10 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Admin, Legal shows downloads and erasures. Audit actions `data_exported`, `account_erased`, `policies_accepted`.
 - Tests: zip, retention, consent and version unit tests; `e2e/privacy.spec.ts` (download, rate limit, policy update, delete and erase). Decision D-036, review `docs/SECURITY_REVIEW.md`.
 
+## 2026-12-21: Website redesign (landing page and 404)
+
+- Owner asked for a far more creative landing page and a standout 404 page, with 15 Instagram references (Ramp-style product-as-hero, colour chapters, italic serif accents, high-craft micro-interactions, playful 404s).
+- New home page: hero "Everyone you need, in one room." with a live product film (pause, chapters, reduced-motion still), three colour chapters with try-it demos, big-type promises, an honest "Where things stand" list (Classroom building now, public launch later), final call to action. Components in `apps/web/src/components/landing`.
+- New 404 page: drag the Connect dot back into its ring to reconnect.
+- `npm run film:record -w @connect/web` exports the film as MP4 (wide or vertical for reels).
+- Tests: unit tests for the film timeline; `e2e/landing.spec.ts` (film controls, reduced motion, demos, font served, 404 status, drag and keyboard reconnect, axe in light and dark). Website axe tests now use reduced motion so reveals do not catch text mid-fade. Decision D-037.
