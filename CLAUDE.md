@@ -34,7 +34,8 @@ You act as founding CTO, principal architect, senior product designer, security 
 - Website redesign (owner request, 2026-12-21): new landing page with a live product film, colour chapters and demos, plus an interactive 404 (D-037). Code in `apps/web/src/components/landing`; export the film with `npm run film:record -w @connect/web`.
 - Phase 17 (monitoring, analytics, IT operations): **complete** (D-038). Code in `apps/web/src/server/ops`, Admin page `admin/(console)/operations`, readiness at `/api/health/ready`, runbooks in `docs/RUNBOOKS.md`.
 - Phase 18 (testing, performance, accessibility): **complete** (D-039). Suites `e2e/a11y.spec.ts`, `authz.spec.ts`, `perf.spec.ts`; report in `docs/QUALITY_REPORT.md`. Add new pages to the a11y sweep and new data routes to the access suite.
-- The owner has asked for continuous building ("Build it all"): continue phase by phase without waiting for approval between phases, but still stop for anything only the owner can do (accounts, payments, deployment, legal). Next is Phase 19 (production deployment and private beta), which needs the owner: hosting, accounts, domain and legal review.
+- Phase 19 prep (owner chose "Prepare a hosting plan first", D-040): `docs/HOSTING_PLAN.md`, `docs/GO_LIVE.md`, `Dockerfile`, `deploy/` (compose, Caddy, backups, env template), `npm run preflight -w @connect/web`. Nothing deployed, no accounts made.
+- The owner has asked for continuous building ("Build it all"): continue phase by phase without waiting for approval between phases, but still stop for anything only the owner can do (accounts, payments, deployment, legal). Phase 19 (production deployment and private beta) now waits for the owner to approve the hosting plan and do the account steps in `docs/GO_LIVE.md`.
 
 Commands (from the repo root): `npm run dev`, `npm run collab`, `npm run worker -w @connect/web`, `npm run check` (format, lint, typecheck, unit tests), `npm run build`, `npm run test:e2e`, `npm run services:up`, `npm run db:migrate -w @connect/web`. Setup steps are in `docs/DEVELOPMENT.md`. Read `apps/web/AGENTS.md` before writing Next.js code: Next.js 16 differs from older versions, and its docs ship in `node_modules/next/dist/docs`.
 
@@ -111,6 +112,9 @@ Then append an entry to `docs/DEVELOPMENT_LOG.md`, record any decisions in `docs
 | `spikes/` | Throwaway experiments, not part of the app |
 | `docs/DPIA_RECORDING.md` | Draft DPIA for recording and captions (Phase 15) |
 | `docs/QUALITY_REPORT.md` | Test coverage, accessibility, access control and performance results (Phase 18) |
+| `docs/HOSTING_PLAN.md` | Hosting options, free-tier limits, cost and recommendation (Phase 19 prep) |
+| `docs/GO_LIVE.md` | Owner's step-by-step list to deploy the private beta (Phase 19) |
+| `deploy/` | Production Docker Compose, Caddy, backups and env template (Phase 19 prep) |
 | `docs/RUNBOOKS.md` | What to do when something breaks (Phase 17) |
 | `docs/SECURITY_REVIEW.md` | Security and privacy status against SEC and PRIV requirements (Phase 16) |
 | `docs/DEVELOPMENT_LOG.md` | Chronological log of phase work |

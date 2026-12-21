@@ -75,6 +75,6 @@ Required before beta: budget alerts at the provider level, a cost dashboard in A
 | Database RPO / RTO | 15 minutes / 4 hours |
 | Support first response | 2 business days during beta |
 
-## 7. Nothing to do yet
+## 7. Production setup (Phase 19 prep)
 
-Phase 00 creates no infrastructure. Phase 03 sets up the repository, local Docker environment and CI only. Paid services are proposed with costs and require owner approval before creation.
+Nothing is deployed yet. The proposed free setup is in `docs/HOSTING_PLAN.md` (D-040): one server running `deploy/compose.yml`, LiveKit Cloud for video, Gmail SMTP for email. The owner's steps are in `docs/GO_LIVE.md`. Paid services are proposed with costs and require owner approval before creation.

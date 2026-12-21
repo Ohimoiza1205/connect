@@ -209,3 +209,14 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Fixes: class tabs no longer make phones scroll sideways; sign-in returns people to the page they asked for; the readiness check reuses results for 5 seconds.
 - Report in `docs/QUALITY_REPORT.md`. Decision D-039.
 
+
+## 2026-12-21: Phase 19 prep, hosting plan and deploy setup (D-040)
+
+The owner chose to see a hosting plan before anything goes live.
+
+- Compared free tiers (Oracle Always Free, LiveKit Cloud, Neon, Vercel Hobby, Resend) from the providers' own pages. Recommended one Oracle Always Free Arm server with Docker Compose, LiveKit Cloud free for video and Gmail SMTP: $0 a month (`docs/HOSTING_PLAN.md`).
+- Added `Dockerfile`, `.dockerignore`, `deploy/compose.yml` (Postgres, migrate, web, collab, worker, Caddy, daily backups), `deploy/Caddyfile`, `deploy/backup.sh`, `deploy/production.env.example`.
+- Added the production settings check `npm run preflight -w @connect/web` with unit tests.
+- Wrote the owner's step list `docs/GO_LIVE.md`.
+- Tested in the container: image builds, migrations apply to an empty database, readiness reports database, whiteboards, jobs and email ok, worker jobs run, Caddy serves HTTPS and upgrades the whiteboard WebSocket, a backup is written. Video was not configured (needs the owner's LiveKit Cloud keys).
+- Nothing deployed, no accounts created.

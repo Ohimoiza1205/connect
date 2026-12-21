@@ -386,13 +386,24 @@ Architecture and product decision records. Newest decisions take precedence over
   7. Report in `docs/QUALITY_REPORT.md`. External penetration test and manual assistive technology testing are owner tasks before launch.
 - **Dependencies added:** none.
 
+### D-040 Phase 19 prep: hosting plan and deploy setup (nothing deployed)
+- **Date:** 2026-12-21
+- **Status:** Proposed. The owner chose "Prepare a hosting plan first"; deployment waits for the owner's go-ahead.
+- **Decision:**
+  1. Recommended hosting: one Oracle Cloud Always Free Arm server running Docker Compose (web, whiteboard sync, worker, Postgres 17, Caddy for HTTPS, daily backups), LiveKit Cloud free plan for video, Gmail SMTP with an app password for email, sslip.io hostnames until a domain is bought. $0 a month. Comparison, limits and sources in `docs/HOSTING_PLAN.md`.
+  2. Serverless hosting (Vercel plus Neon) was rejected for now: long-lived whiteboard WebSockets, the minute worker and files stored in Postgres need an always-on server and more than 1 GB of database.
+  3. One container image (`Dockerfile`) serves the web app, sync server and worker. Install scripts run after the source is copied because Prisma's generate step needs the schema.
+  4. `npm run preflight -w @connect/web` refuses unsafe production settings before start.
+  5. Owner steps in `docs/GO_LIVE.md`. Claude creates no accounts and deploys nothing without the owner's go-ahead.
+- **Dependencies added:** none (Caddy and Postgres are container images used only on the server).
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
 | D-OPEN-03 | Fair-use limits (participants, storage, recording retention) | Use the proposed values in `FEATURE_MATRIX.md`, then adjust to fit free tiers and load tests |
 | D-OPEN-07 | Source code licence (proprietary or open source) | Given the owner's non-commercial goals, consider AGPL-3.0 open source later; private for now |
-| D-OPEN-08 | Hosting providers and region | Free-tier providers, one region near the first users. Not needed until the first deployment (Phase 04 or later); nothing is deployed yet |
+| D-OPEN-08 | Hosting providers and region | Proposed in D-040: one Oracle Always Free server in the region nearest the first users (for example US Midwest, Chicago), LiveKit Cloud free. Waiting for the owner |
 | D-OPEN-11 | Jurisdiction of incorporation | Owner and counsel |
 | D-OPEN-12 | Native mobile and desktop apps | Web-first; revisit after beta |
 | D-OPEN-15 | Buy a domain (connect.study or joinconnect.org were available) | Not yet; use a free subdomain under D-011 |
