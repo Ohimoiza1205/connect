@@ -187,7 +187,8 @@ export async function securitySummary(now = new Date()) {
 
 /** Policy acceptance counts by policy and version, and pending deletions (ADM 3.16). */
 export async function legalSummary() {
-  const [acceptances, deletions, guardians] = await Promise.all([
+  const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+  const [acceptances, deletions, guardians, exports, erased] = await Promise.all([
     db().policyAcceptance.groupBy({ by: ["policy", "version"], _count: { _all: true } }),
     db().user.findMany({
       where: { deletionRequestedAt: { not: null } },
@@ -195,8 +196,10 @@ export async function legalSummary() {
       orderBy: { deletionRequestedAt: "asc" },
     }),
     db().guardianRequest.count({ where: { decidedAt: null, expiresAt: { gt: new Date() } } }),
+    db().auditEvent.count({ where: { action: "data_exported", createdAt: { gte: since } } }),
+    db().auditEvent.count({ where: { action: "account_erased", createdAt: { gte: since } } }),
   ]);
-  return { acceptances, deletions, guardians };
+  return { acceptances, deletions, guardians, exports, erased };
 }
 
 /** Names for ids shown in the audit log, so entries read as people, not ids. */

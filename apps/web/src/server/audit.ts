@@ -60,7 +60,11 @@ export type AuditAction =
   | "calendar_feed_reset"
   | "user_blocked"
   | "user_reported"
-  | "admin_closed_report";
+  | "admin_closed_report"
+  // Privacy (Phase 16)
+  | "data_exported"
+  | "account_erased"
+  | "policies_accepted";
 
 /**
  * Record a security event (SEC-40). Stores no codes, tokens, message content or full IPs (SEC-41).

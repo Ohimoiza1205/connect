@@ -1,0 +1,117 @@
+import "server-only";
+import { db } from "../db";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * Retention periods (PRIV-13, D-036). Each matches a line in the privacy policy's "How long we
+ * keep it" section; change both together. Notifications (90 days) and reminder records (30 days)
+ * are cleared by the reminders job, and whiteboard version limits by the sync server.
+ */
+export const RETENTION = {
+  /** Sign-in sessions: "up to 90 days" (expired ones go at once). */
+  sessionDays: 90,
+  /** Security logs (audit events): "up to 12 months". */
+  auditDays: 365,
+  /** Meeting details: "12 months" after the meeting was last used. */
+  meetingDays: 365,
+  /** Direct call records, with the meeting details. */
+  callDays: 365,
+  /** Abuse reports: "24 months". */
+  reportDays: 730,
+  /** Sign-in code send records, kept only for the resend limits. */
+  emailLogDays: 2,
+} as const;
+
+export function cutoff(now: Date, days: number): Date {
+  return new Date(now.getTime() - days * DAY);
+}
+
+/**
+ * Whether a meeting is old enough to delete: nothing is planned in it and it was last changed or
+ * used (someone joined, or the host ended it) more than a year ago. Repeating meetings stay while
+ * people use them; class meetings stay with their class.
+ */
+export function meetingExpired(
+  m: {
+    status: string;
+    recurrence: string;
+    updatedAt: Date;
+    startsAt: Date | null;
+    isClass: boolean;
+  },
+  now: Date,
+): boolean {
+  if (m.isClass) return false;
+  const old = cutoff(now, RETENTION.meetingDays);
+  if (m.updatedAt > old) return false;
+  if (m.status !== "scheduled") return true;
+  if (m.recurrence !== "none") return true;
+  return !m.startsAt || m.startsAt < old;
+}
+
+/** Delete what has passed its retention period. Safe to run any number of times. */
+export async function runRetention(now = new Date()) {
+  const prisma = db();
+  const [sessions, verifications, emailLogs, audits, reports, calls, staffSessions, staffCodes] =
+    await Promise.all([
+      prisma.session.deleteMany({
+        where: {
+          OR: [
+            { expiresAt: { lt: now } },
+            { createdAt: { lt: cutoff(now, RETENTION.sessionDays) } },
+          ],
+        },
+      }),
+      prisma.verification.deleteMany({ where: { expiresAt: { lt: now } } }),
+      prisma.emailSendLog.deleteMany({
+        where: { sentAt: { lt: cutoff(now, RETENTION.emailLogDays) } },
+      }),
+      prisma.auditEvent.deleteMany({
+        where: { createdAt: { lt: cutoff(now, RETENTION.auditDays) } },
+      }),
+      prisma.userReport.deleteMany({
+        where: { createdAt: { lt: cutoff(now, RETENTION.reportDays) } },
+      }),
+      prisma.directCall.deleteMany({
+        where: { createdAt: { lt: cutoff(now, RETENTION.callDays) } },
+      }),
+      prisma.staffSession.deleteMany({ where: { expiresAt: { lt: now } } }),
+      prisma.staffLoginCode.deleteMany({ where: { expiresAt: { lt: cutoff(now, 1) } } }),
+    ]);
+
+  const candidates = await prisma.meeting.findMany({
+    where: {
+      updatedAt: { lt: cutoff(now, RETENTION.meetingDays) },
+      // Not used in the last year either.
+      attendees: { none: { updatedAt: { gte: cutoff(now, RETENTION.meetingDays) } } },
+    },
+    select: {
+      id: true,
+      status: true,
+      recurrence: true,
+      updatedAt: true,
+      startsAt: true,
+      classroom: { select: { id: true } },
+    },
+    take: 500,
+  });
+  const expired = candidates
+    .filter((m) => meetingExpired({ ...m, isClass: Boolean(m.classroom) }, now))
+    .map((m) => m.id);
+  const meetings = expired.length
+    ? (await prisma.meeting.deleteMany({ where: { id: { in: expired } } })).count
+    : 0;
+
+  return {
+    sessions: sessions.count,
+    verifications: verifications.count,
+    emailLogs: emailLogs.count,
+    audits: audits.count,
+    reports: reports.count,
+    calls: calls.count,
+    staffSessions: staffSessions.count,
+    staffCodes: staffCodes.count,
+    meetings,
+  };
+}

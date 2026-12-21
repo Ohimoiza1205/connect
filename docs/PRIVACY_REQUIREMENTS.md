@@ -64,6 +64,8 @@
 | PRIV-15 | Admin never shows private content (see `ADMIN_REQUIREMENTS.md`) | 06 |
 | PRIV-16 | Data protection impact assessment (DPIA) for recording, transcription and classroom features | Before 11 and 15 |
 
+Phase 16 status for each requirement is in `SECURITY_REVIEW.md`.
+
 ## 5. Children and students
 
 The minimum age is **12** (D-012). Users aged 12 are children under COPPA (US), may be under the digital age of consent in the EU and UK, and are minors under Nigeria's NDPA. Until the following are complete and reviewed by counsel, under-13 users join only with a parent setting up or approving the account, and users under 18 get high-privacy defaults:

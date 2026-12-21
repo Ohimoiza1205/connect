@@ -14,7 +14,7 @@
 | Accounts | Session management | ACC-06 | P0 | 05 | Built |
 | Accounts | User MFA and passkeys | ACC-07 | P1 | later | Planned |
 | Accounts | Account deletion | ACC-08 | P0 | 05 / 16 | In progress (request, 30-day grace and undo built; the job that erases after 30 days comes in Phase 16) |
-| Accounts | Data export | ACC-09 | P1 | 16 | Planned |
+| Accounts | Data export | ACC-09 | P1 | 16 | Built (zip download in Settings, Privacy) |
 | Accounts | Policy acceptance records | ACC-10 | P0 | 05 | Built |
 | Accounts | Age gate (12+) | ACC-11 | P0 | 05 | Built |
 | Accounts | Parental consent and minor protections | ACC-12 | P0 | 05 / 16 | In progress (email approval by a parent built; needs legal review before any under-13 user, D-022) |
@@ -94,7 +94,7 @@
 | Accessibility | Screen reader announcements | A11Y-03 | P0 | 08 onward | Planned |
 | Accessibility | Reduced motion and contrast | A11Y-05 | P0 | 02 onward | Planned |
 | Website | Public pages | WEB-01..06 | P0 | 04 | In progress (built and tested, not deployed; policies are drafts pending legal review) |
-| Admin | Separate staff accounts, two-step sign-in (email code and authenticator), short sessions | ADM-AC-01, 02, 04 | P0 | 06 | Built (passkeys for staff still planned, Phase 16) |
+| Admin | Separate staff accounts, two-step sign-in (email code and authenticator), short sessions | ADM-AC-01, 02, 04 | P0 | 06 | Built (staff passkeys deferred, D-036) |
 | Admin | Roles enforced on the server, 403 and logging on refusal | ADM-AC-03 | P0 | 06 | Built |
 | Admin | Optional IP allowlist, separate /admin path, not indexed | ADM-AC-05 | P0 | 06 | Built |
 | Admin | No content access, checked by an automated test | ADM-AC-07 | P0 | 06 | Built |

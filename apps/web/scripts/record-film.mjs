@@ -1,4 +1,4 @@
-// Exports the home page film as a video file for social posts (D-036).
+// Exports the home page film as a video file for social posts (D-037).
 //
 //   npm run dev                                   (in another terminal)
 //   npm run film:record -w @connect/web           -> film-wide.mp4 (16:10)

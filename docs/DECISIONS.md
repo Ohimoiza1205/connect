@@ -335,7 +335,19 @@ Architecture and product decision records. Newest decisions take precedence over
   6. DPIA draft in `docs/DPIA_RECORDING.md` (pending legal review). Privacy policy draft 0.12.
 - **Dependencies added:** none.
 
-### D-036 Website: expressive landing page, live product film and a playful 404
+### D-036 Phase 16: data download, erasure, retention, policy changes
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated). Retention periods and policy wording pending legal review.
+- **Decision:**
+  1. Download my data (PRIV-03, ACC-09) is built on request, streamed as one zip: JSON per area, boards as `.excalidraw` files (opens in Connect or Excalidraw) and original uploaded files. It needs a sign-in from the last few minutes, allows one download per 10 minutes, and is audited. The zip writer uses Node's own zlib (no new dependency). Other people's messages to the person are included because they are part of the person's own conversations; grades appear only once returned.
+  2. Deleting an account keeps the 30-day grace period from Phase 05, then the jobs tick erases the account. Classes the person owns pass to the longest-standing co-teacher with their boards, files and assignments; without one they are deleted with the account. Accounts of 12-year-olds whose parent never approved are erased after 30 days.
+  3. Retention (PRIV-13) runs hourly from the jobs tick: expired sessions and codes at once, sign-in sessions after 90 days, email send logs after 2 days, audit events after 365 days, user reports after 730 days, call records after 365 days, and meetings with no activity for 12 months (class meetings stay with their class). The values sit in one place (`src/server/privacy/retention.ts`) and in the privacy policy.
+  4. Policy changes (PRIV-02): a policy can name the version from which people must agree again (`reacceptFrom`) and list its changes. People whose recorded version is older are sent to `/policy-update` before using the app, with Agree, or download and delete. Minor wording changes do not ask again. Privacy policy draft 0.13 asks again (recording, captions, download, deletion periods).
+  5. Staff passkeys (ADM-AC-02, promised for Phase 16 in D-023) are **deferred**. Admin is for the owner only (D-024), already uses an email code plus an authenticator app, and WebAuthn would add a dependency and a ceremony that cannot be tested end to end in CI without a virtual authenticator setup. Revisit before any staff are invited or with user passkeys (ACC-07).
+  6. Security and privacy review in `docs/SECURITY_REVIEW.md`, with the owner tasks it found.
+- **Dependencies added:** none.
+
+### D-037 Website: expressive landing page, live product film and a playful 404
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner asked for it: "ui is trash ... surprise me", with 15 references)
 - **Decision:**
