@@ -49,6 +49,13 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
   await expect(host.getByText("Background effects could not start on this device.")).toHaveCount(0);
   expect(blocked).toEqual([]);
   expect(assets.some((u) => u.endsWith("selfie_segmenter.tflite"))).toBe(true);
+  // Turn it off again: the model is heavy, and CI runners have only two CPU cores to share
+  // between both browsers, LiveKit and the app.
+  await host.getByRole("button", { name: "None", exact: true }).click();
+  await expect(host.getByRole("button", { name: "None", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await host.getByRole("button", { name: "Close panel" }).click();
 
   // A guest asks to join and waits in the lobby.
