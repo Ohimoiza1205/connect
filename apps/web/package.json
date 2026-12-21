@@ -17,7 +17,8 @@
     "db:reset": "prisma migrate reset --force",
     "admin:invite-owner": "node scripts/invite-owner.mjs",
     "worker": "node scripts/worker.mjs",
-    "prebuild": "node scripts/copy-media-assets.mjs"
+    "prebuild": "node scripts/copy-media-assets.mjs",
+    "preflight": "node scripts/preflight.mjs"
   },
   "dependencies": {
     "@connect/whiteboard-sync": "0.1.0",

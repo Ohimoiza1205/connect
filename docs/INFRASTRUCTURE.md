@@ -62,9 +62,9 @@ Required before beta: budget alerts at the provider level, a cost dashboard in A
 - **CI/CD:** GitHub Actions: lint, type check, unit tests, end-to-end tests, accessibility checks, security scans, build images, deploy to staging on merge, manual promotion to production.
 - **Migrations:** Prisma migrate run as a deploy step, backwards-compatible changes only (expand then contract).
 - **Backups:** managed point-in-time recovery for Postgres; object storage versioning; quarterly restore test.
-- **Monitoring and alerts:** uptime checks, error rate, latency, queue depth, media server health, cost thresholds. Alerts to the owner by email and a mobile push channel.
-- **Runbooks** for: outage, database restore, media server failure, credential compromise, data deletion request, abuse escalation.
-- **Status page** updated automatically from health checks with manual incident notes.
+- **Monitoring and alerts (built in Phase 17, D-038):** `/api/health` (liveness) and `/api/health/ready` (database, video calls, whiteboards, jobs, email) for an external uptime monitor; Admin, Operations shows services, job history, live meetings, classes and storage; alert rules run every 5 minutes from the jobs tick and email the owner once per alert. Logs are JSON lines without personal data. Still to add at launch: an external uptime monitor (a free tier is enough), the host's CPU, memory and error-rate dashboards, provider budget alerts, and a push channel for alerts.
+- **Runbooks:** `docs/RUNBOOKS.md` (outage, database restore, media server, whiteboards, jobs, alerts, credentials, abuse, data requests).
+- **Status page:** `/status` runs live checks for every service this server has set up; manual incident notes come with hosting.
 
 ## 6. Service level targets (initial)
 
@@ -75,6 +75,6 @@ Required before beta: budget alerts at the provider level, a cost dashboard in A
 | Database RPO / RTO | 15 minutes / 4 hours |
 | Support first response | 2 business days during beta |
 
-## 7. Nothing to do yet
+## 7. Production setup (Phase 19 prep)
 
-Phase 00 creates no infrastructure. Phase 03 sets up the repository, local Docker environment and CI only. Paid services are proposed with costs and require owner approval before creation.
+Nothing is deployed yet. The proposed free setup is in `docs/HOSTING_PLAN.md` (D-040): one server running `deploy/compose.yml`, LiveKit Cloud for video, Gmail SMTP for email. The owner's steps are in `docs/GO_LIVE.md`. Paid services are proposed with costs and require owner approval before creation.

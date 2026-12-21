@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-test.describe("home page (D-038)", () => {
+test.describe("home page (D-041)", () => {
   test("the join box explains a bad code and opens a meeting link", async ({ page }) => {
     await page.goto("/");
     const box = page.getByRole("textbox", { name: "Meeting code or link" });
@@ -43,7 +43,7 @@ test.describe("home page (D-038)", () => {
   });
 });
 
-test.describe("404 page (D-037, light since D-038)", () => {
+test.describe("404 page (D-037, light since D-041)", () => {
   test("answers 404 and reconnects from the keyboard button", async ({ page }) => {
     const response = await page.goto("/no-such-page");
     expect(response?.status()).toBe(404);

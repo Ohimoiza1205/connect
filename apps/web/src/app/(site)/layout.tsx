@@ -1,7 +1,7 @@
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader, SiteNotice } from "@/components/site/header";
 
-/** The public website is always light, whatever the system setting (D-038). */
+/** The public website is always light, whatever the system setting (D-041). */
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="site-light flex min-h-dvh flex-1 flex-col">

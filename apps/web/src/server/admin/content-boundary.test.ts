@@ -62,6 +62,25 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   UserBlock: "content",
   UserReport: "metadata",
   DirectCall: "content",
+  // Phase 17: job runs and alerts hold counts and rule messages only.
+  JobRun: "metadata",
+  OpsAlert: "metadata",
+};
+
+/**
+ * Operations code (Phase 17, src/server/ops) feeds Admin. It may count, sum and group content
+ * tables (sizes and numbers, never the content), and may read only these listed exceptions.
+ */
+const AGGREGATES = new Set(["count", "aggregate", "groupBy"]);
+const OPS_EXCEPTIONS: Record<string, string> = {
+  // Live meetings: id, code, kind, host and whether recording, selected explicitly; no title.
+  "operations.ts: meeting.findMany": "live meeting list selects ids and flags only",
+  // Emergency end loads the meeting to run the host's own "end".
+  "operations.ts: meeting.findUnique": "emergency end",
+  // Daily usage report: creation times only, counted per day.
+  "reports.ts: meeting.findMany": "createdAt only",
+  "reports.ts: board.findMany": "createdAt only",
+  "reports.ts: classroom.findMany": "createdAt only",
 };
 
 const root = path.join(__dirname, "..", "..");
@@ -111,6 +130,26 @@ describe("admin content boundary (ADM-AC-07)", () => {
     }
     expect(used).toEqual([]);
     expect(adminFiles.length).toBeGreaterThan(10);
+  });
+
+  it("operations code only aggregates content tables", () => {
+    const metadata = new Set(
+      Object.entries(MODELS)
+        .filter(([, kind]) => kind === "metadata")
+        .map(([name]) => camel(name)),
+    );
+    const used: string[] = [];
+    for (const file of filesUnder(path.join(root, "server", "ops"))) {
+      const source = readFileSync(file, "utf8");
+      for (const m of source.matchAll(/\b(?:db\(\)|prisma)\s*\.([a-zA-Z]+)\s*\.([a-zA-Z]+)\b/g)) {
+        const [, model, method] = m as unknown as [string, string, string];
+        if (metadata.has(model) || AGGREGATES.has(method)) continue;
+        const key = `${path.basename(file)}: ${model}.${method}`;
+        if (key in OPS_EXCEPTIONS) continue;
+        used.push(key);
+      }
+    }
+    expect(used).toEqual([]);
   });
 
   it("never selects tokens, codes or secrets about people", () => {

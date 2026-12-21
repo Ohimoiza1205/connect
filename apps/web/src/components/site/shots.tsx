@@ -4,7 +4,7 @@ import { LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/cn";
 
 /*
- * Product pictures for the public website (D-038). Each one is drawn in HTML on a canvas 1200
+ * Product pictures for the public website (D-041). Each one is drawn in HTML on a canvas 1200
  * units wide (see `.shot` in globals.css), copying the real screens of the app with sample
  * people and sample content. They are pictures, not working UI: the whole picture is one
  * image to assistive technology, described by its `label`.

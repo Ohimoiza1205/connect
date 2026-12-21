@@ -58,6 +58,11 @@ export const MAX_BREAKOUTS = 50;
 export const MAX_BREAKOUT_MINUTES = 240;
 
 /** The media room for the main call (the meeting id) or one of its breakout rooms. */
+/** A LiveKit room name back to its meeting id: "<id>", or "<id>-b<n>" for a breakout room. */
+export function meetingIdOfRoom(room: string): string {
+  return room.replace(/-b\d+$/, "");
+}
+
 export function roomName(meetingId: string, breakout: number | null | undefined): string {
   return breakout ? `${meetingId}-b${breakout}` : meetingId;
 }

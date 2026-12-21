@@ -193,7 +193,35 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - `npm run film:record -w @connect/web` exports the film as MP4 (wide or vertical for reels).
 - Tests: unit tests for the film timeline; `e2e/landing.spec.ts` (film controls, reduced motion, demos, font served, 404 status, drag and keyboard reconnect, axe in light and dark). Website axe tests now use reduced motion so reveals do not catch text mid-fade. Decision D-037.
 
-## 2026-12-21: Website redesign, light and structured (D-038)
+## 2026-12-21: Phase 17, monitoring, analytics and IT operations
+
+- Data: `job_run` and `ops_alert` (migration `operations`); staff sign-up emails can be "daily".
+- Server: `src/server/ops` (health checks, job recording, alert rules and alerts, live meetings, class and storage counts, usage report, daily summary, JSON logs); `/api/health/ready`; the jobs tick records every run and runs alerts every 5 minutes and the summary daily; the sync server answers signed `/internal/stats`.
+- Admin: Operations page (alerts, services, jobs, live meetings with emergency end, use, classes, storage, costs note, usage CSV), open alerts on Overview, first-use count on Sign-ups, daily summary option in My settings.
+- Status page checks video calls and whiteboards when they are set up.
+- Docs: `docs/RUNBOOKS.md`, monitoring in `INFRASTRUCTURE.md`, decision D-038.
+- Tests: alert rule, CSV and room-name unit tests; content boundary test now covers operations code; `e2e/operations.spec.ts` (readiness, alert raised and emailed and handled, live meeting ended by staff, usage report).
+
+## 2026-12-21: Phase 18, testing, performance and accessibility
+
+- New suites: `e2e/a11y.spec.ts` (every app and Admin page, light and dark, desktop and phone), `e2e/authz.spec.ts` (strangers, students and signed-out visitors against pages and APIs), `e2e/perf.spec.ts` (JavaScript and paint budgets per screen); two new sign-in tests in `accounts.spec.ts`.
+- `scripts/load-http.mjs` for HTTP load; the 10-person call check was run again.
+- Fixes: class tabs no longer make phones scroll sideways; sign-in returns people to the page they asked for; the readiness check reuses results for 5 seconds.
+- Report in `docs/QUALITY_REPORT.md`. Decision D-039.
+
+
+## 2026-12-21: Phase 19 prep, hosting plan and deploy setup (D-040)
+
+The owner chose to see a hosting plan before anything goes live.
+
+- Compared free tiers (Oracle Always Free, LiveKit Cloud, Neon, Vercel Hobby, Resend) from the providers' own pages. Recommended one Oracle Always Free Arm server with Docker Compose, LiveKit Cloud free for video and Gmail SMTP: $0 a month (`docs/HOSTING_PLAN.md`).
+- Added `Dockerfile`, `.dockerignore`, `deploy/compose.yml` (Postgres, migrate, web, collab, worker, Caddy, daily backups), `deploy/Caddyfile`, `deploy/backup.sh`, `deploy/production.env.example`.
+- Added the production settings check `npm run preflight -w @connect/web` with unit tests.
+- Wrote the owner's step list `docs/GO_LIVE.md`.
+- Tested in the container: image builds, migrations apply to an empty database, readiness reports database, whiteboards, jobs and email ok, worker jobs run, Caddy serves HTTPS and upgrades the whiteboard WebSocket, a backup is written. Video was not configured (needs the owner's LiveKit Cloud keys).
+- Nothing deployed, no accounts created.
+
+## 2026-12-21: Website redesign, light and structured (D-041)
 
 - Owner found the site busy, dark and "AI looking" and asked for a real company site that can stand next to Zoom, with much less text.
 - Every public page rebuilt on one structure: notice line, sticky header (Features, Security, Help, About, Sign in, Start free), single-message sections alternating white and light grey, plain footer. Always light, whatever the system theme.

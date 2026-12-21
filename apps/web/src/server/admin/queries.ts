@@ -106,12 +106,22 @@ export async function signupAnalytics(now = new Date(), days = 30) {
   const from = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - (days - 1) * DAY,
   );
-  const [created, total, verified, onboarded, google] = await Promise.all([
+  const [created, total, verified, onboarded, google, firstUse] = await Promise.all([
     db().user.findMany({ where: { createdAt: { gte: from } }, select: { createdAt: true } }),
     db().user.count(),
     db().user.count({ where: { emailVerified: true } }),
     db().user.count({ where: { onboardedAt: { not: null } } }),
     db().user.count({ where: { accounts: { some: { providerId: "google" } } } }),
+    // First use (ADM 3.3): hosted a meeting, is in a class, or made a board.
+    db().user.count({
+      where: {
+        OR: [
+          { hostedMeetings: { some: {} } },
+          { classMemberships: { some: { state: "active" } } },
+          { boards: { some: {} } },
+        ],
+      },
+    }),
   ]);
   const perDay = Array.from({ length: days }, (_, i) => {
     const day = new Date(from.getTime() + i * DAY);
@@ -121,7 +131,7 @@ export async function signupAnalytics(now = new Date(), days = 30) {
     const index = Math.floor((createdAt.getTime() - from.getTime()) / DAY);
     if (perDay[index]) perDay[index].count += 1;
   }
-  return { perDay, total, verified, onboarded, google, email: total - google };
+  return { perDay, total, verified, onboarded, google, email: total - google, firstUse };
 }
 
 export type AuditFilter = { action?: string; actorKind?: string; target?: string };

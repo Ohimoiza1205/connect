@@ -2,6 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { safeNext } from "@/lib/safe-next";
 import { policiesToAccept } from "./consent";
 import { auth, type Session } from "./auth";
 
@@ -25,12 +26,18 @@ export function destinationFor(
  */
 export async function requireActiveUser(): Promise<Session> {
   const session = await getSession();
-  if (!session) redirect("/sign-in");
+  if (!session) redirect(await signInPath());
   const elsewhere = destinationFor(session.user);
   if (elsewhere) redirect(elsewhere);
   // A policy changed materially since they accepted it: ask again first (PRIV-02).
   if ((await pendingPolicies(session.user.id)).length > 0) redirect("/policy-update");
   return session;
+}
+
+/** Sign-in, with the page they asked for as "next" so they come back to it (F2). */
+async function signInPath(): Promise<string> {
+  const asked = safeNext((await headers()).get("x-connect-path"), "/home");
+  return asked === "/home" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(asked)}`;
 }
 
 /** Policies to accept again, looked up once per request. */

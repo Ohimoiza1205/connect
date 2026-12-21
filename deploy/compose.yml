@@ -1,0 +1,117 @@
+# Connect on one server (Phase 19 prep, D-040). Not used yet: nothing is deployed until the owner
+# approves. See docs/HOSTING_PLAN.md and docs/GO_LIVE.md.
+#
+#   cp deploy/production.env.example deploy/.env    # fill in real values on the server only
+#   docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+#
+# Video calls use LiveKit Cloud (or a LiveKit server set up separately); email uses SMTP.
+name: connect
+
+x-app: &app
+  build: ..
+  image: connect:latest
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    NODE_ENV: production
+    DATABASE_URL: postgresql://connect:${POSTGRES_PASSWORD}@postgres:5432/connect
+    COLLAB_INTERNAL_URL: http://collab:1234
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: connect
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: connect
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U connect -d connect"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # No ports: only the other containers can reach the database.
+
+  # Applies database migrations, then exits. The app waits for it.
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["npx", "--workspace", "@connect/web", "prisma", "migrate", "deploy"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  web:
+    <<: *app
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  collab:
+    <<: *app
+    command: ["npm", "run", "start", "-w", "@connect/collab"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://connect:${POSTGRES_PASSWORD}@postgres:5432/connect
+      COLLAB_HOST: 0.0.0.0
+      COLLAB_PORT: "1234"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Calls the app's jobs every minute (reminders, erasure, alerts, retention, daily summary).
+  worker:
+    <<: *app
+    command: ["node", "apps/web/scripts/worker.mjs"]
+    environment:
+      NODE_ENV: production
+      APP_URL: http://web:3000
+    depends_on:
+      web: { condition: service_healthy }
+
+  # HTTPS with automatic certificates, in front of the app and the sync server.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in deploy/.env}
+      COLLAB_DOMAIN: ${COLLAB_DOMAIN:?set COLLAB_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web: { condition: service_healthy }
+
+  # A database backup every day, the last 14 kept in deploy/backups. Copy them off the server
+  # too (docs/GO_LIVE.md, step 9): a backup on the same disk does not survive losing the server.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+      - ./backup.sh:/backup.sh:ro
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

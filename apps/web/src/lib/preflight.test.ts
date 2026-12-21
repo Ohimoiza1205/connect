@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { productionProblems } from "./preflight.mjs";
+
+const good = {
+  APP_URL: "https://203-0-113-7.sslip.io",
+  DATABASE_URL: "postgresql://connect:x@postgres:5432/connect",
+  BETTER_AUTH_SECRET: "a".repeat(43),
+  COLLAB_SECRET: "b".repeat(43),
+  JOBS_SECRET: "c".repeat(43),
+  EMAIL_TRANSPORT: "smtp",
+  SMTP_URL: "smtps://user:pass@smtp.gmail.com:465",
+  LIVEKIT_URL: "wss://example.livekit.cloud",
+  LIVEKIT_API_KEY: "APIabc123",
+  LIVEKIT_API_SECRET: "s".repeat(40),
+  COLLAB_URL: "wss://collab.203-0-113-7.sslip.io",
+};
+
+describe("productionProblems", () => {
+  it("accepts a complete production setup", () => {
+    expect(productionProblems(good)).toEqual([]);
+  });
+
+  it("catches local, insecure and development settings", () => {
+    const p = productionProblems({
+      ...good,
+      APP_URL: "http://localhost:3000",
+      LIVEKIT_URL: "ws://localhost:7880",
+      LIVEKIT_API_KEY: "devkey",
+      COLLAB_URL: "ws://localhost:1234",
+      EMAIL_TRANSPORT: "outbox",
+      JOBS_SECRET: "short",
+    });
+    expect(p).toEqual(
+      expect.arrayContaining([
+        "APP_URL must start with https://",
+        "APP_URL points at this computer, not a public address",
+        "LIVEKIT_URL must start with wss://",
+        "LIVEKIT_API_KEY is the development value",
+        "COLLAB_URL must start with wss://",
+        "EMAIL_TRANSPORT=outbox sends no email",
+        "JOBS_SECRET must be at least 32 characters",
+      ]),
+    );
+  });
+
+  it("needs every secret, each different", () => {
+    expect(productionProblems({ ...good, COLLAB_SECRET: good.BETTER_AUTH_SECRET })).toContain(
+      "BETTER_AUTH_SECRET, COLLAB_SECRET and JOBS_SECRET must all be different",
+    );
+    expect(productionProblems({})).toContain(
+      "BETTER_AUTH_SECRET is not set: make one with: openssl rand -base64 32",
+    );
+  });
+
+  it("wants Google sign-in settings in pairs", () => {
+    expect(productionProblems({ ...good, GOOGLE_CLIENT_ID: "id" })).toContain(
+      "set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET together, or neither",
+    );
+  });
+});

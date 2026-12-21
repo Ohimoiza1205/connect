@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "Page not found",
 };
 
-/** The 404 page for any address that does not exist (D-037, light since D-038). */
+/** The 404 page for any address that does not exist (D-037, light since D-041). */
 export default function NotFound() {
   return (
     <div className="site-light flex min-h-dvh flex-1 flex-col">

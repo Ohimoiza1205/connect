@@ -23,7 +23,7 @@ export function ClassTabs({ classId, teacher }: { classId: string; teacher: bool
             key={href}
             href={href!}
             aria-current={current ? "page" : undefined}
-            className={`-mb-px border-b-2 px-3 py-2 ${current ? "border-accent font-medium text-text" : "border-transparent text-text-2 hover:text-text"}`}
+            className={`-mb-px shrink-0 border-b-2 px-2.5 py-2 whitespace-nowrap sm:px-3 ${current ? "border-accent font-medium text-text" : "border-transparent text-text-2 hover:text-text"}`}
           >
             {label}
           </Link>

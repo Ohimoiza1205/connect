@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageTitle, Section, Stat } from "@/components/admin/ui";
 import { Badge } from "@/components/site/page";
@@ -25,7 +26,12 @@ export default async function OverviewPage() {
   if (!canStaff(staff.role, "view_overview").allowed) {
     redirect(canStaff(staff.role, "view_users").allowed ? "/admin/users" : "/admin/settings");
   }
-  const [o, status, database] = await Promise.all([overview(), getSystemStatus(), databaseCheck()]);
+  const [o, status, database, openAlerts] = await Promise.all([
+    overview(),
+    getSystemStatus(),
+    databaseCheck(),
+    db().opsAlert.count({ where: { resolvedAt: null } }),
+  ]);
   return (
     <>
       <PageTitle title="Overview">
@@ -42,6 +48,16 @@ export default async function OverviewPage() {
         <Stat label="Waiting for a parent" value={o.pendingGuardian} />
         <Stat label="Paused accounts" value={o.suspended} />
       </div>
+      {openAlerts > 0 ? (
+        <p role="status" className="mt-8 text-sm font-medium text-danger">
+          {openAlerts === 1 ? "1 open alert" : `${openAlerts} open alerts`}.{" "}
+          {canStaff(staff.role, "view_operations").allowed ? (
+            <Link href="/admin/operations" className="underline">
+              See Operations
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
       <Section title="Systems">
         <ul className="space-y-2 text-sm">
           <li className="flex flex-wrap items-center gap-3">
@@ -64,16 +80,12 @@ export default async function OverviewPage() {
                 {c.state === "operational"
                   ? "Working"
                   : c.state === "not_launched"
-                    ? "Not built yet"
+                    ? "Not set up here"
                     : "Problem"}
               </Badge>
               <span>{c.name}</span>
             </li>
           ))}
-          <li className="flex flex-wrap items-center gap-3">
-            <Badge tone="neutral">Not built yet</Badge>
-            <span>Live meetings (arrives with calls in Phase 08)</span>
-          </li>
         </ul>
       </Section>
       {o.deletion > 0 ? (

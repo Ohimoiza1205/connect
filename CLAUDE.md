@@ -31,8 +31,11 @@ You act as founding CTO, principal architect, senior product designer, security 
 - Phase 14 (advanced meeting functionality): **complete** (D-034). Co-hosts, participant permissions and breakout rooms in `apps/web/src/server/calls` (`rules.ts`, `breakouts.ts`, `attendees.ts`), UI in `src/components/call/in-call.tsx`. E2EE evaluated, not on.
 - Phase 15 (recording, captions, transcription): **complete** (D-035). Local recording and notices (`src/server/calls/recording.ts`, `src/components/call/recorder.ts`), on-device captions (`captions.ts`). Cloud recording waits for launch storage. DPIA draft in `docs/DPIA_RECORDING.md`.
 - Phase 16 (privacy, legal and security infrastructure): **complete** (D-036). Download, erasure and retention in `apps/web/src/server/privacy`, policy change flow at `(auth)/policy-update`, review in `docs/SECURITY_REVIEW.md`.
-- Website (owner requests, 2026-12-21): light, structured company site with drawn product pictures and a playful 404 (D-037, D-038). Pages in `apps/web/src/app/(site)`, components (pictures, join box, 404) in `apps/web/src/components/site`.
-- The owner has asked for continuous building ("Build it all"): continue phase by phase without waiting for approval between phases, but still stop for anything only the owner can do (accounts, payments, deployment, legal). Next is Phase 17 (monitoring, analytics and IT operations).
+- Website (owner requests, 2026-12-21): light, structured company site with drawn product pictures and a playful 404 (D-037, D-041). Pages in `apps/web/src/app/(site)`, components (pictures, join box, 404) in `apps/web/src/components/site`.
+- Phase 17 (monitoring, analytics, IT operations): **complete** (D-038). Code in `apps/web/src/server/ops`, Admin page `admin/(console)/operations`, readiness at `/api/health/ready`, runbooks in `docs/RUNBOOKS.md`.
+- Phase 18 (testing, performance, accessibility): **complete** (D-039). Suites `e2e/a11y.spec.ts`, `authz.spec.ts`, `perf.spec.ts`; report in `docs/QUALITY_REPORT.md`. Add new pages to the a11y sweep and new data routes to the access suite.
+- Phase 19 prep (owner chose "Prepare a hosting plan first", D-040): `docs/HOSTING_PLAN.md`, `docs/GO_LIVE.md`, `Dockerfile`, `deploy/` (compose, Caddy, backups, env template), `npm run preflight -w @connect/web`. Nothing deployed, no accounts made.
+- The owner has asked for continuous building ("Build it all"): continue phase by phase without waiting for approval between phases, but still stop for anything only the owner can do (accounts, payments, deployment, legal). Phase 19 (production deployment and private beta) now waits for the owner to approve the hosting plan and do the account steps in `docs/GO_LIVE.md`.
 
 Commands (from the repo root): `npm run dev`, `npm run collab`, `npm run worker -w @connect/web`, `npm run check` (format, lint, typecheck, unit tests), `npm run build`, `npm run test:e2e`, `npm run services:up`, `npm run db:migrate -w @connect/web`. Setup steps are in `docs/DEVELOPMENT.md`. Read `apps/web/AGENTS.md` before writing Next.js code: Next.js 16 differs from older versions, and its docs ship in `node_modules/next/dist/docs`.
 
@@ -108,5 +111,10 @@ Then append an entry to `docs/DEVELOPMENT_LOG.md`, record any decisions in `docs
 | `apps/web/` | The Next.js application (Phase 03 onward) |
 | `spikes/` | Throwaway experiments, not part of the app |
 | `docs/DPIA_RECORDING.md` | Draft DPIA for recording and captions (Phase 15) |
+| `docs/QUALITY_REPORT.md` | Test coverage, accessibility, access control and performance results (Phase 18) |
+| `docs/HOSTING_PLAN.md` | Hosting options, free-tier limits, cost and recommendation (Phase 19 prep) |
+| `docs/GO_LIVE.md` | Owner's step-by-step list to deploy the private beta (Phase 19) |
+| `deploy/` | Production Docker Compose, Caddy, backups and env template (Phase 19 prep) |
+| `docs/RUNBOOKS.md` | What to do when something breaks (Phase 17) |
 | `docs/SECURITY_REVIEW.md` | Security and privacy status against SEC and PRIV requirements (Phase 16) |
 | `docs/DEVELOPMENT_LOG.md` | Chronological log of phase work |

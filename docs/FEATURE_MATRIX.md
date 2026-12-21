@@ -99,16 +99,19 @@
 | Admin | Optional IP allowlist, separate /admin path, not indexed | ADM-AC-05 | P0 | 06 | Built |
 | Admin | No content access, checked by an automated test | ADM-AC-07 | P0 | 06 | Built |
 | Admin | Staff invitations (72 hours), removal signs out at once | ADM-AC-08 | P0 | 06 | Built, switched off: Admin is owner-only (D-024) |
-| Admin | Overview | ADM 3.1 | P0 | 06 | Built (live meetings arrive with Phase 08) |
-| Admin | User directory and account detail | ADM 3.2 | P0 | 06 | Built (storage, classes and reports arrive with their phases) |
+| Admin | Overview | ADM 3.1 | P0 | 06 | Built (open alerts and system checks on the page) |
+| Admin | User directory and account detail | ADM 3.2 | P0 | 06 | Built (storage per user on Operations) |
 | Admin | Sign-up analytics | ADM 3.3 | P0 | 06 | Built (no referral tracking, by choice) |
-| Admin | Registration notifications | ADM 3.4 | P0 | 06 | Built: off or instant email. Daily digest waits for a scheduler (Phase 17 or 19) |
-| Admin | Security view | ADM 3.10 | P0 | 06 | Built (staff events; suspicious-sign-in detection later) |
+| Admin | Registration notifications | ADM 3.4 | P0 | 06 | Built: off, instant email, or a daily summary (D-038) |
+| Admin | Security view | ADM 3.10 | P0 | 06 | Built (staff events; alerts for failed sign-ins and new networks, D-038) |
 | Admin | Account actions: pause, reactivate, sign out everywhere, mark for deletion | ADM 3.11 | P0 | 06 | Built (password reset not applicable: no passwords) |
 | Admin | Audit log, append-only, CSV export for Owner and Auditor | ADM 3.13 | P0 | 06 | Built |
 | Admin | Feature flags with percentage, named accounts and history | ADM 3.14 | P0 | 06 | Built |
 | Admin | Legal compliance view | ADM 3.16 | P0 | 06 | Built (read-only; publishing policy versions from Admin comes in Phase 16) |
-| Admin | Meeting and classroom operations, infrastructure, storage, support, email, cost, reports | ADM 3.5 to 3.9, 3.12, 3.15, 3.17, 3.18 | P0 / P1 | 08 to 17 | Planned |
+| Admin | Operations: services, job history, alerts, live meetings with emergency end, class counts, use, storage | ADM 3.5 to 3.9 | P0 / P1 | 17 | Built (D-038). CPU, memory and bandwidth need the hosting provider |
+| Admin | Usage report download (CSV, daily counts) | ADM 3.18 | P1 | 17 | Built |
+| Admin | Cost management | ADM 3.17 | P1 | 17 | Not started: needs hosting provider billing exports |
+| Admin | Support inbox and email management | ADM 3.12, 3.15 | P1 | 19 | Planned |
 
 ## Fair-use limits (proposed, to confirm)
 

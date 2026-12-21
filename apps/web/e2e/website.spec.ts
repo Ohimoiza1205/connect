@@ -29,7 +29,7 @@ for (const { path, h1 } of pages) {
 
   for (const scheme of ["light", "dark"] as const) {
     test(`${path} has no accessibility violations (${scheme})`, async ({ page }) => {
-      // The website is always light (D-038); dark checks that the system setting cannot break it.
+      // The website is always light (D-041); dark checks that the system setting cannot break it.
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.goto(path);
       // Wait for streamed content such as live status checks.
@@ -91,9 +91,13 @@ test("status page runs live checks", async ({ page }) => {
   await expect(
     page.getByRole("main").getByRole("listitem").filter({ hasText: "Accounts and sign-in" }),
   ).toContainText("Operational");
+  // The test servers run LiveKit and the whiteboard sync server, so both are checked for real.
   await expect(
     page.getByRole("main").getByRole("listitem").filter({ hasText: "Meetings" }),
-  ).toContainText("Not launched");
+  ).toContainText("Operational");
+  await expect(
+    page.getByRole("main").getByRole("listitem").filter({ hasText: "Whiteboards" }),
+  ).toContainText("Operational");
   const first = await page.locator("time").getAttribute("datetime");
   await page.reload();
   await expect(page.locator("time")).not.toHaveAttribute("datetime", first ?? "");

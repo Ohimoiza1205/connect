@@ -1,0 +1,11 @@
+# HTTPS for Connect (Phase 19 prep). Caddy gets and renews certificates by itself.
+# Caddy does not trust X-Forwarded-For sent by browsers, so the app sees the real address.
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+{$COLLAB_DOMAIN} {
+	reverse_proxy collab:1234
+}

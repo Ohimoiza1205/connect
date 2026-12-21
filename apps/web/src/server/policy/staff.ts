@@ -35,7 +35,15 @@ export type StaffAction =
   | "view_legal"
   | "manage_staff"
   /** Read and close reports people send about others (COM-05). */
-  | "handle_reports";
+  | "handle_reports"
+  /** Operations page: service health, jobs, alerts, live meeting counts, storage (Phase 17). */
+  | "view_operations"
+  /** End a live meeting in an emergency, with a reason (ADM 3.6). */
+  | "end_meeting"
+  /** Mark alerts as handled. */
+  | "resolve_alerts"
+  /** Download aggregate reports as CSV (ADM 3.18). */
+  | "export_reports";
 
 /**
  * Who may do what in Connect Admin. Deny by default: an action not listed for a role is refused.
@@ -57,6 +65,10 @@ const MATRIX: Record<StaffRole, readonly StaffAction[]> = {
     "view_legal",
     "manage_staff",
     "handle_reports",
+    "view_operations",
+    "end_meeting",
+    "resolve_alerts",
+    "export_reports",
   ],
   administrator: [
     "view_overview",
@@ -71,6 +83,10 @@ const MATRIX: Record<StaffRole, readonly StaffAction[]> = {
     "manage_flags",
     "view_legal",
     "handle_reports",
+    "view_operations",
+    "end_meeting",
+    "resolve_alerts",
+    "export_reports",
   ],
   support: ["view_users", "view_user_detail"],
   trust_safety: [
@@ -81,8 +97,22 @@ const MATRIX: Record<StaffRole, readonly StaffAction[]> = {
     "handle_reports",
   ],
   // Infrastructure only: no personal details beyond IDs, so no user directory.
-  operations: ["view_overview", "view_security"],
-  auditor: ["view_overview", "view_analytics", "view_audit", "export_audit", "view_legal"],
+  operations: [
+    "view_overview",
+    "view_security",
+    "view_operations",
+    "end_meeting",
+    "resolve_alerts",
+  ],
+  auditor: [
+    "view_overview",
+    "view_analytics",
+    "view_audit",
+    "export_audit",
+    "view_legal",
+    "view_operations",
+    "export_reports",
+  ],
 };
 
 export function isStaffRole(value: string): value is StaffRole {

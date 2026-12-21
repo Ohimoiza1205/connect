@@ -34,6 +34,9 @@ export type AuditAction =
   | "admin_flag_changed"
   | "admin_exported_audit"
   | "admin_access_denied"
+  | "admin_ended_meeting"
+  | "admin_resolved_alert"
+  | "admin_exported_report"
   // Meetings (Phase 07). Titles and invitee addresses are never stored in the audit log.
   | "meeting_created"
   | "meeting_updated"

@@ -21,3 +21,6 @@ apps/web/src/generated/
 apps/web/public/vendor/mediapipe/wasm/
 apps/web/public/vendor/excalidraw/
 apps/web/public/vendor/pdfjs/
+
+# Production database backups (deploy/compose.yml)
+deploy/backups/

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   },
 };
 
-/* Home page (D-038): one message per section, real product pictures, very little text. */
+/* Home page (D-041): one message per section, real product pictures, very little text. */
 
 export default function HomePage() {
   return (

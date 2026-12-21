@@ -349,7 +349,7 @@ Architecture and product decision records. Newest decisions take precedence over
 
 ### D-037 Website: expressive landing page, live product film and a playful 404
 - **Date:** 2026-12-21
-- **Status:** Superseded by D-038, except the 404 idea (point 5), which stays with a light look
+- **Status:** Superseded by D-041, except the 404 idea (point 5), which stays with a light look
 - **Decision:**
   1. The public website gets its own expressive layer; the app keeps the calm rules in DESIGN_PRINCIPLES. Allowed on marketing pages only: large display type, an italic serif for accent words (Instrument Serif), chapters with their own solid colour (blue Meet, paper Whiteboard, green Classroom, ink promises), scroll reveals, and small interactive demos. Still no gradient blobs, glassmorphism or vanity numbers.
   2. The home hero is a "product film" drawn live from code, not a video file: a 22 second story (call, lobby admit, whiteboard, shared screen with mark-up) built from the real screens' design, with sample people. Every frame is a function of time, so it pauses, jumps to chapters, holds a still frame with reduced motion, weighs almost nothing and never goes stale when the UI changes. Pause control and chapter buttons meet WCAG 2.2.2.
@@ -359,8 +359,45 @@ Architecture and product decision records. Newest decisions take precedence over
   6. The handwriting in the film uses Excalidraw's font, already served from our own site for the whiteboard (no new request to another host).
 - **Dependencies added:** `@fontsource/instrument-serif` 5.3.1 (OFL-1.1), self-hosted serif italic for display words.
 
+### D-038 Phase 17: monitoring, alerts and operations inside Connect
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated).
+- **Decision:**
+  1. No external monitoring service yet (Grafana, Sentry, Datadog and similar need accounts and cost, and there is nothing hosted to watch). Instead: `/api/health/ready` for any uptime monitor, an Operations page in Admin fed by real checks, JSON line logs the host can collect, and alert rules inside the app. Adding an external uptime monitor and the host's dashboards is an owner task at launch.
+  2. Job history (`job_run`, kept 14 days): every jobs tick records duration, counts and errors (no stack traces or data), so Admin can show that jobs run and what retention removed.
+  3. Alerts (`ops_alert`, SEC-42): every 5 minutes, rules check failed Admin sign-ins (5 in 15 minutes), Admin sign-ins from a network that person has not used in 90 days, data downloads (20 in an hour), new accounts (200 in an hour), failed jobs (3 in an hour) and video call or whiteboard servers not answering. One open alert per rule key; new alerts are emailed once to owners and administrators; service alerts clear themselves. Thresholds are deliberately simple and will be tuned with real traffic.
+  4. Live meetings come from the media server (who is really connected), shown as meeting code, kind, host, people and rooms, never titles. Staff can end a meeting in an emergency with a reason (ADM 3.6), using the host's own "end"; participants now see "The meeting was ended for everyone." for both cases.
+  5. Operations code may count and sum content tables but not read them; a test enforces this, with three named exceptions (live meeting ids, emergency end, creation dates for the usage report).
+  6. The daily sign-up summary (ADM 3.4) is now possible because the jobs tick exists. The usage report (ADM 3.18) is daily counts only, so no personal data leaves Admin through it.
+  7. The public status page now checks video calls and whiteboards for real when the server has them, and shows them as not set up otherwise.
+  8. Cost management (ADM 3.17) is not started: it needs billing exports from providers that are not chosen yet.
+- **Dependencies added:** none.
 
-### D-038 Website: a light, structured company site with product pictures
+### D-039 Phase 18: testing, performance and accessibility checks
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated).
+- **Decision:**
+  1. Every signed-in and Admin page is swept by axe in light and dark, on desktop and phone, with structural checks (one h1, skip link first, no sideways scroll). New pages must be added to `e2e/a11y.spec.ts`.
+  2. Access control has its own suite (`e2e/authz.spec.ts`) that tries a stranger, a student and a signed-out visitor against pages and APIs. New routes that hold someone's data must be added to it.
+  3. Page weight budgets per screen (`e2e/perf.spec.ts`) fail the build if a heavy library slips into a page. Lighthouse and real-network timings wait for staging (no Lighthouse dependency added now).
+  4. HTTP load is measured with a small dependency-free script (`scripts/load-http.mjs`) instead of k6 or autocannon.
+  5. Sign-in now returns people to the page they asked for (F2): the proxy passes the requested path in a header it always overwrites, and `safeNext` keeps it on this site.
+  6. The public readiness check reuses results for 5 seconds.
+  7. Report in `docs/QUALITY_REPORT.md`. External penetration test and manual assistive technology testing are owner tasks before launch.
+- **Dependencies added:** none.
+
+### D-040 Phase 19 prep: hosting plan and deploy setup (nothing deployed)
+- **Date:** 2026-12-21
+- **Status:** Proposed. The owner chose "Prepare a hosting plan first"; deployment waits for the owner's go-ahead.
+- **Decision:**
+  1. Recommended hosting: one Oracle Cloud Always Free Arm server running Docker Compose (web, whiteboard sync, worker, Postgres 17, Caddy for HTTPS, daily backups), LiveKit Cloud free plan for video, Gmail SMTP with an app password for email, sslip.io hostnames until a domain is bought. $0 a month. Comparison, limits and sources in `docs/HOSTING_PLAN.md`.
+  2. Serverless hosting (Vercel plus Neon) was rejected for now: long-lived whiteboard WebSockets, the minute worker and files stored in Postgres need an always-on server and more than 1 GB of database.
+  3. One container image (`Dockerfile`) serves the web app, sync server and worker. Install scripts run after the source is copied because Prisma's generate step needs the schema.
+  4. `npm run preflight -w @connect/web` refuses unsafe production settings before start.
+  5. Owner steps in `docs/GO_LIVE.md`. Claude creates no accounts and deploys nothing without the owner's go-ahead.
+- **Dependencies added:** none (Caddy and Postgres are container images used only on the server). Two security overrides in the root `package.json`: `katex` 0.18.11 (GHSA-238p-pmpm-9mq7, pulled in by Excalidraw's Mermaid import) and `mysql2` 3.27.0 (GHSA-f763-mv98-7rv9, pulled in by Prisma and Better Auth, unused because Connect runs on Postgres). Both advisories were published after Phase 18; same-major patch versions, board tests pass.
+
+### D-041 Website: a light, structured company site with product pictures
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "I don't like the dark background ... it looks AI ... too much text ... get this thing looking like an actual company and a product that we can present as a Zoom competitor")
 - **Decision:**
@@ -379,7 +416,7 @@ Architecture and product decision records. Newest decisions take precedence over
 | --- | --- | --- |
 | D-OPEN-03 | Fair-use limits (participants, storage, recording retention) | Use the proposed values in `FEATURE_MATRIX.md`, then adjust to fit free tiers and load tests |
 | D-OPEN-07 | Source code licence (proprietary or open source) | Given the owner's non-commercial goals, consider AGPL-3.0 open source later; private for now |
-| D-OPEN-08 | Hosting providers and region | Free-tier providers, one region near the first users. Not needed until the first deployment (Phase 04 or later); nothing is deployed yet |
+| D-OPEN-08 | Hosting providers and region | Proposed in D-040: one Oracle Always Free server in the region nearest the first users (for example US Midwest, Chicago), LiveKit Cloud free. Waiting for the owner |
 | D-OPEN-11 | Jurisdiction of incorporation | Owner and counsel |
 | D-OPEN-12 | Native mobile and desktop apps | Web-first; revisit after beta |
 | D-OPEN-15 | Buy a domain (connect.study or joinconnect.org were available) | Not yet; use a free subdomain under D-011 |
