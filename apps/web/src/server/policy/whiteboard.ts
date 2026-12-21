@@ -29,3 +29,41 @@ export function canOnBoard(ctx: BoardContext, action: BoardAction): Decision {
       return deny("unknown_action");
   }
 }
+
+export type LinkAccess = "none" | "view" | "edit";
+
+/** Facts about a standalone board and the person opening it (D-029). */
+export interface BoardFacts {
+  isOwner: boolean;
+  /** What the owner set for this person: a role, "removed", or null to follow the link. */
+  memberRole: "editor" | "viewer" | "removed" | null;
+  linkAccess: LinkAccess;
+}
+
+/**
+ * Which role a signed-in person has on a standalone board, or null for no access. Boards are
+ * shared by link: turning the link off stops everyone but the owner. While the link is on, the
+ * owner can give one person a different role (a co-teacher who edits a view-only board) or
+ * remove them.
+ */
+export function boardRoleFor(f: BoardFacts): BoardRole | null {
+  if (f.isOwner) return "owner";
+  if (f.linkAccess === "none" || f.memberRole === "removed") return null;
+  if (f.memberRole === "editor") return "editor";
+  if (f.memberRole === "viewer") return "viewer";
+  return f.linkAccess === "edit" ? "editor" : "viewer";
+}
+
+/** Facts about a meeting's board: the person's place in the call. */
+export interface MeetingBoardFacts {
+  /** Admitted to the call right now, with this role; null when not in the call. */
+  attendeeRole: "host" | "participant" | "guest" | null;
+  attendeesCanDraw: boolean;
+}
+
+/** The host owns the meeting's board; people in the call draw unless the host turned that off. */
+export function meetingBoardRoleFor(f: MeetingBoardFacts): BoardRole | null {
+  if (f.attendeeRole === "host") return "owner";
+  if (f.attendeeRole === null) return null;
+  return f.attendeesCanDraw ? "editor" : "viewer";
+}

@@ -41,6 +41,8 @@ jobs:
       LIVEKIT_URL: ws://localhost:7880
       LIVEKIT_API_KEY: devkey
       LIVEKIT_API_SECRET: secret
+      # Whiteboard sync server (Phase 09), started by the end-to-end tests.
+      COLLAB_URL: ws://localhost:1234
     steps:
       - uses: actions/checkout@v5
 
@@ -52,8 +54,10 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Generate a throwaway auth secret
-        run: echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+      - name: Generate throwaway secrets
+        run: |
+          echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+          echo "COLLAB_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
 
       - name: Check formatting
         run: npm run format:check

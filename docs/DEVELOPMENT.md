@@ -60,6 +60,16 @@ Go to http://localhost:3000/sign-in and enter any email address. The 6-digit cod
 
 The call tests use fake cameras and run with the normal end-to-end suite when `LIVEKIT_URL` is set. `LOAD_TEST=1 npm run test:e2e -w @connect/web -- load.spec.ts` runs the 10-person check.
 
+### Whiteboards (Phase 09)
+
+Boards sync through a small server in `apps/collab` (Yjs over WebSocket, saved to the same Postgres database). Add `COLLAB_URL=ws://localhost:1234` and a `COLLAB_SECRET` of at least 32 random characters (`openssl rand -base64 32`) to `apps/web/.env.local`, then run it in a second terminal:
+
+```
+npm run collab
+```
+
+It reads `apps/web/.env.local` too. Without it, board pages say that whiteboards are not set up. The end-to-end tests start it on their own. Excalidraw's fonts and the PDF reader's files are copied into `apps/web/public/vendor/` when you install, so nothing loads from a CDN.
+
 "Continue with Google" only appears when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (see `.env.example`). It needs a free OAuth client in your own Google Cloud account.
 
 ### Connect Admin (Phase 06)
@@ -79,6 +89,7 @@ After pulling changes that add a migration, run `npm run db:migrate -w @connect/
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Starts the app with live reload |
+| `npm run collab` | Starts the whiteboard sync server (Phase 09) |
 | `npm run check` | Formatting, lint, type check and unit tests in one go. Run before pushing |
 | `npm test` | Unit tests only |
 | `npm run build` | Production build |
@@ -105,11 +116,13 @@ brand/                    Logo files
 design/                   Design tokens, mockups and the sign-in prototype
 docs/                     Product, architecture, security, privacy, legal and process docs
 spikes/                   Throwaway experiments (not part of the app)
+apps/collab/              Whiteboard sync server (Hocuspocus), Phase 09
+packages/whiteboard-sync/ Excalidraw and Yjs binding, adapted from y-excalidraw (MIT)
 docker-compose.yml        Local services
 .github/                  CI and Dependabot
 ```
 
-Later phases add `apps/worker` (background jobs) and `apps/collab` (whiteboard sync server) beside `apps/web`.
+Later phases add `apps/worker` (background jobs) beside `apps/web`.
 
 ## Environment variables
 

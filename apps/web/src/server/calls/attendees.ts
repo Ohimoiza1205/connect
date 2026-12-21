@@ -185,3 +185,16 @@ export async function moderate(
       return true;
   }
 }
+
+/** The person's admitted place in the call (user or guest cookie), or null. */
+export async function admittedAttendee(meetingId: string, viewer: Viewer, guestKey?: string) {
+  const prisma = db();
+  const a = viewer
+    ? await prisma.meetingAttendee.findUnique({
+        where: { meetingId_userId: { meetingId, userId: viewer.id } },
+      })
+    : guestKey
+      ? await prisma.meetingAttendee.findFirst({ where: { meetingId, keyHash: sha256(guestKey) } })
+      : null;
+  return a && a.state === "admitted" ? a : null;
+}

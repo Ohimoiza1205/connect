@@ -247,6 +247,21 @@ Architecture and product decision records. Newest decisions take precedence over
   8. Moved out of Phase 08: ringing 1:1 calls (MEET-09) to Phase 13 with live notifications; screen sharing and a speaker view stay in Phase 10; co-hosts in Phase 14.
 - **Dependencies added:** `livekit-client` 2.26.3 (browser media), `livekit-server-sdk` 2.21.0 (tokens and host controls), `@livekit/track-processors` 0.9.1 (background effects; brings `@mediapipe/tasks-vision`). All Apache 2.0.
 
+### D-029 Phase 09: whiteboards
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated)
+- **Decision:**
+  1. Excalidraw 0.18 plus Yjs, as D-017 planned. The y-excalidraw binding (MIT) is adapted into `packages/whiteboard-sync` with credit, typed for 0.18, with tests; fixes: viewers never write, shared images are never deleted by one person, remote changes stay out of local undo, Cmd+Z works on Mac.
+  2. Sync server: Hocuspocus 4 in `apps/collab`, a separate small Node service as `ARCHITECTURE.md` planned. It saves each board's Yjs state to Postgres (`board.state`) 2 seconds after drawing stops and at least every 10 seconds, plus an automatic version every 10 minutes of drawing (last 30 kept; last 50 saved versions kept).
+  3. Access: the web app checks every board on the server and signs a 5-minute ticket (HMAC with `COLLAB_SECRET`) naming the board and view or draw. The sync server refuses other boards, expired or forged tickets, pages from other sites (Origin check) and applies nothing from viewers. When sharing changes, the web app asks the sync server to drop that board's connections; browsers reconnect with a fresh ticket.
+  4. Sharing is by link, for signed-in people only: off (default), view or draw. People who open the link are listed for the owner, who can give one person another role or remove them. Turning the link off stops everyone but the owner. Boards you cannot open look the same as boards that do not exist. No sharing by email yet: it would reveal which addresses have accounts; revisit with Classroom (Phase 11).
+  5. Meeting boards: one per meeting, created on first open, owned by the host. People admitted to the call can draw unless the host turns that off. The host opening it opens it for everyone (sent over the call's data channel, accepted only from the host's server-signed role). After the call it is in the host's Boards list only.
+  6. PDF and image import happens in the browser (pdf.js, at most 30 pages, about 1400 pixels wide, JPEG) and the pictures are stored in the board. Fine for lessons; large files move to proper file storage in Phase 11.
+  7. Self-hosted assets: Excalidraw fonts and pdf.js files are copied into `public/vendor` at install. Excalidraw also lists a CDN copy of each font after ours; our CSP (`font-src 'self'`) makes the browser drop those, so no request leaves for the CDN (the end-to-end test checks this). The sync server's address is added to `connect-src`.
+  8. Mermaid audit findings fixed with npm overrides (`lodash-es` 4.18.1, `@mermaid-js/parser` 1.2.1, `nanoid` 3.3.20); `npm audit --audit-level=high` is clean.
+  9. Exit checks: live sync under 1 second locally (end-to-end test). The stylus matrix needs the owner's devices (D-017 still pending). Multiple pages (WB-09) moved to Phase 11.
+- **Dependencies added:** `@excalidraw/excalidraw` 0.18.1 (MIT), `yjs` 13.6.33 and `y-protocols` 1.0.7 (MIT), `@hocuspocus/provider` and `@hocuspocus/server` 4.11.0 (MIT), `fractional-indexing` 3.2.0 (CC0, same version Excalidraw uses), `pdfjs-dist` 6.5.438 (Apache 2.0), `pg` 8.23.1 (MIT, sync server database access). Test only: `ws` 8.23.4, `@types/pg`, `@types/ws`.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

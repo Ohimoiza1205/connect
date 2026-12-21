@@ -27,6 +27,7 @@ import {
   parseCallMessage,
   type CallMessage,
 } from "./layout";
+import { BoardStage } from "./board-stage";
 import type { JoinChoices } from "./prejoin";
 
 const PANEL_TITLES = {
@@ -83,6 +84,11 @@ export function InCall(props: {
   const [locked, setLocked] = useState(false);
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [announce, setAnnounce] = useState("");
+  const [boardOpen, setBoardOpen] = useState(false);
+  const boardRef = useRef(false);
+  useEffect(() => {
+    boardRef.current = boardOpen;
+  }, [boardOpen]);
   const panelRef = useRef(panel);
   const handRef = useRef(false);
   const onLeave = props.onLeave;
@@ -102,6 +108,8 @@ export function InCall(props: {
         setAnnounce(`${p.name ?? "Someone"} joined`);
         // Tell newcomers that our hand is up (hands are not stored anywhere).
         if (handRef.current) void sendMessage(room, { t: "hand", up: true });
+        // The host tells newcomers that the whiteboard is open.
+        if (props.isHost && boardRef.current) void sendMessage(room, { t: "board", open: true });
       })
       .on(RoomEvent.ParticipantDisconnected, (p) => {
         setHands((h) => {
@@ -135,7 +143,15 @@ export function InCall(props: {
       .on(RoomEvent.DataReceived, (payload, participant) => {
         const msg = parseCallMessage(payload);
         if (!msg || !participant) return;
-        if (msg.t === "hand") {
+        if (msg.t === "board") {
+          // Only the host opens or closes the board for everyone. The role comes from the
+          // server-signed media token, so a participant cannot pretend to be the host.
+          if (participant.attributes.role !== "host") return;
+          setBoardOpen(msg.open);
+          setAnnounce(
+            msg.open ? "The host opened the whiteboard" : "The host closed the whiteboard",
+          );
+        } else if (msg.t === "hand") {
           setHands((h) => {
             const next = new Set(h);
             if (msg.up) next.add(participant.identity);
@@ -284,6 +300,12 @@ export function InCall(props: {
     ]);
   }
 
+  function toggleBoard() {
+    const open = !boardOpen;
+    setBoardOpen(open);
+    if (props.isHost) void sendMessage(room, { t: "board", open });
+  }
+
   return (
     <div className="flex h-dvh flex-col bg-[#1b1c1f] text-[#e8eaed]">
       <p role="status" aria-live="polite" className="sr-only">
@@ -342,14 +364,38 @@ export function InCall(props: {
               </button>
             </div>
           ) : null}
-          <div
-            className="grid min-h-0 flex-1 gap-2"
-            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: "1fr" }}
-          >
-            {shown.map((p) => (
-              <Tile key={p.identity} participant={p} hand={hands.has(p.identity)} />
-            ))}
-          </div>
+          {boardOpen ? (
+            <div className="flex min-h-0 flex-1 gap-2">
+              <BoardStage
+                code={props.code}
+                userName={local.name ?? "Guest"}
+                onClose={toggleBoard}
+              />
+              {/* While the board is open, video moves to a narrow strip beside it. */}
+              <div
+                className="hidden w-48 shrink-0 flex-col gap-2 overflow-y-auto lg:flex"
+                aria-label="Video while the whiteboard is open"
+              >
+                {shown.slice(0, 6).map((p) => (
+                  <div key={p.identity} className="aspect-video shrink-0">
+                    <Tile participant={p} hand={hands.has(p.identity)} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div
+              className="grid min-h-0 flex-1 gap-2"
+              style={{
+                gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+                gridAutoRows: "1fr",
+              }}
+            >
+              {shown.map((p) => (
+                <Tile key={p.identity} participant={p} hand={hands.has(p.identity)} />
+              ))}
+            </div>
+          )}
           {everyone.length > MAX_TILES ? (
             <p className="pt-2 text-center text-sm text-[#bdc1c6]">
               +{everyone.length - MAX_TILES} more in the call
@@ -442,12 +488,12 @@ export function InCall(props: {
         </aside>
       ) : null}
       <div
-        className="flex h-20 shrink-0 items-center gap-2 px-3"
+        className="flex h-20 shrink-0 items-center gap-1 px-2 sm:gap-2 sm:px-3"
         role="toolbar"
         aria-label="Call controls"
       >
         <p className="hidden w-64 truncate text-sm lg:block">{props.title}</p>
-        <div className="flex flex-1 items-center justify-center gap-1.5">
+        <div className="flex flex-1 items-center justify-center gap-1 sm:gap-1.5">
           <ToolButton
             icon={micOn ? "mic" : "micOff"}
             label={micOn ? "Mute" : "Unmute"}
@@ -474,6 +520,7 @@ export function InCall(props: {
             pressed={panel === "effects"}
             onClick={() => setPanel((p) => (p === "effects" ? "none" : "effects"))}
           />
+          <ToolButton icon="board" label="Whiteboard" pressed={boardOpen} onClick={toggleBoard} />
           <button
             type="button"
             onClick={() => {
@@ -531,7 +578,7 @@ function ToolButton(props: {
       type="button"
       aria-pressed={props.pressed}
       onClick={props.onClick}
-      className={`relative flex min-w-12 flex-col items-center gap-0.5 rounded-md px-2 py-1.5 text-xs sm:min-w-16 hover:bg-white/10 ${base} ${state}`}
+      className={`relative flex min-w-10 flex-col items-center gap-0.5 rounded-md px-1.5 py-1.5 text-xs sm:min-w-16 sm:px-2 hover:bg-white/10 ${base} ${state}`}
     >
       <CallIcon name={props.icon} />
       <span className="max-sm:sr-only">{props.label}</span>

@@ -24,13 +24,25 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: {
-    // Tests run against a production build, the way people will use the app.
-    command: `npx next start --port ${PORT}`,
-    url: `http://localhost:${PORT}/api/health`,
-    reuseExistingServer: !process.env.CI,
-    // Codes and guardian links are written to .outbox/emails.jsonl instead of being emailed.
-    env: { APP_URL: `http://localhost:${PORT}`, EMAIL_TRANSPORT: "outbox" },
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      // Tests run against a production build, the way people will use the app.
+      command: `npx next start --port ${PORT}`,
+      url: `http://localhost:${PORT}/api/health`,
+      reuseExistingServer: !process.env.CI,
+      // Codes and guardian links are written to .outbox/emails.jsonl instead of being emailed.
+      env: { APP_URL: `http://localhost:${PORT}`, EMAIL_TRANSPORT: "outbox" },
+      timeout: 120_000,
+    },
+    {
+      // Whiteboard sync server (Phase 09). Reads COLLAB_SECRET and DATABASE_URL from the
+      // environment or .env.local, like the web app.
+      command:
+        "node --env-file-if-exists=.env.local --experimental-strip-types --no-warnings ../collab/src/main.ts",
+      url: "http://127.0.0.1:1234/health",
+      reuseExistingServer: !process.env.CI,
+      env: { APP_URL: `http://localhost:${PORT}` },
+      timeout: 30_000,
+    },
+  ],
 });

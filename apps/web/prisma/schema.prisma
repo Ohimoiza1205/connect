@@ -40,6 +40,8 @@ model User {
   guardianRequests  GuardianRequest[]
   hostedMeetings    Meeting[]          @relation("hostedMeetings")
   tipDismissals     TipDismissal[]
+  boards            Board[]
+  boardMemberships  BoardMember[]
 
   @@map("user")
 }
@@ -304,6 +306,7 @@ model Meeting {
 
   invites   MeetingInvite[]
   attendees MeetingAttendee[]
+  board     Board?
 
   @@index([hostId, startsAt])
   @@map("meeting")
@@ -354,4 +357,70 @@ model MeetingAttendee {
   @@unique([meetingId, userId])
   @@index([meetingId, state])
   @@map("meeting_attendee")
+}
+
+/// A whiteboard (Phase 09, D-029). The drawing itself is a Yjs document kept in `state` and written
+/// by the sync server (apps/collab). Content: staff tooling never reads it.
+model Board {
+  id               String    @id
+  ownerId          String
+  owner            User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title            String
+  /// Set for the board that belongs to a meeting; null for standalone boards.
+  meetingId        String?   @unique
+  meeting          Meeting?  @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  /// What signed-in people with the link may do: "none" (default), "view" or "edit".
+  linkAccess       String    @default("none")
+  viewersCanExport Boolean   @default(true)
+  /// Meeting boards only: false when the host lets only themselves draw.
+  attendeesCanDraw Boolean   @default(true)
+  /// Yjs document state (Y.encodeStateAsUpdate). Null until the first stroke is saved.
+  state            Bytes?
+  sizeBytes        Int       @default(0)
+  /// Last time the sync server saved a change.
+  editedAt         DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  members  BoardMember[]
+  versions BoardVersion[]
+
+  @@index([ownerId, updatedAt])
+  @@map("board")
+}
+
+/// Someone who opened a board from its shared link. Recorded so it shows under "Shared with
+/// you" and so the owner can see who has it and change one person's access.
+model BoardMember {
+  id        String   @id
+  boardId   String
+  board     Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Set by the owner: "editor", "viewer" or "removed". Null follows the link setting.
+  role      String?
+  createdAt DateTime @default(now())
+  /// Last time this person opened the board, for "Shared with you" ordering.
+  openedAt  DateTime @default(now())
+
+  @@unique([boardId, userId])
+  @@index([userId, openedAt])
+  @@map("board_member")
+}
+
+/// A saved copy of a board's Yjs state. "auto" every 10 minutes of editing (sync server),
+/// "manual" from Save version, "before_restore" taken just before a restore.
+model BoardVersion {
+  id          String   @id
+  boardId     String
+  board       Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  kind        String
+  label       String?
+  createdById String?
+  state       Bytes
+  sizeBytes   Int
+  createdAt   DateTime @default(now())
+
+  @@index([boardId, createdAt])
+  @@map("board_version")
 }

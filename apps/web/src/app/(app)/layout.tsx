@@ -15,16 +15,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         Skip to content
       </a>
       <header className="border-b border-border-subtle">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-5">
+        <div className="mx-auto flex min-h-14 w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-2">
           <Link href="/home" aria-label="Connect home" className="rounded-md">
             <Logo />
           </Link>
-          <nav aria-label="Account" className="flex items-center gap-4 text-sm">
+          <nav aria-label="Account" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <Link href="/home" className="text-text-2 hover:text-text">
               Home
             </Link>
             <Link href="/meetings" className="text-text-2 hover:text-text">
               Meetings
+            </Link>
+            <Link href="/boards" className="text-text-2 hover:text-text">
+              Boards
             </Link>
             <Link href="/settings" className="text-text-2 hover:text-text">
               Settings

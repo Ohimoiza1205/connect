@@ -4,9 +4,9 @@ export const privacyPolicy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
   summary: "What we collect, why, how long we keep it, and your rights.",
-  version: "0.5 (draft)",
+  version: "0.6 (draft)",
   effective: null,
-  updated: "2026-12-20",
+  updated: "2026-12-21",
   reviewed: false,
   sections: [
     {
@@ -48,6 +48,7 @@ export const privacyPolicy: LegalDoc = {
             "Meeting details: title, times, repeat and security settings, who hosted, who was invited (email addresses), who joined or waited in the lobby (including the name a guest types) and whether the host let them in. A passcode, if the host sets one, is stored scrambled. Used to run meetings, send invitations and calendar updates, and show your history.",
             "Meeting audio, video and screen shares: passed through our media servers in real time and not stored, unless someone records the meeting. Recording is always visible to everyone in the meeting. Background blur and backgrounds are applied on your own device.",
             "In-meeting chat and raised hands: sent only to the people in the call and not saved after it ends.",
+            "Whiteboards: what you and others draw, write or import (PDFs and images are turned into pictures in your browser), the board's name, its sharing setting, who opened a shared board and earlier versions. While you draw, the names of people on the board and where their pointer is are shown to the others on it. A meeting's board belongs to the host.",
             "Recordings, captions and transcripts, when a host chooses to make them.",
             "Messages, whiteboards, classes, materials, assignments, submissions, grades and files that you and others create.",
             "Support requests and abuse reports you send us.",
@@ -98,7 +99,7 @@ export const privacyPolicy: LegalDoc = {
             "Sessions: up to 90 days. Security logs: up to 12 months.",
             "Meeting details: 12 months.",
             "Meeting audio and video: not stored unless recorded. Recordings: until deleted, or until an automatic expiry period that will be published with the recording feature.",
-            "Messages, boards, classes and files: until you or the class owner delete them. Earlier whiteboard versions are pruned after 90 days.",
+            "Messages, boards, classes and files: until you or the class owner delete them. For each whiteboard we keep the last 30 automatic versions and the last 50 versions people saved.",
             "Support requests and abuse reports: 24 months.",
             "Records of the policies you accepted: while your account exists, plus any period the law requires.",
           ],

@@ -1,0 +1,113 @@
+"use client";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useState } from "react";
+import { setOwnAssetPath } from "./asset-path";
+import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
+
+const Canvas = dynamic(
+  () => {
+    setOwnAssetPath();
+    return import("./excalidraw-canvas");
+  },
+  {
+    ssr: false,
+    loading: () => <Loading />,
+  },
+);
+
+function Loading() {
+  return (
+    <div className="grid h-full place-items-center text-sm text-text-2" role="status">
+      Opening the board…
+    </div>
+  );
+}
+
+/** Asks the web app for a sync ticket. Any refusal means the person cannot open the board now. */
+export async function fetchTicket(endpoint: string, boardId?: string): Promise<Ticket> {
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) return { kind: "gone" };
+  const body = (await res.json()) as
+    | (Omit<Extract<Ticket, { kind: "ok" }>, "boardId"> & { boardId?: string })
+    | { kind: "not_configured" };
+  if (body.kind !== "ok") return body;
+  return { ...body, boardId: body.boardId ?? boardId ?? "" };
+}
+
+export interface WhiteboardProps {
+  /** POST endpoint that returns a ticket: /api/boards/<id>/ticket or /api/meetings/<code>/board. */
+  ticketEndpoint: string;
+  boardId?: string;
+  userName: string;
+  canExport: boolean;
+  onReady?: (h: WhiteboardHandle | null) => void;
+  onStatus?: (s: SyncStatus) => void;
+  /** Called with the latest ticket, so the page can show "View only" or other changes. */
+  onTicket?: (t: Ticket) => void;
+}
+
+/**
+ * A live board. Fetches a ticket, then loads the drawing surface. When access changes (the owner
+ * made you a viewer, or removed you) it asks again and reopens the board with the new access.
+ */
+export function Whiteboard(props: WhiteboardProps) {
+  const { ticketEndpoint, boardId, onTicket } = props;
+  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [generation, setGeneration] = useState(0);
+
+  const getTicket = useCallback(
+    () => fetchTicket(ticketEndpoint, boardId),
+    [ticketEndpoint, boardId],
+  );
+
+  useEffect(() => {
+    let live = true;
+    getTicket().then((t) => {
+      if (!live) return;
+      setTicket(t);
+      onTicket?.(t);
+    });
+    return () => {
+      live = false;
+    };
+  }, [getTicket, generation, onTicket]);
+
+  const onAccessChanged = useCallback(() => {
+    props.onReady?.(null);
+    setTicket(null);
+    setGeneration((g) => g + 1);
+    // props.onReady is stable enough: a stale one only misses a null, which is harmless.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!ticket) return <Loading />;
+  if (ticket.kind === "not_configured") {
+    return (
+      <div className="grid h-full place-items-center p-6 text-center text-sm text-text-2">
+        Whiteboards are not set up on this server yet. The sync server (COLLAB_URL) is missing.
+      </div>
+    );
+  }
+  if (ticket.kind === "gone") {
+    return (
+      <div className="grid h-full place-items-center p-6 text-center text-sm text-text-2">
+        You cannot open this board. The owner may have stopped sharing it.
+      </div>
+    );
+  }
+  return (
+    <Canvas
+      key={`${generation}`}
+      firstTicket={ticket}
+      getTicket={getTicket}
+      userName={props.userName}
+      canExport={props.canExport}
+      onStatus={(s) => props.onStatus?.(s)}
+      onAccessChanged={onAccessChanged}
+      onReady={(h) => props.onReady?.(h)}
+    />
+  );
+}

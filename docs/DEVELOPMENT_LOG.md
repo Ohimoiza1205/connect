@@ -115,3 +115,15 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Background effects (D-026): slight blur, blur and four built-in backgrounds, processed on the device with files served from our own site. In-call tips after two minutes, never while talking.
 - Tests: 229 unit tests; real two-person call tests on desktop and phone (lobby, chat, hands, blur, remove, end) and a 10-person load check (all joined in under 0.6 s locally). CI now runs a LiveKit server.
 - Recorded D-028. New dependencies: livekit-client, livekit-server-sdk, @livekit/track-processors. Nothing deployed: hosting needs the owner's LiveKit account.
+
+## 2026-12-21: Phase 09, whiteboards and teaching tools
+
+- Boards page with your boards and boards shared with you; New board opens a full-screen board you can rename.
+- Live drawing with Excalidraw: pen, shapes, text, arrows, eraser, laser pointer, other people's pointers with names, undo of your own changes, view-only mode.
+- Sync server (`apps/collab`, Hocuspocus) saves as you draw; status shows "All changes saved", "Saving…" or offline.
+- Versions: automatic every 10 minutes while drawing, Save version, restore (current board saved first, undoable).
+- Import a PDF (up to 30 pages) or an image to write on; download as PNG or SVG.
+- Sharing by link (off, view, draw), with per-person changes and removal; access changes take effect within a second.
+- In meetings: a Whiteboard button; the host opens it for everyone and can let only themselves draw; video moves to a strip beside it.
+- Privacy Policy draft 0.6 discloses boards. Tests: 258 unit tests (including the sync server and binding); new end-to-end tests for sharing, live sync under 1 s, PDF import, versions, access removal and the meeting board. CI starts the sync server.
+- Recorded D-029. Nothing deployed: hosting the sync server needs the owner.

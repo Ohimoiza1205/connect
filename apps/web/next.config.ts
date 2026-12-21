@@ -22,6 +22,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // The whiteboard binding ships as TypeScript source from packages/whiteboard-sync (D-029).
+  transpilePackages: ["@connect/whiteboard-sync"],
   // forbidden() for staff without permission in Connect Admin (Phase 06, ADM-AC-03).
   experimental: { authInterrupts: true },
   turbopack: {

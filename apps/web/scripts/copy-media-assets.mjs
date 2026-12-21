@@ -19,3 +19,32 @@ if (existsSync(from)) {
   cpSync(from, to, { recursive: true });
   console.log("copy-media-assets: copied MediaPipe wasm files");
 }
+
+// Whiteboard assets (Phase 09): Excalidraw's fonts and the PDF reader's worker, served from our
+// own site (D-017: font-src 'self', no CDN).
+function copyFrom(pkgName, sub, dest) {
+  let base;
+  try {
+    // Some packages do not export package.json: start from the main file and walk up.
+    base = path.dirname(require.resolve(pkgName));
+    while (!existsSync(path.join(base, "package.json")) || !base.endsWith(pkgName)) {
+      const up = path.dirname(base);
+      if (up === base) throw new Error("not found");
+      base = up;
+    }
+  } catch {
+    console.log(`copy-media-assets: ${pkgName} not installed, skipping`);
+    return;
+  }
+  const src = path.join(base, sub);
+  const out = path.join(import.meta.dirname, "..", "public", "vendor", dest);
+  if (!existsSync(src)) return;
+  mkdirSync(path.dirname(out), { recursive: true });
+  cpSync(src, out, { recursive: true });
+  console.log(`copy-media-assets: copied ${pkgName}/${sub}`);
+}
+copyFrom("@excalidraw/excalidraw", "dist/prod/fonts", "excalidraw/fonts");
+copyFrom("pdfjs-dist", "build/pdf.worker.min.mjs", "pdfjs/pdf.worker.min.mjs");
+copyFrom("pdfjs-dist", "cmaps", "pdfjs/cmaps");
+copyFrom("pdfjs-dist", "standard_fonts", "pdfjs/standard_fonts");
+copyFrom("pdfjs-dist", "wasm", "pdfjs/wasm");

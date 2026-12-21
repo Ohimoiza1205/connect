@@ -39,7 +39,12 @@ export type AuditAction =
   | "meeting_updated"
   | "meeting_cancelled"
   | "meeting_passcode_failed"
-  | "meeting_moderated";
+  | "meeting_moderated"
+  // Whiteboards (Phase 09). Titles and drawings are never stored in the audit log.
+  | "board_created"
+  | "board_deleted"
+  | "board_sharing_changed"
+  | "board_version_restored";
 
 /**
  * Record a security event (SEC-40). Stores no codes, tokens, message content or full IPs (SEC-41).

@@ -43,6 +43,18 @@ describe("server environment", () => {
     ).toBe("a");
   });
 
+  it("requires the whiteboard sync address and secret together", () => {
+    expect(() => parseServerEnv({ COLLAB_URL: "ws://localhost:1234" })).toThrow(/COLLAB_URL/);
+    expect(() =>
+      parseServerEnv({ COLLAB_URL: "ws://localhost:1234", COLLAB_SECRET: "short" }),
+    ).toThrow(/COLLAB_SECRET/);
+    const env = parseServerEnv({
+      COLLAB_URL: "ws://localhost:1234",
+      COLLAB_SECRET: "x".repeat(32),
+    });
+    expect(env.COLLAB_URL).toBe("ws://localhost:1234");
+  });
+
   it("rejects a short auth secret", () => {
     expect(() => parseServerEnv({ BETTER_AUTH_SECRET: "short" })).toThrow(/BETTER_AUTH_SECRET/);
   });

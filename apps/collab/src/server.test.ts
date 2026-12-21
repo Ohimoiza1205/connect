@@ -1,0 +1,169 @@
+import { createHmac } from "node:crypto";
+import { HocuspocusProvider } from "@hocuspocus/provider";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import WebSocket from "ws";
+import * as Y from "yjs";
+import { createCollabServer } from "./server.ts";
+import { memoryStore } from "./store.ts";
+import type { BoardTicket } from "./token.ts";
+
+const SECRET = "test-secret-0123456789abcdef0123456789";
+const ORIGIN = "http://app.test";
+const boards = new Map<string, Uint8Array>([
+  ["b1", new Uint8Array()],
+  ["b2", new Uint8Array()],
+]);
+const server = createCollabServer({
+  secret: SECRET,
+  appOrigin: ORIGIN,
+  store: memoryStore(boards),
+  port: 0,
+});
+let url = "";
+
+function ticket(claims: Partial<BoardTicket>, secret = SECRET): string {
+  const full = { b: "b1", s: "u1", n: "Ada", r: "edit", e: Date.now() / 1000 + 60, ...claims };
+  const body = Buffer.from(JSON.stringify(full)).toString("base64url");
+  return `${body}.${createHmac("sha256", secret).update(body).digest("base64url")}`;
+}
+
+/** A browser-like socket that sends an Origin header. */
+function socketFrom(origin: string) {
+  return class extends WebSocket {
+    constructor(address: string, protocols?: string | string[]) {
+      super(address, protocols, { origin });
+    }
+  };
+}
+
+function connect(
+  token: string | (() => string),
+  opts: { name?: string; origin?: string; retry?: boolean } = {},
+) {
+  const doc = new Y.Doc();
+  const events = { authFailed: false, synced: false };
+  const provider = new HocuspocusProvider({
+    url,
+    name: opts.name ?? "board:b1",
+    document: doc,
+    token,
+    WebSocketPolyfill: socketFrom(opts.origin ?? ORIGIN),
+    maxAttempts: opts.retry ? 0 : 1,
+    delay: 50,
+    minDelay: 50,
+    onAuthenticationFailed: () => {
+      events.authFailed = true;
+    },
+    onSynced: () => {
+      events.synced = true;
+    },
+  });
+  return { doc, provider, events };
+}
+
+async function until(check: () => boolean, ms = 3000) {
+  const end = Date.now() + ms;
+  while (!check()) {
+    if (Date.now() > end) throw new Error("timed out");
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}
+
+beforeAll(async () => {
+  await server.listen();
+  url = `ws://127.0.0.1:${server.address.port}`;
+});
+afterAll(async () => {
+  await server.destroy();
+});
+
+describe("whiteboard sync server", () => {
+  it("syncs edits between two people and saves them", async () => {
+    const a = connect(ticket({ s: "u1" }));
+    const b = connect(ticket({ s: "u2", n: "Grace" }));
+    await until(() => a.events.synced && b.events.synced);
+    a.doc.getArray("elements").push(["hello"]);
+    await until(() => b.doc.getArray("elements").length === 1);
+    expect(b.doc.getArray("elements").get(0)).toBe("hello");
+    a.provider.destroy();
+    b.provider.destroy();
+    // Last person left: the board is saved.
+    await until(() => (boards.get("b1")?.length ?? 0) > 2);
+    const saved = new Y.Doc();
+    Y.applyUpdate(saved, boards.get("b1")!);
+    expect(saved.getArray("elements").toArray()).toEqual(["hello"]);
+  });
+
+  it("never applies changes from a viewer", async () => {
+    const editor = connect(ticket({ b: "b2", s: "u1" }), { name: "board:b2" });
+    const viewer = connect(ticket({ b: "b2", s: "u3", r: "view" }), { name: "board:b2" });
+    await until(() => editor.events.synced && viewer.events.synced);
+    viewer.doc.getArray("elements").push(["sneaky"]);
+    editor.doc.getArray("elements").push(["real"]);
+    await until(() => viewer.doc.getArray("elements").toArray().includes("real"));
+    await new Promise((r) => setTimeout(r, 200));
+    expect(editor.doc.getArray("elements").toArray()).toEqual(["real"]);
+    editor.provider.destroy();
+    viewer.provider.destroy();
+  });
+
+  it("refuses a ticket for another board, a forged or expired ticket", async () => {
+    const wrongBoard = connect(ticket({ b: "b2" }), { name: "board:b1" });
+    const forged = connect(ticket({}, "not-the-secret"));
+    const expired = connect(ticket({ e: 1 }));
+    await until(
+      () => wrongBoard.events.authFailed && forged.events.authFailed && expired.events.authFailed,
+    );
+    for (const c of [wrongBoard, forged, expired]) {
+      expect(c.events.synced).toBe(false);
+      c.provider.destroy();
+    }
+  });
+
+  it("refuses a board that does not exist", async () => {
+    const c = connect(ticket({ b: "missing" }), { name: "board:missing" });
+    await new Promise((r) => setTimeout(r, 400));
+    expect(c.events.synced).toBe(false);
+    c.provider.destroy();
+  });
+
+  it("refuses connections from another site", async () => {
+    const c = connect(ticket({}), { origin: "https://evil.example" });
+    await new Promise((r) => setTimeout(r, 400));
+    expect(c.events.synced).toBe(false);
+    c.provider.destroy();
+  });
+
+  it("keeps syncing after the web app closes a board's connections", async () => {
+    let tickets = 0;
+    const a = connect(() => (tickets++, ticket({ s: "u1" })), { retry: true });
+    const b = connect(() => ticket({ s: "u2" }), { retry: true });
+    await until(() => a.events.synced && b.events.synced);
+    const http = `http://127.0.0.1:${server.address.port}`;
+    const ts = String(Math.floor(Date.now() / 1000));
+    const mac = createHmac("sha256", SECRET).update(`/internal/close\nb1\n${ts}`).digest("hex");
+    await fetch(`${http}/internal/close?board=b1&ts=${ts}&mac=${mac}`, { method: "POST" });
+    await new Promise((r) => setTimeout(r, 300));
+    await until(() => a.provider.isSynced && b.provider.isSynced, 5000);
+    b.doc.getArray("elements").push(["after-close"]);
+    await until(() => a.doc.getArray("elements").toArray().includes("after-close"), 5000);
+    // It asked for a fresh ticket when it reconnected.
+    expect(tickets).toBeGreaterThan(1);
+    a.provider.destroy();
+    b.provider.destroy();
+  });
+
+  it("answers health checks and checks signatures on internal requests", async () => {
+    const http = `http://127.0.0.1:${server.address.port}`;
+    expect(await (await fetch(`${http}/health`)).text()).toBe("ok");
+    const ts = String(Math.floor(Date.now() / 1000));
+    const mac = createHmac("sha256", SECRET).update(`/internal/close\nb1\n${ts}`).digest("hex");
+    const ok = await fetch(`${http}/internal/close?board=b1&ts=${ts}&mac=${mac}`, {
+      method: "POST",
+    });
+    expect(ok.status).toBe(204);
+    const bad = await fetch(`${http}/internal/close?board=b1&ts=${ts}&mac=00`, { method: "POST" });
+    expect(bad.status).toBe(403);
+    expect((await fetch(`${http}/other`)).status).toBe(404);
+  });
+});

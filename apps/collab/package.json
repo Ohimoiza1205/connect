@@ -1,0 +1,28 @@
+{
+  "name": "@connect/collab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Whiteboard sync server: Yjs over WebSocket (Hocuspocus), saved to Postgres.",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=../web/.env.local --experimental-strip-types --no-warnings=ExperimentalWarning src/main.ts",
+    "dev": "node --env-file-if-exists=../web/.env.local --experimental-strip-types --no-warnings=ExperimentalWarning --watch src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hocuspocus/server": "4.11.0",
+    "pg": "8.23.1",
+    "y-protocols": "1.0.7",
+    "yjs": "13.6.33"
+  },
+  "devDependencies": {
+    "@hocuspocus/provider": "4.11.0",
+    "@types/node": "22",
+    "@types/pg": "8.23.1",
+    "@types/ws": "8.18.2",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "ws": "8.23.4"
+  }
+}

@@ -12,7 +12,11 @@ export function gridColumns(n: number, narrow = false): number {
 /** Most tiles shown at once; the rest are listed as "+N more" (big lectures, D-025). */
 export const MAX_TILES = 25;
 
-export type CallMessage = { t: "chat"; id: string; text: string } | { t: "hand"; up: boolean };
+export type CallMessage =
+  | { t: "chat"; id: string; text: string }
+  | { t: "hand"; up: boolean }
+  /** The host opened or closed the whiteboard for everyone (Phase 09). */
+  | { t: "board"; open: boolean };
 
 /** Parse a data message from another participant, ignoring anything malformed or oversized. */
 export function parseCallMessage(bytes: Uint8Array): CallMessage | null {
@@ -26,6 +30,7 @@ export function parseCallMessage(bytes: Uint8Array): CallMessage | null {
       return text ? { t: "chat", id: v.id.slice(0, 40), text } : null;
     }
     if (v.t === "hand" && typeof v.up === "boolean") return { t: "hand", up: v.up };
+    if (v.t === "board" && typeof v.open === "boolean") return { t: "board", open: v.open };
     return null;
   } catch {
     return null;

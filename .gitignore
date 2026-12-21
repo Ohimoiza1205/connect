@@ -19,3 +19,5 @@ dist/
 apps/web/src/generated/
 .outbox/
 apps/web/public/vendor/mediapipe/wasm/
+apps/web/public/vendor/excalidraw/
+apps/web/public/vendor/pdfjs/

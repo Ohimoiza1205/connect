@@ -1,0 +1,192 @@
+"use client";
+/**
+ * The drawing surface: Excalidraw kept in step with a Yjs document on the sync server (D-017,
+ * D-029). Loaded only on board pages and when a board is opened in a call, because Excalidraw is
+ * large. Fonts load from our own site (/vendor/excalidraw), never a CDN.
+ */
+import { CaptureUpdateAction, Excalidraw, MainMenu, WelcomeScreen } from "@excalidraw/excalidraw";
+import "@excalidraw/excalidraw/index.css";
+import type { ExcalidrawImperativeAPI, BinaryFileData } from "@excalidraw/excalidraw/types";
+import { HocuspocusProvider, WebSocketStatus } from "@hocuspocus/provider";
+import { ExcalidrawBinding, yjsToElements, type YElement } from "@connect/whiteboard-sync";
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import { useEffect, useRef, useState } from "react";
+import * as Y from "yjs";
+import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
+
+/** Pointer colours for other people, from the design system's data colours. */
+const COLORS = ["#1d5bd6", "#0f7b5f", "#b4540a", "#8a3ffc", "#c8302a", "#00708a", "#6b6b00"];
+
+export interface CanvasProps {
+  /** Asks the web app for a ticket. Throws "gone" when access was removed. */
+  getTicket: () => Promise<Ticket>;
+  /** The first ticket, already fetched by the parent. */
+  firstTicket: Extract<Ticket, { kind: "ok" }>;
+  userName: string;
+  canExport: boolean;
+  onStatus: (s: SyncStatus) => void;
+  /** Called when the person's access changed (view only now, or removed). */
+  onAccessChanged: () => void;
+  onReady?: (h: WhiteboardHandle) => void;
+  theme?: "light" | "dark";
+}
+
+export default function ExcalidrawCanvas(props: CanvasProps) {
+  const { firstTicket } = props;
+  const readOnly = firstTicket.readOnly;
+  const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const binding = useRef<ExcalidrawBinding | null>(null);
+  const latest = useRef(props);
+  useEffect(() => {
+    latest.current = props;
+  });
+
+  useEffect(() => {
+    if (!api || !wrap.current) return;
+    const doc = new Y.Doc();
+    const yElements = doc.getArray<YElement>("elements");
+    const yAssets = doc.getMap<BinaryFileData>("assets");
+    let first = true;
+    let unsynced = 0;
+    let status: WebSocketStatus = WebSocketStatus.Connecting;
+    let synced = false;
+    const report = () => {
+      const s: SyncStatus =
+        status === WebSocketStatus.Disconnected
+          ? "offline"
+          : !synced
+            ? "connecting"
+            : readOnly
+              ? "view_only"
+              : unsynced > 0
+                ? "saving"
+                : "saved";
+      latest.current.onStatus(s);
+    };
+
+    const provider = new HocuspocusProvider({
+      url: firstTicket.url,
+      name: `board:${firstTicket.boardId}`,
+      document: doc,
+      token: async () => {
+        if (first) {
+          first = false;
+          return firstTicket.token;
+        }
+        const t = await latest.current.getTicket().catch(() => null);
+        if (!t || t.kind !== "ok" || t.readOnly !== readOnly) {
+          latest.current.onAccessChanged();
+          return "";
+        }
+        return t.token;
+      },
+      onStatus: ({ status: s }) => {
+        status = s;
+        if (s !== WebSocketStatus.Connected) synced = false;
+        report();
+      },
+      onSynced: ({ state }) => {
+        synced = state;
+        report();
+      },
+      onUnsyncedChanges: ({ number }) => {
+        unsynced = number;
+        report();
+      },
+    });
+
+    const color = COLORS[Math.abs(hash(props.userName)) % COLORS.length];
+    provider.awareness?.setLocalStateField("user", {
+      name: props.userName,
+      color,
+      colorLight: `${color}33`,
+    });
+
+    const undoManager = new Y.UndoManager(yElements);
+    const b = new ExcalidrawBinding(yElements, yAssets, api, provider.awareness ?? undefined, {
+      dom: wrap.current,
+      undoManager,
+      readOnly,
+      captureNever: CaptureUpdateAction.NEVER,
+    });
+    binding.current = b;
+    latest.current.onReady?.({
+      api,
+      encodeState: () => Y.encodeStateAsUpdate(doc),
+      elementsOf: (state: Uint8Array) => {
+        const d = new Y.Doc();
+        Y.applyUpdate(d, state);
+        return {
+          elements: yjsToElements<ExcalidrawElement>(d.getArray<YElement>("elements")),
+          files: Object.fromEntries(d.getMap<BinaryFileData>("assets").entries()),
+        };
+      },
+    });
+
+    return () => {
+      b.destroy();
+      binding.current = null;
+      undoManager.destroy();
+      provider.destroy();
+      doc.destroy();
+    };
+    // The ticket and role are fixed for this canvas; the parent remounts it when they change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api]);
+
+  return (
+    <div ref={wrap} className="h-full w-full" data-board-canvas>
+      <Excalidraw
+        excalidrawAPI={setApi}
+        isCollaborating
+        viewModeEnabled={readOnly}
+        onPointerUpdate={(p) => binding.current?.onPointerUpdate(p)}
+        onChange={(elements) => {
+          // Element count for screen readers' summary and for tests; set directly, no re-render.
+          wrap.current?.setAttribute(
+            "data-elements",
+            String(elements.filter((e) => !e.isDeleted).length),
+          );
+        }}
+        aiEnabled={false}
+        langCode="en"
+        theme={props.theme ?? "light"}
+        validateEmbeddable={false}
+        UIOptions={{
+          canvasActions: {
+            loadScene: false,
+            saveToActiveFile: false,
+            export: false,
+            saveAsImage: props.canExport,
+            clearCanvas: !readOnly,
+            toggleTheme: true,
+            changeViewBackgroundColor: !readOnly,
+          },
+          tools: { image: !readOnly },
+        }}
+      >
+        <MainMenu>
+          {props.canExport ? <MainMenu.DefaultItems.SaveAsImage /> : null}
+          <MainMenu.DefaultItems.SearchMenu />
+          <MainMenu.DefaultItems.Help />
+          {readOnly ? null : <MainMenu.DefaultItems.ClearCanvas />}
+          <MainMenu.Separator />
+          <MainMenu.DefaultItems.ToggleTheme />
+          {readOnly ? null : <MainMenu.DefaultItems.ChangeCanvasBackground />}
+        </MainMenu>
+        <WelcomeScreen>
+          <WelcomeScreen.Hints.ToolbarHint />
+          <WelcomeScreen.Hints.MenuHint />
+          <WelcomeScreen.Hints.HelpHint />
+        </WelcomeScreen>
+      </Excalidraw>
+    </div>
+  );
+}
+
+function hash(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return h;
+}

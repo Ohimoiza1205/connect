@@ -1,0 +1,36 @@
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import type { BinaryFiles, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+
+/** What the web app answers when asked for a sync server ticket. */
+export type Ticket =
+  | {
+      kind: "ok";
+      url: string;
+      token: string;
+      readOnly: boolean;
+      boardId: string;
+      /** Meeting boards only. */
+      isHost?: boolean;
+      attendeesCanDraw?: boolean;
+    }
+  | { kind: "not_configured" }
+  | { kind: "gone" };
+
+export type SyncStatus = "connecting" | "saved" | "saving" | "offline" | "view_only";
+
+export const STATUS_TEXT: Record<SyncStatus, string> = {
+  connecting: "Connecting…",
+  saved: "All changes saved",
+  saving: "Saving…",
+  offline: "Offline. Changes will be sent when you reconnect.",
+  view_only: "View only",
+};
+
+/** Given to the page once the board is live. */
+export interface WhiteboardHandle {
+  api: ExcalidrawImperativeAPI;
+  /** The whole board as a Yjs update, for Save version. */
+  encodeState: () => Uint8Array;
+  /** Reads a saved version without opening it. */
+  elementsOf: (state: Uint8Array) => { elements: ExcalidrawElement[]; files: BinaryFiles };
+}

@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { boardRoleFor, canOnBoard, meetingBoardRoleFor } from "./whiteboard";
+
+describe("boardRoleFor", () => {
+  const none = { isOwner: false, memberRole: null, linkAccess: "none" } as const;
+
+  it("gives the owner the owner role whatever else is set", () => {
+    expect(boardRoleFor({ ...none, isOwner: true, memberRole: "viewer" })).toBe("owner");
+  });
+
+  it("gives nothing while the link is off", () => {
+    expect(boardRoleFor(none)).toBeNull();
+    expect(boardRoleFor({ ...none, memberRole: "editor" })).toBeNull();
+  });
+
+  it("uses the link setting for people the owner has not changed", () => {
+    expect(boardRoleFor({ ...none, linkAccess: "view" })).toBe("viewer");
+    expect(boardRoleFor({ ...none, linkAccess: "edit" })).toBe("editor");
+  });
+
+  it("lets the owner give one person another role or remove them", () => {
+    expect(boardRoleFor({ ...none, memberRole: "viewer", linkAccess: "edit" })).toBe("viewer");
+    expect(boardRoleFor({ ...none, memberRole: "editor", linkAccess: "view" })).toBe("editor");
+    expect(boardRoleFor({ ...none, memberRole: "removed", linkAccess: "edit" })).toBeNull();
+  });
+});
+
+describe("meetingBoardRoleFor", () => {
+  it("makes the host the owner", () => {
+    expect(meetingBoardRoleFor({ attendeeRole: "host", attendeesCanDraw: false })).toBe("owner");
+  });
+
+  it("lets people in the call draw unless the host turned it off", () => {
+    expect(meetingBoardRoleFor({ attendeeRole: "guest", attendeesCanDraw: true })).toBe("editor");
+    expect(meetingBoardRoleFor({ attendeeRole: "participant", attendeesCanDraw: false })).toBe(
+      "viewer",
+    );
+  });
+
+  it("gives nothing to people not admitted to the call", () => {
+    expect(meetingBoardRoleFor({ attendeeRole: null, attendeesCanDraw: true })).toBeNull();
+  });
+
+  it("only lets drawers restore and only owners delete", () => {
+    const viewer = { role: "viewer" as const, viewersCanExport: true };
+    expect(canOnBoard(viewer, "restore_version").allowed).toBe(false);
+    expect(canOnBoard(viewer, "export").allowed).toBe(true);
+    expect(canOnBoard({ ...viewer, role: "editor" }, "delete").allowed).toBe(false);
+  });
+});

@@ -3,7 +3,12 @@
  * those trusted scripts load the app's own chunks. Styles keep 'unsafe-inline' because React and
  * next/image set style attributes, which cannot carry a nonce; injected styles cannot run code.
  */
-export function buildCsp(nonce: string, isDev: boolean, mediaServer?: string): string {
+export function buildCsp(
+  nonce: string,
+  isDev: boolean,
+  mediaServer?: string,
+  collabServer?: string,
+): string {
   return [
     "default-src 'self'",
     // 'wasm-unsafe-eval' lets the background-effects model (WebAssembly, served from our own
@@ -12,7 +17,7 @@ export function buildCsp(nonce: string, isDev: boolean, mediaServer?: string): s
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
-    `connect-src 'self'${mediaOrigins(mediaServer)}`,
+    `connect-src 'self'${mediaOrigins(mediaServer)}${mediaOrigins(collabServer)}`,
     "media-src 'self' blob:",
     "worker-src 'self' blob:",
     "object-src 'none'",
@@ -27,7 +32,7 @@ export function buildCsp(nonce: string, isDev: boolean, mediaServer?: string): s
 export const API_CSP = "default-src 'none'; frame-ancestors 'none'";
 
 /**
- * The LiveKit server the browser talks to (signalling over WebSocket, plus HTTPS for region
+ * The LiveKit server (or the whiteboard sync server) the browser talks to (signalling over WebSocket, plus HTTPS for region
  * checks). Only a valid ws, wss, http or https origin is added; anything else adds nothing.
  */
 export function mediaOrigins(url: string | undefined): string {

@@ -26,6 +26,11 @@ describe("media server origins", () => {
     );
     expect(mediaOrigins("ws://localhost:7880")).toBe(" ws://localhost:7880 http://localhost:7880");
   });
+  it("adds the whiteboard sync server too", () => {
+    expect(buildCsp("n", false, "wss://media.example.com", "wss://boards.example.com")).toContain(
+      "connect-src 'self' wss://media.example.com https://media.example.com wss://boards.example.com https://boards.example.com",
+    );
+  });
   it("ignores missing or odd values", () => {
     expect(mediaOrigins(undefined)).toBe("");
     expect(mediaOrigins("javascript:alert(1)")).toBe("");

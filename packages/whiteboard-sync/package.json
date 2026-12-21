@@ -1,0 +1,27 @@
+{
+  "name": "@connect/whiteboard-sync",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Keeps an Excalidraw board and a Yjs document in step. Adapted from y-excalidraw (MIT).",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "fractional-indexing": "3.2.0"
+  },
+  "peerDependencies": {
+    "@excalidraw/excalidraw": "0.18.1",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

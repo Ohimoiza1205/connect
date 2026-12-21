@@ -41,15 +41,15 @@
 | Screen sharing | Tab audio | SHARE-02 | P1 | 10 | Planned |
 | Screen sharing | Annotations | SHARE-03 | P2 | 10 | Planned |
 | Screen sharing | Share permissions | SHARE-04 | P0 | 10 | Planned |
-| Whiteboards | Core tools | WB-01 | P0 | 09 | Planned |
-| Whiteboards | Stylus support | WB-02 | P0 | 09 | Planned |
-| Whiteboards | Real-time collaboration | WB-03 | P0 | 09 | Planned |
-| Whiteboards | Autosave and versions | WB-04 | P0 | 09 | Planned |
-| Whiteboards | In-meeting whiteboard | WB-05 | P0 | 09 | Planned |
-| Whiteboards | PDF and image import | WB-06 | P1 | 09 | Planned |
-| Whiteboards | Export | WB-07 | P1 | 09 | Planned |
-| Whiteboards | Board permissions | WB-08 | P0 | 09 | Planned |
-| Whiteboards | Multiple pages | WB-09 | P1 | 09 | Planned |
+| Whiteboards | Core tools | WB-01 | P0 | 09 | Built (Excalidraw: pen, shapes, text, arrows, eraser, laser pointer, undo of your own changes) |
+| Whiteboards | Stylus support | WB-02 | P0 | 09 | Built (Excalidraw pen with pressure); owner stylus test still pending (D-017) |
+| Whiteboards | Real-time collaboration | WB-03 | P0 | 09 | Built (live sync, pointers with names, under 1 s locally) |
+| Whiteboards | Autosave and versions | WB-04 | P0 | 09 | Built (saved as you draw, automatic version every 10 minutes, Save version, restore) |
+| Whiteboards | In-meeting whiteboard | WB-05 | P0 | 09 | Built (host opens it for everyone, can let only themselves draw) |
+| Whiteboards | PDF and image import | WB-06 | P1 | 09 | Built (PDF pages, up to 30, and images, turned into pictures in the browser) |
+| Whiteboards | Export | WB-07 | P1 | 09 | Built (PNG and SVG) |
+| Whiteboards | Board permissions | WB-08 | P0 | 09 | Built (owner, link sharing off, view or draw, per-person changes and removal) |
+| Whiteboards | Multiple pages | WB-09 | P1 | 11 | Planned (one large canvas for now; pages move to Phase 11 with Classroom) |
 | Classrooms | Create class | CLS-01 | P0 | 11 | Planned |
 | Classrooms | Invite and class codes | CLS-02 | P0 | 11 | Planned |
 | Classrooms | Class roles | CLS-03 | P0 | 11 | Planned |

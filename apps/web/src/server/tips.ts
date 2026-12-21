@@ -40,6 +40,12 @@ export const TIPS: readonly Tip[] = [
     body: "Keep the focus on you. Press Effects to blur what is behind you or pick a background.",
   },
   {
+    id: "call-whiteboard",
+    place: "call",
+    title: "Draw together",
+    body: "Press Whiteboard to open a shared board everyone in the call can draw and write on. You can bring in a PDF too.",
+  },
+  {
     id: "call-raise-hand",
     place: "call",
     title: "Raise your hand",

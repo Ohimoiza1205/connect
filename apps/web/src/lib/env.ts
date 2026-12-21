@@ -39,6 +39,13 @@ const serverEnvSchema = z
     LIVEKIT_URL: optional(z.url()),
     LIVEKIT_API_KEY: optional(z.string().min(3)),
     LIVEKIT_API_SECRET: optional(z.string().min(6)),
+
+    // Whiteboards (Phase 09): the sync server in apps/collab. COLLAB_URL is the WebSocket address
+    // browsers use; COLLAB_SECRET (32+ characters) is shared with that server. Set both or none.
+    COLLAB_URL: optional(z.url()),
+    COLLAB_SECRET: optional(z.string().min(32)),
+    /** Where this app reaches the sync server for internal requests. Defaults to COLLAB_URL. */
+    COLLAB_INTERNAL_URL: optional(z.url()),
   })
   .superRefine((env, ctx) => {
     // The outbox is allowed for local production builds (end-to-end tests), never on a real host.
@@ -58,6 +65,13 @@ const serverEnvSchema = z
         code: "custom",
         path: ["LIVEKIT_URL"],
         message: "set LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET together, or none",
+      });
+    }
+    if (Boolean(env.COLLAB_URL) !== Boolean(env.COLLAB_SECRET)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["COLLAB_URL"],
+        message: "set both COLLAB_URL and COLLAB_SECRET, or neither",
       });
     }
     if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
@@ -104,4 +118,14 @@ export function mediaEnv() {
   const env = serverEnv();
   if (!env.LIVEKIT_URL || !env.LIVEKIT_API_KEY || !env.LIVEKIT_API_SECRET) return null;
   return { url: env.LIVEKIT_URL, apiKey: env.LIVEKIT_API_KEY, apiSecret: env.LIVEKIT_API_SECRET };
+}
+
+/** Whiteboard sync server settings, or null when whiteboards are not configured. */
+export function collabEnv() {
+  const env = serverEnv();
+  if (!env.COLLAB_URL || !env.COLLAB_SECRET) return null;
+  const internal = new URL(env.COLLAB_INTERNAL_URL ?? env.COLLAB_URL);
+  if (internal.protocol === "ws:") internal.protocol = "http:";
+  if (internal.protocol === "wss:") internal.protocol = "https:";
+  return { url: env.COLLAB_URL, secret: env.COLLAB_SECRET, internalUrl: internal.origin };
 }

@@ -1,0 +1,231 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+
+// Live boards through the whiteboard sync server (apps/collab), started by playwright.config.ts.
+databaseUrl(); // loads .env.local, where COLLAB_URL is set for local runs
+test.skip(!process.env.COLLAB_URL, "needs the whiteboard sync server (COLLAB_URL)");
+
+async function person(browser: Browser, label: string, name: string) {
+  const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
+  const page = await ctx.newPage();
+  await signIn(page, testEmail(label));
+  await finishWelcome(page, name, 3, 1985);
+  await expect(page).toHaveURL(/\/home$/);
+  return { ctx, page };
+}
+
+/**
+ * Collects requests to other sites and Content Security Policy refusals. Excalidraw lists a CDN
+ * copy of each font after ours; the browser drops those entries because our policy only allows
+ * fonts from our own site, so they are refused before any connection is made (D-029).
+ */
+function watchPrivacy(page: Page) {
+  const problems: string[] = [];
+  const cdnFont = /esm\.sh\/@excalidraw\/excalidraw@[\d.]+\/dist\/prod\/fonts\//;
+  page.on("console", (m) => {
+    const t = m.text();
+    if (/Content Security Policy|Refused to/.test(t) && !(cdnFont.test(t) && /font-src/.test(t))) {
+      problems.push(t);
+    }
+  });
+  page.on("requestfinished", (r) => {
+    const u = new URL(r.url());
+    if (
+      !["localhost", "127.0.0.1"].includes(u.hostname) &&
+      !["data:", "blob:"].includes(u.protocol)
+    ) {
+      problems.push(r.url());
+    }
+  });
+  return problems;
+}
+
+const canvas = (page: Page) => page.locator("[data-board-canvas]");
+const count = (page: Page) => canvas(page).getAttribute("data-elements");
+
+async function drawRectangle(page: Page, x: number, y: number) {
+  const box = (await page.locator("canvas.interactive").boundingBox())!;
+  await page.getByTitle(/^Rectangle/).click();
+  await page.mouse.move(box.x + x, box.y + y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + x + 120, box.y + y + 80, { steps: 5 });
+  await page.mouse.up();
+  await page.keyboard.press("Escape");
+}
+
+// A one-page PDF with a line of text, for the import test.
+const PDF = `%PDF-1.4
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
+4 0 obj<</Length 44>>stream
+BT /F1 24 Tf 40 100 Td (Worksheet 1) Tj ET
+endstream endobj
+5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
+trailer<</Root 1 0 R>>
+%%EOF`;
+
+test("owner draws, shares a link, a second person draws live, and access can be taken away", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "drawing with a mouse is tested on desktop");
+  test.setTimeout(120_000);
+  const owner = await person(browser, "boardowner", "Olu Owner");
+  const problems = watchPrivacy(owner.page);
+
+  await owner.page.getByRole("link", { name: "Boards", exact: true }).click();
+  await expect(owner.page.getByRole("heading", { name: "Boards", exact: true })).toBeVisible();
+  await owner.page.getByRole("button", { name: "New board" }).click();
+  await expect(owner.page).toHaveURL(/\/boards\/[0-9a-f-]{36}$/);
+  await expect(owner.page.getByText("All changes saved")).toBeVisible({ timeout: 30_000 });
+
+  await owner.page.getByLabel("Board name").fill("Fractions lesson");
+  await owner.page.getByLabel("Board name").press("Enter");
+
+  await drawRectangle(owner.page, 500, 250);
+  await expect.poll(() => count(owner.page)).toBe("1");
+
+  // Import a PDF: its page is added as an image people can write on.
+  await owner.page.locator('input[type="file"]').setInputFiles({
+    name: "worksheet.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(PDF),
+  });
+  await expect(owner.page.getByText("Added 1 page.")).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => count(owner.page)).toBe("2");
+
+  // Share with a link that lets people draw.
+  await owner.page.getByRole("button", { name: "Share" }).click();
+  await owner.page.getByLabel("Link sharing").selectOption("edit");
+  const link = await owner.page.getByLabel("Board link").inputValue();
+  expect(link).toContain("/boards/");
+
+  const guest = await person(browser, "boardguest", "Gina Guest");
+  await guest.page.goto(new URL(link).pathname);
+  await expect(guest.page.getByRole("heading", { name: "Fractions lesson" })).toBeVisible();
+  await expect(guest.page.getByText("All changes saved")).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => count(guest.page)).toBe("2");
+
+  // The guest draws; the owner sees it within a moment (sync latency target: under 1 second).
+  await drawRectangle(guest.page, 700, 380);
+  const started = Date.now();
+  await expect.poll(() => count(owner.page), { intervals: [50] }).toBe("3");
+  const latency = Date.now() - started;
+  info.annotations.push({ type: "sync latency", description: `${latency} ms` });
+  expect(latency).toBeLessThan(1000);
+
+  // Saved versions.
+  await owner.page.getByRole("button", { name: "Save version" }).click();
+  await expect(owner.page.getByText("Version saved.")).toBeVisible();
+  await owner.page.getByRole("button", { name: "Versions" }).click();
+  await expect(owner.page.getByRole("button", { name: "Restore" }).first()).toBeVisible();
+
+  // Draw once more, then restore the saved version: the new rectangle goes, for everyone.
+  await drawRectangle(owner.page, 450, 450);
+  await expect.poll(() => count(owner.page)).toBe("4");
+  await expect.poll(() => count(guest.page)).toBe("4");
+  owner.page.once("dialog", (d) => void d.accept());
+  await owner.page.getByRole("button", { name: "Restore" }).first().click();
+  await expect(owner.page.getByText("Version restored.")).toBeVisible();
+  await expect.poll(() => count(owner.page)).toBe("3");
+  await expect.poll(() => count(guest.page)).toBe("3");
+  await owner.page.getByRole("button", { name: "Close" }).click();
+
+  // The guest's board now lists it under "Shared with you".
+  await guest.page.goto("/boards");
+  await expect(guest.page.getByRole("heading", { name: "Shared with you" })).toBeVisible();
+  await expect(guest.page.getByRole("link", { name: "Fractions lesson" })).toBeVisible();
+
+  // The owner makes the guest a viewer: the guest's board reopens as view only.
+  await guest.page.getByRole("link", { name: "Fractions lesson" }).click();
+  await expect(guest.page.getByText("All changes saved")).toBeVisible({ timeout: 30_000 });
+  await owner.page.getByRole("button", { name: "Share" }).click();
+  await owner.page.getByLabel("Access for Gina Guest").selectOption("viewer");
+  await expect(guest.page.getByText("View only")).toBeVisible({ timeout: 15_000 });
+
+  // Turning the link off stops the guest.
+  await owner.page.getByLabel("Link sharing").selectOption("none");
+  await expect(owner.page.getByText("Off. Only you can open this board.")).toBeVisible();
+  await guest.page.reload();
+  await expect(guest.page.getByRole("heading", { name: "Board not found" })).toBeVisible();
+
+  // Everything came from our own site.
+  expect(problems).toEqual([]);
+  await owner.ctx.close();
+  await guest.ctx.close();
+});
+
+test("a board you have no access to is not found", async ({ browser }) => {
+  const someone = await person(browser, "boardnobody", "Nia Nobody");
+  await someone.page.goto("/boards/00000000-0000-4000-8000-000000000000");
+  await expect(someone.page.getByRole("heading", { name: "Board not found" })).toBeVisible();
+  const res = await someone.page.request.post(
+    "/api/boards/00000000-0000-4000-8000-000000000000/ticket",
+    { headers: { Origin: new URL(someone.page.url()).origin } },
+  );
+  expect(res.status()).toBe(404);
+  await someone.ctx.close();
+});
+
+test("boards list is accessible and opens on a phone", async ({ browser }) => {
+  const p = await person(browser, "boardlist", "Lia List");
+  await p.page.goto("/boards");
+  await expect(p.page.getByText("No boards yet.")).toBeVisible();
+  const { default: AxeBuilder } = await import("@axe-core/playwright");
+  const results = await new AxeBuilder({ page: p.page }).analyze();
+  expect(results.violations).toEqual([]);
+  await p.ctx.close();
+});
+
+test("the host opens the meeting whiteboard for everyone and can stop others drawing", async ({
+  browser,
+}, info) => {
+  test.skip(!process.env.LIVEKIT_URL, "needs a LiveKit server (LIVEKIT_URL)");
+  test.skip(info.project.name !== "desktop", "drawing with a mouse is tested on desktop");
+  test.setTimeout(120_000);
+  const hostCtx = await browser.newContext({
+    permissions: ["camera", "microphone"],
+    extraHTTPHeaders: { "x-forwarded-for": randomIp() },
+  });
+  const host = await hostCtx.newPage();
+  await signIn(host, testEmail("boardhost"));
+  await finishWelcome(host, "Hana Host", 5, 1979);
+  await host.getByRole("button", { name: "New meeting" }).click();
+  await expect(host).toHaveURL(/\/m\/[a-z-]+$/);
+  const link = host.url();
+  await host.getByRole("button", { name: "Start meeting" }).click();
+  await expect(host.getByRole("toolbar", { name: "Call controls" })).toBeVisible();
+
+  const guestCtx = await browser.newContext({
+    permissions: ["camera", "microphone"],
+    extraHTTPHeaders: { "x-forwarded-for": randomIp() },
+  });
+  const guest = await guestCtx.newPage();
+  await guest.goto(link);
+  await guest.getByLabel("Your name").fill("Gabi Guest");
+  await guest.getByRole("button", { name: "Ask to join" }).click();
+  await host.getByRole("button", { name: "Admit all" }).click({ timeout: 15_000 });
+  await expect(guest.getByRole("toolbar", { name: "Call controls" })).toBeVisible({
+    timeout: 15_000,
+  });
+
+  // The host opens the whiteboard; it opens for the guest too.
+  await host.getByRole("button", { name: "Whiteboard" }).click();
+  await expect(host.getByText("All changes saved")).toBeVisible({ timeout: 30_000 });
+  await expect(guest.getByRole("region", { name: "Whiteboard" })).toBeVisible({ timeout: 10_000 });
+  await expect(guest.getByText("All changes saved")).toBeVisible({ timeout: 30_000 });
+
+  // The guest draws and the host sees it.
+  await drawRectangle(guest, 500, 250);
+  await expect.poll(() => count(host)).toBe("1");
+
+  // The host lets only themselves draw: the guest's board becomes view only.
+  await host.getByLabel("Everyone can draw").uncheck();
+  await expect(guest.getByText("View only")).toBeVisible({ timeout: 15_000 });
+
+  // After the call the board is in the host's Boards list.
+  await host.goto("/boards");
+  await expect(host.getByText(/From the meeting/)).toBeVisible();
+  await hostCtx.close();
+  await guestCtx.close();
+});
