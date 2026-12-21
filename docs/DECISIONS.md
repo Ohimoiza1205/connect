@@ -395,7 +395,7 @@ Architecture and product decision records. Newest decisions take precedence over
   3. One container image (`Dockerfile`) serves the web app, sync server and worker. Install scripts run after the source is copied because Prisma's generate step needs the schema.
   4. `npm run preflight -w @connect/web` refuses unsafe production settings before start.
   5. Owner steps in `docs/GO_LIVE.md`. Claude creates no accounts and deploys nothing without the owner's go-ahead.
-- **Dependencies added:** none (Caddy and Postgres are container images used only on the server).
+- **Dependencies added:** none (Caddy and Postgres are container images used only on the server). Two security overrides in the root `package.json`: `katex` 0.18.11 (GHSA-238p-pmpm-9mq7, pulled in by Excalidraw's Mermaid import) and `mysql2` 3.27.0 (GHSA-f763-mv98-7rv9, pulled in by Prisma and Better Auth, unused because Connect runs on Postgres). Both advisories were published after Phase 18; same-major patch versions, board tests pass.
 
 ## Open decisions (owner input needed)
 
