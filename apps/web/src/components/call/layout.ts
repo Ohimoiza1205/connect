@@ -22,7 +22,11 @@ export type CallMessage =
   /** Clear annotations: your own, or everyone's (presenter and host only). */
   | { t: "ann-clear"; all: boolean }
   /** The presenter lets everyone annotate, or only themselves and the host. */
-  | { t: "ann-allow"; on: boolean };
+  | { t: "ann-allow"; on: boolean }
+  /** This person turned captions on or off; speakers caption while anyone wants them. */
+  | { t: "cc"; on: boolean }
+  /** A caption of the sender's own speech, made on their device (REC-04). */
+  | { t: "cap"; id: string; text: string; final: boolean };
 
 /** Annotation pen colours (red, yellow, green, blue, white): readable on most screens. */
 export const ANN_COLORS = ["#ea4335", "#fbbc04", "#34a853", "#4285f4", "#ffffff"] as const;
@@ -47,6 +51,17 @@ export function parseCallMessage(bytes: Uint8Array): CallMessage | null {
     if (v.t === "ann") return parseStroke(v);
     if (v.t === "ann-clear" && typeof v.all === "boolean") return { t: "ann-clear", all: v.all };
     if (v.t === "ann-allow" && typeof v.on === "boolean") return { t: "ann-allow", on: v.on };
+    if (v.t === "cc" && typeof v.on === "boolean") return { t: "cc", on: v.on };
+    if (
+      v.t === "cap" &&
+      typeof v.id === "string" &&
+      /^[A-Za-z0-9-]{1,40}$/.test(v.id) &&
+      typeof v.text === "string" &&
+      typeof v.final === "boolean"
+    ) {
+      const text = v.text.trim().slice(0, 500);
+      return text ? { t: "cap", id: v.id, text, final: v.final } : null;
+    }
     return null;
   } catch {
     return null;
@@ -63,6 +78,54 @@ function parseStroke(v: Record<string, unknown>): CallMessage | null {
     (n) => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= ANN_SCALE,
   );
   return ok ? { t: "ann", id, c, pts: pts as number[], end } : null;
+}
+
+/** A message from Connect's server (it has no sender in the room). */
+export type ServerMessage =
+  /** Meeting permissions changed (HOST-05). */
+  | { t: "perm"; chat: boolean; unmute: boolean; camera: boolean; share: "everyone" | "host" }
+  /** Your breakout room changed: reconnect through /enter (HOST-06). */
+  | { t: "move"; closed: boolean }
+  /** A message from the host to every room. */
+  | { t: "notice"; from: string; text: string }
+  /** The host let you talk, or made you a co-host. */
+  | { t: "you"; action: "allow_talk" | "cohost" }
+  /** Someone started or stopped recording (REC-03). */
+  | { t: "rec"; on: boolean; by: string };
+
+export function parseServerMessage(bytes: Uint8Array): ServerMessage | null {
+  if (bytes.byteLength > 4_000) return null;
+  try {
+    const v = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+    if (typeof v !== "object" || v === null) return null;
+    if (v.t === "perm") {
+      const { chat, unmute, camera, share } = v;
+      if (typeof chat !== "boolean" || typeof unmute !== "boolean" || typeof camera !== "boolean")
+        return null;
+      return { t: "perm", chat, unmute, camera, share: share === "host" ? "host" : "everyone" };
+    }
+    if (v.t === "move") return { t: "move", closed: v.closed === true };
+    if (v.t === "notice" && typeof v.text === "string" && typeof v.from === "string") {
+      return { t: "notice", from: v.from.slice(0, 100), text: v.text.slice(0, 300) };
+    }
+    if (v.t === "rec" && typeof v.on === "boolean") {
+      return { t: "rec", on: v.on, by: typeof v.by === "string" ? v.by.slice(0, 100) : "" };
+    }
+    if (v.t === "you" && (v.action === "allow_talk" || v.action === "cohost")) {
+      return { t: "you", action: v.action };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Minutes and seconds left on a breakout timer, as "4:05". */
+export function timeLeft(endsAt: string | null, now: number): string | null {
+  if (!endsAt) return null;
+  const ms = Math.max(0, new Date(endsAt).getTime() - now);
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 export function encodeCallMessage(m: CallMessage): Uint8Array<ArrayBuffer> {

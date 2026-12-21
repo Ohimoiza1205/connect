@@ -94,3 +94,83 @@ export function buildIcs(m: IcsMeeting, method: "REQUEST" | "CANCEL", now = new 
   ];
   return `${lines.map(fold).join("\r\n")}\r\n`;
 }
+
+export interface FeedMeeting {
+  id: string;
+  title: string;
+  startsAt: Date;
+  durationMin: number;
+  timeZone: string;
+  recurrence: Recurrence;
+  sequence: number;
+  link: string;
+}
+
+export interface FeedDue {
+  id: string;
+  title: string;
+  className: string;
+  dueAt: Date;
+  link: string;
+}
+
+/**
+ * A subscription calendar (CAL-03): the person's meetings as series and assignment due times
+ * as short events. No attendee or organizer addresses are included, so a leaked feed shows
+ * titles and times only.
+ */
+export function buildFeed(
+  name: string,
+  meetings: FeedMeeting[],
+  due: FeedDue[],
+  now = new Date(),
+): string {
+  const events = [
+    ...meetings.flatMap((m) => {
+      const end = new Date(m.startsAt.getTime() + m.durationMin * 60_000);
+      const when =
+        m.recurrence !== "none"
+          ? [
+              `DTSTART;TZID=${m.timeZone}:${localStamp(m.startsAt, m.timeZone)}`,
+              `DTEND;TZID=${m.timeZone}:${localStamp(end, m.timeZone)}`,
+              `RRULE:${RRULE[m.recurrence as Exclude<Recurrence, "none">]}`,
+            ]
+          : [`DTSTART:${utcStamp(m.startsAt)}`, `DTEND:${utcStamp(end)}`];
+      return [
+        "BEGIN:VEVENT",
+        `UID:${m.id}@connect`,
+        `SEQUENCE:${m.sequence}`,
+        `DTSTAMP:${utcStamp(now)}`,
+        ...when,
+        `SUMMARY:${escapeText(m.title)}`,
+        `DESCRIPTION:${escapeText(`Join the meeting: ${m.link}`)}`,
+        `URL:${m.link}`,
+        "END:VEVENT",
+      ];
+    }),
+    ...due.flatMap((d) => [
+      "BEGIN:VEVENT",
+      `UID:due-${d.id}@connect`,
+      `DTSTAMP:${utcStamp(now)}`,
+      `DTSTART:${utcStamp(d.dueAt)}`,
+      `DTEND:${utcStamp(d.dueAt)}`,
+      `SUMMARY:${escapeText(`Due: ${d.title} (${d.className})`)}`,
+      `DESCRIPTION:${escapeText(`Open the assignment: ${d.link}`)}`,
+      `URL:${d.link}`,
+      "TRANSP:TRANSPARENT",
+      "END:VEVENT",
+    ]),
+  ];
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Connect//Calendar//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    `X-WR-CALNAME:${escapeText(name)}`,
+    "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
+    ...events,
+    "END:VCALENDAR",
+  ];
+  return `${lines.map(fold).join("\r\n")}\r\n`;
+}

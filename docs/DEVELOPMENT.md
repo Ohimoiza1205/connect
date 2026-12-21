@@ -70,6 +70,16 @@ npm run collab
 
 It reads `apps/web/.env.local` too. Without it, board pages say that whiteboards are not set up. The end-to-end tests start it on their own. Excalidraw's fonts and the PDF reader's files are copied into `apps/web/public/vendor/` when you install, so nothing loads from a CDN.
 
+### Reminders and background jobs (Phase 13)
+
+Reminders before meetings (10 minutes) and due work (24 hours), missed calls and clean-up run when something calls `POST /api/jobs/tick` with a secret. Add a `JOBS_SECRET` of at least 32 random characters to `apps/web/.env.local`, then run the worker in another terminal while the app runs:
+
+```
+npm run worker -w @connect/web
+```
+
+It calls the app once a minute (`--once` runs it a single time). In production a scheduler can call the same address. Without `JOBS_SECRET` the address does not exist and no reminders are sent.
+
 "Continue with Google" only appears when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (see `.env.example`). It needs a free OAuth client in your own Google Cloud account.
 
 ### Connect Admin (Phase 06)

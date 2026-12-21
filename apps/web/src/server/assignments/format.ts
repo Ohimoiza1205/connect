@@ -1,0 +1,43 @@
+import { STATUS_TEXT, type WorkStatus } from "./rules";
+
+/** "Due Mon, Dec 28, 11:59 PM CST" in the reader's time zone, or "No due date". */
+export function dueText(dueAt: Date | null, timeZone: string): string {
+  if (!dueAt) return "No due date";
+  const f = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+  return `Due ${f.format(dueAt)}`;
+}
+
+export function whenText(at: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(at);
+}
+
+/** Status words with a tone for the small status label. */
+export function statusTone(s: WorkStatus): { text: string; className: string } {
+  const className =
+    s === "missing" || s === "turned_in_late"
+      ? "text-danger"
+      : s === "returned" || s === "turned_in"
+        ? "text-success"
+        : "text-text-2";
+  return { text: STATUS_TEXT[s], className };
+}
+
+/** 8.5 stays 8.5, 8 stays 8. */
+export function gradeText(grade: number | null, points: number | null): string {
+  if (grade === null) return "";
+  return points ? `${grade}/${points}` : String(grade);
+}

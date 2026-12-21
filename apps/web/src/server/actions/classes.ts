@@ -1,4 +1,6 @@
 "use server";
+import { notify } from "@/server/notify/service";
+import { classPeople } from "@/server/notify/people";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -82,6 +84,16 @@ async function join(userId: string, code: string): Promise<FormResult> {
   }
   refresh(r.classId);
   if (r.kind === "pending") {
+    const [who, c] = await Promise.all([
+      db().user.findUnique({ where: { id: userId }, select: { name: true } }),
+      db().classroom.findUnique({ where: { id: r.classId }, select: { name: true } }),
+    ]);
+    await notify(await classPeople(r.classId, "teachers"), {
+      type: "class_request",
+      title: `${who?.name ?? "Someone"} asked to join ${c?.name ?? "your class"}`,
+      href: `/classes/${r.classId}/people`,
+      actorId: userId,
+    });
     return { ok: "Asked to join. You will be in the class once a teacher approves you." };
   }
   redirect(`/classes/${r.classId}`);
@@ -263,10 +275,17 @@ export async function postAction(
   _prev: FormResult,
   fd: FormData,
 ): Promise<FormResult> {
-  const { user } = await authorise(classId, "post_announcement");
+  const { user, classroom } = await authorise(classId, "post_announcement");
   const body = clip(text(fd, "body"), 5000);
   if (!body) return { error: "Write something to post." };
   await createPost(classId, user.id, body);
+  await notify(await classPeople(classId, "everyone"), {
+    type: "class_post",
+    title: `${user.name} posted in ${classroom.name}`,
+    body,
+    href: `/classes/${classId}`,
+    actorId: user.id,
+  });
   refresh(classId);
   return { ok: "Posted.", at: Date.now() };
 }

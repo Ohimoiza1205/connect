@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { buttonVariants } from "@/components/ui/button";
 import { AddMaterial } from "@/components/classes/material-forms";
 import { addBoardAction, addLinkAction, deleteMaterialAction } from "@/server/actions/classes";
+import { dueText, statusTone } from "@/server/assignments/format";
+import { workStatus, type SubmissionState } from "@/server/assignments/rules";
+import { listAssignments } from "@/server/assignments/service";
 import { ALLOWED_TEXT, MAX_FILE_BYTES } from "@/server/classes/files";
 import { classForMember, materials } from "@/server/classes/service";
 import { db } from "@/server/db";
@@ -17,7 +21,7 @@ function size(bytes: number) {
     : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-/** Classwork (CLS-05): files, links and whiteboards. Assignments arrive in Phase 12. */
+/** Classwork: assignments (ASG-01) first, then files, links and whiteboards (CLS-05). */
 export default async function ClassworkPage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = await requireActiveUser();
   const { id } = await params;
@@ -32,7 +36,10 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
     },
     "add_material",
   ).allowed;
-  const [items, boards] = await Promise.all([
+  const teacher = role !== "student";
+  const timeZone = user.timeZone ?? "UTC";
+  const now = new Date();
+  const [items, boards, assignments, studentCount] = await Promise.all([
     materials(c.id),
     canAdd
       ? db().board.findMany({
@@ -42,9 +49,68 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
           take: 100,
         })
       : [],
+    listAssignments(c.id),
+    teacher
+      ? db().classMember.count({ where: { classId: c.id, role: "student", state: "active" } })
+      : 0,
   ]);
+  const canAssign = teacher && !c.archivedAt;
   return (
     <div className="space-y-6">
+      <section aria-labelledby="asg-h">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="asg-h" className="text-base font-semibold">
+            Assignments
+          </h2>
+          {canAssign ? (
+            <Link
+              href={`/classes/${c.id}/assignments/new`}
+              className={buttonVariants({ size: "sm" })}
+            >
+              Create assignment
+            </Link>
+          ) : null}
+        </div>
+        {assignments.length === 0 ? (
+          <p className="mt-2 text-sm text-text-2">No assignments yet.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-border-subtle rounded-md border border-border-subtle">
+            {assignments.map((a) => {
+              const mine = a.submissions.find((s) => s.studentId === user.id) ?? null;
+              const handedIn = a.submissions.filter((s) => s.state !== "draft").length;
+              const status = statusTone(
+                workStatus(a, mine ? { ...mine, state: mine.state as SubmissionState } : null, now),
+              );
+              return (
+                <li
+                  key={a.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <Link
+                      href={`/classes/${c.id}/assignments/${a.id}`}
+                      className="font-medium hover:underline"
+                    >
+                      {a.title}
+                    </Link>
+                    <p className="text-sm text-muted">
+                      {dueText(a.dueAt, timeZone)}
+                      {a.points ? `. ${a.points} points` : ". Not graded"}
+                    </p>
+                  </div>
+                  {teacher ? (
+                    <span className="text-sm text-text-2">
+                      {handedIn} of {studentCount} turned in
+                    </span>
+                  ) : (
+                    <span className={`text-sm font-medium ${status.className}`}>{status.text}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
       {canAdd ? (
         <AddMaterial
           classId={c.id}

@@ -1,16 +1,16 @@
 import { z } from "zod";
-import { decideLobby, lobbyList, meetingByCode } from "@/server/calls/attendees";
+import { decideLobby, lobbyList, meetingByCode, moderatorRole } from "@/server/calls/attendees";
 import { json, sameOrigin } from "@/server/calls/http";
 import { isMeetingCode } from "@/server/meetings/code";
 import { getSession } from "@/server/session";
 
-/** Only the host manages the lobby (USER_ROLES: admit from waiting room). */
+/** The host and co-hosts manage the lobby (USER_ROLES: admit from waiting room). */
 async function hostMeeting(code: string) {
   if (!isMeetingCode(code)) return null;
   const session = await getSession();
   if (!session) return null;
   const meeting = await meetingByCode(code);
-  if (!meeting || meeting.hostId !== session.user.id) return null;
+  if (!meeting || !(await moderatorRole(meeting, session.user.id))) return null;
   return meeting;
 }
 

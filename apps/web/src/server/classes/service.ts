@@ -490,16 +490,67 @@ export async function deleteMaterial(materialId: string) {
   else await prisma.classMaterial.delete({ where: { id: m.id } });
 }
 
-/** A file for download, only for active members of the class it belongs to. */
+/**
+ * A file for download. Class materials and assignment attachments: any active member of the
+ * class. Work a student handed in: that student and the class's teachers only.
+ */
 export async function fileForMember(fileId: string, userId: string) {
   if (!/^[0-9a-f-]{36}$/.test(fileId)) return null;
   const file = await db().storedFile.findUnique({
     where: { id: fileId },
-    include: { material: { select: { classId: true } }, blob: true },
+    include: {
+      blob: true,
+      material: { select: { classId: true } },
+      attachment: { select: { assignment: { select: { classId: true } } } },
+      submissionItem: {
+        select: {
+          submission: { select: { studentId: true, assignment: { select: { classId: true } } } },
+        },
+      },
+      directMessage: {
+        select: { conversation: { select: { members: { select: { userId: true } } } } },
+      },
+    },
   });
-  if (!file?.material || !file.blob) return null;
-  const view = await classForMember(file.material.classId, userId);
-  return view ? file : null;
+  if (!file?.blob) return null;
+  // A file sent in a direct message (COM-04): only the two people in that conversation.
+  if (file.directMessage) {
+    const members = file.directMessage.conversation.members.map((m) => m.userId);
+    return members.includes(userId) ? file : null;
+  }
+  const classId =
+    file.material?.classId ??
+    file.attachment?.assignment.classId ??
+    file.submissionItem?.submission.assignment.classId;
+  if (!classId) return null;
+  const view = await classForMember(classId, userId);
+  if (!view) return null;
+  if (file.submissionItem) {
+    const own = file.submissionItem.submission.studentId === userId;
+    if (!own && view.role === "student") return null;
+  }
+  return file;
+}
+
+/** Stores an uploaded file (already checked) and returns its id. */
+export async function storeFile(
+  ownerId: string,
+  file: { name: string; mime: string; bytes: Uint8Array },
+): Promise<string> {
+  const id = randomUUID();
+  const data = Buffer.from(file.bytes);
+  await db().storedFile.create({
+    data: {
+      id,
+      ownerId,
+      name: file.name,
+      mime: file.mime,
+      sizeBytes: data.length,
+      sha256: sha256Bytes(data),
+      blob: { create: { data } },
+    },
+  });
+  return id;
 }
 
 // Class meeting (CLS-06)

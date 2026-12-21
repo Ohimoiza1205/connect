@@ -81,6 +81,8 @@ const classMatrix: Record<ClassAction, Record<ClassRole, boolean>> = {
   archive_or_delete: { owner: true, coteacher: false, student: false },
   transfer_ownership: { owner: true, coteacher: false, student: false },
   leave: { owner: false, coteacher: true, student: true },
+  submit_work: { owner: false, coteacher: false, student: true },
+  private_comment: { owner: true, coteacher: true, student: true },
 };
 
 describe("classroom permissions", () => {

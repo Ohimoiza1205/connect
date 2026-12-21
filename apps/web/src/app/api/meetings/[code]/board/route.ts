@@ -34,7 +34,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   const r = await load(req, (await ctx.params).code);
   if ("error" in r) return r.error;
   const board = await meetingBoard(r.meeting);
-  const role = meetingBoardRole(board, r.attendee.role as "host" | "participant" | "guest");
+  const role = meetingBoardRole(
+    board,
+    r.attendee.role as "host" | "cohost" | "participant" | "guest",
+  );
   if (!role) return json({ error: "not_in_call" }, 403);
   const canDraw = canOnBoard({ role, viewersCanExport: true }, "draw").allowed;
   const ticket = boardTicket({
@@ -46,18 +49,19 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   return json({
     ...ticket,
     boardId: board.id,
-    isHost: role === "owner",
+    isHost: r.attendee.role === "host" || r.attendee.role === "cohost",
     attendeesCanDraw: board.attendeesCanDraw,
   });
 }
 
 const patch = z.object({ attendeesCanDraw: z.boolean() });
 
-/** Host only: let everyone draw, or only the host. */
+/** Host and co-hosts: let everyone draw, or only the hosts. */
 export async function PATCH(req: Request, ctx: { params: Promise<{ code: string }> }) {
   const r = await load(req, (await ctx.params).code);
   if ("error" in r) return r.error;
-  if (r.attendee.role !== "host") return json({ error: "host_only" }, 403);
+  if (r.attendee.role !== "host" && r.attendee.role !== "cohost")
+    return json({ error: "host_only" }, 403);
   const parsed = patch.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   const board = await meetingBoard(r.meeting);

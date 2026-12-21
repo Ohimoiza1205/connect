@@ -54,7 +54,13 @@ export type AuditAction =
   | "class_ownership_transferred"
   | "class_invites_sent"
   | "file_uploaded"
-  | "file_rejected";
+  | "file_rejected"
+  | "assignment_deleted"
+  | "grades_exported"
+  | "calendar_feed_reset"
+  | "user_blocked"
+  | "user_reported"
+  | "admin_closed_report";
 
 /**
  * Record a security event (SEC-40). Stores no codes, tokens, message content or full IPs (SEC-41).

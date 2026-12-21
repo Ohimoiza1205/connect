@@ -406,3 +406,25 @@ export async function saveFlag(_prev: AdminState, form: FormData): Promise<Admin
   revalidatePath("/admin/flags");
   return { ok: true, message: before ? "Flag saved." : "Flag created." };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Reports about people (COM-05)
+// ---------------------------------------------------------------------------------------------
+
+export async function closeReport(id: string) {
+  const staff = await requireStaff("handle_reports");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return;
+  const r = await db().userReport.updateMany({
+    where: { id, status: "open" },
+    data: { status: "closed", closedAt: new Date() },
+  });
+  if (r.count) {
+    await audit("admin_closed_report", {
+      actorKind: "staff",
+      actorId: staff.id,
+      targetId: id,
+      headers: await headers(),
+    });
+  }
+  revalidatePath("/admin/reports");
+}

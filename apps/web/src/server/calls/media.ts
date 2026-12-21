@@ -1,5 +1,6 @@
 import "server-only";
-import { AccessToken, RoomServiceClient, TrackSource } from "livekit-server-sdk";
+import { AccessToken, DataPacket_Kind, RoomServiceClient, TrackSource } from "livekit-server-sdk";
+import type { CallRole, Sources } from "./rules";
 import { mediaEnv } from "@/lib/env";
 
 /** The LiveKit HTTP API address for a ws:// or wss:// signalling URL. */
@@ -8,18 +9,17 @@ export function apiUrl(url: string): string {
 }
 
 /**
- * A short-lived pass into one meeting's media room (SEC: short-lived media tokens). The room is
- * the meeting id, the identity is the attendee id. People can publish their camera, microphone
- * and send chat and raised hands over the data channel. Screen sharing is allowed only when
- * `canShare` is true (SHARE-04): LiveKit itself refuses a screen track from anyone else. People
- * cannot change their own name, role or metadata, so a guest cannot pose as the host.
+ * A short-lived pass into one media room (SEC: short-lived media tokens). The room is the
+ * meeting id, or a breakout room of it (Phase 14). The identity is the attendee id. What a person
+ * may publish comes from `sources` (see rules.ts): LiveKit itself refuses anything else. People
+ * cannot change their own name, role or attributes, so a guest cannot pose as the host.
  */
 export async function mediaToken(opts: {
-  meetingId: string;
+  room: string;
   attendeeId: string;
   name: string;
-  role: "host" | "participant" | "guest";
-  canShare: boolean;
+  role: CallRole;
+  sources: Sources;
 }): Promise<{ url: string; token: string } | null> {
   const env = mediaEnv();
   if (!env) return null;
@@ -31,12 +31,12 @@ export async function mediaToken(opts: {
     attributes: { role: opts.role },
   });
   at.addGrant({
-    room: opts.meetingId,
+    room: opts.room,
     roomJoin: true,
     canPublish: true,
     canSubscribe: true,
     canPublishData: true,
-    canPublishSources: publishSources(opts.canShare),
+    canPublishSources: publishSources(opts.sources),
   });
   return { url: env.url, token: await at.toJwt() };
 }
@@ -47,19 +47,29 @@ export function roomService(): RoomServiceClient | null {
   return new RoomServiceClient(apiUrl(env.url), env.apiKey, env.apiSecret);
 }
 
-/** The media a person may send: always camera and microphone, the screen only when allowed. */
-export function publishSources(canShare: boolean): TrackSource[] {
-  return canShare
-    ? [
-        TrackSource.CAMERA,
-        TrackSource.MICROPHONE,
-        TrackSource.SCREEN_SHARE,
-        TrackSource.SCREEN_SHARE_AUDIO,
-      ]
-    : [TrackSource.CAMERA, TrackSource.MICROPHONE];
+/** LiveKit track sources for what a person may send. */
+export function publishSources(s: Sources): TrackSource[] {
+  return [
+    ...(s.camera ? [TrackSource.CAMERA] : []),
+    ...(s.microphone ? [TrackSource.MICROPHONE] : []),
+    ...(s.screen ? [TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO] : []),
+  ];
 }
 
-/** Whether a person in this meeting may share their screen (the host always may). */
-export function mayShare(meeting: { screenShare: string }, role: string): boolean {
-  return role === "host" || meeting.screenShare !== "host";
+/**
+ * A message from the server to people in a media room (no sender, so the call screen knows it
+ * came from Connect and not from another participant).
+ */
+export async function serverMessage(
+  rooms: RoomServiceClient,
+  room: string,
+  message: Record<string, unknown>,
+  identities?: string[],
+) {
+  await rooms
+    .sendData(room, new TextEncoder().encode(JSON.stringify(message)), DataPacket_Kind.RELIABLE, {
+      destinationIdentities: identities,
+      topic: "connect",
+    })
+    .catch(() => undefined);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildIcs, escapeText, fold, type IcsMeeting } from "./ics";
+import { buildFeed, buildIcs, escapeText, fold, type IcsMeeting } from "./ics";
 
 const base: IcsMeeting = {
   id: "m1",
@@ -54,5 +54,42 @@ describe("ics", () => {
     const ics = buildIcs(base, "CANCEL", NOW);
     expect(ics).toContain("METHOD:CANCEL\r\n");
     expect(ics).toContain("STATUS:CANCELLED\r\n");
+  });
+});
+
+describe("buildFeed", () => {
+  it("lists meetings and due times without anyone's email address", () => {
+    const feed = buildFeed(
+      "Connect",
+      [
+        {
+          id: "m1",
+          title: "Team sync",
+          startsAt: new Date("2026-12-28T19:00:00Z"),
+          durationMin: 30,
+          timeZone: "America/Chicago",
+          recurrence: "weekly",
+          sequence: 2,
+          link: "https://connect.test/m/abc-defg-hij",
+        },
+      ],
+      [
+        {
+          id: "a1",
+          title: "Lab, part 1",
+          className: "Biology",
+          dueAt: new Date("2026-12-30T05:59:00Z"),
+          link: "https://connect.test/classes/c/assignments/a1",
+        },
+      ],
+      new Date("2026-12-21T00:00:00Z"),
+    );
+    expect(feed).toContain("METHOD:PUBLISH");
+    expect(feed).toContain("DTSTART;TZID=America/Chicago:20261228T130000");
+    expect(feed).toContain("RRULE:FREQ=WEEKLY");
+    expect(feed).toContain("SUMMARY:Due: Lab\\, part 1 (Biology)");
+    expect(feed).toContain("DTSTART:20261230T055900Z");
+    expect(feed).not.toContain("mailto:");
+    expect(feed.split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
   });
 });

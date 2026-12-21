@@ -46,6 +46,10 @@ const serverEnvSchema = z
     COLLAB_SECRET: optional(z.string().min(32)),
     /** Where this app reaches the sync server for internal requests. Defaults to COLLAB_URL. */
     COLLAB_INTERNAL_URL: optional(z.url()),
+
+    // Background jobs (Phase 13): reminders and clean-up run when something calls
+    // POST /api/jobs/tick with this secret (the `npm run worker` loop, or a scheduler).
+    JOBS_SECRET: optional(z.string().min(32)),
   })
   .superRefine((env, ctx) => {
     // The outbox is allowed for local production builds (end-to-end tests), never on a real host.

@@ -30,6 +30,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   TipDismissal: "metadata",
   // Display names typed by guests are content; state and timestamps are also kept here.
   MeetingAttendee: "content",
+  MeetingRecording: "content",
   // Whiteboards (Phase 09): drawings, versions and who a board is shared with.
   Board: "content",
   BoardMember: "content",
@@ -43,6 +44,24 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   ClassMaterial: "content",
   StoredFile: "content",
   FileBlob: "content",
+  // Assignments (Phase 12): instructions, handed-in work, grades and private comments.
+  Assignment: "content",
+  AssignmentAttachment: "content",
+  Submission: "content",
+  SubmissionItem: "content",
+  SubmissionComment: "content",
+  // Phase 13: notifications repeat content in their titles; messages, conversations, blocks and
+  // calls are private. A report is sent to staff on purpose, with an excerpt only if the
+  // reporter chooses (disclosed in the Privacy Policy), so Admin may read it.
+  Notification: "content",
+  NotificationSetting: "metadata",
+  ReminderSent: "metadata",
+  Conversation: "content",
+  ConversationMember: "content",
+  DirectMessage: "content",
+  UserBlock: "content",
+  UserReport: "metadata",
+  DirectCall: "content",
 };
 
 const root = path.join(__dirname, "..", "..");

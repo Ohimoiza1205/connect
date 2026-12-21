@@ -31,6 +31,9 @@ describe("boards used as classwork (Phase 11)", () => {
     expect(boardRoleFor({ ...none, classRole: "teacher" })).toBe("editor");
     expect(boardRoleFor({ ...none, classRole: "student" })).toBe("viewer");
   });
+  it("lets teachers view a board a student handed in, without editing it", () => {
+    expect(boardRoleFor({ ...none, classRole: "reviewer" })).toBe("viewer");
+  });
   it("keeps the better of the class role and the link role", () => {
     expect(boardRoleFor({ ...none, linkAccess: "edit", classRole: "student" })).toBe("editor");
     expect(
@@ -40,6 +43,10 @@ describe("boards used as classwork (Phase 11)", () => {
 });
 
 describe("meetingBoardRoleFor", () => {
+  it("lets co-hosts draw even when the host turned drawing off", () => {
+    expect(meetingBoardRoleFor({ attendeeRole: "cohost", attendeesCanDraw: false })).toBe("editor");
+  });
+
   it("makes the host the owner", () => {
     expect(meetingBoardRoleFor({ attendeeRole: "host", attendeesCanDraw: false })).toBe("owner");
   });

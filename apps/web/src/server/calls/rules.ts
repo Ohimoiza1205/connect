@@ -1,0 +1,102 @@
+/**
+ * Who may do what in a call (Phase 14, D-034). Pure functions, shared by the media token, host
+ * controls and breakout rooms, so the rules live in one place and are unit tested.
+ */
+
+export type CallRole = "host" | "cohost" | "participant" | "guest";
+
+/** Hosts and co-hosts run the meeting; nobody else can use host controls. */
+export function isModerator(role: string): boolean {
+  return role === "host" || role === "cohost";
+}
+
+export type MeetingPermissions = {
+  screenShare: string;
+  chatAllowed: boolean;
+  unmuteAllowed: boolean;
+  cameraAllowed: boolean;
+};
+
+export type Sources = { camera: boolean; microphone: boolean; screen: boolean };
+
+/**
+ * The media a person may send. Hosts and co-hosts always may send everything. Others follow
+ * the meeting's settings; the host can let one person talk while unmuting is off ("Allow to
+ * talk"). LiveKit enforces the result, so a changed browser cannot get round it.
+ */
+export function allowedSources(
+  m: MeetingPermissions,
+  a: { role: string; talkAllowed?: boolean },
+): Sources {
+  if (isModerator(a.role)) return { camera: true, microphone: true, screen: true };
+  return {
+    camera: m.cameraAllowed,
+    microphone: m.unmuteAllowed || Boolean(a.talkAllowed),
+    screen: m.screenShare !== "host",
+  };
+}
+
+/** Whether this person may send chat messages to the room. */
+export function mayChat(m: { chatAllowed: boolean }, role: string): boolean {
+  return m.chatAllowed || isModerator(role);
+}
+
+/** The permissions everyone in the call is told about (and shown in the People panel). */
+export function publicPermissions(m: MeetingPermissions) {
+  return {
+    chat: m.chatAllowed,
+    unmute: m.unmuteAllowed,
+    camera: m.cameraAllowed,
+    share: m.screenShare === "host" ? ("host" as const) : ("everyone" as const),
+  };
+}
+export type PublicPermissions = ReturnType<typeof publicPermissions>;
+
+/** Most breakout rooms at once (Zoom allows 100; 50 is plenty for a class or a workshop). */
+export const MAX_BREAKOUTS = 50;
+/** Longest timer a host can set on breakout rooms. */
+export const MAX_BREAKOUT_MINUTES = 240;
+
+/** The media room for the main call (the meeting id) or one of its breakout rooms. */
+export function roomName(meetingId: string, breakout: number | null | undefined): string {
+  return breakout ? `${meetingId}-b${breakout}` : meetingId;
+}
+
+/** Every media room of a meeting: the main room, then each open breakout room. */
+export function allRooms(meetingId: string, breakoutCount: number): string[] {
+  return [
+    meetingId,
+    ...Array.from({ length: breakoutCount }, (_, i) => roomName(meetingId, i + 1)),
+  ];
+}
+
+/** The breakout room a person should be in now, or null for the main room. */
+export function currentBreakout(
+  m: { breakoutCount: number },
+  a: { breakout: number | null; role: string },
+): number | null {
+  if (m.breakoutCount <= 0 || !a.breakout) return null;
+  return a.breakout >= 1 && a.breakout <= m.breakoutCount ? a.breakout : null;
+}
+
+/**
+ * Spread people evenly over `count` rooms in a random order (Zoom's "Assign automatically").
+ * `random` is injectable for tests. Returns each person's room number from 1 to count.
+ */
+export function assignRooms(
+  ids: readonly string[],
+  count: number,
+  random: () => number = Math.random,
+): Map<string, number> {
+  const order = [...ids];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return new Map(order.map((id, i) => [id, (i % count) + 1]));
+}
+
+/** "Room 3" style names; rooms are numbered, as in Zoom and Teams. */
+export function breakoutLabel(n: number | null): string {
+  return n ? `Room ${n}` : "Main room";
+}

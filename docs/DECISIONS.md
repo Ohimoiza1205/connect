@@ -287,7 +287,55 @@ Architecture and product decision records. Newest decisions take precedence over
   8. Multiple board pages (WB-09) move to Phase 12, where students hand in boards.
 - **Dependencies added:** none.
 
-### D-032 Website: expressive landing page, live product film and a playful 404
+### D-032 Phase 12: assignments, submissions and grading
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated)
+- **Decision:**
+  1. An assignment has a title, optional instructions, points (1 to 1000, or none for ungraded work), an optional due time entered in the teacher's time zone, and a late-work switch. Teachers attach files, links and their own whiteboards (students view them through the class).
+  2. Each student has one submission per assignment (`draft`, `turned_in`, `returned`) holding a typed answer and up to 20 items (files, links, or a new whiteboard made for the assignment, which their teachers can view). "Turn in" with nothing attached reads "Mark as done". Work can be changed only as a draft; Unsubmit brings it back while turning in is still allowed. Late work is flagged from the turn-in time and recomputed if the due time changes; with late work off, turning in after the due time is refused on the server.
+  3. Grading keeps two copies: the teacher's working grade and feedback, and the returned grade and feedback that the student sees. "Save draft" changes only the first; "Return to student" copies it over. Students never see a draft grade.
+  4. Private comments sit on one student's submission and are visible only to that student and the class's teachers; 60 per 10 minutes per person.
+  5. The gradebook shows every active student and assignment (drafts in italics). CSV export is teachers only, works in archived classes, and neutralises cells that a spreadsheet would run as formulas.
+  6. Rubrics (ASG-07) are deferred; multiple board pages (WB-09) are deferred to Phase 20, because a separate board per assignment covers handing in drawings. Due-date reminders and notifications are Phase 13.
+- **Dependencies added:** none.
+
+### D-033 Phase 13: messages, notifications, calendar and ringing calls
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated)
+- **Decision:**
+  1. Notifications are rows written when something happens (announcement, new assignment, returned work, private comment, join request, meeting invitation, message, missed call, reminders). A person is never notified about their own action, and nothing reaches someone who blocked the actor. Each type has an email default; people change it in Settings, Notifications. Emails carry a signed unsubscribe link (HMAC of person and type) and RFC 8058 one-click headers. Opening the link changes nothing until the button is pressed, so mail scanners cannot unsubscribe people. Message emails are held back for 30 minutes while an earlier one is unread. Emails are sent after the action finishes so a mail failure never breaks it.
+  2. Calendar: a two-week agenda of scheduled meetings (repeats expanded in the host's time zone) and due work in active classes. The private feed address holds a random secret stored as SHA-256; it can be reset or turned off and includes no email addresses.
+  3. Reminders and clean-up run from `POST /api/jobs/tick`, protected by `JOBS_SECRET` and claimed per reminder in the database (`reminder_sent`), so any number of callers is safe. `npm run worker` calls it every minute; in production a scheduler can. Meetings get a reminder 10 minutes before, due work 24 hours before (only students who have not turned it in). Notifications are kept 90 days.
+  4. Direct messages are one-to-one. People who share an active class can always message each other; adults can also start with an adult's email address (work use); people under 18 are reachable only through a shared class. Blocks stop messages and calls in both directions, silently. Reports keep the reason, a note and, only if the reporter ticks the box, the last 10 messages from the reported person; Admin shows reports to owner, administrator and trust and safety roles (`handle_reports`) and nothing else from conversations. Messages refresh every 4 seconds while the page is visible; live push waits for Valkey in a later phase.
+  5. Ringing calls create a private meeting (`kind = "call"`, no guests) with the callee invited, so they skip the lobby. The callee sees an "is calling" dialog anywhere in the signed-in app (checked every 3 seconds) with a browser-made ring tone; unanswered calls become missed after 45 seconds and send a missed-call notice. The caller sees ringing, declined or no answer.
+  6. Saved meeting chat (COM-01) stays unsaved by design; conversations that should last belong in Messages.
+- **Dependencies added:** none.
+
+### D-034 Phase 14: co-hosts, participant permissions, breakout rooms, noise suppression, E2EE
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated)
+- **Decision:**
+  1. Co-hosts: the host can make any signed-in participant a co-host (guests cannot be, so every host control still needs a session). Class teachers join their class meeting as co-hosts. Co-hosts can admit from the lobby, mute, stop video, remove, lock, change permissions, open the whiteboard and run breakout rooms. Ending the meeting and choosing co-hosts stay with the host. The role lives in `meeting_attendee.role` and is pushed into the server-signed LiveKit attribute, so call screens can trust it.
+  2. Participant permissions (meeting columns `chatAllowed`, `unmuteAllowed`, `cameraAllowed`, plus the existing `screenShare`). Microphone, camera and screen are enforced by LiveKit's `canPublishSources`, updated live for everyone in every room, so LiveKit stops a track the new setting forbids. "Allow to talk" (`talkAllowed`) lets one person speak while unmuting is off. Chat is not a media track: with chat off, the call screen hides the box and every receiver drops chat from non-moderators. A modified browser could still send chat to people with modified browsers; nobody else sees it. Accepted until chat moves to a server relay.
+  3. Breakout rooms: each room is a separate LiveKit room (`<meetingId>-b<n>`); the database records who is where (`meeting_attendee.breakout`, `meeting.breakoutCount`, optional `breakoutEndsAt`). Moving someone saves the room, then a server data message (no sender, so it cannot be faked by a participant) tells their screen to ask `/enter` again and reconnect. Up to 50 rooms, assigned at random and evenly, or by hand. Hosts and co-hosts can join any room and message all rooms. Rooms with a timer are closed by the jobs tick. People admitted while rooms are open start in the main room. The meeting whiteboard belongs to the main room. Chat is per room.
+  4. Noise suppression (AV-03) uses the browser's built-in noise suppression, on by default, with a switch in Effects remembered on the device. No machine-learning denoiser is added (Krisp-style models are paid or heavy); revisit if users report noisy calls.
+  5. End-to-end encryption, evaluated and **not turned on**. LiveKit supports E2EE with insertable streams and a shared key. Trade-offs: the key must be shared out of band (we would hand it out from our server, which weakens the guarantee unless keys are derived per device), recording, captions and server features cannot see media, Safari support depends on version, and CPU cost rises on old laptops. Media is already encrypted in transit (DTLS-SRTP). Plan: offer an opt-in "end-to-end encrypted" switch for small meetings in a later phase, with recording and captions disabled, and only claim E2EE where it is on (SEC-21).
+  6. Load results: Phase 08 showed a 10-person call with cameras on, everyone joining in under 0.6 seconds on a local server (`LOAD_TEST=1`, `e2e/load.spec.ts`). Phase 14 checks moves of people between rooms in real calls (`e2e/controls.spec.ts`, each move reconnects in about one second locally). Real capacity numbers (the roadmap's exit criterion) need the hosted LiveKit server and are an owner task at launch; LiveKit publishes about 150 camera participants or 3,000 viewers per 16-core node.
+- **Dependencies added:** none.
+
+### D-035 Phase 15: recording on the device, recording notices, on-device captions
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated). Legal wording pending review.
+- **Decision:**
+  1. Recording (REC-01) happens in the host's or co-host's browser: the call tab (through the browser's own picker, so the browser also shows that it is capturing) plus everyone's sound mixed with Web Audio, recorded with MediaRecorder (WebM VP9/Opus, MP4 fallback) and saved to their computer. Nothing is uploaded, which keeps storage cost at zero (D-011) and removes the largest privacy risk. One recording per meeting at a time, claimed atomically.
+  2. Notices (REC-03, PRIV-07, LEG-07): the browser asks the server first, and only records after the server has told every room. Everyone sees a "This meeting is being recorded" dialog with Leave meeting and OK, and a permanent "Recording" label; people about to join see the notice on the join screen. `meeting_recording` keeps who, which meeting, and start and end times. Closing the page sends a stop; the jobs tick clears notices older than 12 hours. Moving rooms saves the recording first.
+  3. Captions (REC-04) use the Web Speech API with `processLocally` only, so speech audio never leaves the speaker's device and no speech vendor is involved. Each person captions their own microphone while anyone in their room has captions on, and sends text over the data channel; nothing is stored. Browsers without on-device recognition (today mainly non-Chrome browsers) still show everyone else's captions. A cloud speech fallback was rejected: it would send audio to the browser maker.
+  4. Transcripts (REC-05): while recording with captions on, finished caption lines are saved as a text file next to the recording.
+  5. Cloud recording (REC-02) and playback inside Connect (REC-06) wait for launch hosting: they need object storage, LiveKit Egress and retention rules. Labelled "not started" in the feature matrix.
+  6. DPIA draft in `docs/DPIA_RECORDING.md` (pending legal review). Privacy policy draft 0.12.
+- **Dependencies added:** none.
+
+### D-036 Website: expressive landing page, live product film and a playful 404
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner asked for it: "ui is trash ... surprise me", with 15 references)
 - **Decision:**

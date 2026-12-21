@@ -1,0 +1,49 @@
+import "server-only";
+import { audit } from "../audit";
+import { json } from "../calls/http";
+import { ALLOWED_TEXT, MAX_FILE_BYTES, USER_QUOTA_BYTES, cleanFileName, detectType } from "./files";
+import { clip, usedBytes } from "./service";
+
+export type CheckedUpload = {
+  name: string;
+  mime: string;
+  bytes: Uint8Array;
+  title: string | null;
+};
+
+const MB = MAX_FILE_BYTES / 1024 / 1024;
+
+/**
+ * Reads one uploaded file from a multipart request and applies the upload rules (FILE-02):
+ * size, the person's quota, and a type read from the file's own bytes. Returns the file, or a
+ * JSON error response to send back.
+ */
+export async function readUpload(
+  req: Request,
+  userId: string,
+  classId: string,
+): Promise<CheckedUpload | Response> {
+  const declared = Number(req.headers.get("content-length") ?? 0);
+  if (declared > MAX_FILE_BYTES + 64 * 1024) {
+    return json({ error: `Files can be up to ${MB} MB.` }, 413);
+  }
+  const form = await req.formData().catch(() => null);
+  const file = form?.get("file");
+  if (!(file instanceof File) || file.size === 0) return json({ error: "Choose a file." }, 400);
+  if (file.size > MAX_FILE_BYTES) return json({ error: `Files can be up to ${MB} MB.` }, 413);
+  if ((await usedBytes(userId)) + file.size > USER_QUOTA_BYTES) {
+    return json(
+      { error: "You have used all your file space (500 MB). Remove old files to add new ones." },
+      413,
+    );
+  }
+  const name = cleanFileName(file.name);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const mime = detectType(bytes, name);
+  if (!mime) {
+    await audit("file_rejected", { actorId: userId, targetId: classId });
+    return json({ error: `This kind of file can't be added. You can add ${ALLOWED_TEXT}.` }, 415);
+  }
+  const rawTitle = form?.get("title");
+  return { name, mime, bytes, title: typeof rawTitle === "string" ? clip(rawTitle, 200) : null };
+}

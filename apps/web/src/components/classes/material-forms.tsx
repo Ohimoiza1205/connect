@@ -7,7 +7,10 @@ import { ActionForm, type FormResult } from "./action-form";
 
 type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
 
-/** Add classwork: a link, one of your boards, or a file (CLS-05). */
+/**
+ * Add classwork: a link, one of your boards, or a file (CLS-05). Also used for assignment
+ * attachments, with another heading and upload address.
+ */
 export function AddMaterial(props: {
   classId: string;
   addLink: Action;
@@ -15,12 +18,14 @@ export function AddMaterial(props: {
   boards: { id: string; title: string }[];
   allowedText: string;
   maxMb: number;
+  heading?: string;
+  uploadUrl?: string;
 }) {
   const [kind, setKind] = useState<"file" | "link" | "board">("file");
   return (
     <section aria-labelledby="add-h" className="rounded-lg border border-border-subtle p-4">
       <h2 id="add-h" className="text-base font-semibold">
-        Add material
+        {props.heading ?? "Add material"}
       </h2>
       <div
         role="radiogroup"
@@ -48,7 +53,11 @@ export function AddMaterial(props: {
       </div>
       <div className="mt-4">
         {kind === "file" ? (
-          <FileUpload classId={props.classId} allowedText={props.allowedText} maxMb={props.maxMb} />
+          <FileUpload
+            url={props.uploadUrl ?? `/api/classes/${props.classId}/files`}
+            allowedText={props.allowedText}
+            maxMb={props.maxMb}
+          />
         ) : kind === "link" ? (
           <ActionForm action={props.addLink} className="max-w-xl space-y-3">
             <Field label="Web address" htmlFor="url">
@@ -90,12 +99,17 @@ export function AddMaterial(props: {
   );
 }
 
-function FileUpload({
-  classId,
+/** Uploads one file to `url` (an upload route that applies FILE-02) and refreshes the page. */
+export function FileUpload({
+  url,
   allowedText,
   maxMb,
+  idPrefix = "",
+  withTitle = true,
 }: {
-  classId: string;
+  url: string;
+  idPrefix?: string;
+  withTitle?: boolean;
   allowedText: string;
   maxMb: number;
 }) {
@@ -121,7 +135,7 @@ function FileUpload({
         setBusy(true);
         setMsg({});
         try {
-          const res = await fetch(`/api/classes/${classId}/files`, { method: "POST", body: data });
+          const res = await fetch(url, { method: "POST", body: data });
           const body = (await res.json().catch(() => ({}))) as { error?: string };
           if (!res.ok) {
             setMsg({ error: body.error ?? "The file could not be uploaded. Please try again." });
@@ -137,12 +151,24 @@ function FileUpload({
         }
       }}
     >
-      <Field label="Choose a file" htmlFor="file" hint={`Up to ${maxMb} MB. ${allowedText}.`}>
-        <input id="file" name="file" type="file" required className="block w-full text-sm" />
+      <Field
+        label="Choose a file"
+        htmlFor={`${idPrefix}file`}
+        hint={`Up to ${maxMb} MB. ${allowedText}.`}
+      >
+        <input
+          id={`${idPrefix}file`}
+          name="file"
+          type="file"
+          required
+          className="block w-full text-sm"
+        />
       </Field>
-      <Field label="Title (optional)" htmlFor="file-title">
-        <TextInput id="file-title" name="title" maxLength={200} />
-      </Field>
+      {withTitle ? (
+        <Field label="Title (optional)" htmlFor={`${idPrefix}file-title`}>
+          <TextInput id={`${idPrefix}file-title`} name="title" maxLength={200} />
+        </Field>
+      ) : null}
       <Button type="submit" disabled={busy}>
         {busy ? "Uploading..." : "Upload"}
       </Button>

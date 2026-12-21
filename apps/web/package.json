@@ -17,6 +17,7 @@
     "db:reset": "prisma migrate reset --force",
     "admin:invite-owner": "node scripts/invite-owner.mjs",
     "film:record": "node scripts/record-film.mjs",
+    "worker": "node scripts/worker.mjs",
     "prebuild": "node scripts/copy-media-assets.mjs"
   },
   "dependencies": {

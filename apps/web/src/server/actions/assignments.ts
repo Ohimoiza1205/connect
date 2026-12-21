@@ -1,0 +1,356 @@
+"use server";
+import { notify } from "@/server/notify/service";
+import { classPeople } from "@/server/notify/people";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import type { FormResult } from "@/components/classes/action-form";
+import { parsePoints, parseGrade } from "@/server/assignments/rules";
+import {
+  addAttachment,
+  addPrivateComment,
+  addWorkItem,
+  assignmentInClass,
+  createAssignment,
+  deleteAssignment,
+  removeAttachment,
+  removeWorkItem,
+  saveGrade,
+  saveWorkText,
+  turnIn,
+  unsubmit,
+  updateAssignment,
+  type AssignmentInput,
+} from "@/server/assignments/service";
+import { audit } from "@/server/audit";
+import { createBoard } from "@/server/boards/service";
+import { classFor, clip } from "@/server/classes/service";
+import { db } from "@/server/db";
+import { tooMany } from "@/server/limit";
+import { isTimeZone, zonedToUtc } from "@/server/meetings/time";
+import type { ClassAction } from "@/server/policy";
+import { requireActiveUser } from "@/server/session";
+
+const text = (fd: FormData, key: string) => {
+  const v = fd.get(key);
+  return typeof v === "string" ? v : "";
+};
+
+/** The class and assignment, after checking the action on the server; otherwise "not found". */
+async function authorise(classId: string, assignmentId: string | null, action: ClassAction) {
+  const { user } = await requireActiveUser();
+  const view = await classFor(classId, user.id, action);
+  if (!view) notFound();
+  const assignment = assignmentId ? await assignmentInClass(assignmentId, classId) : null;
+  if (assignmentId && !assignment) notFound();
+  return { user, view, assignment };
+}
+
+const pathOf = (classId: string, assignmentId?: string) =>
+  assignmentId
+    ? `/classes/${classId}/assignments/${assignmentId}`
+    : `/classes/${classId}/classwork`;
+
+function refresh(classId: string, assignmentId?: string) {
+  revalidatePath(`/classes/${classId}`, "layout");
+  if (assignmentId) revalidatePath(pathOf(classId, assignmentId), "layout");
+}
+
+function readAssignment(fd: FormData, timeZone: string): AssignmentInput | { error: string } {
+  const title = clip(text(fd, "title"), 200);
+  if (!title) return { error: "Please give the assignment a title." };
+  const points = parsePoints(text(fd, "points"));
+  if ("error" in points) return points;
+  const date = text(fd, "dueDate").trim();
+  const time = text(fd, "dueTime").trim() || "23:59";
+  let dueAt: Date | null = null;
+  if (date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
+      return { error: "Please choose a due date and time." };
+    }
+    dueAt = zonedToUtc(date, time, timeZone);
+    if (!dueAt) return { error: "That due date or time does not exist." };
+  }
+  return {
+    title,
+    instructions: clip(text(fd, "instructions"), 10_000),
+    points: points.points,
+    dueAt,
+    allowLate: fd.get("allowLate") === "on",
+  };
+}
+
+const zoneOf = (tz: string | null | undefined) => (tz && isTimeZone(tz) ? tz : "UTC");
+
+export async function createAssignmentAction(
+  classId: string,
+  _prev: FormResult,
+  fd: FormData,
+): Promise<FormResult> {
+  const { user, view } = await authorise(classId, null, "create_assignment");
+  const input = readAssignment(fd, zoneOf(user.timeZone));
+  if ("error" in input) return input;
+  const a = await createAssignment(classId, user.id, input);
+  await notify(await classPeople(classId, "students"), {
+    type: "assignment_new",
+    title: `New assignment in ${view.classroom.name}: ${a.title}`,
+    href: pathOf(classId, a.id),
+    actorId: user.id,
+  });
+  refresh(classId);
+  redirect(pathOf(classId, a.id));
+}
+
+export async function updateAssignmentAction(
+  classId: string,
+  assignmentId: string,
+  _prev: FormResult,
+  fd: FormData,
+): Promise<FormResult> {
+  const { user } = await authorise(classId, assignmentId, "create_assignment");
+  const input = readAssignment(fd, zoneOf(user.timeZone));
+  if ("error" in input) return input;
+  await updateAssignment(assignmentId, input);
+  refresh(classId, assignmentId);
+  redirect(pathOf(classId, assignmentId));
+}
+
+export async function deleteAssignmentAction(
+  classId: string,
+  assignmentId: string,
+  _prev: FormResult,
+  fd: FormData,
+): Promise<FormResult> {
+  const { user } = await authorise(classId, assignmentId, "create_assignment");
+  if (text(fd, "confirm").trim() !== "delete") {
+    return { error: 'Type "delete" to confirm.' };
+  }
+  await deleteAssignment(assignmentId);
+  await audit("assignment_deleted", {
+    actorId: user.id,
+    targetId: classId,
+    headers: await headers(),
+  });
+  refresh(classId);
+  redirect(pathOf(classId));
+}
+
+const urlSchema = z
+  .string()
+  .trim()
+  .transform((s) => (/^[a-z]+:\/\//i.test(s) ? s : `https://${s}`))
+  .pipe(z.url({ protocol: /^https?$/, message: "Enter a web address that starts with https://." }));
+
+function readLink(fd: FormData): { url: string; title: string } | { error: string } {
+  const url = urlSchema.safeParse(text(fd, "url"));
+  if (!url.success) return { error: url.error.issues[0]?.message ?? "Check the address." };
+  if (url.data.length > 2000) return { error: "That address is too long." };
+  return { url: url.data, title: clip(text(fd, "title"), 200) ?? new URL(url.data).hostname };
+}
+
+export async function addAttachmentLinkAction(
+  classId: string,
+  assignmentId: string,
+  _prev: FormResult,
+  fd: FormData,
+): Promise<FormResult> {
+  await authorise(classId, assignmentId, "create_assignment");
+  const link = readLink(fd);
+  if ("error" in link) return link;
+  await addAttachment(assignmentId, { kind: "link", ...link });
+  refresh(classId, assignmentId);
+  return { ok: "Link added.", at: Date.now() };
+}
+
+export async function addAttachmentBoardAction(
+  classId: string,
+  assignmentId: string,
+  _prev: FormResult,
+  fd: FormData,
+): Promise<FormResult> {
+  const { user } = await authorise(classId, assignmentId, "create_assignment");
+  const board = await db().board.findFirst({
+    where: { id: text(fd, "boardId"), ownerId: user.id, meetingId: null },
+  });
+  if (!board) return { error: "Choose one of your boards." };
+  await addAttachment(assignmentId, { kind: "board", title: board.title, boardId: board.id });
+  refresh(classId, assignmentId);
+  return { ok: "Board added. Students can view it.", at: Date.now() };
+}
+
+export async function removeAttachmentAction(
+  classId: string,
+  assignmentId: string,
+  attachmentId: string,
+) {
+  await authorise(classId, assignmentId, "create_assignment");
+  await removeAttachment(assignmentId, attachmentId);
+  refresh(classId, assignmentId);
+}
+
+// Student work (ASG-02, ASG-03)
+
+export async function addWorkLinkAction(
+  classId: string,
+  assignmentId: string,
+  _prev: FormResult,
+  fd: FormData,
+): Promise<FormResult> {
+  const { user } = await authorise(classId, assignmentId, "submit_work");
+  const link = readLink(fd);
+  if ("error" in link) return link;
+  const ok = await addWorkItem(assignmentId, user.id, { kind: "link", ...link });
+  if (!ok) return { error: "Unsubmit first to change your work." };
+  refresh(classId, assignmentId);
+  return { ok: "Link added.", at: Date.now() };
+}
+
+/** A new whiteboard for this assignment, owned by the student; their teachers can view it. */
+export async function newWorkBoardAction(classId: string, assignmentId: string) {
+  const { user, assignment } = await authorise(classId, assignmentId, "submit_work");
+  const board = await createBoard(user.id, `${assignment!.title} (${user.name})`);
+  const ok = await addWorkItem(assignmentId, user.id, {
+    kind: "board",
+    title: board.title,
+    boardId: board.id,
+  });
+  if (!ok) {
+    await db().board.delete({ where: { id: board.id } });
+    refresh(classId, assignmentId);
+    return;
+  }
+  refresh(classId, assignmentId);
+  redirect(`/boards/${board.id}`);
+}
+
+export async function removeWorkItemAction(classId: string, assignmentId: string, itemId: string) {
+  const { user } = await authorise(classId, assignmentId, "submit_work");
+  await removeWorkItem(assignmentId, user.id, itemId);
+  refresh(classId, assignmentId);
+}
+
+export async function saveWorkTextAction(
+  classId: string,
+  assignmentId: string,
+  _prev: FormResult,
+  fd: FormData,
+): Promise<FormResult> {
+  const { user } = await authorise(classId, assignmentId, "submit_work");
+  const ok = await saveWorkText(assignmentId, user.id, clip(text(fd, "text"), 20_000));
+  if (!ok) return { error: "Unsubmit first to change your answer." };
+  refresh(classId, assignmentId);
+  return { ok: "Answer saved.", at: Date.now() };
+}
+
+export async function turnInAction(
+  classId: string,
+  assignmentId: string,
+  _prev: FormResult,
+  fd: FormData,
+): Promise<FormResult> {
+  const { user, assignment } = await authorise(classId, assignmentId, "submit_work");
+  // Save the typed answer with the turn-in, so nothing typed is lost.
+  if (fd.has("text")) {
+    const saved = await saveWorkText(assignmentId, user.id, clip(text(fd, "text"), 20_000));
+    if (!saved) return { error: "Unsubmit first to change your answer." };
+  }
+  if (fd.get("intent") === "save") {
+    refresh(classId, assignmentId);
+    return { ok: "Answer saved.", at: Date.now() };
+  }
+  const r = await turnIn(assignment!, user.id);
+  if (r === "closed")
+    return { error: "The due time has passed and this assignment does not take late work." };
+  if (r === "ok") {
+    await notify(await classPeople(classId, "teachers"), {
+      type: "work_turned_in",
+      title: `${user.name} turned in ${assignment!.title}`,
+      href: `${pathOf(classId, assignmentId)}/students/${user.id}`,
+      actorId: user.id,
+    });
+  }
+  refresh(classId, assignmentId);
+  return { ok: "Turned in.", at: Date.now() };
+}
+
+export async function unsubmitAction(classId: string, assignmentId: string) {
+  const { user, assignment } = await authorise(classId, assignmentId, "submit_work");
+  await unsubmit(assignment!, user.id);
+  refresh(classId, assignmentId);
+}
+
+// Grading (ASG-04) and private comments (ASG-05)
+
+async function isStudentOf(classId: string, studentId: string) {
+  const m = await db().classMember.findUnique({
+    where: { classId_userId: { classId, userId: studentId } },
+  });
+  return m?.role === "student" && m.state === "active";
+}
+
+export async function gradeAction(
+  classId: string,
+  assignmentId: string,
+  studentId: string,
+  _prev: FormResult,
+  fd: FormData,
+): Promise<FormResult> {
+  const { user, assignment } = await authorise(classId, assignmentId, "grade");
+  if (!(await isStudentOf(classId, studentId))) notFound();
+  const g = parseGrade(text(fd, "grade"), assignment!.points);
+  if ("error" in g) return g;
+  const returnIt = fd.get("intent") === "return";
+  await saveGrade(assignmentId, studentId, g.grade, clip(text(fd, "feedback"), 10_000), returnIt);
+  if (returnIt) {
+    await notify([studentId], {
+      type: "work_returned",
+      title: `${assignment!.title} was returned to you`,
+      body:
+        g.grade !== null && assignment!.points ? `Grade: ${g.grade}/${assignment!.points}` : null,
+      href: pathOf(classId, assignmentId),
+      actorId: user.id,
+    });
+  }
+  refresh(classId, assignmentId);
+  return {
+    ok: returnIt ? "Returned to the student." : "Saved. The student sees it when you return it.",
+    at: Date.now(),
+  };
+}
+
+export async function privateCommentAction(
+  classId: string,
+  assignmentId: string,
+  studentId: string,
+  _prev: FormResult,
+  fd: FormData,
+): Promise<FormResult> {
+  const { user, view, assignment } = await authorise(classId, assignmentId, "private_comment");
+  // Students comment only on their own work; teachers on any student's.
+  if (view.role === "student" ? studentId !== user.id : !(await isStudentOf(classId, studentId))) {
+    notFound();
+  }
+  const body = clip(text(fd, "body"), 2000);
+  if (!body) return { error: "Write a comment first." };
+  if (tooMany(`private-comment:${user.id}`, 60, 10 * 60_000)) {
+    return { error: "You are commenting very fast. Please wait a few minutes." };
+  }
+  await addPrivateComment(assignmentId, studentId, user.id, body);
+  const note = {
+    type: "private_comment" as const,
+    title: `${user.name} commented on ${view.role === "student" ? "their" : "your"} work for ${assignment!.title}`,
+    body,
+    actorId: user.id,
+  };
+  if (view.role === "student") {
+    await notify(await classPeople(classId, "teachers"), {
+      ...note,
+      href: `${pathOf(classId, assignmentId)}/students/${studentId}`,
+    });
+  } else {
+    await notify([studentId], { ...note, href: pathOf(classId, assignmentId) });
+  }
+  refresh(classId, assignmentId);
+  return { ok: "Comment sent.", at: Date.now() };
+}

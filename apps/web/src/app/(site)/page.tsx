@@ -30,7 +30,9 @@ const progress: { step: string; state: "Built" | "Building now" | "Later" }[] = 
   { step: "Shared whiteboards", state: "Built" },
   { step: "Screen sharing and mark-up", state: "Built" },
   { step: "Classes, materials and class calls", state: "Built" },
-  { step: "Assignments and grades", state: "Building now" },
+  { step: "Assignments, hand-ins and grades", state: "Built" },
+  { step: "Messages, notifications and calendar", state: "Built" },
+  { step: "Co-hosts, breakout rooms, recording, captions", state: "Built" },
   { step: "Opening to the public", state: "Later" },
 ];
 
@@ -239,10 +241,10 @@ export default function HomePage() {
             Lessons and homework, <span className="accent-serif">same place.</span>
           </>
         }
-        lead="A class with its announcements, materials and its own call, next to the lessons you teach live. Assignments come next: the card is a preview of that design, with sample data."
+        lead="A class with its announcements, materials, assignments and its own call, next to the lessons you teach live. Students hand work in, teachers give feedback and grades."
         points={[
           "Invite a class with a link or a code",
-          "Share links, files and whiteboards as materials",
+          "Assignments with deadlines, feedback and grades",
           "Start the class call from the class page",
         ]}
         demo={<AssignmentPreview />}

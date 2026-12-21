@@ -145,10 +145,42 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Class meeting: standing meeting for each class, members skip the lobby.
 - Tests: permission matrix with archive and settings rules, class code and upload safety unit tests, `e2e/classes.spec.ts` (full teacher and student flow, outsider gets 404, approval, invite bound to address, class meeting, removal, archive) and a phone and accessibility check. Decision D-031. Privacy policy draft 0.8 covers classes.
 
+## 2026-12-21: Phase 12, assignments, submissions and grading
+
+- Data: `assignment`, `assignment_attachment`, `submission`, `submission_item`, `submission_comment` (migration `assignments`).
+- Server: `src/server/assignments` (rules, unit tested; service; formatting), actions in `src/server/actions/assignments.ts`, upload routes for attachments and student work, CSV export at `/api/classes/[id]/grades`. Policy gained `submit_work` and `private_comment`; whiteboards gained a `reviewer` class role so teachers can view students' boards.
+- Pages: assignments on Classwork, Create and Edit (with delete), the assignment page (teacher: attachments and student work table; student: Your work, turn in, unsubmit, returned grade, private comments), a grading page per student with previous and next, and a Grades tab (gradebook for teachers, own grades for students).
+- Tests: rules and formatting unit tests, `e2e/assignments.spec.ts` (create, attach, hand in, unsubmit, draft versus returned grades, private comments, student file upload and access, gradebook, CSV, closed late work) and a phone and accessibility check. Decision D-032. Privacy policy draft 0.9 covers assignments and grades.
+
+## 2026-12-21: Phase 13, messages, notifications, calendar and calls
+
+- Data (migration `messages_notifications`): `notification`, `notification_setting`, `reminder_sent`, `conversation`, `conversation_member`, `direct_message`, `user_block`, `user_report`, `direct_call`, and `user.calendarTokenHash`.
+- Notifications: `src/server/notify` (types with email defaults, signed unsubscribe, service), the Notifications page with unread count in the header, Settings, Notifications, `/unsubscribe` and `/api/unsubscribe`. Hooked into class posts, join requests, assignments, turn-in, return, private comments and meeting invitations.
+- Calendar: `src/server/calendar`, `(app)/calendar` (two-week agenda), private feed at `/api/calendar/[token]`, `occurrencesBetween` and `buildFeed` (unit tested).
+- Jobs: `src/server/jobs` (reminders, call expiry, clean-up), `POST /api/jobs/tick` with `JOBS_SECRET`, `npm run worker`.
+- Messages: `src/server/messages` (contact rules unit tested), `(app)/messages`, file sending, delete, block, report; blocked list in Settings, Privacy; Admin, Reports with the `handle_reports` permission.
+- Calls: `src/server/direct-calls`, Call button, incoming call dialog in the app layout, caller status in the call.
+- Tests: `e2e/messages.spec.ts` (notification email and unsubscribe, forged link refused, calendar and feed reset, reminder from the jobs endpoint, messages with a file, outsider gets 404, ringing call declined, report and block) plus a phone accessibility check. Decision D-033. Privacy policy draft 0.10.
+
+
+## 2026-12-21: Phase 14, advanced meeting controls
+
+- Data: meeting permission columns and breakout state, attendee `breakout` and `talkAllowed` (migration `meeting_controls`).
+- Server: `src/server/calls/rules.ts` (who may send what, room names, even assignment), `breakouts.ts`, moderate route extended (co-hosts, stop video, permissions, Allow to talk), new `/api/meetings/[code]/breakouts`, lobby and board routes accept co-hosts, jobs tick closes timed rooms.
+- Call screen: People panel with "Let participants" switches and a per-person menu, Rooms panel, room label with countdown, messages to all rooms, noise suppression switch in Effects, reconnect between rooms.
+- Tests: rules, message parsing and permission unit tests; `e2e/controls.spec.ts` (chat off, unmute off, Allow to talk, breakout rooms with message, join and close, co-host). Existing call and share tests updated. Decision D-034 (includes the E2EE evaluation). Privacy policy draft 0.11.
+
+## 2026-12-21: Phase 15, recording, captions and transcripts
+
+- Data: `meeting.recordingSince`, `meeting.recordingBy` and `meeting_recording` (migration `recording`).
+- Server: `src/server/calls/recording.ts`, `/api/meetings/[code]/recording`, recording state in the `/enter` reply and on the join page, stale notices cleared by the jobs tick, "end" closes recordings.
+- Call screen: Record and Stop recording (hosts and co-hosts, desktop browsers), recording dialog with Leave, Recording label, notice on the join screen, Captions button with on-device captions, transcript file. Helpers in `recorder.ts` and `captions.ts`.
+- Tests: recorder, captions and message unit tests; `e2e/recording.spec.ts` (notices for people in the call and joining, guest cannot record, file saved). Decision D-035, DPIA draft `docs/DPIA_RECORDING.md`, privacy policy draft 0.12.
+
 ## 2026-12-21: Website redesign (landing page and 404)
 
 - Owner asked for a far more creative landing page and a standout 404 page, with 15 Instagram references (Ramp-style product-as-hero, colour chapters, italic serif accents, high-craft micro-interactions, playful 404s).
 - New home page: hero "Everyone you need, in one room." with a live product film (pause, chapters, reduced-motion still), three colour chapters with try-it demos, big-type promises, an honest "Where things stand" list (Classroom building now, public launch later), final call to action. Components in `apps/web/src/components/landing`.
 - New 404 page: drag the Connect dot back into its ring to reconnect.
 - `npm run film:record -w @connect/web` exports the film as MP4 (wide or vertical for reels).
-- Tests: unit tests for the film timeline; `e2e/landing.spec.ts` (film controls, reduced motion, demos, font served, 404 status, drag and keyboard reconnect, axe in light and dark). Website axe tests now use reduced motion so reveals do not catch text mid-fade. Decision D-032.
+- Tests: unit tests for the film timeline; `e2e/landing.spec.ts` (film controls, reduced motion, demos, font served, 404 status, drag and keyboard reconnect, axe in light and dark). Website axe tests now use reduced motion so reveals do not catch text mid-fade. Decision D-036.

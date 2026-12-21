@@ -3,6 +3,7 @@ import Link from "next/link";
 const tabs = [
   { href: "/settings", label: "Profile" },
   { href: "/settings/security", label: "Sign-in and devices" },
+  { href: "/settings/notifications", label: "Notifications" },
   { href: "/settings/privacy", label: "Privacy and data" },
 ];
 

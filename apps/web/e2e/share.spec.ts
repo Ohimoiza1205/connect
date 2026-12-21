@@ -92,13 +92,13 @@ test("people share their screen, draw on it, and the host controls who may share
 
   // Only hosts may share now: the media server refuses the guest.
   await host.getByRole("button", { name: /^People/ }).click();
-  await host.getByLabel("Only hosts can share their screen").check();
+  await host.getByLabel("Share their screen").uncheck();
   await host.getByRole("button", { name: "Close panel" }).click();
   await expect(async () => {
     await guest.getByRole("button", { name: "Share screen" }).click();
-    await expect(
-      guest.getByText("Only the host can share their screen in this meeting."),
-    ).toBeVisible({ timeout: 2_000 });
+    await expect(guest.getByText("Only hosts can share their screen in this meeting.")).toBeVisible(
+      { timeout: 2_000 },
+    );
   }).toPass({ timeout: 15_000 });
   await expect(host.getByRole("region", { name: "Shared screen" })).toHaveCount(0);
 

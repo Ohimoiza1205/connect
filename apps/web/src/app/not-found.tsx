@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "Page not found",
 };
 
-/** The 404 page for any address that does not exist (D-032). */
+/** The 404 page for any address that does not exist (D-036). */
 export default function NotFound() {
   return <LostConnection />;
 }

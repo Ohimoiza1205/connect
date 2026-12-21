@@ -38,7 +38,7 @@ model User {
   accounts          Account[]
   policyAcceptances PolicyAcceptance[]
   guardianRequests  GuardianRequest[]
-  hostedMeetings    Meeting[]          @relation("hostedMeetings")
+  hostedMeetings    Meeting[]             @relation("hostedMeetings")
   tipDismissals     TipDismissal[]
   boards            Board[]
   boardMemberships  BoardMember[]
@@ -48,6 +48,22 @@ model User {
   classComments     ClassComment[]
   classMaterials    ClassMaterial[]
   files             StoredFile[]
+  assignments       Assignment[]
+  submissions       Submission[]          @relation("studentSubmissions")
+  submissionNotes   SubmissionComment[]
+  notifications     Notification[]
+  notificationPrefs NotificationSetting[]
+  conversations     ConversationMember[]
+  directMessages    DirectMessage[]
+  blocking          UserBlock[]           @relation("blocker")
+  blockedBy         UserBlock[]           @relation("blocked")
+  reportsMade       UserReport[]          @relation("reporter")
+  reportsAbout      UserReport[]          @relation("reported")
+  callsMade         DirectCall[]          @relation("caller")
+  callsReceived     DirectCall[]          @relation("callee")
+
+  /// SHA-256 of the secret in the person's private calendar feed address (CAL-03). Null when off.
+  calendarTokenHash String? @unique
 
   @@map("user")
 }
@@ -283,40 +299,52 @@ model FeatureFlagChange {
 /// The code is the readable part of the link (connect.app/m/abc-defg-hij): about 47 bits of
 /// randomness, so links cannot be guessed and need no passcode by default.
 model Meeting {
-  id           String    @id
-  code         String    @unique
-  hostId       String
-  host         User      @relation("hostedMeetings", fields: [hostId], references: [id], onDelete: Cascade)
-  title        String
+  id             String    @id
+  code           String    @unique
+  hostId         String
+  host           User      @relation("hostedMeetings", fields: [hostId], references: [id], onDelete: Cascade)
+  title          String
   /// "instant" or "scheduled".
-  kind         String
+  kind           String
   /// UTC start of the first occurrence. Null for instant meetings.
-  startsAt     DateTime?
-  durationMin  Int       @default(30)
+  startsAt       DateTime?
+  durationMin    Int       @default(30)
   /// IANA time zone the host scheduled in, used for recurrence and invitations.
-  timeZone     String    @default("UTC")
+  timeZone       String    @default("UTC")
   /// "none", "daily", "weekdays" or "weekly".
-  recurrence   String    @default("none")
+  recurrence     String    @default("none")
   /// "scheduled", "cancelled" or "ended".
-  status       String    @default("scheduled")
+  status         String    @default("scheduled")
   /// Who waits in the lobby: "uninvited" (default), "everyone" or "nobody".
-  lobby        String    @default("uninvited")
-  allowGuests  Boolean   @default(true)
+  lobby          String    @default("uninvited")
+  allowGuests    Boolean   @default(true)
   /// Who may share their screen: "everyone" (default) or "host" (SHARE-04).
-  screenShare  String    @default("everyone")
+  screenShare    String    @default("everyone")
   /// scrypt hash of an optional passcode (off by default, D-025).
-  passcodeHash String?
-  locked       Boolean   @default(false)
+  passcodeHash   String?
+  locked         Boolean   @default(false)
+  /// Participant permissions (HOST-05, Phase 14). Hosts and co-hosts are never limited.
+  chatAllowed    Boolean   @default(true)
+  unmuteAllowed  Boolean   @default(true)
+  cameraAllowed  Boolean   @default(true)
+  /// Number of open breakout rooms (HOST-06); 0 when breakouts are closed.
+  breakoutCount  Int       @default(0)
+  /// When open breakout rooms close by themselves, if the host set a time.
+  breakoutEndsAt DateTime?
+  /// Set while someone is recording (REC-03): everyone in the call and everyone joining is told.
+  recordingSince DateTime?
+  recordingBy    String?
   /// Calendar SEQUENCE, increased on every change so calendars update the event.
-  icsSequence  Int       @default(0)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  icsSequence    Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
-  invites   MeetingInvite[]
-  attendees MeetingAttendee[]
-  board     Board?
+  invites    MeetingInvite[]
+  attendees  MeetingAttendee[]
+  recordings MeetingRecording[]
+  board      Board?
   /// Set for a class's standing meeting (Phase 11).
-  classroom Classroom?
+  classroom  Classroom?
 
   @@index([hostId, startsAt])
   @@map("meeting")
@@ -356,11 +384,15 @@ model MeetingAttendee {
   meeting     Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
   userId      String?
   displayName String
-  /// "host", "participant" or "guest".
+  /// "host", "cohost" (signed-in people only, Phase 14), "participant" or "guest".
   role        String
   /// "waiting", "admitted", "denied" or "removed".
   state       String
   keyHash     String?  @unique
+  /// The breakout room this person is in (1 to breakoutCount), or null for the main room.
+  breakout    Int?
+  /// The host let this person talk while unmuting is turned off for participants.
+  talkAllowed Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -392,9 +424,11 @@ model Board {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  members   BoardMember[]
-  versions  BoardVersion[]
-  materials ClassMaterial[]
+  members         BoardMember[]
+  versions        BoardVersion[]
+  materials       ClassMaterial[]
+  assignmentFiles AssignmentAttachment[]
+  submissionItems SubmissionItem[]
 
   @@index([ownerId, updatedAt])
   @@map("board")
@@ -457,10 +491,11 @@ model Classroom {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  members   ClassMember[]
-  invites   ClassInvite[]
-  posts     ClassPost[]
-  materials ClassMaterial[]
+  members     ClassMember[]
+  invites     ClassInvite[]
+  posts       ClassPost[]
+  materials   ClassMaterial[]
+  assignments Assignment[]
 
   @@index([ownerId])
   @@map("classroom")
@@ -567,8 +602,11 @@ model StoredFile {
   scan      String   @default("not_scanned")
   createdAt DateTime @default(now())
 
-  blob     FileBlob?
-  material ClassMaterial?
+  blob           FileBlob?
+  material       ClassMaterial?
+  attachment     AssignmentAttachment?
+  submissionItem SubmissionItem?
+  directMessage  DirectMessage?
 
   @@index([ownerId])
   @@map("stored_file")
@@ -580,4 +618,259 @@ model FileBlob {
   data   Bytes
 
   @@map("file_blob")
+}
+
+/// An assignment in a class (Phase 12, ASG-01).
+model Assignment {
+  id           String    @id
+  classId      String
+  classroom    Classroom @relation(fields: [classId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title        String
+  instructions String?
+  /// Most points; null for work that is not graded with points.
+  points       Int?
+  dueAt        DateTime?
+  /// When false, work cannot be turned in after the due time (ASG-03).
+  allowLate    Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  attachments AssignmentAttachment[]
+  submissions Submission[]
+
+  @@index([classId, createdAt])
+  @@map("assignment")
+}
+
+/// Material the teacher attaches to an assignment: a link, a file or a whiteboard.
+model AssignmentAttachment {
+  id           String      @id
+  assignmentId String
+  assignment   Assignment  @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  kind         String
+  title        String
+  url          String?
+  fileId       String?     @unique
+  file         StoredFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  boardId      String?
+  board        Board?      @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+
+  @@index([assignmentId])
+  @@index([boardId])
+  @@map("assignment_attachment")
+}
+
+/// A student's work on an assignment (ASG-02 to ASG-04). Created when the student first adds
+/// work or comments. The grade and feedback the student sees are copied on return, so a
+/// teacher's unreturned changes stay private.
+model Submission {
+  id               String     @id
+  assignmentId     String
+  assignment       Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId        String
+  student          User       @relation("studentSubmissions", fields: [studentId], references: [id], onDelete: Cascade)
+  /// "draft", "turned_in" or "returned".
+  state            String     @default("draft")
+  text             String?
+  turnedInAt       DateTime?
+  late             Boolean    @default(false)
+  grade            Float?
+  feedback         String?
+  returnedGrade    Float?
+  returnedFeedback String?
+  returnedAt       DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  items    SubmissionItem[]
+  comments SubmissionComment[]
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId])
+  @@map("submission")
+}
+
+model SubmissionItem {
+  id           String      @id
+  submissionId String
+  submission   Submission  @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  kind         String
+  title        String
+  url          String?
+  fileId       String?     @unique
+  file         StoredFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  boardId      String?
+  board        Board?      @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+
+  @@index([submissionId])
+  @@index([boardId])
+  @@map("submission_item")
+}
+
+/// Private comments between the student and the class's teachers (ASG-05).
+model SubmissionComment {
+  id           String     @id
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body         String
+  createdAt    DateTime   @default(now())
+
+  @@index([submissionId, createdAt])
+  @@map("submission_comment")
+}
+
+/// An in-app notification (NOT-01). Title and body are written when the event happens.
+model Notification {
+  id        String    @id
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// One of the types in src/server/notify/types.ts.
+  type      String
+  title     String
+  body      String?
+  /// A path inside Connect, such as /classes/<id>/assignments/<id>.
+  href      String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  @@index([userId, createdAt])
+  @@map("notification")
+}
+
+/// Email on or off for one notification type (NOT-02). No row means the type's default.
+model NotificationSetting {
+  userId String
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type   String
+  email  Boolean
+
+  @@id([userId, type])
+  @@map("notification_setting")
+}
+
+/// Reminders already sent (CAL-02), so the worker never sends one twice.
+model ReminderSent {
+  key       String   @id
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("reminder_sent")
+}
+
+/// A one-to-one conversation (COM-03). pairKey is the two user ids, sorted and joined.
+model Conversation {
+  id            String               @id
+  pairKey       String               @unique
+  createdAt     DateTime             @default(now())
+  lastMessageAt DateTime             @default(now())
+  members       ConversationMember[]
+  messages      DirectMessage[]
+
+  @@map("conversation")
+}
+
+model ConversationMember {
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt     DateTime?
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_member")
+}
+
+model DirectMessage {
+  id             String       @id
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body           String?
+  /// An attached file (COM-04), deleted with the message.
+  fileId         String?      @unique
+  file           StoredFile?  @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now())
+  /// The author deleted it; the text and file are removed and a note is shown.
+  deletedAt      DateTime?
+
+  @@index([conversationId, createdAt])
+  @@map("direct_message")
+}
+
+/// A person blocked by another (COM-05): no messages or calls between them.
+model UserBlock {
+  blockerId String
+  blocker   User     @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("user_block")
+}
+
+/// A report about a person (COM-05). The excerpt is what the reporter chose to send to staff.
+model UserReport {
+  id         String    @id
+  reporterId String
+  reporter   User      @relation("reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetId   String
+  target     User      @relation("reported", fields: [targetId], references: [id], onDelete: Cascade)
+  /// "harassment", "spam", "inappropriate", "safety" or "other".
+  reason     String
+  details    String?
+  /// Text of the reported message, copied with the reporter's consent.
+  excerpt    String?
+  /// "open" or "closed".
+  status     String    @default("open")
+  createdAt  DateTime  @default(now())
+  closedAt   DateTime?
+
+  @@index([status, createdAt])
+  @@map("user_report")
+}
+
+/// A ringing one-to-one call (MEET-09). It opens a private meeting for the two people.
+model DirectCall {
+  id         String    @id
+  callerId   String
+  caller     User      @relation("caller", fields: [callerId], references: [id], onDelete: Cascade)
+  calleeId   String
+  callee     User      @relation("callee", fields: [calleeId], references: [id], onDelete: Cascade)
+  meetingId  String
+  /// "ringing", "accepted", "declined", "missed" or "cancelled".
+  state      String    @default("ringing")
+  createdAt  DateTime  @default(now())
+  answeredAt DateTime?
+
+  @@index([calleeId, state])
+  @@map("direct_call")
+}
+
+/// Consent record for a recording (PRIV-07, LEG-07): who recorded and when. Metadata only: the
+/// recording itself is made and kept on the recorder's own device (REC-01), never uploaded.
+model MeetingRecording {
+  id         String    @id
+  meetingId  String
+  meeting    Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  /// The attendee who recorded, and their name as shown to everyone.
+  attendeeId String
+  userId     String?
+  name       String
+  /// "local" (on the recorder's device). Cloud recording is not built yet.
+  kind       String    @default("local")
+  startedAt  DateTime  @default(now())
+  endedAt    DateTime?
+
+  @@index([meetingId, startedAt])
+  @@map("meeting_recording")
 }
