@@ -1,6 +1,8 @@
 import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
+import { policiesToAccept } from "./consent";
 import { auth, type Session } from "./auth";
 
 export async function getSession(): Promise<Session | null> {
@@ -26,8 +28,13 @@ export async function requireActiveUser(): Promise<Session> {
   if (!session) redirect("/sign-in");
   const elsewhere = destinationFor(session.user);
   if (elsewhere) redirect(elsewhere);
+  // A policy changed materially since they accepted it: ask again first (PRIV-02).
+  if ((await pendingPolicies(session.user.id)).length > 0) redirect("/policy-update");
   return session;
 }
+
+/** Policies to accept again, looked up once per request. */
+export const pendingPolicies = cache((userId: string) => policiesToAccept(userId));
 
 /** True when the session started recently enough for sensitive actions (freshAge, 15 minutes). */
 export function isFresh(session: Session, now = Date.now()): boolean {

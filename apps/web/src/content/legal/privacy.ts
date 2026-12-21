@@ -4,7 +4,14 @@ export const privacyPolicy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
   summary: "What we collect, why, how long we keep it, and your rights.",
-  version: "0.12 (draft)",
+  version: "0.13 (draft)",
+  reacceptFrom: "0.13",
+  changes: [
+    "Recording: hosts can record meetings on their own computer. Everyone is told, and Connect keeps only who recorded and when.",
+    "Live captions are made on each speaker's device and are not stored.",
+    "You can now download all your data from Settings, and deleted accounts are erased automatically after 30 days.",
+    "We now delete old data automatically: sessions after 90 days, security logs after 12 months, meeting details 12 months after last use, and reports after 24 months.",
+  ],
   effective: null,
   updated: "2026-12-21",
   reviewed: false,
@@ -103,9 +110,9 @@ export const privacyPolicy: LegalDoc = {
       blocks: [
         {
           list: [
-            "Account details: while your account is open. After you delete your account there is a short grace period, then the data is deleted within 30 days.",
+            "Account details: while your account is open. After you ask to delete your account there is a 30-day grace period in which you can change your mind by signing in; then the account and what belongs only to it are erased. Classes you own pass to a co-teacher if there is one. Accounts of 12-year-olds whose parent or guardian never approves them are erased after 30 days.",
             "Sessions: up to 90 days. Security logs: up to 12 months.",
-            "Meeting details: 12 months.",
+            "Meeting details: 12 months after the meeting was last changed or used.",
             "Meeting audio and video: not stored by Connect. Recordings are kept by the person who made them, on their own computer. The record of who recorded and when: kept with the meeting details.",
             "Messages, boards, classes and files: until you or the class owner delete them. For each whiteboard we keep the last 30 automatic versions and the last 50 versions people saved.",
             "Notifications: 90 days. Reminder records: 30 days.",
@@ -119,7 +126,7 @@ export const privacyPolicy: LegalDoc = {
       id: "rights",
       heading: "Your rights",
       blocks: [
-        "Depending on where you live, you can ask to see, download, correct or delete your data, to restrict or object to some uses, and to withdraw consent. Most of this will be possible directly in your settings. You can also complain to your local data protection authority.",
+        "Depending on where you live, you can ask to see, download, correct or delete your data, to restrict or object to some uses, and to withdraw consent. In Settings, Privacy and data, you can download a copy of your data (a ZIP file with your information, files and whiteboards) and delete your account; you can correct your details in Settings, Profile. For anything else, contact us. You can also complain to your local data protection authority.",
         "We will answer requests within 30 days.",
       ],
     },

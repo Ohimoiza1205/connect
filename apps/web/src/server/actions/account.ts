@@ -6,7 +6,8 @@ import { z } from "zod";
 import { audit } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
-import { getSession, isFresh, requireActiveUser } from "@/server/session";
+import { destinationFor, getSession, isFresh, requireActiveUser } from "@/server/session";
+import { policiesToAccept, recordAcceptance } from "@/server/consent";
 
 export type ActionState = { ok?: boolean; error?: string; message?: string };
 
@@ -59,7 +60,11 @@ export async function requestDeletion(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const session = await requireActiveUser();
+  // Not requireActiveUser: someone who will not accept a changed policy can still leave.
+  const session = await getSession();
+  if (!session) redirect("/sign-in");
+  const elsewhere = destinationFor(session.user);
+  if (elsewhere) redirect(elsewhere);
   if (formData.get("confirm") !== "delete") {
     return { error: 'Type "delete" to confirm.' };
   }
@@ -86,4 +91,22 @@ export async function cancelDeletion() {
   await db().user.update({ where: { id: session.user.id }, data: { deletionRequestedAt: null } });
   await audit("deletion_cancelled", { actorId: session.user.id, headers: await headers() });
   revalidatePath("/home");
+}
+
+/** Accept the policies that changed (PRIV-02), then carry on where the person was going. */
+export async function acceptUpdatedPolicies() {
+  const session = await getSession();
+  if (!session) redirect("/sign-in");
+  const elsewhere = destinationFor(session.user);
+  if (elsewhere) redirect(elsewhere);
+  const pending = await policiesToAccept(session.user.id);
+  if (pending.length > 0) {
+    await recordAcceptance(session.user.id, pending);
+    await audit("policies_accepted", {
+      actorId: session.user.id,
+      headers: await headers(),
+      meta: { policies: pending },
+    });
+  }
+  redirect("/home");
 }

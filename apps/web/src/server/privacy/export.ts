@@ -1,0 +1,299 @@
+import "server-only";
+import { yjsToElements, type YElement } from "@connect/whiteboard-sync";
+import * as Y from "yjs";
+import { db } from "../db";
+import type { ZipEntry } from "./zip";
+
+/**
+ * "Download my data" (PRIV-03, D-036): everything Connect holds about one person, as JSON plus
+ * their original files and whiteboards. Reports other people made about this person are left
+ * out, as they would expose the reporter; staff can answer a formal request for them.
+ */
+
+const json = (value: unknown) => new TextEncoder().encode(JSON.stringify(value, null, 2) + "\n");
+
+/** A whiteboard as an Excalidraw file, which Excalidraw (and Connect's import) can open. */
+export function boardFile(state: Uint8Array | null): Uint8Array {
+  const doc = new Y.Doc();
+  if (state) Y.applyUpdate(doc, state);
+  const elements = yjsToElements(doc.getArray<YElement>("elements"));
+  const files = Object.fromEntries(doc.getMap("assets").entries());
+  doc.destroy();
+  return json({ type: "excalidraw", version: 2, source: "Connect", elements, appState: {}, files });
+}
+
+export const README = `Your Connect data
+
+This archive holds the data Connect keeps about you, as of the date in account.json.
+
+account.json         Your profile, sign-in sessions, policies you accepted, settings and blocks.
+meetings.json        Meetings you host or were invited to or joined, and recordings you made.
+classes.json         Your classes, posts, comments and materials you added.
+assignments.json     Assignments you set, and your own work, grades and private comments.
+messages.json        Your conversations, including the other person's messages to you.
+notifications.json   Your notifications from the last 90 days.
+reports.json         Reports you sent to Connect staff.
+boards/              Your whiteboards as .excalidraw files (open them at excalidraw.com or
+                     import them into Connect).
+files/               Files you uploaded, as you uploaded them.
+
+Recordings are not here: Connect never stores them. They are on the computer that made them.
+`;
+
+export async function exportEntries(userId: string): Promise<ZipEntry[]> {
+  const prisma = db();
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      emailVerified: true,
+      birthDate: true,
+      status: true,
+      isMinor: true,
+      timeZone: true,
+      language: true,
+      createdAt: true,
+      onboardedAt: true,
+      deletionRequestedAt: true,
+      tipsOff: true,
+      calendarTokenHash: true,
+      sessions: {
+        select: { createdAt: true, expiresAt: true, userAgent: true, ipAddress: true },
+      },
+      accounts: { select: { providerId: true, createdAt: true } },
+      policyAcceptances: { select: { policy: true, version: true, acceptedAt: true } },
+      guardianRequests: {
+        select: { guardianEmail: true, createdAt: true, decision: true, decidedAt: true },
+      },
+      tipDismissals: { select: { tipId: true, at: true } },
+      notificationPrefs: { select: { type: true, email: true } },
+      blocking: { select: { blocked: { select: { name: true } }, createdAt: true } },
+    },
+  });
+
+  const [hosted, invited, attended, recordings, calls] = await Promise.all([
+    prisma.meeting.findMany({
+      where: { hostId: userId },
+      select: {
+        title: true,
+        code: true,
+        kind: true,
+        startsAt: true,
+        durationMin: true,
+        timeZone: true,
+        recurrence: true,
+        status: true,
+        lobby: true,
+        allowGuests: true,
+        createdAt: true,
+        invites: { select: { email: true } },
+        attendees: { select: { displayName: true, role: true, state: true, createdAt: true } },
+      },
+    }),
+    prisma.meetingInvite.findMany({
+      where: { OR: [{ userId }, { email: user.email }] },
+      select: { meeting: { select: { title: true, code: true, startsAt: true } } },
+    }),
+    prisma.meetingAttendee.findMany({
+      where: { userId },
+      select: {
+        displayName: true,
+        role: true,
+        state: true,
+        createdAt: true,
+        meeting: { select: { title: true, code: true } },
+      },
+    }),
+    prisma.meetingRecording.findMany({
+      where: { userId },
+      select: { startedAt: true, endedAt: true, meeting: { select: { title: true } } },
+    }),
+    prisma.directCall.findMany({
+      where: { OR: [{ callerId: userId }, { calleeId: userId }] },
+      select: {
+        state: true,
+        createdAt: true,
+        answeredAt: true,
+        caller: { select: { name: true } },
+        callee: { select: { name: true } },
+      },
+    }),
+  ]);
+
+  const [memberships, posts, comments, materials] = await Promise.all([
+    prisma.classMember.findMany({
+      where: { userId },
+      select: {
+        role: true,
+        state: true,
+        createdAt: true,
+        classroom: { select: { name: true, section: true } },
+      },
+    }),
+    prisma.classPost.findMany({
+      where: { authorId: userId },
+      select: { body: true, createdAt: true, classroom: { select: { name: true } } },
+    }),
+    prisma.classComment.findMany({
+      where: { authorId: userId },
+      select: {
+        body: true,
+        createdAt: true,
+        post: { select: { classroom: { select: { name: true } } } },
+      },
+    }),
+    prisma.classMaterial.findMany({
+      where: { authorId: userId },
+      select: {
+        title: true,
+        description: true,
+        kind: true,
+        url: true,
+        createdAt: true,
+        file: { select: { name: true } },
+        classroom: { select: { name: true } },
+      },
+    }),
+  ]);
+
+  const [assignmentsSet, submissions] = await Promise.all([
+    prisma.assignment.findMany({
+      where: { authorId: userId },
+      select: {
+        title: true,
+        instructions: true,
+        points: true,
+        dueAt: true,
+        createdAt: true,
+        classroom: { select: { name: true } },
+      },
+    }),
+    prisma.submission.findMany({
+      where: { studentId: userId },
+      select: {
+        state: true,
+        text: true,
+        turnedInAt: true,
+        late: true,
+        // The student sees only what was returned to them, never a teacher's draft grade.
+        returnedGrade: true,
+        returnedFeedback: true,
+        returnedAt: true,
+        assignment: {
+          select: { title: true, points: true, classroom: { select: { name: true } } },
+        },
+        items: { select: { kind: true, title: true, url: true, file: { select: { name: true } } } },
+        comments: {
+          select: { body: true, createdAt: true, author: { select: { name: true } } },
+          orderBy: { createdAt: "asc" },
+        },
+      },
+    }),
+  ]);
+
+  const conversations = await prisma.conversation.findMany({
+    where: { members: { some: { userId } } },
+    select: {
+      createdAt: true,
+      members: { select: { user: { select: { id: true, name: true } } } },
+      messages: {
+        where: { deletedAt: null },
+        orderBy: { createdAt: "asc" },
+        select: {
+          body: true,
+          createdAt: true,
+          author: { select: { id: true, name: true } },
+          file: { select: { name: true } },
+        },
+      },
+    },
+  });
+
+  const [notifications, reports, boards, files] = await Promise.all([
+    prisma.notification.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: { type: true, title: true, body: true, href: true, createdAt: true, readAt: true },
+    }),
+    prisma.userReport.findMany({
+      where: { reporterId: userId },
+      select: {
+        reason: true,
+        details: true,
+        excerpt: true,
+        status: true,
+        createdAt: true,
+        target: { select: { name: true } },
+      },
+    }),
+    prisma.board.findMany({
+      where: { ownerId: userId },
+      select: { id: true, title: true, state: true, createdAt: true, editedAt: true },
+    }),
+    prisma.storedFile.findMany({
+      where: { ownerId: userId },
+      select: { id: true, name: true, mime: true, sizeBytes: true, createdAt: true },
+    }),
+  ]);
+
+  const now = new Date();
+  const { calendarTokenHash, ...profile } = user;
+  const entries: ZipEntry[] = [
+    { path: "README.txt", data: new TextEncoder().encode(README) },
+    {
+      path: "account.json",
+      data: json({
+        exportedAt: now,
+        ...profile,
+        calendarFeed: calendarTokenHash ? "on (the secret address is not stored readably)" : "off",
+      }),
+    },
+    {
+      path: "meetings.json",
+      data: json({
+        hosted,
+        invitedTo: invited.map((i) => i.meeting),
+        joined: attended,
+        recordingsYouMade: recordings,
+        calls,
+      }),
+    },
+    { path: "classes.json", data: json({ memberships, posts, comments, materials }) },
+    {
+      path: "assignments.json",
+      data: json({ assignmentsYouSet: assignmentsSet, yourWork: submissions }),
+    },
+    {
+      path: "messages.json",
+      data: json(
+        conversations.map((c) => ({
+          with: c.members.filter((m) => m.user.id !== userId).map((m) => m.user.name),
+          startedAt: c.createdAt,
+          messages: c.messages.map((m) => ({
+            from: m.author.id === userId ? "You" : m.author.name,
+            at: m.createdAt,
+            text: m.body,
+            file: m.file?.name ?? null,
+          })),
+        })),
+      ),
+    },
+    { path: "notifications.json", data: json(notifications) },
+    { path: "reports.json", data: json(reports) },
+  ];
+  for (const b of boards) {
+    entries.push({
+      path: `boards/${b.title || "Untitled board"}.excalidraw`,
+      data: boardFile(b.state),
+      modified: b.editedAt ?? b.createdAt,
+    });
+  }
+  // Files are read one at a time so a large account does not hold every file twice.
+  for (const f of files) {
+    const blob = await prisma.fileBlob.findUnique({ where: { fileId: f.id } });
+    if (blob) entries.push({ path: `files/${f.name}`, data: blob.data, modified: f.createdAt });
+  }
+  return entries;
+}

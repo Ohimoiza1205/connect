@@ -1,0 +1,60 @@
+# Security and privacy review (Phase 16)
+
+> Status: internal engineering review, 2026-12-21. Not an audit, not a certification, and not legal advice. Connect holds no security certifications.
+
+This review checks the built product against `SECURITY.md` (SEC-xx) and `PRIVACY_REQUIREMENTS.md` (PRIV-xx). "Owner" means a task only the owner (or their lawyer or hosting provider) can do.
+
+## Privacy requirements
+
+| ID | Status | Where or what is left |
+| --- | --- | --- |
+| PRIV-01 | Built (draft) | Privacy policy 0.13 draft at `/legal/privacy`. Owner: lawyer review before real users. |
+| PRIV-02 | Built | `consent_record` at sign-up; Phase 16 adds the policy change flow (`/policy-update`) that asks for agreement again when a version marked `reacceptFrom` is newer than what the person accepted. |
+| PRIV-03 | Built | Settings, Privacy, "Download my data": a zip with JSON, boards as `.excalidraw` files and original uploads. Fresh sign-in needed, one download per 10 minutes, audited (`data_exported`). |
+| PRIV-04 | Built | Delete account with a 30-day grace period, then erased by the jobs tick (`account_erased`). Classes pass to a co-teacher when there is one. |
+| PRIV-05 | Built | Profile settings (Phase 05). |
+| PRIV-06 | Partial | Self-service download and deletion answer most requests at once. Admin, Legal shows download and erasure counts. Requests that arrive by email are tracked by the owner by hand for now. |
+| PRIV-07 | Built | Recording notices and records (Phase 15, D-035). |
+| PRIV-08 | Built | Essential cookies only; no analytics. |
+| PRIV-09 | Built (draft) | Sub-processor page; lists providers as "to be chosen" until hosting exists. |
+| PRIV-10 | Owner | Data processing agreements, once providers are picked. |
+| PRIV-11 | Owner | Cross-border transfer mechanisms, with counsel. |
+| PRIV-12 | Built | Audit events keep a truncated IP prefix only (`src/server/ip.ts`). |
+| PRIV-13 | Built | Retention job (`src/server/privacy/retention.ts`), hourly via the jobs tick. Periods are in the privacy policy. |
+| PRIV-14 | Built | Disclosed in the privacy policy (Phase 06). |
+| PRIV-15 | Built | Admin content boundary test (`content-boundary.test.ts`). |
+| PRIV-16 | Draft | `DPIA_RECORDING.md` covers recording and captions. Owner: a DPIA for classrooms with minors, with counsel. |
+
+## Security requirements
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| SEC-01 | Not applicable | No passwords: sign-in is by email code or Google (D-016). |
+| SEC-02 | Built | Better Auth cookies, HttpOnly, SameSite=Lax, Secure in production; sessions revocable in Settings. |
+| SEC-03 | Built | Better Auth rate limits, stricter on sign-in and code routes; staff codes limited. |
+| SEC-04 | Built | Sign-in replies are the same whether or not an account exists. |
+| SEC-05 | Partial | Staff: email code plus authenticator app (TOTP). Users: optional MFA (ACC-07) not built. Staff passkeys deferred (D-036). |
+| SEC-06 | Ready | Google sign-in coded; hidden until the owner creates an OAuth client. |
+| SEC-07 | Built | Better Auth email OTP settings (Phase 05). |
+| SEC-10 | Built | Server-side checks in every action and route; policy module and per-feature access functions. |
+| SEC-11 | Built | LiveKit tokens per room with publish sources; board tokens per board. |
+| SEC-12 | Launch | Files are in Postgres behind an access check today; object storage with signed URLs comes with hosting. |
+| SEC-20 | Launch | HSTS header in production builds; TLS and preload need the domain and host. |
+| SEC-21 | Built | DTLS-SRTP; E2EE evaluated and off (D-034). |
+| SEC-22 | Launch | Provider encryption at rest, chosen with hosting. |
+| SEC-23 | Built | TOTP secrets sealed with AES-GCM (`src/server/seal.ts`). |
+| SEC-30 | Built | Nonce CSP on every page, plus content type, referrer and permissions headers. |
+| SEC-31 | Built | Zod at every action and route boundary. |
+| SEC-32 | Partial | Size limits, type checks and quotas. No malware scanner yet (needs a hosted scanner). |
+| SEC-33 | Built | Server-only modules and env checks. |
+| SEC-34 | Built | CI runs `npm audit` and a secret scan. Today: 4 low-severity advisories in production dependencies, none fixable without a major upgrade. |
+| SEC-40 | Built | Audit events for sign-ins, admin actions, role changes, data downloads, deletions, erasures and policy agreements. |
+| SEC-41 | Built | No tokens or contents in audit metadata; truncated IPs. |
+| SEC-42 | Phase 17 | Alerts belong with monitoring. |
+| SEC-50 to SEC-53 | Owner, at launch | Production access, backups, secret rotation and environment isolation need real hosting. |
+
+## Owner tasks from this review
+
+1. Lawyer review of the privacy policy, terms and DPIA drafts; a DPIA for minors in classrooms.
+2. Pick hosting, then sign DPAs, set encryption at rest, backups, TLS and HSTS preload.
+3. A malware scanning service for uploads before opening sign-ups to the public.

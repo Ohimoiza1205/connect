@@ -176,3 +176,12 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Server: `src/server/calls/recording.ts`, `/api/meetings/[code]/recording`, recording state in the `/enter` reply and on the join page, stale notices cleared by the jobs tick, "end" closes recordings.
 - Call screen: Record and Stop recording (hosts and co-hosts, desktop browsers), recording dialog with Leave, Recording label, notice on the join screen, Captions button with on-device captions, transcript file. Helpers in `recorder.ts` and `captions.ts`.
 - Tests: recorder, captions and message unit tests; `e2e/recording.spec.ts` (notices for people in the call and joining, guest cannot record, file saved). Decision D-035, DPIA draft `docs/DPIA_RECORDING.md`, privacy policy draft 0.12.
+
+## 2026-12-21: Phase 16, privacy, legal and security infrastructure
+
+- Download my data: `src/server/privacy/export.ts` and `zip.ts`, route `/api/account/export`, section in Settings, Privacy.
+- Erasure and retention: `src/server/privacy/deletion.ts` and `retention.ts`, run by `/api/jobs/tick` (erasure every tick, retention hourly).
+- Policy changes: `reacceptFrom` and `changes` on legal documents, `/policy-update` page, `policiesToAccept` in `src/server/consent.ts`, check in `requireActiveUser`. Privacy policy draft 0.13.
+- Admin, Legal shows downloads and erasures. Audit actions `data_exported`, `account_erased`, `policies_accepted`.
+- Tests: zip, retention, consent and version unit tests; `e2e/privacy.spec.ts` (download, rate limit, policy update, delete and erase). Decision D-036, review `docs/SECURITY_REVIEW.md`.
+

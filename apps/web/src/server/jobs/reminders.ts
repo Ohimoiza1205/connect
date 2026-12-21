@@ -12,7 +12,7 @@ export const DUE_LEAD_HOURS = 24;
 const NOTIFICATION_DAYS = 90;
 
 /** Records a reminder key once. False when it was already sent (CAL-02). */
-async function once(key: string): Promise<boolean> {
+export async function once(key: string): Promise<boolean> {
   const r = await db().reminderSent.createMany({ data: [{ key }], skipDuplicates: true });
   return r.count === 1;
 }

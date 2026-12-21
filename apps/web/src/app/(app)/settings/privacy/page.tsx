@@ -4,14 +4,16 @@ import { DeleteAccountForm } from "@/components/app/delete-account-form";
 import { getLegalDoc } from "@/content/legal";
 import { DELETION_GRACE_DAYS } from "@/server/account";
 import { unblockAction } from "@/server/actions/messages";
+import { signInAgain } from "@/server/actions/sign-out";
 import { db } from "@/server/db";
 import { blockedPeople } from "@/server/messages/service";
-import { requireActiveUser } from "@/server/session";
+import { isFresh, requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Privacy and data" };
 
 export default async function PrivacySettingsPage() {
-  const { user } = await requireActiveUser();
+  const session = await requireActiveUser();
+  const { user } = session;
   const [consents, blocked] = await Promise.all([
     db().policyAcceptance.findMany({
       where: { userId: user.id },
@@ -38,9 +40,38 @@ export default async function PrivacySettingsPage() {
             </li>
           ))}
         </ul>
-        <p className="text-sm text-muted">
-          Downloading a copy of your data will be added in a later stage.
+      </section>
+      <section aria-labelledby="download-h" className="space-y-3">
+        <h2 id="download-h" className="text-xl font-semibold">
+          Download your data
+        </h2>
+        <p className="text-text-2">
+          A ZIP file with your account details, meetings, classes, work, messages and notifications
+          (as JSON), your whiteboards (as Excalidraw files) and the files you uploaded. Recordings
+          are not included: Connect never stores them.
         </p>
+        {isFresh(session) ? (
+          <a
+            href="/api/account/export"
+            download
+            className="inline-flex h-10 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
+          >
+            Download my data
+          </a>
+        ) : (
+          <form action={signInAgain.bind(null, "/settings/privacy")} className="space-y-2">
+            <p className="text-sm text-text-2">
+              For your safety, downloading needs a recent sign-in. Sign in again and you will have
+              15 minutes to download.
+            </p>
+            <button
+              type="submit"
+              className="inline-flex h-10 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
+            >
+              Sign in again to download
+            </button>
+          </form>
+        )}
       </section>
       <section aria-labelledby="blocked-h" className="space-y-3">
         <h2 id="blocked-h" className="text-xl font-semibold">

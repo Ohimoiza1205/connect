@@ -14,3 +14,15 @@ export async function signOut() {
   }
   redirect("/");
 }
+
+/** Sign out, then straight back to sign-in, for actions that need a recent sign-in. */
+export async function signInAgain(next: string) {
+  const h = await headers();
+  const session = await getSession();
+  if (session) {
+    await audit("signed_out", { actorId: session.user.id, headers: h });
+    await auth().api.signOut({ headers: h });
+  }
+  const safe = next.startsWith("/") && !next.startsWith("//") ? next : "/home";
+  redirect(`/sign-in?next=${encodeURIComponent(safe)}`);
+}

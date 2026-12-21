@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getLegalDoc, legalDocs } from "./index";
+import { compareVersions, getLegalDoc, legalDocs } from "./index";
 import type { LegalBlock } from "./types";
 
 const text = (blocks: LegalBlock[]) =>
@@ -52,5 +52,22 @@ describe("legal documents", () => {
 
   it("returns undefined for unknown slugs", () => {
     expect(getLegalDoc("nope")).toBeUndefined();
+  });
+});
+
+describe("policy versions", () => {
+  it("compares versions by number", () => {
+    expect(compareVersions("0.9", "0.12 (draft)")).toBeLessThan(0);
+    expect(compareVersions("0.13 (draft)", "0.13")).toBe(0);
+    expect(compareVersions("1.0", "0.13")).toBeGreaterThan(0);
+  });
+
+  it("never asks people to accept a version newer than the current one", () => {
+    for (const doc of legalDocs) {
+      if (doc.reacceptFrom)
+        expect(compareVersions(doc.reacceptFrom, doc.version)).toBeLessThanOrEqual(0);
+      if (doc.reacceptFrom === undefined) continue;
+      expect(doc.changes?.length ?? 0).toBeGreaterThan(0);
+    }
   });
 });

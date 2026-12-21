@@ -30,7 +30,8 @@ You act as founding CTO, principal architect, senior product designer, security 
 - Phase 13 (messages, notifications, calendar, ringing calls): **complete** (D-033). Code in `apps/web/src/server/notify`, `calendar`, `jobs`, `messages`, `direct-calls`; pages `(app)/notifications`, `calendar`, `messages`; reminders need `JOBS_SECRET` and `npm run worker -w @connect/web`.
 - Phase 14 (advanced meeting functionality): **complete** (D-034). Co-hosts, participant permissions and breakout rooms in `apps/web/src/server/calls` (`rules.ts`, `breakouts.ts`, `attendees.ts`), UI in `src/components/call/in-call.tsx`. E2EE evaluated, not on.
 - Phase 15 (recording, captions, transcription): **complete** (D-035). Local recording and notices (`src/server/calls/recording.ts`, `src/components/call/recorder.ts`), on-device captions (`captions.ts`). Cloud recording waits for launch storage. DPIA draft in `docs/DPIA_RECORDING.md`.
-- The owner has asked for continuous building ("Build it all"): continue phase by phase without waiting for approval between phases, but still stop for anything only the owner can do (accounts, payments, deployment, legal). Next is Phase 16 (privacy, legal and security infrastructure).
+- Phase 16 (privacy, legal and security infrastructure): **complete** (D-036). Download, erasure and retention in `apps/web/src/server/privacy`, policy change flow at `(auth)/policy-update`, review in `docs/SECURITY_REVIEW.md`.
+- The owner has asked for continuous building ("Build it all"): continue phase by phase without waiting for approval between phases, but still stop for anything only the owner can do (accounts, payments, deployment, legal). Next is Phase 17 (monitoring, analytics and IT operations).
 
 Commands (from the repo root): `npm run dev`, `npm run collab`, `npm run worker -w @connect/web`, `npm run check` (format, lint, typecheck, unit tests), `npm run build`, `npm run test:e2e`, `npm run services:up`, `npm run db:migrate -w @connect/web`. Setup steps are in `docs/DEVELOPMENT.md`. Read `apps/web/AGENTS.md` before writing Next.js code: Next.js 16 differs from older versions, and its docs ship in `node_modules/next/dist/docs`.
 
@@ -106,4 +107,5 @@ Then append an entry to `docs/DEVELOPMENT_LOG.md`, record any decisions in `docs
 | `apps/web/` | The Next.js application (Phase 03 onward) |
 | `spikes/` | Throwaway experiments, not part of the app |
 | `docs/DPIA_RECORDING.md` | Draft DPIA for recording and captions (Phase 15) |
+| `docs/SECURITY_REVIEW.md` | Security and privacy status against SEC and PRIV requirements (Phase 16) |
 | `docs/DEVELOPMENT_LOG.md` | Chronological log of phase work |

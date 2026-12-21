@@ -74,8 +74,17 @@ export default async function LegalPage() {
           </Table>
         )}
         <p className="mt-3 text-sm text-muted">
-          The job that erases accounts when the grace period ends arrives in Phase 16. Until then,
-          nothing is erased automatically.
+          The jobs worker erases each account when its grace period ends (classes pass to a
+          co-teacher first). {s.erased} {s.erased === 1 ? "account was" : "accounts were"} erased in
+          the last 90 days.
+        </p>
+      </Section>
+      <Section title="Data downloads">
+        <p className="text-sm text-text-2">
+          People download their own data from Settings, so these requests are answered at once.{" "}
+          {s.exports} {s.exports === 1 ? "download" : "downloads"} in the last 90 days. Requests
+          that arrive by email must be answered within 30 days: record them in the audit log reason
+          when you act on them.
         </p>
       </Section>
       <Section title="Parent approvals">

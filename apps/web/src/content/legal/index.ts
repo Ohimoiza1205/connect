@@ -6,6 +6,7 @@ import { termsOfService } from "./terms";
 import type { LegalDoc } from "./types";
 
 export type { LegalBlock, LegalDoc, LegalSection } from "./types";
+export { compareVersions } from "./types";
 
 export const legalDocs: LegalDoc[] = [
   privacyPolicy,
