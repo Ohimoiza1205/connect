@@ -7,7 +7,7 @@ import { createCollabServer } from "./server.ts";
 import { memoryStore } from "./store.ts";
 import type { BoardTicket } from "./token.ts";
 
-const SECRET = "test-secret-0123456789abcdef0123456789";
+const SECRET = "test-secret-0123456789abcdef0123456789"; // gitleaks:allow (test value, not a secret)
 const ORIGIN = "http://app.test";
 const boards = new Map<string, Uint8Array>([
   ["b1", new Uint8Array()],

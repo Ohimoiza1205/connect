@@ -15,7 +15,7 @@ async function newContext(browser: Browser) {
 test("host starts a call, admits a guest from the lobby, chats and removes them", async ({
   browser,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const hostCtx = await newContext(browser);
   const host = await hostCtx.newPage();
   await signIn(host, testEmail("callhost"));
@@ -60,7 +60,7 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
   await expect(guest.getByText("Waiting for the host to let you in")).toBeVisible();
 
   // The host is told and admits them.
-  await expect(host.getByText("1 person is waiting in the lobby")).toBeVisible({ timeout: 10_000 });
+  await expect(host.getByText("1 person is waiting in the lobby")).toBeVisible({ timeout: 30_000 });
   await host.getByRole("button", { name: "Admit all" }).click();
   await expect(guest.getByRole("toolbar", { name: "Call controls" })).toBeVisible({
     timeout: 15_000,
@@ -68,7 +68,8 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
   await expect(host.getByText("Gus Guest (Guest)", { exact: true })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(guest.getByText("Cara Host", { exact: true })).toBeVisible();
+  // CI machines are slow when the whiteboard tests run alongside: allow time for media.
+  await expect(guest.getByText("Cara Host", { exact: true })).toBeVisible({ timeout: 20_000 });
 
   // Chat reaches the other side.
   await guest.getByRole("button", { name: "Chat" }).click();

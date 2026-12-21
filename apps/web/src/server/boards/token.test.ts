@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { signInternal, signTicket, verifyTicket, type BoardTicket } from "./token";
 
-const SECRET = "test-secret-0123456789abcdef0123456789";
+const SECRET = "test-secret-0123456789abcdef0123456789"; // gitleaks:allow (test value, not a secret)
 const claims: BoardTicket = { b: "board-1", s: "user-1", n: "Ada", r: "edit", e: 2_000_000_000 };
 // The same example is checked in apps/collab/src/token.test.ts, so both sides agree on the format.
 const FIXED =

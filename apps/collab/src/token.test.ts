@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { boardIdOf, documentName, verifyInternal, verifyTicket } from "./token.ts";
 
-const SECRET = "test-secret-0123456789abcdef0123456789";
+const SECRET = "test-secret-0123456789abcdef0123456789"; // gitleaks:allow (test value, not a secret)
 // Signed by apps/web/src/server/boards/token.ts (see its test).
 const FIXED =
   "eyJiIjoiYm9hcmQtMSIsInMiOiJ1c2VyLTEiLCJuIjoiQWRhIiwiciI6ImVkaXQiLCJlIjoyMDAwMDAwMDAwfQ" +
