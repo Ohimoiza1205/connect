@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-test.describe("home page (D-031)", () => {
+test.describe("home page (D-032)", () => {
   test("the product film plays, pauses and jumps to a chapter", async ({ page }) => {
     await page.goto("/");
     const pause = page.getByRole("button", { name: "Pause the film" });
@@ -50,7 +50,7 @@ test.describe("home page (D-031)", () => {
   });
 });
 
-test.describe("404 page (D-031)", () => {
+test.describe("404 page (D-032)", () => {
   test("answers 404 and reconnects from the keyboard button", async ({ page }) => {
     const response = await page.goto("/no-such-page");
     expect(response?.status()).toBe(404);

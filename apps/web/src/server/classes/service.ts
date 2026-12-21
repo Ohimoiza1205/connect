@@ -1,0 +1,553 @@
+import "server-only";
+import { createHash, randomUUID } from "node:crypto";
+import type { Classroom, ClassMember } from "@/generated/prisma/client";
+import { serverEnv } from "@/lib/env";
+import { normaliseEmail, randomToken, sha256 } from "../crypto";
+import { db } from "../db";
+import { classInviteEmail, sendEmail } from "../mail";
+import { newMeetingCode } from "../meetings/code";
+import { canInClass, type ClassAction, type ClassRole } from "../policy";
+import { roomService } from "../calls/media";
+import { newClassCode } from "./code";
+
+export const MAX_INVITES_PER_SEND = 50;
+const INVITE_DAYS = 14;
+
+export type ClassView = { classroom: Classroom; member: ClassMember; role: ClassRole };
+
+/** Short text fields, trimmed, with an upper length. */
+export function clip(value: string | null | undefined, max: number): string | null {
+  const v = (value ?? "").trim();
+  return v ? v.slice(0, max) : null;
+}
+
+export function classLink(code: string): string {
+  return new URL(`/classes/join/${code}`, serverEnv().APP_URL).toString();
+}
+
+/**
+ * The class as an active member sees it, or null. Callers answer "not found" for null, so a
+ * class's existence is never revealed to outsiders (SEC-10).
+ */
+export async function classForMember(classId: string, userId: string): Promise<ClassView | null> {
+  if (!/^[0-9a-f-]{36}$/.test(classId)) return null;
+  const member = await db().classMember.findUnique({
+    where: { classId_userId: { classId, userId } },
+    include: { classroom: true },
+  });
+  if (!member || member.state !== "active") return null;
+  const { classroom, ...m } = member;
+  return { classroom, member: m, role: m.role as ClassRole };
+}
+
+/** Same as classForMember, and checks one action with the policy module. */
+export async function classFor(
+  classId: string,
+  userId: string,
+  action: ClassAction,
+  targetRole?: ClassRole,
+): Promise<ClassView | null> {
+  const view = await classForMember(classId, userId);
+  if (!view) return null;
+  const { classroom } = view;
+  const decision = canInClass(
+    {
+      role: view.role,
+      settings: {
+        studentsCanPost: classroom.studentsCanPost,
+        studentsCanComment: classroom.studentsCanComment,
+      },
+      archived: Boolean(classroom.archivedAt),
+      targetRole,
+    },
+    action,
+  );
+  return decision.allowed ? view : null;
+}
+
+export async function listClasses(userId: string) {
+  const rows = await db().classMember.findMany({
+    where: { userId },
+    include: {
+      classroom: {
+        include: {
+          owner: { select: { name: true } },
+          _count: { select: { members: { where: { role: "student", state: "active" } } } },
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 300,
+  });
+  return rows.map((r) => ({
+    id: r.classroom.id,
+    name: r.classroom.name,
+    section: r.classroom.section,
+    teacher: r.classroom.owner.name,
+    role: r.role as ClassRole,
+    pending: r.state === "pending",
+    archived: Boolean(r.classroom.archivedAt),
+    students: r.classroom._count.members,
+  }));
+}
+
+async function withUniqueClassCode<T>(create: (code: string) => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await create(newClassCode());
+    } catch (error) {
+      const clash = (error as { code?: string }).code === "P2002";
+      if (!clash || attempt >= 4) throw error;
+    }
+  }
+}
+
+export async function createClass(
+  ownerId: string,
+  input: { name: string; section: string | null; description: string | null },
+): Promise<Classroom> {
+  const id = randomUUID();
+  return withUniqueClassCode((code) =>
+    db().classroom.create({
+      data: {
+        id,
+        ownerId,
+        code,
+        name: input.name,
+        section: input.section,
+        description: input.description,
+        members: { create: { id: randomUUID(), userId: ownerId, role: "owner" } },
+      },
+    }),
+  );
+}
+
+export async function updateClass(
+  classId: string,
+  data: Partial<
+    Pick<
+      Classroom,
+      "name" | "section" | "description" | "joinApproval" | "studentsCanPost" | "studentsCanComment"
+    >
+  >,
+) {
+  const c = await db().classroom.update({ where: { id: classId }, data });
+  if (data.name && c.meetingId) {
+    await db().meeting.update({ where: { id: c.meetingId }, data: { title: data.name } });
+  }
+  return c;
+}
+
+export async function resetClassCode(classId: string) {
+  return withUniqueClassCode((code) =>
+    db().classroom.update({ where: { id: classId }, data: { code } }),
+  );
+}
+
+export type JoinResult =
+  { kind: "joined" | "pending" | "already"; classId: string } | { kind: "not_found" };
+
+/** Join with a class code or link (CLS-02). Archived classes cannot be joined. */
+export async function joinByCode(userId: string, code: string): Promise<JoinResult> {
+  const prisma = db();
+  const c = await prisma.classroom.findUnique({ where: { code } });
+  if (!c || c.archivedAt) return { kind: "not_found" };
+  const existing = await prisma.classMember.findUnique({
+    where: { classId_userId: { classId: c.id, userId } },
+  });
+  if (existing) {
+    return { kind: existing.state === "active" ? "already" : "pending", classId: c.id };
+  }
+  const state = c.joinApproval ? "pending" : "active";
+  await prisma.classMember.create({
+    data: { id: randomUUID(), classId: c.id, userId, role: "student", state },
+  });
+  return { kind: state === "active" ? "joined" : "pending", classId: c.id };
+}
+
+/** Email invitations (CLS-02). Returns how many were sent. */
+export async function inviteByEmail(
+  view: ClassView,
+  inviter: { id: string; name: string },
+  emails: string[],
+  role: "coteacher" | "student",
+): Promise<number> {
+  const prisma = db();
+  const list = [...new Set(emails.map(normaliseEmail))].slice(0, MAX_INVITES_PER_SEND);
+  const expiresAt = new Date(Date.now() + INVITE_DAYS * 86_400_000);
+  let sent = 0;
+  for (const email of list) {
+    const token = randomToken();
+    await prisma.classInvite.upsert({
+      where: { classId_email: { classId: view.classroom.id, email } },
+      create: {
+        id: randomUUID(),
+        classId: view.classroom.id,
+        email,
+        role,
+        tokenHash: sha256(token),
+        invitedById: inviter.id,
+        expiresAt,
+      },
+      update: { role, tokenHash: sha256(token), invitedById: inviter.id, expiresAt },
+    });
+    const link = new URL(`/classes/invite/${token}`, serverEnv().APP_URL).toString();
+    try {
+      await sendEmail(
+        classInviteEmail(email, {
+          className: view.classroom.name,
+          teacher: inviter.name,
+          role,
+          link,
+        }),
+      );
+      sent++;
+    } catch (error) {
+      console.error("class invite email could not be sent", error);
+    }
+  }
+  return sent;
+}
+
+export type InviteResult =
+  | { kind: "joined"; classId: string }
+  | { kind: "wrong_account"; email: string }
+  | { kind: "invalid" };
+
+/**
+ * Accept an email invitation. The invite works only for the account with the invited address,
+ * so a forwarded link cannot be used by someone else. Invited people skip teacher approval.
+ */
+export async function acceptInvite(
+  user: { id: string; email: string },
+  token: string,
+): Promise<InviteResult> {
+  const prisma = db();
+  const invite = await prisma.classInvite.findUnique({
+    where: { tokenHash: sha256(token) },
+    include: { classroom: true },
+  });
+  if (!invite || invite.expiresAt < new Date() || invite.classroom.archivedAt) {
+    return { kind: "invalid" };
+  }
+  if (normaliseEmail(user.email) !== invite.email) {
+    return { kind: "wrong_account", email: invite.email };
+  }
+  const existing = await prisma.classMember.findUnique({
+    where: { classId_userId: { classId: invite.classId, userId: user.id } },
+  });
+  if (existing) {
+    // Keep owners as owners; otherwise the invitation's role and approval apply.
+    if (existing.role !== "owner") {
+      const role =
+        existing.role === "coteacher" && existing.state === "active" ? "coteacher" : invite.role;
+      await prisma.classMember.update({
+        where: { id: existing.id },
+        data: { role, state: "active" },
+      });
+    }
+  } else {
+    await prisma.classMember.create({
+      data: { id: randomUUID(), classId: invite.classId, userId: user.id, role: invite.role },
+    });
+  }
+  await prisma.classInvite.delete({ where: { id: invite.id } });
+  return { kind: "joined", classId: invite.classId };
+}
+
+export async function people(classId: string) {
+  const prisma = db();
+  const [members, invites] = await Promise.all([
+    prisma.classMember.findMany({
+      where: { classId },
+      include: { user: { select: { id: true, name: true, email: true } } },
+      orderBy: { createdAt: "asc" },
+      take: 1000,
+    }),
+    prisma.classInvite.findMany({
+      where: { classId, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: "asc" },
+      take: 500,
+    }),
+  ]);
+  return { members, invites };
+}
+
+export async function approveMember(classId: string, userId: string, approve: boolean) {
+  const prisma = db();
+  if (approve) {
+    await prisma.classMember.updateMany({
+      where: { classId, userId, state: "pending" },
+      data: { state: "active" },
+    });
+  } else {
+    await prisma.classMember.deleteMany({ where: { classId, userId, state: "pending" } });
+  }
+}
+
+/** Remove a member (or let them leave). Their posts stay; they lose access to the class. */
+export async function removeMember(classId: string, userId: string) {
+  await db().classMember.deleteMany({ where: { classId, userId, role: { not: "owner" } } });
+}
+
+export async function cancelInvite(classId: string, inviteId: string) {
+  await db().classInvite.deleteMany({ where: { classId, id: inviteId } });
+}
+
+/** The owner hands the class to a co-teacher and becomes a co-teacher. */
+export async function transferOwnership(c: Classroom, toUserId: string): Promise<boolean> {
+  const prisma = db();
+  const target = await prisma.classMember.findUnique({
+    where: { classId_userId: { classId: c.id, userId: toUserId } },
+  });
+  if (!target || target.role !== "coteacher" || target.state !== "active") return false;
+  await prisma.$transaction([
+    prisma.classMember.update({ where: { id: target.id }, data: { role: "owner" } }),
+    prisma.classMember.update({
+      where: { classId_userId: { classId: c.id, userId: c.ownerId } },
+      data: { role: "coteacher" },
+    }),
+    prisma.classroom.update({ where: { id: c.id }, data: { ownerId: toUserId } }),
+    ...(c.meetingId
+      ? [prisma.meeting.update({ where: { id: c.meetingId }, data: { hostId: toUserId } })]
+      : []),
+  ]);
+  return true;
+}
+
+export async function setArchived(classId: string, archived: boolean) {
+  await db().classroom.update({
+    where: { id: classId },
+    data: { archivedAt: archived ? new Date() : null },
+  });
+}
+
+/** Deletes the class with its posts, materials and uploaded files. */
+export async function deleteClass(c: Classroom) {
+  const prisma = db();
+  const files = await prisma.classMaterial.findMany({
+    where: { classId: c.id, fileId: { not: null } },
+    select: { fileId: true },
+  });
+  await prisma.$transaction([
+    prisma.storedFile.deleteMany({
+      where: { id: { in: files.map((f) => f.fileId).filter((x): x is string => Boolean(x)) } },
+    }),
+    prisma.classroom.delete({ where: { id: c.id } }),
+    ...(c.meetingId ? [prisma.meeting.delete({ where: { id: c.meetingId } })] : []),
+  ]);
+}
+
+// Stream (CLS-04, COM-02)
+
+export async function stream(classId: string) {
+  return db().classPost.findMany({
+    where: { classId },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    include: {
+      author: { select: { id: true, name: true } },
+      comments: {
+        orderBy: { createdAt: "asc" },
+        take: 200,
+        include: { author: { select: { id: true, name: true } } },
+      },
+    },
+  });
+}
+
+export async function createPost(classId: string, authorId: string, body: string) {
+  return db().classPost.create({ data: { id: randomUUID(), classId, authorId, body } });
+}
+
+export async function postInClass(postId: string, classId: string) {
+  return db().classPost.findFirst({ where: { id: postId, classId } });
+}
+
+export async function deletePost(postId: string) {
+  await db().classPost.delete({ where: { id: postId } });
+}
+
+export async function createComment(postId: string, authorId: string, body: string) {
+  return db().classComment.create({ data: { id: randomUUID(), postId, authorId, body } });
+}
+
+export async function commentInClass(commentId: string, classId: string) {
+  return db().classComment.findFirst({ where: { id: commentId, post: { classId } } });
+}
+
+export async function deleteComment(commentId: string) {
+  await db().classComment.delete({ where: { id: commentId } });
+}
+
+// Classwork materials (CLS-05)
+
+export async function materials(classId: string) {
+  return db().classMaterial.findMany({
+    where: { classId },
+    orderBy: { createdAt: "desc" },
+    take: 300,
+    include: {
+      author: { select: { name: true } },
+      file: { select: { id: true, name: true, mime: true, sizeBytes: true } },
+      board: { select: { id: true, title: true } },
+    },
+  });
+}
+
+export async function addLinkMaterial(
+  classId: string,
+  authorId: string,
+  input: { title: string; description: string | null; url: string },
+) {
+  return db().classMaterial.create({
+    data: { id: randomUUID(), classId, authorId, kind: "link", ...input },
+  });
+}
+
+/** Teachers can add their own standalone boards; class members then open them (D-031). */
+export async function addBoardMaterial(
+  classId: string,
+  authorId: string,
+  input: { title: string | null; description: string | null; boardId: string },
+): Promise<boolean> {
+  const prisma = db();
+  const board = await prisma.board.findFirst({
+    where: { id: input.boardId, ownerId: authorId, meetingId: null },
+  });
+  if (!board) return false;
+  await prisma.classMaterial.create({
+    data: {
+      id: randomUUID(),
+      classId,
+      authorId,
+      kind: "board",
+      title: input.title ?? board.title,
+      description: input.description,
+      boardId: board.id,
+    },
+  });
+  return true;
+}
+
+export async function addFileMaterial(
+  classId: string,
+  authorId: string,
+  input: { title: string | null; description: string | null },
+  file: { name: string; mime: string; bytes: Uint8Array },
+) {
+  const prisma = db();
+  const fileId = randomUUID();
+  const data = Buffer.from(file.bytes);
+  await prisma.$transaction([
+    prisma.storedFile.create({
+      data: {
+        id: fileId,
+        ownerId: authorId,
+        name: file.name,
+        mime: file.mime,
+        sizeBytes: data.length,
+        sha256: sha256Bytes(data),
+        blob: { create: { data } },
+      },
+    }),
+    prisma.classMaterial.create({
+      data: {
+        id: randomUUID(),
+        classId,
+        authorId,
+        kind: "file",
+        title: input.title ?? file.name,
+        description: input.description,
+        fileId,
+      },
+    }),
+  ]);
+}
+
+function sha256Bytes(data: Buffer): string {
+  return createHash("sha256").update(data).digest("hex");
+}
+
+export async function usedBytes(userId: string): Promise<number> {
+  const r = await db().storedFile.aggregate({
+    where: { ownerId: userId },
+    _sum: { sizeBytes: true },
+  });
+  return r._sum.sizeBytes ?? 0;
+}
+
+export async function materialInClass(materialId: string, classId: string) {
+  return db().classMaterial.findFirst({ where: { id: materialId, classId } });
+}
+
+/** Removing a file material deletes the uploaded file too; boards and links stay where they are. */
+export async function deleteMaterial(materialId: string) {
+  const prisma = db();
+  const m = await prisma.classMaterial.findUnique({ where: { id: materialId } });
+  if (!m) return;
+  if (m.fileId) await prisma.storedFile.delete({ where: { id: m.fileId } });
+  else await prisma.classMaterial.delete({ where: { id: m.id } });
+}
+
+/** A file for download, only for active members of the class it belongs to. */
+export async function fileForMember(fileId: string, userId: string) {
+  if (!/^[0-9a-f-]{36}$/.test(fileId)) return null;
+  const file = await db().storedFile.findUnique({
+    where: { id: fileId },
+    include: { material: { select: { classId: true } }, blob: true },
+  });
+  if (!file?.material || !file.blob) return null;
+  const view = await classForMember(file.material.classId, userId);
+  return view ? file : null;
+}
+
+// Class meeting (CLS-06)
+
+/**
+ * The class's standing meeting, created on first use. Its host is the class owner; class
+ * members join without the lobby, and guests without an account cannot join.
+ */
+export async function classMeeting(c: Classroom) {
+  const prisma = db();
+  if (c.meetingId) {
+    const m = await prisma.meeting.findUnique({ where: { id: c.meetingId } });
+    if (m && m.status === "scheduled") return m;
+  }
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const m = await prisma.meeting.create({
+        data: {
+          id: randomUUID(),
+          code: newMeetingCode(),
+          hostId: c.ownerId,
+          title: c.name,
+          kind: "class",
+          durationMin: 60,
+          allowGuests: false,
+        },
+      });
+      await prisma.classroom.update({ where: { id: c.id }, data: { meetingId: m.id } });
+      return m;
+    } catch (error) {
+      const clash = (error as { code?: string }).code === "P2002";
+      if (!clash || attempt >= 4) throw error;
+    }
+  }
+}
+
+/** How many people are in the class meeting right now (0 when none or unknown). */
+export async function inMeetingNow(meetingId: string | null): Promise<number> {
+  if (!meetingId) return 0;
+  const rooms = roomService();
+  if (!rooms) return 0;
+  try {
+    const people = await Promise.race([
+      rooms.listParticipants(meetingId),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 1500)),
+    ]);
+    return people.length;
+  } catch {
+    return 0;
+  }
+}

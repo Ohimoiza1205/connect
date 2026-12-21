@@ -273,7 +273,21 @@ Architecture and product decision records. Newest decisions take precedence over
   5. CI note: the GitHub runner for a private repo has 2 CPU cores. Call tests keep cameras or background effects off unless they test them; `taskset -c 0` reproduces the runner locally.
 - **Dependencies added:** none.
 
-### D-031 Website: expressive landing page, live product film and a playful 404
+### D-031 Phase 11: classrooms
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated)
+- **Decision:**
+  1. Classes have an owner teacher, co-teachers and students (`class_member`). Every page, action, upload and download checks membership and the class policy on the server; people outside a class get "not found", so a class's existence is not revealed.
+  2. Joining: a 7-character code (no look-alike characters) or a join link, both needing a press so link previews never join anyone. Wrong codes are limited to 20 an hour per person (in memory per server process until Redis arrives). Teachers can require approval and reset the code. Email invitations are bound to the invited address (a forwarded link does not work for someone else), skip approval and expire after 14 days.
+  3. Stream: announcements and class comments. Students may comment by default and post only if the teacher allows it. Authors and teachers can delete posts and comments.
+  4. Classwork materials: links (http and https only, opened with noopener), whiteboards the teacher owns (teachers edit, students view, through the class, without turning on link sharing) and files.
+  5. Files are stored in Postgres (`file_blob`) for now, at most 20 MB each and 500 MB per person. This keeps the free, single-database setup; object storage (R2 or S3) replaces it before launch. Uploads are accepted only when the file's first bytes match an allowed type (PDF, pictures, Word, Excel, PowerPoint, text, CSV). Downloads use the checked type, `nosniff`, a sandboxing CSP and attachment disposition (pictures inline). There is no malware scanner yet: the UI says so and FILE-02 stays "In progress".
+  6. The class meeting is a standing meeting (`kind = "class"`) hosted by the class owner. Active class members count as invited, so they skip the lobby; guests without an account cannot join. The class page shows when it is live. Co-teachers get host powers with co-hosts in Phase 14.
+  7. Archived classes are read-only for everyone (policy rule) until the owner restores them. Only the owner can delete a class (typing its name), which removes its posts, materials and files.
+  8. Multiple board pages (WB-09) move to Phase 12, where students hand in boards.
+- **Dependencies added:** none.
+
+### D-032 Website: expressive landing page, live product film and a playful 404
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner asked for it: "ui is trash ... surprise me", with 15 references)
 - **Decision:**
@@ -284,6 +298,7 @@ Architecture and product decision records. Newest decisions take precedence over
   5. 404 page (`app/not-found.tsx`): "We lost the connection". The Connect ring stands in for the 0, and the logo's dot hangs from it on a cable (a small Verlet rope). Drag the dot back into the gap to reconnect; "Reconnect for me" does it for keyboard and switch users; reduced motion settles the cable without animation. Answers HTTP 404.
   6. The handwriting in the film uses Excalidraw's font, already served from our own site for the whiteboard (no new request to another host).
 - **Dependencies added:** `@fontsource/instrument-serif` 5.3.1 (OFL-1.1), self-hosted serif italic for display words.
+
 
 ## Open decisions (owner input needed)
 

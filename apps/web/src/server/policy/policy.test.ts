@@ -67,6 +67,7 @@ describe("meeting permissions", () => {
 });
 
 const classMatrix: Record<ClassAction, Record<ClassRole, boolean>> = {
+  view: { owner: true, coteacher: true, student: true },
   edit_details: { owner: true, coteacher: true, student: false },
   invite_member: { owner: true, coteacher: true, student: false },
   remove_member: { owner: true, coteacher: true, student: false },
@@ -95,6 +96,32 @@ describe("classroom permissions", () => {
       });
     }
   }
+
+  it("makes archived classes read-only, except for leaving and the owner's archive controls", () => {
+    const archived = { settings, targetRole: "student" as const, archived: true };
+    expect(canInClass({ role: "owner", ...archived }, "view").allowed).toBe(true);
+    expect(canInClass({ role: "owner", ...archived }, "add_material").allowed).toBe(false);
+    expect(canInClass({ role: "owner", ...archived }, "post_announcement").allowed).toBe(false);
+    expect(canInClass({ role: "student", ...archived }, "comment").allowed).toBe(false);
+    expect(canInClass({ role: "owner", ...archived }, "archive_or_delete").allowed).toBe(true);
+    expect(canInClass({ role: "student", ...archived }, "leave").allowed).toBe(true);
+  });
+
+  it("lets students post only when the teacher allows it, and comment unless turned off", () => {
+    const base = { role: "student" as const, targetRole: "student" as const };
+    expect(
+      canInClass(
+        { ...base, settings: { studentsCanPost: true, studentsCanComment: true } },
+        "post_announcement",
+      ).allowed,
+    ).toBe(true);
+    expect(
+      canInClass(
+        { ...base, settings: { studentsCanPost: false, studentsCanComment: false } },
+        "comment",
+      ).allowed,
+    ).toBe(false);
+  });
 
   it("never lets anyone remove the class owner", () => {
     expect(

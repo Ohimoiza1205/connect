@@ -42,6 +42,12 @@ model User {
   tipDismissals     TipDismissal[]
   boards            Board[]
   boardMemberships  BoardMember[]
+  ownedClasses      Classroom[]
+  classMemberships  ClassMember[]
+  classPosts        ClassPost[]
+  classComments     ClassComment[]
+  classMaterials    ClassMaterial[]
+  files             StoredFile[]
 
   @@map("user")
 }
@@ -309,6 +315,8 @@ model Meeting {
   invites   MeetingInvite[]
   attendees MeetingAttendee[]
   board     Board?
+  /// Set for a class's standing meeting (Phase 11).
+  classroom Classroom?
 
   @@index([hostId, startsAt])
   @@map("meeting")
@@ -384,8 +392,9 @@ model Board {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  members  BoardMember[]
-  versions BoardVersion[]
+  members   BoardMember[]
+  versions  BoardVersion[]
+  materials ClassMaterial[]
 
   @@index([ownerId, updatedAt])
   @@map("board")
@@ -425,4 +434,150 @@ model BoardVersion {
 
   @@index([boardId, createdAt])
   @@map("board_version")
+}
+
+/// A class (Phase 11, CLS-01). Teachers and students are ClassMember rows.
+model Classroom {
+  id                 String    @id
+  ownerId            String
+  owner              User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name               String
+  section            String?
+  description        String?
+  /// Join code such as "k7mq2zp", also used in join links. Can be reset by a teacher.
+  code               String    @unique
+  /// When true, people who join by code or link wait for a teacher to approve them.
+  joinApproval       Boolean   @default(false)
+  studentsCanPost    Boolean   @default(false)
+  studentsCanComment Boolean   @default(true)
+  archivedAt         DateTime?
+  /// The class's standing meeting, created the first time a teacher starts it.
+  meetingId          String?   @unique
+  meeting            Meeting?  @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  members   ClassMember[]
+  invites   ClassInvite[]
+  posts     ClassPost[]
+  materials ClassMaterial[]
+
+  @@index([ownerId])
+  @@map("classroom")
+}
+
+model ClassMember {
+  id        String    @id
+  classId   String
+  classroom Classroom @relation(fields: [classId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "owner", "coteacher" or "student".
+  role      String
+  /// "active", or "pending" while waiting for a teacher's approval.
+  state     String    @default("active")
+  createdAt DateTime  @default(now())
+
+  @@unique([classId, userId])
+  @@index([userId, state])
+  @@map("class_member")
+}
+
+/// An email invitation to a class. Only the token's hash is stored.
+model ClassInvite {
+  id          String    @id
+  classId     String
+  classroom   Classroom @relation(fields: [classId], references: [id], onDelete: Cascade)
+  email       String
+  /// "coteacher" or "student".
+  role        String
+  tokenHash   String    @unique
+  invitedById String
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+
+  @@unique([classId, email])
+  @@map("class_invite")
+}
+
+/// An announcement on the class stream (CLS-04).
+model ClassPost {
+  id        String    @id
+  classId   String
+  classroom Classroom @relation(fields: [classId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime  @default(now())
+
+  comments ClassComment[]
+
+  @@index([classId, createdAt])
+  @@map("class_post")
+}
+
+/// A comment on an announcement (COM-02).
+model ClassComment {
+  id        String    @id
+  postId    String
+  post      ClassPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime  @default(now())
+
+  @@index([postId, createdAt])
+  @@map("class_comment")
+}
+
+/// Classwork material (CLS-05): a link, an uploaded file or a whiteboard.
+model ClassMaterial {
+  id          String      @id
+  classId     String
+  classroom   Classroom   @relation(fields: [classId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  /// "link", "file" or "board".
+  kind        String
+  url         String?
+  fileId      String?     @unique
+  file        StoredFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  boardId     String?
+  board       Board?      @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  createdAt   DateTime    @default(now())
+
+  @@index([classId, createdAt])
+  @@index([boardId])
+  @@map("class_material")
+}
+
+/// An uploaded file (FILE-01, FILE-02). The bytes live in FileBlob so lists never load them.
+model StoredFile {
+  id        String   @id
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  /// Checked from the file's first bytes, not from what the browser claimed.
+  mime      String
+  sizeBytes Int
+  sha256    String
+  /// "not_scanned" until a malware scanner is connected (see FEATURE_MATRIX FILE-02).
+  scan      String   @default("not_scanned")
+  createdAt DateTime @default(now())
+
+  blob     FileBlob?
+  material ClassMaterial?
+
+  @@index([ownerId])
+  @@map("stored_file")
+}
+
+model FileBlob {
+  fileId String     @id
+  file   StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  data   Bytes
+
+  @@map("file_blob")
 }

@@ -4,6 +4,7 @@ import { allow, deny, type Decision } from "./types";
 export type ClassRole = "owner" | "coteacher" | "student";
 
 export type ClassAction =
+  | "view"
   | "edit_details"
   | "invite_member"
   | "remove_member"
@@ -28,7 +29,17 @@ export interface ClassContext {
   settings: ClassSettings;
   /** For remove_member: the role of the member being removed. */
   targetRole?: ClassRole;
+  /** Archived classes are read-only until the owner restores them (CLS-07). */
+  archived?: boolean;
 }
+
+/** What still works in an archived class. */
+const WHILE_ARCHIVED: ReadonlySet<ClassAction> = new Set([
+  "view",
+  "leave",
+  "archive_or_delete",
+  "transfer_ownership",
+]);
 
 const TEACHERS: ReadonlySet<ClassAction> = new Set([
   "edit_details",
@@ -44,6 +55,8 @@ export function canInClass(ctx: ClassContext, action: ClassAction): Decision {
   const { role, settings } = ctx;
   const isTeacher = role === "owner" || role === "coteacher";
 
+  if (action === "view") return allow;
+  if (ctx.archived && !WHILE_ARCHIVED.has(action)) return deny("class_archived");
   if (TEACHERS.has(action)) return isTeacher ? allow : deny("teachers_only");
 
   switch (action) {

@@ -25,6 +25,20 @@ describe("boardRoleFor", () => {
   });
 });
 
+describe("boards used as classwork (Phase 11)", () => {
+  const none = { isOwner: false, memberRole: null, linkAccess: "none" } as const;
+  it("lets class teachers edit and students view, even with the link off", () => {
+    expect(boardRoleFor({ ...none, classRole: "teacher" })).toBe("editor");
+    expect(boardRoleFor({ ...none, classRole: "student" })).toBe("viewer");
+  });
+  it("keeps the better of the class role and the link role", () => {
+    expect(boardRoleFor({ ...none, linkAccess: "edit", classRole: "student" })).toBe("editor");
+    expect(
+      boardRoleFor({ ...none, memberRole: "removed", linkAccess: "edit", classRole: "student" }),
+    ).toBe("viewer");
+  });
+});
+
 describe("meetingBoardRoleFor", () => {
   it("makes the host the owner", () => {
     expect(meetingBoardRoleFor({ attendeeRole: "host", attendeesCanDraw: false })).toBe("owner");

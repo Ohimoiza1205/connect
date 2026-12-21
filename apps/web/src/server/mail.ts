@@ -183,3 +183,23 @@ export function meetingCancelledEmail(
     icalEvent: { method: "CANCEL", content: m.ics },
   };
 }
+
+export function classInviteEmail(
+  to: string,
+  c: { className: string; teacher: string; role: "coteacher" | "student"; link: string },
+): Email {
+  const as = c.role === "coteacher" ? "a co-teacher" : "a student";
+  return {
+    to,
+    subject: `Invitation to join ${c.className} on Connect`,
+    text: `${c.teacher} invited you to join ${c.className} as ${as}.\n\nJoin: ${c.link}\n\nSign in with this email address (${to}) to accept. The link works for 14 days.`,
+    html: withLink(
+      layout([
+        `${c.teacher} invited you to join ${c.className} as ${as}.`,
+        `Sign in with this email address (${to}) to accept. The link works for 14 days.`,
+      ]),
+      c.link,
+      "Join the class",
+    ),
+  };
+}
