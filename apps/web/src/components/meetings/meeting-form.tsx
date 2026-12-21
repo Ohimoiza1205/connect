@@ -15,6 +15,7 @@ export interface MeetingFormValues {
   invitees: string;
   lobby: string;
   allowGuests: boolean;
+  screenShare: string;
   hasPasscode: boolean;
 }
 
@@ -162,6 +163,20 @@ export function MeetingForm({
           <span>
             <span className="font-medium">Allow guests without an account</span>
             <span className="block text-muted">They always wait in the lobby.</span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="hostOnlyShare"
+            defaultChecked={values.screenShare === "host"}
+            className="mt-0.5 size-4 accent-accent"
+          />
+          <span>
+            <span className="font-medium">Only you can share your screen</span>
+            <span className="block text-muted">
+              Useful for classes and large meetings. You can change it during the call.
+            </span>
           </span>
         </label>
         <div className="space-y-2">

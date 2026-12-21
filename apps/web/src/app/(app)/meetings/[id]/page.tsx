@@ -111,6 +111,11 @@ export default async function MeetingPage({
               : "Only people with a Connect account can join."}
           </li>
           <li>{m.passcodeHash ? "A passcode is required." : "No passcode."}</li>
+          <li>
+            {m.screenShare === "host"
+              ? "Only the host can share their screen."
+              : "Everyone can share their screen."}
+          </li>
         </ul>
       </section>
 

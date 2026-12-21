@@ -28,6 +28,10 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
   await host.getByRole("button", { name: "Start meeting" }).click();
   await expect(host.getByRole("toolbar", { name: "Call controls" })).toBeVisible();
   await expect(host.getByText("You", { exact: true })).toBeVisible();
+  // Phone browsers have no screen picker, so there is no Share button there (Phase 10).
+  await expect(host.getByRole("button", { name: "Share screen" })).toHaveCount(
+    test.info().project.name === "phone" ? 0 : 1,
+  );
 
   // Background blur runs on the device, with assets from our own site (D-026).
   const blocked: string[] = [];

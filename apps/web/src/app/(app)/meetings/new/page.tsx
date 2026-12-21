@@ -30,6 +30,7 @@ export default async function NewMeetingPage() {
           invitees: "",
           lobby: "uninvited",
           allowGuests: true,
+          screenShare: "everyone",
           hasPasscode: false,
         }}
       />

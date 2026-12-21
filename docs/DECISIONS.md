@@ -262,6 +262,17 @@ Architecture and product decision records. Newest decisions take precedence over
   9. Exit checks: live sync under 1 second locally (end-to-end test). The stylus matrix needs the owner's devices (D-017 still pending). Multiple pages (WB-09) moved to Phase 11.
 - **Dependencies added:** `@excalidraw/excalidraw` 0.18.1 (MIT), `yjs` 13.6.33 and `y-protocols` 1.0.7 (MIT), `@hocuspocus/provider` and `@hocuspocus/server` 4.11.0 (MIT), `fractional-indexing` 3.2.0 (CC0, same version Excalidraw uses), `pdfjs-dist` 6.5.438 (Apache 2.0), `pg` 8.23.1 (MIT, sync server database access). Test only: `ws` 8.23.4, `@types/pg`, `@types/ws`.
 
+### D-030 Phase 10: screen sharing and annotations
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated)
+- **Decision:**
+  1. Sharing uses the browser's own picker (screen, window or tab) through LiveKit. Our own tab is left out of the picker to avoid a mirror effect. Tab or system sound is offered where the browser supports it. Phone browsers have no screen picker, so the button is hidden there.
+  2. One presenter at a time, as in Meet: the newest share takes the stage and the previous presenter's share stops with a notice. Video moves to a strip beside the shared screen, like the meeting whiteboard. A Speaker view (one large tile) is added on computers.
+  3. Who can share: everyone (default) or only hosts. Stored on the meeting (`meeting.screenShare`), set in the scheduling form and in the call's People panel. It is enforced in the server-signed media token (`canPublishSources`), and a change during the call updates everyone's permissions through LiveKit's server API, which also ends shares no longer allowed. The host can stop anyone's share (the server mutes the track; the browser then ends it). Changes are in the audit log.
+  4. Annotations: a pen in 5 colours drawn over the shared image, sent as small data messages (coordinates scaled to the image, at most 400 numbers per message, at most 400 strokes kept). The presenter and hosts can always draw; others only when the presenter allows it. Receivers check the rules, so a participant cannot draw when not allowed. Nothing is stored; drawings vanish when the share ends; people who join later see new drawings only. A browser cannot draw on the presenter's real screen, so the presenter sees drawings on their preview, and the UI says so.
+  5. CI note: the GitHub runner for a private repo has 2 CPU cores. Call tests keep cameras or background effects off unless they test them; `taskset -c 0` reproduces the runner locally.
+- **Dependencies added:** none.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

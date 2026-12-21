@@ -46,6 +46,12 @@ export const TIPS: readonly Tip[] = [
     body: "Press Whiteboard to open a shared board everyone in the call can draw and write on. You can bring in a PDF too.",
   },
   {
+    id: "call-share-screen",
+    place: "call",
+    title: "Show your screen",
+    body: "Press Share screen to show a window, a browser tab or your whole screen. Tab sharing can include its sound, and people can draw on it with Annotate.",
+  },
+  {
     id: "call-raise-hand",
     place: "call",
     title: "Raise your hand",

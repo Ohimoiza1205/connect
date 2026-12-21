@@ -296,6 +296,8 @@ model Meeting {
   /// Who waits in the lobby: "uninvited" (default), "everyone" or "nobody".
   lobby        String    @default("uninvited")
   allowGuests  Boolean   @default(true)
+  /// Who may share their screen: "everyone" (default) or "host" (SHARE-04).
+  screenShare  String    @default("everyone")
   /// scrypt hash of an optional passcode (off by default, D-025).
   passcodeHash String?
   locked       Boolean   @default(false)

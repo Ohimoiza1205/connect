@@ -5,7 +5,7 @@ import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { db } from "../db";
 import { hasPass } from "../meetings/pass";
 import { joinRoute, type JoinRoute, type LobbySetting } from "../policy";
-import { mediaToken, roomService } from "./media";
+import { mayShare, mediaToken, publishSources, roomService } from "./media";
 import { MAX_WAITING, enterStep, type AttendeeState, type EnterResult } from "./steps";
 
 export type Viewer = { id: string; name: string; email: string } | null;
@@ -39,7 +39,15 @@ export function routeFor(m: MeetingWithInvites, viewer: Viewer, passCookie?: str
 
 export type EnterResponse =
   | (EnterResult & { kind: "waiting" | "refused" })
-  | { kind: "admitted"; url: string; token: string; attendeeId: string; isHost: boolean }
+  | {
+      kind: "admitted";
+      url: string;
+      token: string;
+      attendeeId: string;
+      isHost: boolean;
+      /** Who may share their screen in this meeting (SHARE-04). */
+      screenShare: "everyone" | "host";
+    }
   | { kind: "full" }
   | { kind: "not_configured" };
 
@@ -112,10 +120,17 @@ export async function enterMeeting(opts: {
     attendeeId: attendee.id,
     name: attendee.displayName + (attendee.role === "guest" ? " (Guest)" : ""),
     role: attendee.role as "host" | "participant" | "guest",
+    canShare: mayShare(m, attendee.role),
   });
   if (!media) return { response: { kind: "not_configured" }, newGuestKey };
   return {
-    response: { kind: "admitted", ...media, attendeeId: attendee.id, isHost },
+    response: {
+      kind: "admitted",
+      ...media,
+      attendeeId: attendee.id,
+      isHost,
+      screenShare: m.screenShare === "host" ? "host" : "everyone",
+    },
     newGuestKey,
   };
 }
@@ -137,7 +152,8 @@ export async function decideLobby(meetingId: string, attendeeId: string | "all",
   });
 }
 
-export type ModerateAction = "mute" | "remove" | "lock" | "unlock" | "end";
+export type ModerateAction =
+  "mute" | "remove" | "lock" | "unlock" | "end" | "share_everyone" | "share_host" | "stop_share";
 
 /** Host controls. Media changes go through LiveKit's server API, never through the browser. */
 export async function moderate(
@@ -155,6 +171,42 @@ export async function moderate(
         data: { locked: action === "lock" },
       });
       return true;
+    case "share_everyone":
+    case "share_host": {
+      // Saved on the meeting for people who join later, and pushed to everyone already in the
+      // call. LiveKit then stops any screen share the new permission no longer allows.
+      const screenShare = action === "share_host" ? "host" : "everyone";
+      await prisma.meeting.update({ where: { id: meeting.id }, data: { screenShare } });
+      if (rooms) {
+        const people = await rooms.listParticipants(meeting.id).catch(() => []);
+        const roles = new Map(
+          (
+            await prisma.meetingAttendee.findMany({
+              where: { meetingId: meeting.id, id: { in: people.map((p) => p.identity) } },
+              select: { id: true, role: true },
+            })
+          ).map((a) => [a.id, a.role]),
+        );
+        await Promise.all(
+          people.map((p) => {
+            const role = roles.get(p.identity);
+            if (!role || role === "host") return null;
+            return rooms
+              .updateParticipant(meeting.id, p.identity, {
+                permission: {
+                  canSubscribe: true,
+                  canPublish: true,
+                  canPublishData: true,
+                  canPublishSources: publishSources(mayShare({ screenShare }, role)),
+                },
+              })
+              .catch(() => undefined);
+          }),
+        );
+      }
+      return true;
+    }
+    case "stop_share":
     case "mute":
       if (!rooms || !target?.trackSid) return false;
       await rooms.mutePublishedTrack(meeting.id, target.identity, target.trackSid, true);

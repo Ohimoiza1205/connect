@@ -68,6 +68,8 @@ export interface ScheduleInput {
   recurrence: Recurrence;
   lobby: "uninvited" | "everyone" | "nobody";
   allowGuests: boolean;
+  /** Who may share their screen (SHARE-04). */
+  screenShare: "everyone" | "host";
   /** undefined keeps the current passcode, "" removes it. */
   passcode?: string;
   invitees: string[];
@@ -144,6 +146,7 @@ export async function saveScheduledMeeting(
     recurrence: input.recurrence,
     lobby: input.lobby,
     allowGuests: input.allowGuests,
+    screenShare: input.screenShare,
     ...(passcodeHash === undefined ? {} : { passcodeHash }),
   };
 

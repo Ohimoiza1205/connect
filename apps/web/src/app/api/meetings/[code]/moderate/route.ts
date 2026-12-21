@@ -7,12 +7,21 @@ import { isMeetingCode } from "@/server/meetings/code";
 import { getSession } from "@/server/session";
 
 const body = z.object({
-  action: z.enum(["mute", "remove", "lock", "unlock", "end"]),
+  action: z.enum([
+    "mute",
+    "remove",
+    "lock",
+    "unlock",
+    "end",
+    "share_everyone",
+    "share_host",
+    "stop_share",
+  ]),
   identity: z.uuid().optional(),
   trackSid: z.string().max(64).optional(),
 });
 
-/** Host controls (HOST-01 to HOST-04). Checked on the server on every call. */
+/** Host controls (HOST-01 to HOST-04, SHARE-04). Checked on the server on every call. */
 export async function POST(req: Request, ctx: { params: Promise<{ code: string }> }) {
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
   const { code } = await ctx.params;
@@ -24,7 +33,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   const { action, identity, trackSid } = parsed.data;
   const ok = await moderate(meeting, action, identity ? { identity, trackSid } : undefined);
-  if (ok && (action === "remove" || action === "end" || action === "lock")) {
+  const audited = ["remove", "end", "lock", "share_host", "share_everyone", "stop_share"];
+  if (ok && audited.includes(action)) {
     await audit("meeting_moderated", {
       actorId: session.user.id,
       targetId: meeting.id,

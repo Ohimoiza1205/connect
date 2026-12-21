@@ -16,7 +16,20 @@ export type CallMessage =
   | { t: "chat"; id: string; text: string }
   | { t: "hand"; up: boolean }
   /** The host opened or closed the whiteboard for everyone (Phase 09). */
-  | { t: "board"; open: boolean };
+  | { t: "board"; open: boolean }
+  /** Part of an annotation stroke over a shared screen (Phase 10). */
+  | { t: "ann"; id: string; c: number; pts: number[]; end: boolean }
+  /** Clear annotations: your own, or everyone's (presenter and host only). */
+  | { t: "ann-clear"; all: boolean }
+  /** The presenter lets everyone annotate, or only themselves and the host. */
+  | { t: "ann-allow"; on: boolean };
+
+/** Annotation pen colours (red, yellow, green, blue, white): readable on most screens. */
+export const ANN_COLORS = ["#ea4335", "#fbbc04", "#34a853", "#4285f4", "#ffffff"] as const;
+/** Points are sent as whole numbers from 0 to ANN_SCALE across the shared image. */
+export const ANN_SCALE = 10_000;
+/** Most coordinates (x and y each count) in one message, to stay well under the size limit. */
+export const ANN_MAX_COORDS = 400;
 
 /** Parse a data message from another participant, ignoring anything malformed or oversized. */
 export function parseCallMessage(bytes: Uint8Array): CallMessage | null {
@@ -31,10 +44,25 @@ export function parseCallMessage(bytes: Uint8Array): CallMessage | null {
     }
     if (v.t === "hand" && typeof v.up === "boolean") return { t: "hand", up: v.up };
     if (v.t === "board" && typeof v.open === "boolean") return { t: "board", open: v.open };
+    if (v.t === "ann") return parseStroke(v);
+    if (v.t === "ann-clear" && typeof v.all === "boolean") return { t: "ann-clear", all: v.all };
+    if (v.t === "ann-allow" && typeof v.on === "boolean") return { t: "ann-allow", on: v.on };
     return null;
   } catch {
     return null;
   }
+}
+
+function parseStroke(v: Record<string, unknown>): CallMessage | null {
+  const { id, c, pts, end } = v;
+  if (typeof id !== "string" || !/^[A-Za-z0-9-]{1,40}$/.test(id)) return null;
+  if (typeof c !== "number" || !Number.isInteger(c) || c < 0 || c >= ANN_COLORS.length) return null;
+  if (typeof end !== "boolean" || !Array.isArray(pts)) return null;
+  if (pts.length % 2 !== 0 || pts.length > ANN_MAX_COORDS) return null;
+  const ok = pts.every(
+    (n) => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= ANN_SCALE,
+  );
+  return ok ? { t: "ann", id, c, pts: pts as number[], end } : null;
 }
 
 export function encodeCallMessage(m: CallMessage): Uint8Array<ArrayBuffer> {

@@ -79,6 +79,7 @@ const scheduleSchema = z.object({
   recurrence: z.enum(RECURRENCES),
   lobby: z.enum(["uninvited", "everyone", "nobody"]),
   allowGuests: z.literal("on").optional(),
+  hostOnlyShare: z.literal("on").optional(),
   passcodeMode: z.enum(["keep", "off", "set"]).default("off"),
   passcode: z.string().max(64).optional(),
   invitees: emailList,
@@ -120,6 +121,7 @@ export async function saveMeeting(
     recurrence: v.recurrence,
     lobby: v.lobby,
     allowGuests: v.allowGuests === "on",
+    screenShare: v.hostOnlyShare === "on" ? ("host" as const) : ("everyone" as const),
     passcode,
     invitees: v.invitees,
   };

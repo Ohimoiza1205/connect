@@ -37,6 +37,7 @@ export default async function EditMeetingPage({ params }: { params: Promise<{ id
           invitees: m.invites.map((i) => i.email).join("\n"),
           lobby: m.lobby,
           allowGuests: m.allowGuests,
+          screenShare: m.screenShare,
           hasPasscode: Boolean(m.passcodeHash),
         }}
       />

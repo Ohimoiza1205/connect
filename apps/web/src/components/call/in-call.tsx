@@ -28,6 +28,8 @@ import {
   type CallMessage,
 } from "./layout";
 import { BoardStage } from "./board-stage";
+import { ShareStage } from "./share-stage";
+import { currentPresenter, permissionAllowsShare, screenShareSupported } from "./share";
 import type { JoinChoices } from "./prejoin";
 
 const PANEL_TITLES = {
@@ -56,6 +58,7 @@ export function InCall(props: {
   url: string;
   token: string;
   isHost: boolean;
+  screenShare: "everyone" | "host";
   choices: JoinChoices;
   tip?: { id: string; title: string; body: string } | null;
   onLeave: (reason: LeaveReason) => void;
@@ -85,6 +88,14 @@ export function InCall(props: {
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [announce, setAnnounce] = useState("");
   const [boardOpen, setBoardOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [layout, setLayout] = useState<"gallery" | "speaker">("gallery");
+  const [shareSetting, setShareSetting] = useState(props.screenShare);
+  // When each person started sharing, so the newest share takes the stage.
+  const [shareStarted, setShareStarted] = useState<ReadonlyMap<string, number>>(new Map());
+  const [lastSpeaker, setLastSpeaker] = useState<string | null>(null);
+  const markShare = (identity: string) =>
+    setShareStarted((m) => new Map(m).set(identity, Date.now()));
   const boardRef = useRef(false);
   useEffect(() => {
     boardRef.current = boardOpen;
@@ -120,13 +131,46 @@ export function InCall(props: {
         setAnnounce(`${p.name ?? "Someone"} left`);
         update();
       })
+      .on(RoomEvent.TrackPublished, (pub, p) => {
+        if (pub.source === Track.Source.ScreenShare) {
+          markShare(p.identity);
+          // One presenter at a time, as in Meet: a new share replaces yours.
+          if (room.localParticipant.isScreenShareEnabled) {
+            void room.localParticipant.setScreenShareEnabled(false).then(update);
+            setNotice(`${p.name ?? "Someone"} started presenting, so your share stopped.`);
+          }
+          setAnnounce(`${p.name ?? "Someone"} is presenting`);
+        }
+        update();
+      })
+      .on(RoomEvent.TrackUnpublished, update)
+      .on(RoomEvent.ParticipantPermissionsChanged, (_prev, p) => {
+        if (p.isLocal && !permissionAllowsShare(p.permissions)) {
+          if (p.isScreenShareEnabled) {
+            void room.localParticipant.setScreenShareEnabled(false).then(update);
+            setNotice("The host turned off screen sharing for participants.");
+          }
+        }
+        update();
+      })
       .on(RoomEvent.TrackSubscribed, update)
       .on(RoomEvent.TrackUnsubscribed, update)
-      .on(RoomEvent.TrackMuted, update)
+      .on(RoomEvent.TrackMuted, (pub, p) => {
+        // The host stopped this person's share (the server mutes it; we then end it here).
+        if (p.isLocal && pub.source === Track.Source.ScreenShare) {
+          void room.localParticipant.setScreenShareEnabled(false).then(update);
+          setNotice("The host stopped your screen share.");
+        }
+        update();
+      })
       .on(RoomEvent.TrackUnmuted, update)
       .on(RoomEvent.LocalTrackPublished, update)
       .on(RoomEvent.LocalTrackUnpublished, update)
-      .on(RoomEvent.ActiveSpeakersChanged, update)
+      .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+        const remote = speakers.find((sp) => !sp.isLocal);
+        if (remote) setLastSpeaker(remote.identity);
+        update();
+      })
       .on(RoomEvent.ConnectionQualityChanged, (q, p) => {
         if (p.isLocal) {
           setBanner(
@@ -159,7 +203,7 @@ export function InCall(props: {
             return next;
           });
           if (msg.up) setAnnounce(`${participant.name} raised their hand`);
-        } else {
+        } else if (msg.t === "chat") {
           setChat((c) => [
             ...c.slice(-199),
             {
@@ -234,6 +278,13 @@ export function InCall(props: {
     return () => clearInterval(timer);
   }, [props.tip, room]);
 
+  // Short notices (share stopped, not allowed) fade after a few seconds.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
   // The host sees who is waiting in the lobby (polled every 3 seconds).
   useEffect(() => {
     if (!props.isHost) return;
@@ -267,6 +318,20 @@ export function InCall(props: {
   const narrow = typeof window !== "undefined" && window.innerWidth < 640;
   const shown = everyone.slice(0, MAX_TILES);
   const cols = gridColumns(shown.length, narrow);
+  const sharing = everyone
+    .filter((p) => p.getTrackPublication(Track.Source.ScreenShare))
+    .map((p) => p.identity);
+  const presenterId = currentPresenter(sharing, shareStarted);
+  const presenter = everyone.find((p) => p.identity === presenterId) ?? null;
+  const shareSid = presenter?.getTrackPublication(Track.Source.ScreenShare)?.trackSid;
+  const canShareHere = typeof window !== "undefined" && screenShareSupported(navigator);
+  const sharingNow = local.isScreenShareEnabled;
+  const speaker =
+    layout === "speaker" && everyone.length > 1
+      ? (everyone.find((p) => p.identity === lastSpeaker && !p.isLocal) ??
+        everyone.find((p) => !p.isLocal) ??
+        null)
+      : null;
 
   async function post(path: "lobby" | "moderate", body: object) {
     await fetch(`/api/meetings/${props.code}/${path}`, {
@@ -298,6 +363,34 @@ export function InCall(props: {
       ...c.slice(-199),
       { id, from: "You", text: clean, at: new Date(), mine: true },
     ]);
+  }
+
+  async function toggleShare() {
+    if (local.isScreenShareEnabled) {
+      await local.setScreenShareEnabled(false).catch(() => undefined);
+      refresh();
+      return;
+    }
+    if (!permissionAllowsShare(local.permissions)) {
+      setNotice("Only the host can share their screen in this meeting.");
+      return;
+    }
+    try {
+      await local.setScreenShareEnabled(true, {
+        audio: true,
+        selfBrowserSurface: "exclude",
+        surfaceSwitching: "include",
+        systemAudio: "include",
+        contentHint: "detail",
+      });
+      markShare(local.identity);
+    } catch (e) {
+      // Closing the browser's picker is not an error worth showing.
+      if (!(e instanceof Error && e.name === "NotAllowedError")) {
+        setNotice("Your screen could not be shared. Please try again.");
+      }
+    }
+    refresh();
   }
 
   function toggleBoard() {
@@ -364,24 +457,48 @@ export function InCall(props: {
               </button>
             </div>
           ) : null}
-          {boardOpen ? (
+          {presenter || boardOpen || speaker ? (
             <div className="flex min-h-0 flex-1 gap-2">
-              <BoardStage
-                code={props.code}
-                userName={local.name ?? "Guest"}
-                onClose={toggleBoard}
-              />
-              {/* While the board is open, video moves to a narrow strip beside it. */}
-              <div
+              {presenter ? (
+                <ShareStage
+                  key={shareSid ?? presenter.identity}
+                  room={room}
+                  presenter={presenter}
+                  isHost={props.isHost}
+                  onStopOwn={() => void toggleShare()}
+                  onStopTheirs={(trackSid) =>
+                    void post("moderate", {
+                      action: "stop_share",
+                      identity: presenter.identity,
+                      trackSid,
+                    })
+                  }
+                />
+              ) : boardOpen ? (
+                <BoardStage
+                  code={props.code}
+                  userName={local.name ?? "Guest"}
+                  onClose={toggleBoard}
+                />
+              ) : speaker ? (
+                <section className="flex min-h-0 min-w-0 flex-1" aria-label="Speaker">
+                  <Tile participant={speaker} hand={hands.has(speaker.identity)} />
+                </section>
+              ) : null}
+              {/* Other video moves to a narrow strip beside the stage. */}
+              <section
                 className="hidden w-48 shrink-0 flex-col gap-2 overflow-y-auto lg:flex"
-                aria-label="Video while the whiteboard is open"
+                aria-label="Other video"
               >
-                {shown.slice(0, 6).map((p) => (
-                  <div key={p.identity} className="aspect-video shrink-0">
-                    <Tile participant={p} hand={hands.has(p.identity)} />
-                  </div>
-                ))}
-              </div>
+                {shown
+                  .filter((p) => p !== speaker)
+                  .slice(0, 6)
+                  .map((p) => (
+                    <div key={p.identity} className="aspect-video shrink-0">
+                      <Tile participant={p} hand={hands.has(p.identity)} />
+                    </div>
+                  ))}
+              </section>
             </div>
           ) : (
             <div
@@ -446,10 +563,13 @@ export function InCall(props: {
                 isHost={props.isHost}
                 waiting={waiting}
                 locked={locked}
+                hostOnlyShare={shareSetting === "host"}
                 onDecide={decide}
                 onModerate={async (body) => {
                   if (body.action === "lock" || body.action === "unlock")
                     setLocked(body.action === "lock");
+                  if (body.action === "share_host" || body.action === "share_everyone")
+                    setShareSetting(body.action === "share_host" ? "host" : "everyone");
                   await post("moderate", body);
                 }}
               />
@@ -457,6 +577,14 @@ export function InCall(props: {
           </aside>
         ) : null}
       </div>
+      {notice ? (
+        <p
+          role="alert"
+          className="mx-auto mb-1 rounded-md bg-[#2d2f33] px-4 py-2 text-sm shadow-lg"
+        >
+          {notice}
+        </p>
+      ) : null}
       {showTip && props.tip ? (
         <aside
           aria-labelledby="call-tip"
@@ -514,6 +642,14 @@ export function InCall(props: {
             pressed={hands.has(local.identity)}
             onClick={() => void toggleHand()}
           />
+          {canShareHere ? (
+            <ToolButton
+              icon="share"
+              label={sharingNow ? "Stop sharing" : "Share screen"}
+              pressed={sharingNow}
+              onClick={() => void toggleShare()}
+            />
+          ) : null}
           <ToolButton
             icon="effects"
             label="Effects"
@@ -533,6 +669,15 @@ export function InCall(props: {
           </button>
         </div>
         <div className="flex items-center gap-1">
+          <span className="max-sm:hidden">
+            <ToolButton
+              icon="speaker"
+              label="Speaker view"
+              plain
+              pressed={layout === "speaker"}
+              onClick={() => setLayout((l) => (l === "speaker" ? "gallery" : "speaker"))}
+            />
+          </span>
           <ToolButton
             icon="chat"
             label="Chat"
@@ -612,7 +757,7 @@ function Tile({ participant, hand }: { participant: Participant; hand: boolean }
 
   return (
     <div
-      className={`relative min-h-0 overflow-hidden rounded-lg bg-[#3c4043] ${participant.isSpeaking ? "ring-3 ring-accent ring-inset" : ""}`}
+      className={`relative size-full min-h-0 overflow-hidden rounded-lg bg-[#3c4043] ${participant.isSpeaking ? "ring-3 ring-accent ring-inset" : ""}`}
     >
       {track ? (
         <video
@@ -746,9 +891,10 @@ function PeoplePanel(props: {
   isHost: boolean;
   waiting: Waiting[];
   locked: boolean;
+  hostOnlyShare: boolean;
   onDecide: (id: string, admit: boolean) => void;
   onModerate: (body: {
-    action: "mute" | "remove" | "lock" | "unlock" | "end";
+    action: "mute" | "remove" | "lock" | "unlock" | "end" | "share_host" | "share_everyone";
     identity?: string;
     trackSid?: string;
   }) => Promise<void>;
@@ -796,6 +942,19 @@ function PeoplePanel(props: {
           >
             End meeting for everyone
           </button>
+          <label className="flex w-full items-center gap-2 pt-1">
+            <input
+              type="checkbox"
+              checked={props.hostOnlyShare}
+              onChange={(e) =>
+                void props.onModerate({
+                  action: e.target.checked ? "share_host" : "share_everyone",
+                })
+              }
+              className="size-4"
+            />
+            Only hosts can share their screen
+          </label>
         </div>
       ) : null}
       {props.isHost ? (

@@ -8,11 +8,24 @@ import { PreJoin, type JoinChoices } from "./prejoin";
 type Phase =
   | { kind: "prejoin" }
   | { kind: "waiting"; choices: JoinChoices; tick: number }
-  | { kind: "call"; url: string; token: string; isHost: boolean; choices: JoinChoices }
+  | {
+      kind: "call";
+      url: string;
+      token: string;
+      isHost: boolean;
+      screenShare: "everyone" | "host";
+      choices: JoinChoices;
+    }
   | { kind: "done"; message: string; rejoin: boolean };
 
 type EnterReply =
-  | { kind: "admitted"; url: string; token: string; isHost: boolean }
+  | {
+      kind: "admitted";
+      url: string;
+      token: string;
+      isHost: boolean;
+      screenShare: "everyone" | "host";
+    }
   | { kind: "waiting" }
   | { kind: "refused"; reason: string }
   | { kind: "full" }
@@ -88,6 +101,7 @@ export function CallApp(props: {
               url: reply.url,
               token: reply.token,
               isHost: reply.isHost,
+              screenShare: reply.screenShare,
               choices,
             });
             return;
@@ -137,6 +151,7 @@ export function CallApp(props: {
         url={phase.url}
         token={phase.token}
         isHost={phase.isHost}
+        screenShare={phase.screenShare}
         choices={phase.choices}
         tip={props.tip}
         onLeave={(reason) =>

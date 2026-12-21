@@ -34,13 +34,13 @@
 | Video and audio | Device selection | AV-02 | P0 | 08 | Built (before joining; switching during a call comes later) |
 | Video and audio | Noise suppression | AV-03 | P1 | 14 | Planned |
 | Video and audio | Background blur and images, on device (D-026) | AV-04 | P0 | 08 | Built (slight blur, blur, 4 built-in images; own uploads later) |
-| Video and audio | Gallery and speaker views | AV-05 | P0 | 08 | In progress (gallery with speaker outline built; a speaker view comes with screen sharing, Phase 10) |
+| Video and audio | Gallery and speaker views | AV-05 | P0 | 08 | Built (gallery, speaker view on computers, presenter layout with a video strip) |
 | Video and audio | Connection quality, reconnection | AV-06 | P0 | 08 | Built (plain-words warnings, automatic reconnect, rejoin) |
 | Video and audio | Mute, raise hand, reactions | AV-07 | P0 | 08 | In progress (mute and raise hand built; reactions later) |
-| Screen sharing | Screen, window, tab | SHARE-01 | P0 | 10 | Planned |
-| Screen sharing | Tab audio | SHARE-02 | P1 | 10 | Planned |
-| Screen sharing | Annotations | SHARE-03 | P2 | 10 | Planned |
-| Screen sharing | Share permissions | SHARE-04 | P0 | 10 | Planned |
+| Screen sharing | Screen, window, tab | SHARE-01 | P0 | 10 | Built (screen, window or tab on computer browsers; one presenter at a time, a new share replaces the old; phones cannot share, so no button there) |
+| Screen sharing | Tab audio | SHARE-02 | P1 | 10 | Built (tab or system sound where the browser offers it, shown as "with sound") |
+| Screen sharing | Annotations | SHARE-03 | P2 | 10 | Built (pen in 5 colours over the shared screen for everyone in the call; presenter and host always, others when the presenter allows; not saved; not drawn on the presenter's real screen) |
+| Screen sharing | Share permissions | SHARE-04 | P0 | 10 | Built (everyone or only hosts, set when scheduling and changeable in the call; enforced by the media server; host can stop a share) |
 | Whiteboards | Core tools | WB-01 | P0 | 09 | Built (Excalidraw: pen, shapes, text, arrows, eraser, laser pointer, undo of your own changes) |
 | Whiteboards | Stylus support | WB-02 | P0 | 09 | Built (Excalidraw pen with pressure); owner stylus test still pending (D-017) |
 | Whiteboards | Real-time collaboration | WB-03 | P0 | 09 | Built (live sync, pointers with names, under 1 s locally) |

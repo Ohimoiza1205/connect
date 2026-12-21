@@ -127,3 +127,12 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - In meetings: a Whiteboard button; the host opens it for everyone and can let only themselves draw; video moves to a strip beside it.
 - Privacy Policy draft 0.6 discloses boards. Tests: 258 unit tests (including the sync server and binding); new end-to-end tests for sharing, live sync under 1 s, PDF import, versions, access removal and the meeting board. CI starts the sync server.
 - Recorded D-029. Nothing deployed: hosting the sync server needs the owner.
+
+## 2026-12-21: Phase 10, screen sharing and annotations
+
+- Phase 09 CI fixed: the call test left background blur running, which starved the 2-core runner so the guest never saw the host. Blur is now turned off after its check (commit fa98f7d, CI green).
+- Screen sharing (SHARE-01, SHARE-02): Share screen button on computer browsers, presenter layout with a video strip, "with sound" when tab audio is shared, one presenter at a time.
+- Share permissions (SHARE-04): new `meeting.screenShare` column (migration `screen_share`), scheduling form option, People panel switch for the host, media token sources, live permission updates, host "Stop their share". Audited.
+- Annotations (SHARE-03): `components/call/annotations.ts` (rules, unit tested) and `share-stage.tsx`.
+- Speaker view (AV-05). New tip: "Show your screen". Privacy policy draft 0.7 mentions screen sharing.
+- Tests: unit tests for annotations, share helpers and message validation; `e2e/share.spec.ts` (share, draw, host clears, host stops a share, host-only sharing refused by the server, host presents). Decision D-030.
