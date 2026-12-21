@@ -202,3 +202,10 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Docs: `docs/RUNBOOKS.md`, monitoring in `INFRASTRUCTURE.md`, decision D-038.
 - Tests: alert rule, CSV and room-name unit tests; content boundary test now covers operations code; `e2e/operations.spec.ts` (readiness, alert raised and emailed and handled, live meeting ended by staff, usage report).
 
+## 2026-12-21: Phase 18, testing, performance and accessibility
+
+- New suites: `e2e/a11y.spec.ts` (every app and Admin page, light and dark, desktop and phone), `e2e/authz.spec.ts` (strangers, students and signed-out visitors against pages and APIs), `e2e/perf.spec.ts` (JavaScript and paint budgets per screen); two new sign-in tests in `accounts.spec.ts`.
+- `scripts/load-http.mjs` for HTTP load; the 10-person call check was run again.
+- Fixes: class tabs no longer make phones scroll sideways; sign-in returns people to the page they asked for; the readiness check reuses results for 5 seconds.
+- Report in `docs/QUALITY_REPORT.md`. Decision D-039.
+

@@ -373,6 +373,19 @@ Architecture and product decision records. Newest decisions take precedence over
   8. Cost management (ADM 3.17) is not started: it needs billing exports from providers that are not chosen yet.
 - **Dependencies added:** none.
 
+### D-039 Phase 18: testing, performance and accessibility checks
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated).
+- **Decision:**
+  1. Every signed-in and Admin page is swept by axe in light and dark, on desktop and phone, with structural checks (one h1, skip link first, no sideways scroll). New pages must be added to `e2e/a11y.spec.ts`.
+  2. Access control has its own suite (`e2e/authz.spec.ts`) that tries a stranger, a student and a signed-out visitor against pages and APIs. New routes that hold someone's data must be added to it.
+  3. Page weight budgets per screen (`e2e/perf.spec.ts`) fail the build if a heavy library slips into a page. Lighthouse and real-network timings wait for staging (no Lighthouse dependency added now).
+  4. HTTP load is measured with a small dependency-free script (`scripts/load-http.mjs`) instead of k6 or autocannon.
+  5. Sign-in now returns people to the page they asked for (F2): the proxy passes the requested path in a header it always overwrites, and `safeNext` keeps it on this site.
+  6. The public readiness check reuses results for 5 seconds.
+  7. Report in `docs/QUALITY_REPORT.md`. External penetration test and manual assistive technology testing are owner tasks before launch.
+- **Dependencies added:** none.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

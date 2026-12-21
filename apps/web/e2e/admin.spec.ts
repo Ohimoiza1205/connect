@@ -119,7 +119,7 @@ test("pausing an account signs the person out; reactivating lets them back in", 
   await expect(page.getByText("Account paused and signed out everywhere.")).toBeVisible();
 
   await person.goto("/home");
-  await expect(person).toHaveURL(/\/sign-in$/);
+  await expect(person).toHaveURL(/\/sign-in(\?next=.*)?$/);
   await signIn(person, personEmail);
   await expect(person.getByRole("heading", { name: "Your account is paused" })).toBeVisible();
 

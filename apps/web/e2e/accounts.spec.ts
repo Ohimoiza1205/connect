@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { finishWelcome, latestCode, latestEmail, randomIp, signIn, testEmail } from "./helpers";
+import {
+  finishWelcome,
+  forgetCodeEmails,
+  latestCode,
+  latestEmail,
+  randomIp,
+  signIn,
+  testEmail,
+} from "./helpers";
 
 // A fresh client address per test, so per-IP rate limits never leak between tests.
 test.beforeEach(async ({ context }) => {
@@ -46,7 +54,7 @@ test("a wrong code is rejected and the boxes clear", async ({ page }) => {
   await page.getByLabel("Digit 1").pressSequentially(wrong);
   await expect(page.getByText("That code isn't right.")).toBeVisible();
   await expect(page.getByLabel("Digit 1")).toHaveValue("");
-  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page).toHaveURL(/\/sign-in(\?next=.*)?$/);
 });
 
 test("pasting a code fills every box", async ({ page }) => {
@@ -76,7 +84,7 @@ test("under 12: a friendly stop and nothing is kept", async ({ page }) => {
   ).toBeVisible();
   // The session and account are gone: Home sends them to sign in.
   await page.goto("/home");
-  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page).toHaveURL(/\/sign-in(\?next=.*)?$/);
   // Signing in again starts from scratch, as a new person.
   await signIn(page, email);
   await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeVisible();
@@ -129,7 +137,7 @@ test("signed-out visitors cannot open app pages", async ({ page }) => {
     "/waiting",
   ]) {
     await page.goto(path);
-    await expect(page, path).toHaveURL(/\/sign-in$/);
+    await expect(page, path).toHaveURL(/\/sign-in(\?next=.*)?$/);
   }
 });
 
@@ -165,7 +173,7 @@ test("signing out another device ends that session", async ({ page, browser }) =
   await expect(page.getByRole("button", { name: "Sign out everywhere else" })).toHaveCount(0);
 
   await other.goto("/home");
-  await expect(other).toHaveURL(/\/sign-in$/);
+  await expect(other).toHaveURL(/\/sign-in(\?next=.*)?$/);
 });
 
 test("deleting an account signs out and can be undone by signing in", async ({ page, context }) => {
@@ -180,7 +188,7 @@ test("deleting an account signs out and can be undone by signing in", async ({ p
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.getByRole("heading", { name: "Your account will be deleted" })).toBeVisible();
   await page.goto("/home");
-  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page).toHaveURL(/\/sign-in(\?next=.*)?$/);
 
   await context.clearCookies();
   await signIn(page, email);
@@ -198,4 +206,40 @@ test("pages carry a nonce-based policy with no inline scripts allowed", async ({
   // The page still works: the email field enables the Continue button through React.
   await page.getByLabel("Email").fill("someone@example.com");
   await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeEnabled();
+});
+
+test("signing in returns people to the page they asked for (F2)", async ({ page, context }) => {
+  await context.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
+  const email = testEmail("returnto");
+  await signIn(page, email);
+  await finishWelcome(page, "Rhea Return", 6, 1990);
+  await expect(page).toHaveURL(/\/home$/);
+  await context.clearCookies();
+  await page.goto("/settings/privacy");
+  await expect(page).toHaveURL(/\/sign-in\?next=/);
+  await forgetCodeEmails(email); // the resend limit is not what this test is about
+  await page.getByLabel("Email").fill(email);
+  const started = Date.now() - 1000;
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByLabel("Digit 1").pressSequentially(await latestCode(email, started));
+  await expect(page).toHaveURL(/\/settings\/privacy$/);
+});
+
+test("repeated wrong codes are stopped (SEC-03, SEC-07)", async ({ page, context }) => {
+  await context.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
+  const email = testEmail("bruteforce");
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  const code = await latestCode(email);
+  const wrong = code === "000000" ? "111111" : "000000";
+  const stopped = page.getByText(/Too many (wrong )?tries/);
+  for (let i = 0; i < 8 && !(await stopped.isVisible()); i++) {
+    await page.getByLabel("Digit 1").pressSequentially(wrong);
+    await expect(page.getByText(/That code isn't right|Too many (wrong )?tries/)).toBeVisible();
+  }
+  await expect(stopped).toBeVisible();
+  // Even the right code no longer works for this attempt.
+  await page.getByLabel("Digit 1").pressSequentially(code);
+  await expect(page).toHaveURL(/\/sign-in/);
 });
