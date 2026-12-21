@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { encodeCallMessage, gridColumns, initials, parseCallMessage } from "./layout";
+import {
+  encodeCallMessage,
+  gridColumns,
+  initials,
+  parseCallMessage,
+  parseServerMessage,
+  timeLeft,
+} from "./layout";
 
 describe("call layout helpers", () => {
   it("chooses even grid columns", () => {
@@ -31,5 +38,36 @@ describe("call layout helpers", () => {
     expect(initials("Sam Lee (Guest)")).toBe("SL");
     expect(initials("dana")).toBe("D");
     expect(initials("  ")).toBe("?");
+  });
+});
+
+describe("parseServerMessage", () => {
+  const enc = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
+  it("reads permission changes, moves and notices", () => {
+    expect(
+      parseServerMessage(
+        enc({ t: "perm", chat: false, unmute: true, camera: true, share: "host" }),
+      ),
+    ).toEqual({ t: "perm", chat: false, unmute: true, camera: true, share: "host" });
+    expect(parseServerMessage(enc({ t: "move" }))).toEqual({ t: "move", closed: false });
+    expect(parseServerMessage(enc({ t: "notice", from: "Ada", text: "5 minutes left" }))).toEqual({
+      t: "notice",
+      from: "Ada",
+      text: "5 minutes left",
+    });
+  });
+  it("ignores anything else", () => {
+    expect(parseServerMessage(enc({ t: "perm", chat: "no" }))).toBe(null);
+    expect(parseServerMessage(enc({ t: "you", action: "end" }))).toBe(null);
+    expect(parseServerMessage(new TextEncoder().encode("not json"))).toBe(null);
+  });
+});
+
+describe("timeLeft", () => {
+  it("counts down in minutes and seconds", () => {
+    const now = Date.parse("2026-12-21T10:00:00Z");
+    expect(timeLeft("2026-12-21T10:04:05Z", now)).toBe("4:05");
+    expect(timeLeft("2026-12-21T09:00:00Z", now)).toBe("0:00");
+    expect(timeLeft(null, now)).toBe(null);
   });
 });

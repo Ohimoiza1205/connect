@@ -98,7 +98,8 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
 
   // The host removes the guest, who cannot come back.
   await host.getByRole("button", { name: /^People/ }).click();
-  await host.getByRole("button", { name: "Remove Gus Guest (Guest)" }).click();
+  await host.getByRole("button", { name: "More options for Gus Guest (Guest)" }).click();
+  await host.getByRole("button", { name: "Remove from meeting" }).click();
   await expect(guest.getByText("The host removed you from this meeting.")).toBeVisible({
     timeout: 15_000,
   });

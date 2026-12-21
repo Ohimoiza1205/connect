@@ -3,8 +3,8 @@
  * unit tested without a browser.
  */
 
-/** LiveKit's protocol number for a screen track (TrackSource.SCREEN_SHARE). */
-const SCREEN_SHARE_SOURCE = 3;
+/** LiveKit's protocol numbers for track sources (TrackSource in @livekit/protocol). */
+export const SOURCE = { camera: 1, microphone: 2, screen: 3 } as const;
 
 /**
  * Whether the server-signed media permissions allow a screen share. LiveKit treats an empty
@@ -13,10 +13,18 @@ const SCREEN_SHARE_SOURCE = 3;
 export function permissionAllowsShare(
   permissions: { canPublish?: boolean; canPublishSources?: readonly unknown[] } | undefined,
 ): boolean {
+  return permissionAllows(permissions, "screen");
+}
+
+/** The same check for any source: the camera and microphone can be limited too (HOST-05). */
+export function permissionAllows(
+  permissions: { canPublish?: boolean; canPublishSources?: readonly unknown[] } | undefined,
+  source: keyof typeof SOURCE,
+): boolean {
   if (!permissions) return true;
   if (permissions.canPublish === false) return false;
   const sources = permissions.canPublishSources ?? [];
-  return sources.length === 0 || sources.includes(SCREEN_SHARE_SOURCE);
+  return sources.length === 0 || sources.includes(SOURCE[source]);
 }
 
 /**

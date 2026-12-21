@@ -311,6 +311,18 @@ Architecture and product decision records. Newest decisions take precedence over
   6. Saved meeting chat (COM-01) stays unsaved by design; conversations that should last belong in Messages.
 - **Dependencies added:** none.
 
+### D-034 Phase 14: co-hosts, participant permissions, breakout rooms, noise suppression, E2EE
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated)
+- **Decision:**
+  1. Co-hosts: the host can make any signed-in participant a co-host (guests cannot be, so every host control still needs a session). Class teachers join their class meeting as co-hosts. Co-hosts can admit from the lobby, mute, stop video, remove, lock, change permissions, open the whiteboard and run breakout rooms. Ending the meeting and choosing co-hosts stay with the host. The role lives in `meeting_attendee.role` and is pushed into the server-signed LiveKit attribute, so call screens can trust it.
+  2. Participant permissions (meeting columns `chatAllowed`, `unmuteAllowed`, `cameraAllowed`, plus the existing `screenShare`). Microphone, camera and screen are enforced by LiveKit's `canPublishSources`, updated live for everyone in every room, so LiveKit stops a track the new setting forbids. "Allow to talk" (`talkAllowed`) lets one person speak while unmuting is off. Chat is not a media track: with chat off, the call screen hides the box and every receiver drops chat from non-moderators. A modified browser could still send chat to people with modified browsers; nobody else sees it. Accepted until chat moves to a server relay.
+  3. Breakout rooms: each room is a separate LiveKit room (`<meetingId>-b<n>`); the database records who is where (`meeting_attendee.breakout`, `meeting.breakoutCount`, optional `breakoutEndsAt`). Moving someone saves the room, then a server data message (no sender, so it cannot be faked by a participant) tells their screen to ask `/enter` again and reconnect. Up to 50 rooms, assigned at random and evenly, or by hand. Hosts and co-hosts can join any room and message all rooms. Rooms with a timer are closed by the jobs tick. People admitted while rooms are open start in the main room. The meeting whiteboard belongs to the main room. Chat is per room.
+  4. Noise suppression (AV-03) uses the browser's built-in noise suppression, on by default, with a switch in Effects remembered on the device. No machine-learning denoiser is added (Krisp-style models are paid or heavy); revisit if users report noisy calls.
+  5. End-to-end encryption, evaluated and **not turned on**. LiveKit supports E2EE with insertable streams and a shared key. Trade-offs: the key must be shared out of band (we would hand it out from our server, which weakens the guarantee unless keys are derived per device), recording, captions and server features cannot see media, Safari support depends on version, and CPU cost rises on old laptops. Media is already encrypted in transit (DTLS-SRTP). Plan: offer an opt-in "end-to-end encrypted" switch for small meetings in a later phase, with recording and captions disabled, and only claim E2EE where it is on (SEC-21).
+  6. Load results: Phase 08 showed a 10-person call with cameras on, everyone joining in under 0.6 seconds on a local server (`LOAD_TEST=1`, `e2e/load.spec.ts`). Phase 14 checks moves of people between rooms in real calls (`e2e/controls.spec.ts`, each move reconnects in about one second locally). Real capacity numbers (the roadmap's exit criterion) need the hosted LiveKit server and are an owner task at launch; LiveKit publishes about 150 camera participants or 3,000 viewers per 16-core node.
+- **Dependencies added:** none.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

@@ -162,3 +162,10 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Calls: `src/server/direct-calls`, Call button, incoming call dialog in the app layout, caller status in the call.
 - Tests: `e2e/messages.spec.ts` (notification email and unsubscribe, forged link refused, calendar and feed reset, reminder from the jobs endpoint, messages with a file, outsider gets 404, ringing call declined, report and block) plus a phone accessibility check. Decision D-033. Privacy policy draft 0.10.
 
+
+## 2026-12-21: Phase 14, advanced meeting controls
+
+- Data: meeting permission columns and breakout state, attendee `breakout` and `talkAllowed` (migration `meeting_controls`).
+- Server: `src/server/calls/rules.ts` (who may send what, room names, even assignment), `breakouts.ts`, moderate route extended (co-hosts, stop video, permissions, Allow to talk), new `/api/meetings/[code]/breakouts`, lobby and board routes accept co-hosts, jobs tick closes timed rooms.
+- Call screen: People panel with "Let participants" switches and a per-person menu, Rooms panel, room label with countdown, messages to all rooms, noise suppression switch in Effects, reconnect between rooms.
+- Tests: rules, message parsing and permission unit tests; `e2e/controls.spec.ts` (chat off, unmute off, Allow to talk, breakout rooms with message, join and close, co-host). Existing call and share tests updated. Decision D-034 (includes the E2EE evaluation). Privacy policy draft 0.11.

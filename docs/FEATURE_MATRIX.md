@@ -32,7 +32,7 @@
 | Meetings | Feature tips with OK and don't show again (D-026) | MEET-12 | P1 | 07 / 08 | Built (Home and in-call tips, Settings switch) |
 | Video and audio | HD adaptive video | AV-01 | P0 | 08 | Built (720p, simulcast, adaptive stream) |
 | Video and audio | Device selection | AV-02 | P0 | 08 | Built (before joining; switching during a call comes later) |
-| Video and audio | Noise suppression | AV-03 | P1 | 14 | Planned |
+| Video and audio | Noise suppression | AV-03 | P1 | 14 | Built (browser noise suppression, on by default, switch in Effects) |
 | Video and audio | Background blur and images, on device (D-026) | AV-04 | P0 | 08 | Built (slight blur, blur, 4 built-in images; own uploads later) |
 | Video and audio | Gallery and speaker views | AV-05 | P0 | 08 | Built (gallery, speaker view on computers, presenter layout with a video strip) |
 | Video and audio | Connection quality, reconnection | AV-06 | P0 | 08 | Built (plain-words warnings, automatic reconnect, rejoin) |
@@ -70,11 +70,11 @@
 | Communication | Attachments | COM-04 | P1 | 13 | Built (D-033); files are not virus scanned yet (see FILE-02) |
 | Communication | Report and block | COM-05 | P0 | 13 | Built (D-033): block, report with optional message excerpt, Admin report queue |
 | Host controls | Waiting room | HOST-01 | P0 | 08 | Built (lobby with admit, deny, admit all) |
-| Host controls | Mute, stop video, remove | HOST-02 | P0 | 08 | In progress (mute, mute all and remove built; stop someone's video later) |
+| Host controls | Mute, stop video, remove | HOST-02 | P0 | 08 / 14 | Built (mute, mute all, stop video, remove) |
 | Host controls | Lock meeting | HOST-03 | P0 | 08 | Built (plus end for everyone) |
-| Host controls | Co-hosts | HOST-04 | P0 | 14 | Planned |
-| Host controls | Participant permissions | HOST-05 | P0 | 14 | Planned |
-| Host controls | Breakout rooms | HOST-06 | P1 | 14 | Planned |
+| Host controls | Co-hosts | HOST-04 | P0 | 14 | Built (host picks co-hosts; class teachers are co-hosts in class meetings) |
+| Host controls | Participant permissions | HOST-05 | P0 | 14 | Built (chat, unmute, video, screen share; Allow to talk per person) |
+| Host controls | Breakout rooms | HOST-06 | P1 | 14 | Built (up to 50 rooms, auto or manual, move, join, message all, timer) |
 | Recording | Local recording | REC-01 | P1 | 15 | Planned |
 | Recording | Cloud recording | REC-02 | P1 | 15 | Planned |
 | Recording | Recording consent and indicator | REC-03 | P0 | 15 | Planned |

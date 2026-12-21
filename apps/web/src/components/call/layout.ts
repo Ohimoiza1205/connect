@@ -65,6 +65,49 @@ function parseStroke(v: Record<string, unknown>): CallMessage | null {
   return ok ? { t: "ann", id, c, pts: pts as number[], end } : null;
 }
 
+/** A message from Connect's server (it has no sender in the room). */
+export type ServerMessage =
+  /** Meeting permissions changed (HOST-05). */
+  | { t: "perm"; chat: boolean; unmute: boolean; camera: boolean; share: "everyone" | "host" }
+  /** Your breakout room changed: reconnect through /enter (HOST-06). */
+  | { t: "move"; closed: boolean }
+  /** A message from the host to every room. */
+  | { t: "notice"; from: string; text: string }
+  /** The host let you talk, or made you a co-host. */
+  | { t: "you"; action: "allow_talk" | "cohost" };
+
+export function parseServerMessage(bytes: Uint8Array): ServerMessage | null {
+  if (bytes.byteLength > 4_000) return null;
+  try {
+    const v = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+    if (typeof v !== "object" || v === null) return null;
+    if (v.t === "perm") {
+      const { chat, unmute, camera, share } = v;
+      if (typeof chat !== "boolean" || typeof unmute !== "boolean" || typeof camera !== "boolean")
+        return null;
+      return { t: "perm", chat, unmute, camera, share: share === "host" ? "host" : "everyone" };
+    }
+    if (v.t === "move") return { t: "move", closed: v.closed === true };
+    if (v.t === "notice" && typeof v.text === "string" && typeof v.from === "string") {
+      return { t: "notice", from: v.from.slice(0, 100), text: v.text.slice(0, 300) };
+    }
+    if (v.t === "you" && (v.action === "allow_talk" || v.action === "cohost")) {
+      return { t: "you", action: v.action };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Minutes and seconds left on a breakout timer, as "4:05". */
+export function timeLeft(endsAt: string | null, now: number): string | null {
+  if (!endsAt) return null;
+  const ms = Math.max(0, new Date(endsAt).getTime() - now);
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
 export function encodeCallMessage(m: CallMessage): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(JSON.stringify(m)) as Uint8Array<ArrayBuffer>;
 }

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { currentPresenter, permissionAllowsShare, screenShareSupported } from "./share";
+import {
+  currentPresenter,
+  permissionAllows,
+  permissionAllowsShare,
+  screenShareSupported,
+} from "./share";
 
 describe("screen sharing helpers", () => {
   it("reads the media permissions", () => {
@@ -29,5 +34,14 @@ describe("screen sharing helpers", () => {
     expect(currentPresenter(["a"], at)).toBe("a");
     expect(currentPresenter(["c"], at)).toBe("c");
     expect(currentPresenter([], at)).toBeNull();
+  });
+});
+
+describe("permissionAllows", () => {
+  it("checks the camera and microphone the same way as the screen", () => {
+    const p = { canPublish: true, canPublishSources: [1] };
+    expect(permissionAllows(p, "camera")).toBe(true);
+    expect(permissionAllows(p, "microphone")).toBe(false);
+    expect(permissionAllows({ canPublish: true, canPublishSources: [] }, "microphone")).toBe(true);
   });
 });

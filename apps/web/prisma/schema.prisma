@@ -299,34 +299,42 @@ model FeatureFlagChange {
 /// The code is the readable part of the link (connect.app/m/abc-defg-hij): about 47 bits of
 /// randomness, so links cannot be guessed and need no passcode by default.
 model Meeting {
-  id           String    @id
-  code         String    @unique
-  hostId       String
-  host         User      @relation("hostedMeetings", fields: [hostId], references: [id], onDelete: Cascade)
-  title        String
+  id             String    @id
+  code           String    @unique
+  hostId         String
+  host           User      @relation("hostedMeetings", fields: [hostId], references: [id], onDelete: Cascade)
+  title          String
   /// "instant" or "scheduled".
-  kind         String
+  kind           String
   /// UTC start of the first occurrence. Null for instant meetings.
-  startsAt     DateTime?
-  durationMin  Int       @default(30)
+  startsAt       DateTime?
+  durationMin    Int       @default(30)
   /// IANA time zone the host scheduled in, used for recurrence and invitations.
-  timeZone     String    @default("UTC")
+  timeZone       String    @default("UTC")
   /// "none", "daily", "weekdays" or "weekly".
-  recurrence   String    @default("none")
+  recurrence     String    @default("none")
   /// "scheduled", "cancelled" or "ended".
-  status       String    @default("scheduled")
+  status         String    @default("scheduled")
   /// Who waits in the lobby: "uninvited" (default), "everyone" or "nobody".
-  lobby        String    @default("uninvited")
-  allowGuests  Boolean   @default(true)
+  lobby          String    @default("uninvited")
+  allowGuests    Boolean   @default(true)
   /// Who may share their screen: "everyone" (default) or "host" (SHARE-04).
-  screenShare  String    @default("everyone")
+  screenShare    String    @default("everyone")
   /// scrypt hash of an optional passcode (off by default, D-025).
-  passcodeHash String?
-  locked       Boolean   @default(false)
+  passcodeHash   String?
+  locked         Boolean   @default(false)
+  /// Participant permissions (HOST-05, Phase 14). Hosts and co-hosts are never limited.
+  chatAllowed    Boolean   @default(true)
+  unmuteAllowed  Boolean   @default(true)
+  cameraAllowed  Boolean   @default(true)
+  /// Number of open breakout rooms (HOST-06); 0 when breakouts are closed.
+  breakoutCount  Int       @default(0)
+  /// When open breakout rooms close by themselves, if the host set a time.
+  breakoutEndsAt DateTime?
   /// Calendar SEQUENCE, increased on every change so calendars update the event.
-  icsSequence  Int       @default(0)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  icsSequence    Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   invites   MeetingInvite[]
   attendees MeetingAttendee[]
@@ -372,11 +380,15 @@ model MeetingAttendee {
   meeting     Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
   userId      String?
   displayName String
-  /// "host", "participant" or "guest".
+  /// "host", "cohost" (signed-in people only, Phase 14), "participant" or "guest".
   role        String
   /// "waiting", "admitted", "denied" or "removed".
   state       String
   keyHash     String?  @unique
+  /// The breakout room this person is in (1 to breakoutCount), or null for the main room.
+  breakout    Int?
+  /// The host let this person talk while unmuting is turned off for participants.
+  talkAllowed Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

@@ -2,30 +2,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/brand/logo";
-import { InCall, type LeaveReason } from "./in-call";
+import { InCall, type Admitted, type LeaveReason } from "./in-call";
 import { PreJoin, type JoinChoices } from "./prejoin";
 
 type Phase =
   | { kind: "prejoin" }
   | { kind: "waiting"; choices: JoinChoices; tick: number }
-  | {
-      kind: "call";
-      url: string;
-      token: string;
-      isHost: boolean;
-      screenShare: "everyone" | "host";
-      choices: JoinChoices;
-    }
+  | { kind: "call"; admitted: Admitted; choices: JoinChoices; arrival: string | null }
   | { kind: "done"; message: string; rejoin: boolean };
 
 type EnterReply =
-  | {
-      kind: "admitted";
-      url: string;
-      token: string;
-      isHost: boolean;
-      screenShare: "everyone" | "host";
-    }
+  | ({ kind: "admitted" } & Admitted)
   | { kind: "waiting" }
   | { kind: "refused"; reason: string }
   | { kind: "full" }
@@ -83,7 +70,7 @@ export function CallApp(props: {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const enter = useCallback(
-    async (choices: JoinChoices) => {
+    async (choices: JoinChoices, arrival: string | null = null) => {
       setBusy(true);
       setError(null);
       try {
@@ -96,14 +83,7 @@ export function CallApp(props: {
         if ("error" in reply) throw new Error(reply.error);
         switch (reply.kind) {
           case "admitted":
-            setPhase({
-              kind: "call",
-              url: reply.url,
-              token: reply.token,
-              isHost: reply.isHost,
-              screenShare: reply.screenShare,
-              choices,
-            });
+            setPhase({ kind: "call", admitted: reply, choices, arrival });
             return;
           case "waiting":
             setPhase({ kind: "waiting", choices, tick: Date.now() });
@@ -148,12 +128,12 @@ export function CallApp(props: {
       <InCall
         code={props.code}
         title={props.title}
-        url={phase.url}
-        token={phase.token}
-        isHost={phase.isHost}
-        screenShare={phase.screenShare}
+        key={phase.admitted.token}
+        admitted={phase.admitted}
         choices={phase.choices}
+        arrival={phase.arrival}
         tip={props.tip}
+        onMove={(choices, arrival) => void enter(choices, arrival)}
         onLeave={(reason) =>
           setPhase({
             kind: "done",

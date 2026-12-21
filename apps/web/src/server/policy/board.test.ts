@@ -43,6 +43,10 @@ describe("boards used as classwork (Phase 11)", () => {
 });
 
 describe("meetingBoardRoleFor", () => {
+  it("lets co-hosts draw even when the host turned drawing off", () => {
+    expect(meetingBoardRoleFor({ attendeeRole: "cohost", attendeesCanDraw: false })).toBe("editor");
+  });
+
   it("makes the host the owner", () => {
     expect(meetingBoardRoleFor({ attendeeRole: "host", attendeesCanDraw: false })).toBe("owner");
   });

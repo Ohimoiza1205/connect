@@ -5,7 +5,16 @@ import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { db } from "../db";
 import { hasPass } from "../meetings/pass";
 import { joinRoute, type JoinRoute, type LobbySetting } from "../policy";
-import { mayShare, mediaToken, publishSources, roomService } from "./media";
+import { mediaToken, publishSources, roomService, serverMessage } from "./media";
+import {
+  allRooms,
+  allowedSources,
+  currentBreakout,
+  publicPermissions,
+  roomName,
+  type CallRole,
+  type PublicPermissions,
+} from "./rules";
 import { MAX_WAITING, enterStep, type AttendeeState, type EnterResult } from "./steps";
 
 export type Viewer = { id: string; name: string; email: string } | null;
@@ -13,7 +22,7 @@ export type Viewer = { id: string; name: string; email: string } | null;
 export type MeetingWithInvites = Meeting & {
   invites: { email: string; userId: string | null }[];
   /** For a class meeting (Phase 11): the class's active members count as invited. */
-  classroom?: { members: { userId: string }[] } | null;
+  classroom?: { members: { userId: string; role: string }[] } | null;
 };
 
 export async function meetingByCode(code: string): Promise<MeetingWithInvites | null> {
@@ -21,7 +30,11 @@ export async function meetingByCode(code: string): Promise<MeetingWithInvites | 
     where: { code },
     include: {
       invites: { select: { email: true, userId: true } },
-      classroom: { select: { members: { where: { state: "active" }, select: { userId: true } } } },
+      classroom: {
+        select: {
+          members: { where: { state: "active" }, select: { userId: true, role: true } },
+        },
+      },
     },
   });
 }
@@ -54,8 +67,11 @@ export type EnterResponse =
       token: string;
       attendeeId: string;
       isHost: boolean;
-      /** Who may share their screen in this meeting (SHARE-04). */
-      screenShare: "everyone" | "host";
+      role: CallRole;
+      /** Who may chat, unmute, use the camera and share (HOST-05, SHARE-04). */
+      permissions: PublicPermissions;
+      /** The breakout room this person is in (HOST-06): null for the main room. */
+      breakout: { room: number | null; count: number; endsAt: string | null };
     }
   | { kind: "full" }
   | { kind: "not_configured" };
@@ -76,6 +92,13 @@ export async function enterMeeting(opts: {
   const prisma = db();
   const route = routeFor(m, viewer, opts.passCookie);
   const isHost = viewer?.id === m.hostId;
+  // Class teachers are co-hosts in their class's meeting (Phase 14).
+  const isTeacher = Boolean(
+    viewer &&
+    m.classroom?.members.some(
+      (cm) => cm.userId === viewer.id && (cm.role === "owner" || cm.role === "coteacher"),
+    ),
+  );
 
   const existing = viewer
     ? await prisma.meetingAttendee.findUnique({
@@ -108,7 +131,7 @@ export async function enterMeeting(opts: {
         meetingId: m.id,
         userId: viewer?.id ?? null,
         displayName: viewer ? viewer.name : (opts.guestName as string),
-        role: isHost ? "host" : viewer ? "participant" : "guest",
+        role: isHost ? "host" : isTeacher ? "cohost" : viewer ? "participant" : "guest",
         state: wanted,
         keyHash: newGuestKey ? sha256(newGuestKey) : null,
       },
@@ -124,12 +147,14 @@ export async function enterMeeting(opts: {
   }
 
   if (attendee.state !== "admitted") return { response: { kind: "waiting" }, newGuestKey };
+  const role = attendee.role as CallRole;
+  const breakout = currentBreakout(m, attendee);
   const media = await mediaToken({
-    meetingId: m.id,
+    room: roomName(m.id, breakout),
     attendeeId: attendee.id,
-    name: attendee.displayName + (attendee.role === "guest" ? " (Guest)" : ""),
-    role: attendee.role as "host" | "participant" | "guest",
-    canShare: mayShare(m, attendee.role),
+    name: attendee.displayName + (role === "guest" ? " (Guest)" : ""),
+    role,
+    sources: allowedSources(m, attendee),
   });
   if (!media) return { response: { kind: "not_configured" }, newGuestKey };
   return {
@@ -138,7 +163,13 @@ export async function enterMeeting(opts: {
       ...media,
       attendeeId: attendee.id,
       isHost,
-      screenShare: m.screenShare === "host" ? "host" : "everyone",
+      role,
+      permissions: publicPermissions(m),
+      breakout: {
+        room: breakout,
+        count: m.breakoutCount,
+        endsAt: m.breakoutCount > 0 ? (m.breakoutEndsAt?.toISOString() ?? null) : null,
+      },
     },
     newGuestKey,
   };
@@ -161,10 +192,101 @@ export async function decideLobby(meetingId: string, attendeeId: string | "all",
   });
 }
 
-export type ModerateAction =
-  "mute" | "remove" | "lock" | "unlock" | "end" | "share_everyone" | "share_host" | "stop_share";
+/**
+ * Whether this signed-in person runs the meeting: the host, or a co-host who is in the call.
+ * Guests are never co-hosts, so a session is always needed.
+ */
+export async function moderatorRole(
+  meeting: Meeting,
+  userId: string,
+): Promise<"host" | "cohost" | null> {
+  if (meeting.hostId === userId) return "host";
+  const a = await db().meetingAttendee.findUnique({
+    where: { meetingId_userId: { meetingId: meeting.id, userId } },
+    select: { role: true, state: true },
+  });
+  return a?.role === "cohost" && a.state === "admitted" ? "cohost" : null;
+}
 
-/** Host controls. Media changes go through LiveKit's server API, never through the browser. */
+export const MODERATE_ACTIONS = [
+  "mute",
+  "stop_video",
+  "remove",
+  "lock",
+  "unlock",
+  "end",
+  "share_everyone",
+  "share_host",
+  "stop_share",
+  "chat_on",
+  "chat_off",
+  "unmute_on",
+  "unmute_off",
+  "camera_on",
+  "camera_off",
+  "allow_talk",
+  "revoke_talk",
+  "cohost",
+  "uncohost",
+] as const;
+export type ModerateAction = (typeof MODERATE_ACTIONS)[number];
+
+/** Actions only the host can take: ending the meeting and choosing co-hosts. */
+export const HOST_ONLY: readonly ModerateAction[] = ["end", "cohost", "uncohost"];
+
+const SETTINGS: Partial<Record<ModerateAction, Partial<Meeting>>> = {
+  share_everyone: { screenShare: "everyone" },
+  share_host: { screenShare: "host" },
+  chat_on: { chatAllowed: true },
+  chat_off: { chatAllowed: false },
+  unmute_on: { unmuteAllowed: true },
+  unmute_off: { unmuteAllowed: false },
+  camera_on: { cameraAllowed: true },
+  camera_off: { cameraAllowed: false },
+};
+
+/**
+ * Push the meeting's current permissions to everyone already in any of its rooms. LiveKit then
+ * stops any track the new permission no longer allows, and the call screens update their
+ * controls from the "perm" message.
+ */
+export async function syncPermissions(meeting: Meeting) {
+  const rooms = roomService();
+  if (!rooms) return;
+  const attendees = new Map(
+    (
+      await db().meetingAttendee.findMany({
+        where: { meetingId: meeting.id, state: "admitted" },
+        select: { id: true, role: true, talkAllowed: true },
+      })
+    ).map((a) => [a.id, a]),
+  );
+  await Promise.all(
+    allRooms(meeting.id, meeting.breakoutCount).map(async (room) => {
+      const people = await rooms.listParticipants(room).catch(() => []);
+      await Promise.all(
+        people.map((p) => {
+          const a = attendees.get(p.identity);
+          if (!a) return null;
+          return rooms
+            .updateParticipant(room, p.identity, {
+              attributes: { role: a.role },
+              permission: {
+                canSubscribe: true,
+                canPublish: true,
+                canPublishData: true,
+                canPublishSources: publishSources(allowedSources(meeting, a)),
+              },
+            })
+            .catch(() => undefined);
+        }),
+      );
+      await serverMessage(rooms, room, { t: "perm", ...publicPermissions(meeting) });
+    }),
+  );
+}
+
+/** Host and co-host controls. Media changes go through LiveKit's server API, never the browser. */
 export async function moderate(
   meeting: Meeting,
   action: ModerateAction,
@@ -172,82 +294,92 @@ export async function moderate(
 ): Promise<boolean> {
   const prisma = db();
   const rooms = roomService();
+  const setting = SETTINGS[action];
+  if (setting) {
+    // Saved on the meeting for people who join later, and pushed to everyone already in it.
+    const updated = await prisma.meeting.update({ where: { id: meeting.id }, data: setting });
+    await syncPermissions(updated);
+    return true;
+  }
+  if (action === "lock" || action === "unlock") {
+    await prisma.meeting.update({
+      where: { id: meeting.id },
+      data: { locked: action === "lock" },
+    });
+    return true;
+  }
+  if (action === "end") {
+    // Everyone leaves every room. Instant meetings and direct calls end for good; scheduled
+    // ones can start again next time.
+    await Promise.all(
+      allRooms(meeting.id, meeting.breakoutCount).map((r) =>
+        rooms?.deleteRoom(r).catch(() => undefined),
+      ),
+    );
+    await prisma.meetingAttendee.deleteMany({
+      where: { meetingId: meeting.id, state: { in: ["waiting", "admitted"] } },
+    });
+    await prisma.meeting.update({
+      where: { id: meeting.id },
+      data: {
+        locked: false,
+        breakoutCount: 0,
+        breakoutEndsAt: null,
+        ...(meeting.kind === "instant" || meeting.kind === "call" ? { status: "ended" } : {}),
+      },
+    });
+    return true;
+  }
+
+  // Everything else acts on one person in the call.
+  if (!target) return false;
+  const attendee = await prisma.meetingAttendee.findFirst({
+    where: { id: target.identity, meetingId: meeting.id, state: "admitted" },
+  });
+  if (!attendee || attendee.role === "host") return false;
+  const room = roomName(meeting.id, currentBreakout(meeting, attendee));
   switch (action) {
-    case "lock":
-    case "unlock":
-      await prisma.meeting.update({
-        where: { id: meeting.id },
-        data: { locked: action === "lock" },
-      });
-      return true;
-    case "share_everyone":
-    case "share_host": {
-      // Saved on the meeting for people who join later, and pushed to everyone already in the
-      // call. LiveKit then stops any screen share the new permission no longer allows.
-      const screenShare = action === "share_host" ? "host" : "everyone";
-      await prisma.meeting.update({ where: { id: meeting.id }, data: { screenShare } });
-      if (rooms) {
-        const people = await rooms.listParticipants(meeting.id).catch(() => []);
-        const roles = new Map(
-          (
-            await prisma.meetingAttendee.findMany({
-              where: { meetingId: meeting.id, id: { in: people.map((p) => p.identity) } },
-              select: { id: true, role: true },
-            })
-          ).map((a) => [a.id, a.role]),
-        );
-        await Promise.all(
-          people.map((p) => {
-            const role = roles.get(p.identity);
-            if (!role || role === "host") return null;
-            return rooms
-              .updateParticipant(meeting.id, p.identity, {
-                permission: {
-                  canSubscribe: true,
-                  canPublish: true,
-                  canPublishData: true,
-                  canPublishSources: publishSources(mayShare({ screenShare }, role)),
-                },
-              })
-              .catch(() => undefined);
-          }),
-        );
-      }
-      return true;
-    }
-    case "stop_share":
     case "mute":
-      if (!rooms || !target?.trackSid) return false;
-      await rooms.mutePublishedTrack(meeting.id, target.identity, target.trackSid, true);
+    case "stop_video":
+    case "stop_share":
+      if (!rooms || !target.trackSid) return false;
+      await rooms.mutePublishedTrack(room, attendee.id, target.trackSid, true);
       return true;
-    case "remove": {
-      if (!target) return false;
-      const attendee = await prisma.meetingAttendee.findFirst({
-        where: { id: target.identity, meetingId: meeting.id },
-      });
-      if (!attendee || attendee.role === "host") return false;
+    case "remove":
       await prisma.meetingAttendee.update({
         where: { id: attendee.id },
         data: { state: "removed" },
       });
-      await rooms?.removeParticipant(meeting.id, target.identity).catch(() => undefined);
+      await rooms?.removeParticipant(room, attendee.id).catch(() => undefined);
+      return true;
+    case "allow_talk":
+    case "revoke_talk":
+    case "cohost":
+    case "uncohost": {
+      if ((action === "cohost" || action === "uncohost") && !attendee.userId) return false;
+      const data =
+        action === "cohost" || action === "uncohost"
+          ? { role: action === "cohost" ? "cohost" : "participant" }
+          : { talkAllowed: action === "allow_talk" };
+      const updated = await prisma.meetingAttendee.update({ where: { id: attendee.id }, data });
+      await rooms
+        ?.updateParticipant(room, attendee.id, {
+          attributes: { role: updated.role },
+          permission: {
+            canSubscribe: true,
+            canPublish: true,
+            canPublishData: true,
+            canPublishSources: publishSources(allowedSources(meeting, updated)),
+          },
+        })
+        .catch(() => undefined);
+      if (rooms && (action === "allow_talk" || action === "cohost")) {
+        await serverMessage(rooms, room, { t: "you", action }, [attendee.id]);
+      }
       return true;
     }
-    case "end":
-      // Everyone leaves. Instant meetings and direct calls end for good; scheduled ones can
-      // start again next time.
-      await rooms?.deleteRoom(meeting.id).catch(() => undefined);
-      await prisma.meetingAttendee.deleteMany({
-        where: { meetingId: meeting.id, state: { in: ["waiting", "admitted"] } },
-      });
-      await prisma.meeting.update({
-        where: { id: meeting.id },
-        data: {
-          locked: false,
-          ...(meeting.kind === "instant" || meeting.kind === "call" ? { status: "ended" } : {}),
-        },
-      });
-      return true;
+    default:
+      return false;
   }
 }
 

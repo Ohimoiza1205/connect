@@ -293,7 +293,7 @@ export async function meetingBoard(meeting: { id: string; hostId: string; title:
 
 export function meetingBoardRole(
   board: Board,
-  attendeeRole: "host" | "participant" | "guest" | null,
+  attendeeRole: "host" | "cohost" | "participant" | "guest" | null,
 ): BoardRole | null {
   return meetingBoardRoleFor({ attendeeRole, attendeesCanDraw: board.attendeesCanDraw });
 }
