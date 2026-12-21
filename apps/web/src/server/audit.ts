@@ -44,7 +44,17 @@ export type AuditAction =
   | "board_created"
   | "board_deleted"
   | "board_sharing_changed"
-  | "board_version_restored";
+  | "board_version_restored"
+  // Classes (Phase 11). Names, posts and files are never stored in the audit log.
+  | "class_created"
+  | "class_deleted"
+  | "class_archived"
+  | "class_restored"
+  | "class_member_removed"
+  | "class_ownership_transferred"
+  | "class_invites_sent"
+  | "file_uploaded"
+  | "file_rejected";
 
 /**
  * Record a security event (SEC-40). Stores no codes, tokens, message content or full IPs (SEC-41).

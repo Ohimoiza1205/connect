@@ -34,6 +34,15 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   Board: "content",
   BoardMember: "content",
   BoardVersion: "content",
+  // Classes (Phase 11): names, members, posts, comments, materials and files are content.
+  Classroom: "content",
+  ClassMember: "content",
+  ClassInvite: "content",
+  ClassPost: "content",
+  ClassComment: "content",
+  ClassMaterial: "content",
+  StoredFile: "content",
+  FileBlob: "content",
 };
 
 const root = path.join(__dirname, "..", "..");

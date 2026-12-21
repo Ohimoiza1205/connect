@@ -1,0 +1,31 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+export function ClassTabs({ classId, teacher }: { classId: string; teacher: boolean }) {
+  const path = usePathname();
+  const base = `/classes/${classId}`;
+  const tabs = [
+    [base, "Stream"],
+    [`${base}/classwork`, "Classwork"],
+    [`${base}/people`, "People"],
+    ...(teacher ? [[`${base}/settings`, "Settings"]] : []),
+  ];
+  return (
+    <nav aria-label="Class" className="flex gap-1 border-b border-border-subtle text-sm">
+      {tabs.map(([href, label]) => {
+        const current = path === href;
+        return (
+          <Link
+            key={href}
+            href={href!}
+            aria-current={current ? "page" : undefined}
+            className={`-mb-px border-b-2 px-3 py-2 ${current ? "border-accent font-medium text-text" : "border-transparent text-text-2 hover:text-text"}`}
+          >
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

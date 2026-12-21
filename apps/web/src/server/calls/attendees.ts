@@ -10,12 +10,19 @@ import { MAX_WAITING, enterStep, type AttendeeState, type EnterResult } from "./
 
 export type Viewer = { id: string; name: string; email: string } | null;
 
-export type MeetingWithInvites = Meeting & { invites: { email: string; userId: string | null }[] };
+export type MeetingWithInvites = Meeting & {
+  invites: { email: string; userId: string | null }[];
+  /** For a class meeting (Phase 11): the class's active members count as invited. */
+  classroom?: { members: { userId: string }[] } | null;
+};
 
 export async function meetingByCode(code: string): Promise<MeetingWithInvites | null> {
   return db().meeting.findUnique({
     where: { code },
-    include: { invites: { select: { email: true, userId: true } } },
+    include: {
+      invites: { select: { email: true, userId: true } },
+      classroom: { select: { members: { where: { state: "active" }, select: { userId: true } } } },
+    },
   });
 }
 
@@ -27,7 +34,9 @@ export function routeFor(m: MeetingWithInvites, viewer: Viewer, passCookie?: str
     isHost: viewer?.id === m.hostId,
     signedIn: Boolean(viewer),
     isInvited: Boolean(
-      viewer && m.invites.some((i) => i.userId === viewer.id || i.email === email),
+      viewer &&
+      (m.invites.some((i) => i.userId === viewer.id || i.email === email) ||
+        m.classroom?.members.some((cm) => cm.userId === viewer.id)),
     ),
     lobby: m.lobby as LobbySetting,
     allowGuests: m.allowGuests,

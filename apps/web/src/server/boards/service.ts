@@ -74,13 +74,34 @@ export async function createBoard(ownerId: string, title?: string): Promise<Boar
   });
 }
 
-function roleOf(board: Board, userId: string, memberRole: string | null): BoardRole | null {
+function roleOf(
+  board: Board,
+  userId: string,
+  memberRole: string | null,
+  classRole: "teacher" | "student" | null = null,
+): BoardRole | null {
   if (board.meetingId) return board.ownerId === userId ? "owner" : null;
   return boardRoleFor({
     isOwner: board.ownerId === userId,
     memberRole: (memberRole as "editor" | "viewer" | "removed" | null) ?? null,
     linkAccess: board.linkAccess as LinkAccess,
+    classRole,
   });
+}
+
+/** The person's best place in a class that lists this board as classwork, if any. */
+async function classRoleForBoard(
+  boardId: string,
+  userId: string,
+): Promise<"teacher" | "student" | null> {
+  const memberships = await db().classMember.findMany({
+    where: { userId, state: "active", classroom: { materials: { some: { boardId } } } },
+    select: { role: true, classroom: { select: { archivedAt: true } } },
+    take: 50,
+  });
+  // Teachers edit while the class is active; in an archived class everyone only views.
+  if (memberships.some((m) => m.role !== "student" && !m.classroom.archivedAt)) return "teacher";
+  return memberships.length > 0 ? "student" : null;
 }
 
 /**
@@ -100,8 +121,12 @@ export async function openBoard(
   const member = await prisma.boardMember.findUnique({
     where: { boardId_userId: { boardId, userId: user.id } },
   });
-  const role = roleOf(board, user.id, member?.role ?? null);
+  const viaLink = roleOf(board, user.id, member?.role ?? null);
+  const classRole = await classRoleForBoard(boardId, user.id);
+  const role = roleOf(board, user.id, member?.role ?? null, classRole);
   if (!role) return null;
+  // Only opening by link adds the person to the board's list of people.
+  if (!viaLink) return { board, role };
   if (member) {
     await prisma.boardMember.update({ where: { id: member.id }, data: { openedAt: new Date() } });
   } else {

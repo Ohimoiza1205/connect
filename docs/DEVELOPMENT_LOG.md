@@ -136,3 +136,11 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Annotations (SHARE-03): `components/call/annotations.ts` (rules, unit tested) and `share-stage.tsx`.
 - Speaker view (AV-05). New tip: "Show your screen". Privacy policy draft 0.7 mentions screen sharing.
 - Tests: unit tests for annotations, share helpers and message validation; `e2e/share.spec.ts` (share, draw, host clears, host stops a share, host-only sharing refused by the server, host presents). Decision D-030.
+
+## 2026-12-21: Phase 11, classrooms
+
+- Data: `classroom`, `class_member`, `class_invite`, `class_post`, `class_comment`, `class_material`, `stored_file`, `file_blob` (migration `classrooms`).
+- Server: `src/server/classes` (service, codes, upload checks), actions in `src/server/actions/classes.ts`, upload and download routes (`/api/classes/[id]/files`, `/api/files/[id]`). Policy: `view` action and archived rule; boards opened through a class (teachers edit, students view).
+- Pages: Classes list with join box, Create class, join link, email invitation, and class pages (Stream, Classwork, People, Settings) under `(app)/classes`. Classes added to the navigation.
+- Class meeting: standing meeting for each class, members skip the lobby.
+- Tests: permission matrix with archive and settings rules, class code and upload safety unit tests, `e2e/classes.spec.ts` (full teacher and student flow, outsider gets 404, approval, invite bound to address, class meeting, removal, archive) and a phone and accessibility check. Decision D-031. Privacy policy draft 0.8 covers classes.

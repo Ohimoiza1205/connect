@@ -38,6 +38,11 @@ export interface BoardFacts {
   /** What the owner set for this person: a role, "removed", or null to follow the link. */
   memberRole: "editor" | "viewer" | "removed" | null;
   linkAccess: LinkAccess;
+  /**
+   * The person's place in a class that has this board as classwork (Phase 11): teachers edit,
+   * students view. Null when no such class.
+   */
+  classRole?: "teacher" | "student" | null;
 }
 
 /**
@@ -48,6 +53,14 @@ export interface BoardFacts {
  */
 export function boardRoleFor(f: BoardFacts): BoardRole | null {
   if (f.isOwner) return "owner";
+  const byClass: BoardRole | null =
+    f.classRole === "teacher" ? "editor" : f.classRole === "student" ? "viewer" : null;
+  const byLink = linkRole(f);
+  if (byClass === "editor" || byLink === "editor") return "editor";
+  return byClass ?? byLink;
+}
+
+function linkRole(f: BoardFacts): BoardRole | null {
   if (f.linkAccess === "none" || f.memberRole === "removed") return null;
   if (f.memberRole === "editor") return "editor";
   if (f.memberRole === "viewer") return "viewer";

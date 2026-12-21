@@ -34,7 +34,7 @@ export async function checkPasscode(passcode: string, stored: string): Promise<b
 }
 
 /** Insert with a fresh code, retrying on the (very unlikely) chance of a clash. */
-async function withUniqueCode<T>(create: (code: string) => Promise<T>): Promise<T> {
+export async function withUniqueCode<T>(create: (code: string) => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await create(newMeetingCode());
