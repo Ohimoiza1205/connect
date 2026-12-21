@@ -40,9 +40,10 @@ export interface BoardFacts {
   linkAccess: LinkAccess;
   /**
    * The person's place in a class that has this board as classwork (Phase 11): teachers edit,
-   * students view. Null when no such class.
+   * students view. "reviewer" is a teacher looking at a board a student handed in (Phase 12):
+   * they view it, the student keeps it. Null when no such class.
    */
-  classRole?: "teacher" | "student" | null;
+  classRole?: "teacher" | "student" | "reviewer" | null;
 }
 
 /**
@@ -54,7 +55,11 @@ export interface BoardFacts {
 export function boardRoleFor(f: BoardFacts): BoardRole | null {
   if (f.isOwner) return "owner";
   const byClass: BoardRole | null =
-    f.classRole === "teacher" ? "editor" : f.classRole === "student" ? "viewer" : null;
+    f.classRole === "teacher"
+      ? "editor"
+      : f.classRole === "student" || f.classRole === "reviewer"
+        ? "viewer"
+        : null;
   const byLink = linkRole(f);
   if (byClass === "editor" || byLink === "editor") return "editor";
   return byClass ?? byLink;

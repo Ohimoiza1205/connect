@@ -8,13 +8,16 @@ export function ClassTabs({ classId, teacher }: { classId: string; teacher: bool
   const tabs = [
     [base, "Stream"],
     [`${base}/classwork`, "Classwork"],
+    [`${base}/grades`, "Grades"],
     [`${base}/people`, "People"],
     ...(teacher ? [[`${base}/settings`, "Settings"]] : []),
   ];
   return (
     <nav aria-label="Class" className="flex gap-1 border-b border-border-subtle text-sm">
       {tabs.map(([href, label]) => {
-        const current = path === href;
+        // Assignment pages belong to Classwork.
+        const current =
+          path === href || (href === `${base}/classwork` && path.startsWith(`${base}/assignments`));
         return (
           <Link
             key={href}

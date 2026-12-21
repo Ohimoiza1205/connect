@@ -78,7 +78,7 @@ function roleOf(
   board: Board,
   userId: string,
   memberRole: string | null,
-  classRole: "teacher" | "student" | null = null,
+  classRole: "teacher" | "student" | "reviewer" | null = null,
 ): BoardRole | null {
   if (board.meetingId) return board.ownerId === userId ? "owner" : null;
   return boardRoleFor({
@@ -89,19 +89,42 @@ function roleOf(
   });
 }
 
-/** The person's best place in a class that lists this board as classwork, if any. */
+/**
+ * The person's best place in a class that uses this board: as classwork or an assignment
+ * attachment (teachers edit, students view), or as work a student handed in (teachers view).
+ */
 async function classRoleForBoard(
   boardId: string,
   userId: string,
-): Promise<"teacher" | "student" | null> {
+): Promise<"teacher" | "student" | "reviewer" | null> {
   const memberships = await db().classMember.findMany({
-    where: { userId, state: "active", classroom: { materials: { some: { boardId } } } },
+    where: {
+      userId,
+      state: "active",
+      classroom: {
+        OR: [
+          { materials: { some: { boardId } } },
+          { assignments: { some: { attachments: { some: { boardId } } } } },
+        ],
+      },
+    },
     select: { role: true, classroom: { select: { archivedAt: true } } },
     take: 50,
   });
   // Teachers edit while the class is active; in an archived class everyone only views.
   if (memberships.some((m) => m.role !== "student" && !m.classroom.archivedAt)) return "teacher";
-  return memberships.length > 0 ? "student" : null;
+  if (memberships.length > 0) return "student";
+  const reviewing = await db().classMember.count({
+    where: {
+      userId,
+      state: "active",
+      role: { not: "student" },
+      classroom: {
+        assignments: { some: { submissions: { some: { items: { some: { boardId } } } } } },
+      },
+    },
+  });
+  return reviewing > 0 ? "reviewer" : null;
 }
 
 /**

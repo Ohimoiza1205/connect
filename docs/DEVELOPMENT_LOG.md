@@ -144,3 +144,11 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Pages: Classes list with join box, Create class, join link, email invitation, and class pages (Stream, Classwork, People, Settings) under `(app)/classes`. Classes added to the navigation.
 - Class meeting: standing meeting for each class, members skip the lobby.
 - Tests: permission matrix with archive and settings rules, class code and upload safety unit tests, `e2e/classes.spec.ts` (full teacher and student flow, outsider gets 404, approval, invite bound to address, class meeting, removal, archive) and a phone and accessibility check. Decision D-031. Privacy policy draft 0.8 covers classes.
+
+## 2026-12-21: Phase 12, assignments, submissions and grading
+
+- Data: `assignment`, `assignment_attachment`, `submission`, `submission_item`, `submission_comment` (migration `assignments`).
+- Server: `src/server/assignments` (rules, unit tested; service; formatting), actions in `src/server/actions/assignments.ts`, upload routes for attachments and student work, CSV export at `/api/classes/[id]/grades`. Policy gained `submit_work` and `private_comment`; whiteboards gained a `reviewer` class role so teachers can view students' boards.
+- Pages: assignments on Classwork, Create and Edit (with delete), the assignment page (teacher: attachments and student work table; student: Your work, turn in, unsubmit, returned grade, private comments), a grading page per student with previous and next, and a Grades tab (gradebook for teachers, own grades for students).
+- Tests: rules and formatting unit tests, `e2e/assignments.spec.ts` (create, attach, hand in, unsubmit, draft versus returned grades, private comments, student file upload and access, gradebook, CSV, closed late work) and a phone and accessibility check. Decision D-032. Privacy policy draft 0.9 covers assignments and grades.
+

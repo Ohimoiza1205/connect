@@ -287,6 +287,18 @@ Architecture and product decision records. Newest decisions take precedence over
   8. Multiple board pages (WB-09) move to Phase 12, where students hand in boards.
 - **Dependencies added:** none.
 
+### D-032 Phase 12: assignments, submissions and grading
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated)
+- **Decision:**
+  1. An assignment has a title, optional instructions, points (1 to 1000, or none for ungraded work), an optional due time entered in the teacher's time zone, and a late-work switch. Teachers attach files, links and their own whiteboards (students view them through the class).
+  2. Each student has one submission per assignment (`draft`, `turned_in`, `returned`) holding a typed answer and up to 20 items (files, links, or a new whiteboard made for the assignment, which their teachers can view). "Turn in" with nothing attached reads "Mark as done". Work can be changed only as a draft; Unsubmit brings it back while turning in is still allowed. Late work is flagged from the turn-in time and recomputed if the due time changes; with late work off, turning in after the due time is refused on the server.
+  3. Grading keeps two copies: the teacher's working grade and feedback, and the returned grade and feedback that the student sees. "Save draft" changes only the first; "Return to student" copies it over. Students never see a draft grade.
+  4. Private comments sit on one student's submission and are visible only to that student and the class's teachers; 60 per 10 minutes per person.
+  5. The gradebook shows every active student and assignment (drafts in italics). CSV export is teachers only, works in archived classes, and neutralises cells that a spreadsheet would run as formulas.
+  6. Rubrics (ASG-07) are deferred; multiple board pages (WB-09) are deferred to Phase 19, because a separate board per assignment covers handing in drawings. Due-date reminders and notifications are Phase 13.
+- **Dependencies added:** none.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

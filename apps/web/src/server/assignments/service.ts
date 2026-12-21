@@ -1,0 +1,317 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import type { Assignment, Submission } from "@/generated/prisma/client";
+import { db } from "../db";
+import { isLate, mayTurnIn, mayUnsubmit, type SubmissionState } from "./rules";
+
+/** An assignment in a class, or null when it is not in that class. */
+export async function assignmentInClass(assignmentId: string, classId: string) {
+  if (!/^[0-9a-f-]{36}$/.test(assignmentId)) return null;
+  return db().assignment.findFirst({ where: { id: assignmentId, classId } });
+}
+
+export async function listAssignments(classId: string) {
+  return db().assignment.findMany({
+    where: { classId },
+    orderBy: [{ createdAt: "desc" }],
+    take: 300,
+    include: {
+      submissions: {
+        select: { studentId: true, state: true, turnedInAt: true, late: true, returnedAt: true },
+      },
+    },
+  });
+}
+
+export type AssignmentInput = {
+  title: string;
+  instructions: string | null;
+  points: number | null;
+  dueAt: Date | null;
+  allowLate: boolean;
+};
+
+export async function createAssignment(classId: string, authorId: string, input: AssignmentInput) {
+  return db().assignment.create({ data: { id: randomUUID(), classId, authorId, ...input } });
+}
+
+export async function updateAssignment(id: string, input: AssignmentInput) {
+  const prisma = db();
+  const a = await prisma.assignment.update({ where: { id }, data: input });
+  // Grades above new, lower points are kept but flagged by the gradebook; late flags follow the
+  // new due time for work handed in before this change.
+  const subs = await prisma.submission.findMany({
+    where: { assignmentId: id, turnedInAt: { not: null } },
+    select: { id: true, turnedInAt: true, late: true },
+  });
+  for (const s of subs) {
+    const late = isLate(a, s.turnedInAt!);
+    if (late !== s.late) await prisma.submission.update({ where: { id: s.id }, data: { late } });
+  }
+  return a;
+}
+
+/** Deletes the assignment with all handed-in work and its files. */
+export async function deleteAssignment(id: string) {
+  const prisma = db();
+  const [attachFiles, workFiles] = await Promise.all([
+    prisma.assignmentAttachment.findMany({
+      where: { assignmentId: id, fileId: { not: null } },
+      select: { fileId: true },
+    }),
+    prisma.submissionItem.findMany({
+      where: { submission: { assignmentId: id }, fileId: { not: null } },
+      select: { fileId: true },
+    }),
+  ]);
+  const ids = [...attachFiles, ...workFiles]
+    .map((f) => f.fileId)
+    .filter((x): x is string => Boolean(x));
+  await prisma.$transaction([
+    prisma.storedFile.deleteMany({ where: { id: { in: ids } } }),
+    prisma.assignment.delete({ where: { id } }),
+  ]);
+}
+
+// Attachments (teachers)
+
+export async function attachments(assignmentId: string) {
+  return db().assignmentAttachment.findMany({
+    where: { assignmentId },
+    orderBy: { createdAt: "asc" },
+    include: {
+      file: { select: { id: true, name: true, sizeBytes: true } },
+      board: { select: { id: true, title: true } },
+    },
+  });
+}
+
+export async function addAttachment(
+  assignmentId: string,
+  item: {
+    kind: "link" | "file" | "board";
+    title: string;
+    url?: string;
+    fileId?: string;
+    boardId?: string;
+  },
+) {
+  return db().assignmentAttachment.create({ data: { id: randomUUID(), assignmentId, ...item } });
+}
+
+export async function removeAttachment(assignmentId: string, attachmentId: string) {
+  const prisma = db();
+  const a = await prisma.assignmentAttachment.findFirst({
+    where: { id: attachmentId, assignmentId },
+  });
+  if (!a) return;
+  if (a.fileId) await prisma.storedFile.delete({ where: { id: a.fileId } });
+  else await prisma.assignmentAttachment.delete({ where: { id: a.id } });
+}
+
+// Student work
+
+export async function submissionFor(assignmentId: string, studentId: string) {
+  return db().submission.findUnique({
+    where: { assignmentId_studentId: { assignmentId, studentId } },
+    include: {
+      items: {
+        orderBy: { createdAt: "asc" },
+        include: {
+          file: { select: { id: true, name: true, sizeBytes: true } },
+          board: { select: { id: true, title: true } },
+        },
+      },
+      comments: {
+        orderBy: { createdAt: "asc" },
+        take: 300,
+        include: { author: { select: { id: true, name: true } } },
+      },
+    },
+  });
+}
+
+export async function ensureSubmission(
+  assignmentId: string,
+  studentId: string,
+): Promise<Submission> {
+  return db().submission.upsert({
+    where: { assignmentId_studentId: { assignmentId, studentId } },
+    create: { id: randomUUID(), assignmentId, studentId },
+    update: {},
+  });
+}
+
+/** Work can be changed only while it is not handed in. */
+export function editable(s: { state: string } | null): boolean {
+  return !s || s.state === "draft";
+}
+
+export async function addWorkItem(
+  assignmentId: string,
+  studentId: string,
+  item: {
+    kind: "link" | "file" | "board";
+    title: string;
+    url?: string;
+    fileId?: string;
+    boardId?: string;
+  },
+): Promise<boolean> {
+  const s = await ensureSubmission(assignmentId, studentId);
+  if (!editable(s)) return false;
+  const count = await db().submissionItem.count({ where: { submissionId: s.id } });
+  if (count >= 20) return false;
+  await db().submissionItem.create({ data: { id: randomUUID(), submissionId: s.id, ...item } });
+  return true;
+}
+
+export async function removeWorkItem(assignmentId: string, studentId: string, itemId: string) {
+  const prisma = db();
+  const s = await prisma.submission.findUnique({
+    where: { assignmentId_studentId: { assignmentId, studentId } },
+  });
+  if (!s || !editable(s)) return;
+  const item = await prisma.submissionItem.findFirst({ where: { id: itemId, submissionId: s.id } });
+  if (!item) return;
+  if (item.fileId) await prisma.storedFile.delete({ where: { id: item.fileId } });
+  else await prisma.submissionItem.delete({ where: { id: item.id } });
+}
+
+export async function saveWorkText(assignmentId: string, studentId: string, text: string | null) {
+  const s = await ensureSubmission(assignmentId, studentId);
+  if (!editable(s)) return false;
+  await db().submission.update({ where: { id: s.id }, data: { text } });
+  return true;
+}
+
+export type TurnInResult = "ok" | "closed" | "empty" | "already";
+
+export async function turnIn(
+  a: Assignment,
+  studentId: string,
+  now = new Date(),
+): Promise<TurnInResult> {
+  const prisma = db();
+  if (!mayTurnIn(a, now)) return "closed";
+  const s = await ensureSubmission(a.id, studentId);
+  if (s.state !== "draft") return "already";
+  // Turning in with nothing attached is allowed ("Mark as done"), as in other class tools.
+  await prisma.submission.update({
+    where: { id: s.id },
+    data: { state: "turned_in", turnedInAt: now, late: isLate(a, now) },
+  });
+  return "ok";
+}
+
+export async function unsubmit(
+  a: Assignment,
+  studentId: string,
+  now = new Date(),
+): Promise<boolean> {
+  const prisma = db();
+  const s = await prisma.submission.findUnique({
+    where: { assignmentId_studentId: { assignmentId: a.id, studentId } },
+  });
+  if (!s || !mayUnsubmit(a, { ...s, state: s.state as SubmissionState }, now)) return false;
+  await prisma.submission.update({ where: { id: s.id }, data: { state: "draft" } });
+  return true;
+}
+
+// Grading (teachers)
+
+export async function saveGrade(
+  assignmentId: string,
+  studentId: string,
+  grade: number | null,
+  feedback: string | null,
+  returnIt: boolean,
+) {
+  const s = await ensureSubmission(assignmentId, studentId);
+  await db().submission.update({
+    where: { id: s.id },
+    data: {
+      grade,
+      feedback,
+      ...(returnIt
+        ? {
+            state: "returned",
+            returnedGrade: grade,
+            returnedFeedback: feedback,
+            returnedAt: new Date(),
+          }
+        : {}),
+    },
+  });
+}
+
+export async function addPrivateComment(
+  assignmentId: string,
+  studentId: string,
+  authorId: string,
+  body: string,
+) {
+  const s = await ensureSubmission(assignmentId, studentId);
+  await db().submissionComment.create({
+    data: { id: randomUUID(), submissionId: s.id, authorId, body },
+  });
+}
+
+/** Students and all their work for a teacher's view of one assignment. */
+export async function submissionsForTeacher(classId: string, assignmentId: string) {
+  const prisma = db();
+  const [students, subs] = await Promise.all([
+    prisma.classMember.findMany({
+      where: { classId, role: "student", state: "active" },
+      include: { user: { select: { id: true, name: true, email: true } } },
+      orderBy: { user: { name: "asc" } },
+      take: 1000,
+    }),
+    prisma.submission.findMany({
+      where: { assignmentId },
+      include: { _count: { select: { items: true } } },
+    }),
+  ]);
+  const byStudent = new Map(subs.map((s) => [s.studentId, s]));
+  return students.map((m) => ({ student: m.user, submission: byStudent.get(m.userId) ?? null }));
+}
+
+/** Gradebook rows: every active student, every assignment, the teacher's current grades. */
+export async function gradebook(classId: string) {
+  const prisma = db();
+  const [assignments, students, subs] = await Promise.all([
+    prisma.assignment.findMany({
+      where: { classId },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, title: true, points: true, dueAt: true, allowLate: true },
+      take: 300,
+    }),
+    prisma.classMember.findMany({
+      where: { classId, role: "student", state: "active" },
+      include: { user: { select: { id: true, name: true, email: true } } },
+      orderBy: { user: { name: "asc" } },
+      take: 1000,
+    }),
+    prisma.submission.findMany({
+      where: { assignment: { classId } },
+      select: {
+        assignmentId: true,
+        studentId: true,
+        state: true,
+        grade: true,
+        returnedGrade: true,
+        turnedInAt: true,
+        late: true,
+        returnedAt: true,
+      },
+    }),
+  ]);
+  const key = (a: string, s: string) => `${a}:${s}`;
+  const map = new Map(subs.map((s) => [key(s.assignmentId, s.studentId), s]));
+  return {
+    assignments,
+    students: students.map((m) => m.user),
+    cell: (assignmentId: string, studentId: string) =>
+      map.get(key(assignmentId, studentId)) ?? null,
+  };
+}

@@ -43,6 +43,12 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   ClassMaterial: "content",
   StoredFile: "content",
   FileBlob: "content",
+  // Assignments (Phase 12): instructions, handed-in work, grades and private comments.
+  Assignment: "content",
+  AssignmentAttachment: "content",
+  Submission: "content",
+  SubmissionItem: "content",
+  SubmissionComment: "content",
 };
 
 const root = path.join(__dirname, "..", "..");

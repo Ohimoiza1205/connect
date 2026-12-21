@@ -49,7 +49,7 @@
 | Whiteboards | PDF and image import | WB-06 | P1 | 09 | Built (PDF pages, up to 30, and images, turned into pictures in the browser) |
 | Whiteboards | Export | WB-07 | P1 | 09 | Built (PNG and SVG) |
 | Whiteboards | Board permissions | WB-08 | P0 | 09 | Built (owner, link sharing off, view or draw, per-person changes and removal) |
-| Whiteboards | Multiple pages | WB-09 | P1 | 12 | Planned (one large canvas for now; moved to Phase 12, where students hand in boards) |
+| Whiteboards | Multiple pages | WB-09 | P1 | 19 | Planned (deferred by D-032: one board per assignment covers handing in drawings) |
 | Classrooms | Create class | CLS-01 | P0 | 11 | Built (name, section, description) |
 | Classrooms | Invite and class codes | CLS-02 | P0 | 11 | Built (7-character code and link, rate limited; email invites bound to the invited address; optional teacher approval; code reset) |
 | Classrooms | Class roles | CLS-03 | P0 | 11 | Built (owner teacher, co-teacher, student; remove, leave, transfer ownership) |
@@ -57,13 +57,13 @@
 | Classrooms | Materials | CLS-05 | P0 | 11 | Built (files, links, whiteboards; recordings come with Phase 15) |
 | Classrooms | Class meeting | CLS-06 | P0 | 11 | Built (standing class meeting; members skip the lobby; live indicator; co-teachers join as participants until co-hosts in Phase 14) |
 | Classrooms | Archive | CLS-07 | P1 | 11 | Built (archive is read-only for everyone; restore and delete by the owner) |
-| Assignments | Create assignment | ASG-01 | P0 | 12 | Planned |
-| Assignments | Submissions | ASG-02 | P0 | 12 | Planned |
-| Assignments | Deadlines and late work | ASG-03 | P0 | 12 | Planned |
-| Assignments | Grading and feedback | ASG-04 | P0 | 12 | Planned |
-| Assignments | Private comments | ASG-05 | P1 | 12 | Planned |
-| Assignments | Gradebook and export | ASG-06 | P1 | 12 | Planned |
-| Assignments | Rubrics | ASG-07 | P2 | 12 | Planned |
+| Assignments | Create assignment | ASG-01 | P0 | 12 | Built (D-032) |
+| Assignments | Submissions | ASG-02 | P0 | 12 | Built (D-032) |
+| Assignments | Deadlines and late work | ASG-03 | P0 | 12 | Built (D-032); reminders in Phase 13 |
+| Assignments | Grading and feedback | ASG-04 | P0 | 12 | Built (D-032) |
+| Assignments | Private comments | ASG-05 | P1 | 12 | Built (D-032) |
+| Assignments | Gradebook and export | ASG-06 | P1 | 12 | Built (D-032), CSV export |
+| Assignments | Rubrics | ASG-07 | P2 | 19 | Deferred (D-032) |
 | Communication | Meeting chat | COM-01 | P0 | 08 / 13 | In progress (in-call chat built, not saved after the call; saved chat in Phase 13) |
 | Communication | Class discussions | COM-02 | P0 | 11 | Built (class comments on announcements) |
 | Communication | Direct messages | COM-03 | P1 | 13 | Planned |

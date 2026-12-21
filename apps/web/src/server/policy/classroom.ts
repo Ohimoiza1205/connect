@@ -14,6 +14,10 @@ export type ClassAction =
   | "create_assignment"
   | "grade"
   | "view_all_submissions"
+  /** Hand in work for an assignment (students only, Phase 12). */
+  | "submit_work"
+  /** Private comments on a student's work, between that student and the teachers. */
+  | "private_comment"
   | "start_class_meeting"
   | "archive_or_delete"
   | "transfer_ownership"
@@ -73,6 +77,10 @@ export function canInClass(ctx: ClassContext, action: ClassAction): Decision {
       return role === "owner" ? allow : deny("owner_only");
     case "leave":
       return role === "owner" ? deny("owner_must_transfer_first") : allow;
+    case "submit_work":
+      return role === "student" ? allow : deny("students_only");
+    case "private_comment":
+      return allow;
     default:
       return deny("unknown_action");
   }

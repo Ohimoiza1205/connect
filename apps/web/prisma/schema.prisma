@@ -48,6 +48,9 @@ model User {
   classComments     ClassComment[]
   classMaterials    ClassMaterial[]
   files             StoredFile[]
+  assignments       Assignment[]
+  submissions       Submission[]          @relation("studentSubmissions")
+  submissionNotes   SubmissionComment[]
 
   @@map("user")
 }
@@ -392,9 +395,11 @@ model Board {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  members   BoardMember[]
-  versions  BoardVersion[]
-  materials ClassMaterial[]
+  members         BoardMember[]
+  versions        BoardVersion[]
+  materials       ClassMaterial[]
+  assignmentFiles AssignmentAttachment[]
+  submissionItems SubmissionItem[]
 
   @@index([ownerId, updatedAt])
   @@map("board")
@@ -459,8 +464,9 @@ model Classroom {
 
   members   ClassMember[]
   invites   ClassInvite[]
-  posts     ClassPost[]
-  materials ClassMaterial[]
+  posts       ClassPost[]
+  materials   ClassMaterial[]
+  assignments Assignment[]
 
   @@index([ownerId])
   @@map("classroom")
@@ -567,8 +573,10 @@ model StoredFile {
   scan      String   @default("not_scanned")
   createdAt DateTime @default(now())
 
-  blob     FileBlob?
-  material ClassMaterial?
+  blob           FileBlob?
+  material       ClassMaterial?
+  attachment     AssignmentAttachment?
+  submissionItem SubmissionItem?
 
   @@index([ownerId])
   @@map("stored_file")
@@ -580,4 +588,109 @@ model FileBlob {
   data   Bytes
 
   @@map("file_blob")
+}
+
+/// An assignment in a class (Phase 12, ASG-01).
+model Assignment {
+  id           String    @id
+  classId      String
+  classroom    Classroom @relation(fields: [classId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title        String
+  instructions String?
+  /// Most points; null for work that is not graded with points.
+  points       Int?
+  dueAt        DateTime?
+  /// When false, work cannot be turned in after the due time (ASG-03).
+  allowLate    Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  attachments AssignmentAttachment[]
+  submissions Submission[]
+
+  @@index([classId, createdAt])
+  @@map("assignment")
+}
+
+/// Material the teacher attaches to an assignment: a link, a file or a whiteboard.
+model AssignmentAttachment {
+  id           String      @id
+  assignmentId String
+  assignment   Assignment  @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  kind         String
+  title        String
+  url          String?
+  fileId       String?     @unique
+  file         StoredFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  boardId      String?
+  board        Board?      @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+
+  @@index([assignmentId])
+  @@index([boardId])
+  @@map("assignment_attachment")
+}
+
+/// A student's work on an assignment (ASG-02 to ASG-04). Created when the student first adds
+/// work or comments. The grade and feedback the student sees are copied on return, so a
+/// teacher's unreturned changes stay private.
+model Submission {
+  id               String    @id
+  assignmentId     String
+  assignment       Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId        String
+  student          User      @relation("studentSubmissions", fields: [studentId], references: [id], onDelete: Cascade)
+  /// "draft", "turned_in" or "returned".
+  state            String    @default("draft")
+  text             String?
+  turnedInAt       DateTime?
+  late             Boolean   @default(false)
+  grade            Float?
+  feedback         String?
+  returnedGrade    Float?
+  returnedFeedback String?
+  returnedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  items    SubmissionItem[]
+  comments SubmissionComment[]
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId])
+  @@map("submission")
+}
+
+model SubmissionItem {
+  id           String      @id
+  submissionId String
+  submission   Submission  @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  kind         String
+  title        String
+  url          String?
+  fileId       String?     @unique
+  file         StoredFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  boardId      String?
+  board        Board?      @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+
+  @@index([submissionId])
+  @@index([boardId])
+  @@map("submission_item")
+}
+
+/// Private comments between the student and the class's teachers (ASG-05).
+model SubmissionComment {
+  id           String     @id
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body         String
+  createdAt    DateTime   @default(now())
+
+  @@index([submissionId, createdAt])
+  @@map("submission_comment")
 }
