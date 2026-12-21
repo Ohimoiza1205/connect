@@ -273,6 +273,18 @@ Architecture and product decision records. Newest decisions take precedence over
   5. CI note: the GitHub runner for a private repo has 2 CPU cores. Call tests keep cameras or background effects off unless they test them; `taskset -c 0` reproduces the runner locally.
 - **Dependencies added:** none.
 
+### D-031 Website: expressive landing page, live product film and a playful 404
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner asked for it: "ui is trash ... surprise me", with 15 references)
+- **Decision:**
+  1. The public website gets its own expressive layer; the app keeps the calm rules in DESIGN_PRINCIPLES. Allowed on marketing pages only: large display type, an italic serif for accent words (Instrument Serif), chapters with their own solid colour (blue Meet, paper Whiteboard, green Classroom, ink promises), scroll reveals, and small interactive demos. Still no gradient blobs, glassmorphism or vanity numbers.
+  2. The home hero is a "product film" drawn live from code, not a video file: a 22 second story (call, lobby admit, whiteboard, shared screen with mark-up) built from the real screens' design, with sample people. Every frame is a function of time, so it pauses, jumps to chapters, holds a still frame with reduced motion, weighs almost nothing and never goes stale when the UI changes. Pause control and chapter buttons meet WCAG 2.2.2.
+  3. The same film exports to MP4 for social posts: `npm run film:record -w @connect/web` (16:10) or `-- --vertical` (1080 x 1920). It steps the clock frame by frame with Playwright and joins frames with ffmpeg (ffmpeg needed on the machine).
+  4. Chapters have hands-on demos instead of screenshots: New meeting with a gallery/speaker switch, a real drawing pad (pressure aware, nothing leaves the device), and a Classroom preview card clearly marked as a preview with sample data (Classroom is Phase 11).
+  5. 404 page (`app/not-found.tsx`): "We lost the connection". The Connect ring stands in for the 0, and the logo's dot hangs from it on a cable (a small Verlet rope). Drag the dot back into the gap to reconnect; "Reconnect for me" does it for keyboard and switch users; reduced motion settles the cable without animation. Answers HTTP 404.
+  6. The handwriting in the film uses Excalidraw's font, already served from our own site for the whiteboard (no new request to another host).
+- **Dependencies added:** `@fontsource/instrument-serif` 5.3.1 (OFL-1.1), self-hosted serif italic for display words.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

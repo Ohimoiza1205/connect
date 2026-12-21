@@ -197,3 +197,66 @@
 .connect-pop {
   animation: connect-pop 160ms var(--ease-standard);
 }
+
+/* ------------------------------------------------------------------------------------------
+   Public website, expressive layer (D-031). Only the marketing pages and the 404 page use
+   these. The app itself keeps the calm rules in DESIGN_PRINCIPLES.md.
+   ------------------------------------------------------------------------------------------ */
+
+/* Excalidraw's handwriting font, already served from our own site for the whiteboard (D-017).
+   This is its Latin subset for Excalidraw 0.18.1; the e2e test checks the file is there. */
+@font-face {
+  font-family: "Connect Hand";
+  src: url("/vendor/excalidraw/fonts/Excalifont/Excalifont-Regular-a88b72a24fb54c9f94e3b5fdaa7481c9.woff2")
+    format("woff2");
+  font-display: swap;
+}
+
+@theme inline {
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-hand: "Connect Hand", "Segoe Print", "Comic Sans MS", cursive;
+}
+
+/* A word set in italic serif inside a sans headline. */
+.accent-serif {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Scroll reveal: elements start slightly low and transparent, then settle. The reveal hook
+   adds .is-in. Without JavaScript nothing is hidden (the hook adds .reveal-ready first). */
+.reveal-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 600ms var(--ease-out),
+    transform 700ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+.reveal-ready.is-in [data-reveal] {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes connect-speak {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.speak-bar {
+  transform-origin: bottom;
+  animation: connect-speak 900ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-ready [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}
