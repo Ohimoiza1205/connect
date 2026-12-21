@@ -72,6 +72,8 @@ export type EnterResponse =
       permissions: PublicPermissions;
       /** The breakout room this person is in (HOST-06): null for the main room. */
       breakout: { room: number | null; count: number; endsAt: string | null };
+      /** Who is recording right now (REC-03), or null. */
+      recording: { by: string } | null;
     }
   | { kind: "full" }
   | { kind: "not_configured" };
@@ -170,6 +172,7 @@ export async function enterMeeting(opts: {
         count: m.breakoutCount,
         endsAt: m.breakoutCount > 0 ? (m.breakoutEndsAt?.toISOString() ?? null) : null,
       },
+      recording: m.recordingSince ? { by: m.recordingBy ?? "Someone" } : null,
     },
     newGuestKey,
   };
@@ -319,12 +322,18 @@ export async function moderate(
     await prisma.meetingAttendee.deleteMany({
       where: { meetingId: meeting.id, state: { in: ["waiting", "admitted"] } },
     });
+    await prisma.meetingRecording.updateMany({
+      where: { meetingId: meeting.id, endedAt: null },
+      data: { endedAt: new Date() },
+    });
     await prisma.meeting.update({
       where: { id: meeting.id },
       data: {
         locked: false,
         breakoutCount: 0,
         breakoutEndsAt: null,
+        recordingSince: null,
+        recordingBy: null,
         ...(meeting.kind === "instant" || meeting.kind === "call" ? { status: "ended" } : {}),
       },
     });

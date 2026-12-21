@@ -75,12 +75,12 @@
 | Host controls | Co-hosts | HOST-04 | P0 | 14 | Built (host picks co-hosts; class teachers are co-hosts in class meetings) |
 | Host controls | Participant permissions | HOST-05 | P0 | 14 | Built (chat, unmute, video, screen share; Allow to talk per person) |
 | Host controls | Breakout rooms | HOST-06 | P1 | 14 | Built (up to 50 rooms, auto or manual, move, join, message all, timer) |
-| Recording | Local recording | REC-01 | P1 | 15 | Planned |
-| Recording | Cloud recording | REC-02 | P1 | 15 | Planned |
-| Recording | Recording consent and indicator | REC-03 | P0 | 15 | Planned |
-| Recording | Live captions | REC-04 | P1 | 15 | Planned |
-| Recording | Transcripts | REC-05 | P2 | 15 | Planned |
-| Recording | Playback and download | REC-06 | P1 | 15 | Planned |
+| Recording | Local recording | REC-01 | P1 | 15 | Built (hosts and co-hosts; call tab plus everyone's sound, saved on their computer) |
+| Recording | Cloud recording | REC-02 | P1 | 15 / 20 | Not started: needs object storage and LiveKit Egress chosen at launch (owner) |
+| Recording | Recording consent and indicator | REC-03 | P0 | 15 | Built (notice in every room, before joining, label, consent record) |
+| Recording | Live captions | REC-04 | P1 | 15 | Built (on-device speech recognition only; browsers without it see others' captions) |
+| Recording | Transcripts | REC-05 | P2 | 15 | Built (text transcript saved next to a local recording when captions are on) |
+| Recording | Playback and download | REC-06 | P1 | 15 / 20 | Partly: local recordings play in any video player; playback in Connect waits for REC-02 |
 | Calendar | Calendar view | CAL-01 | P0 | 13 | Built (D-033): two-week agenda of meetings and due work |
 | Calendar | Reminders | CAL-02 | P1 | 13 | Built (D-033): 10 minutes before meetings, 24 hours before due work, needs the worker |
 | Calendar | iCal feed | CAL-03 | P2 | 13 | Built (D-033): private address, resettable |

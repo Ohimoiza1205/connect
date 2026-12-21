@@ -31,6 +31,8 @@ export function PreJoin(props: {
   buttonLabel: string;
   busy: boolean;
   note?: string;
+  /** Someone is recording (REC-03): people are told before they join. */
+  recordingBy?: string | null;
   onJoin: (choices: JoinChoices) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -213,6 +215,16 @@ export function PreJoin(props: {
             className="rounded-md border border-warning/40 bg-warning-subtle px-3 py-2 text-sm"
           >
             {problem}
+          </p>
+        ) : null}
+        {props.recordingBy ? (
+          <p
+            role="alert"
+            className="rounded-md border border-danger bg-danger-subtle px-3 py-2 text-sm"
+          >
+            <span className="font-semibold">This meeting is being recorded</span> by{" "}
+            {props.recordingBy}. If you join, you will be in the recording. You can leave at any
+            time.
           </p>
         ) : null}
         {props.note ? <p className="text-sm text-text-2">{props.note}</p> : null}

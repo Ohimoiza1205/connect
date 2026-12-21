@@ -65,6 +65,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
             isGuest={!user}
             goesToLobby={route === "lobby"}
             defaultName={user?.name ?? ""}
+            recordingBy={m.recordingSince ? (m.recordingBy ?? "Someone") : null}
             tip={tip ? { id: tip.id, title: tip.title, body: tip.body } : null}
           />
         </>

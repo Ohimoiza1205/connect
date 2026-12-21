@@ -62,6 +62,7 @@ export function CallApp(props: {
   isGuest: boolean;
   goesToLobby: boolean;
   defaultName: string;
+  recordingBy?: string | null;
   tip?: { id: string; title: string; body: string } | null;
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
@@ -203,6 +204,7 @@ export function CallApp(props: {
         hostName={props.hostName}
         isGuest={props.isGuest}
         defaultName={props.defaultName}
+        recordingBy={props.recordingBy}
         busy={busy}
         note={error ?? (props.goesToLobby ? "The host will let you in." : undefined)}
         buttonLabel={

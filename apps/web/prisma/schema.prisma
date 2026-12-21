@@ -331,16 +331,20 @@ model Meeting {
   breakoutCount  Int       @default(0)
   /// When open breakout rooms close by themselves, if the host set a time.
   breakoutEndsAt DateTime?
+  /// Set while someone is recording (REC-03): everyone in the call and everyone joining is told.
+  recordingSince DateTime?
+  recordingBy    String?
   /// Calendar SEQUENCE, increased on every change so calendars update the event.
   icsSequence    Int       @default(0)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  invites   MeetingInvite[]
-  attendees MeetingAttendee[]
-  board     Board?
+  invites    MeetingInvite[]
+  attendees  MeetingAttendee[]
+  recordings MeetingRecording[]
+  board      Board?
   /// Set for a class's standing meeting (Phase 11).
-  classroom Classroom?
+  classroom  Classroom?
 
   @@index([hostId, startsAt])
   @@map("meeting")
@@ -850,4 +854,23 @@ model DirectCall {
 
   @@index([calleeId, state])
   @@map("direct_call")
+}
+
+/// Consent record for a recording (PRIV-07, LEG-07): who recorded and when. Metadata only: the
+/// recording itself is made and kept on the recorder's own device (REC-01), never uploaded.
+model MeetingRecording {
+  id         String    @id
+  meetingId  String
+  meeting    Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  /// The attendee who recorded, and their name as shown to everyone.
+  attendeeId String
+  userId     String?
+  name       String
+  /// "local" (on the recorder's device). Cloud recording is not built yet.
+  kind       String    @default("local")
+  startedAt  DateTime  @default(now())
+  endedAt    DateTime?
+
+  @@index([meetingId, startedAt])
+  @@map("meeting_recording")
 }

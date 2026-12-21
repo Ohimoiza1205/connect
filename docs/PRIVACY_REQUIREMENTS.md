@@ -32,7 +32,7 @@
 | Consent records | Policy version, timestamp | Legal compliance | Legal obligation | Life of account plus limitation period (to confirm) |
 | Meeting metadata | Meeting IDs, host, participant IDs, join and leave times | Service, host history, operations | Contract / legitimate interest | 12 months |
 | Meeting media | Audio, video, screen | Real-time delivery only | Contract | Not stored unless recorded |
-| Recordings and transcripts | Video files, captions | User-requested feature | Contract plus participant notice | Until deleted by owner or auto-expiry (for example 90 days, to decide) |
+| Recordings and transcripts | Video files, captions | User-requested feature | Contract plus participant notice | Local recordings stay on the recorder's computer (D-035); Connect keeps only who recorded and when. Cloud recording retention to decide with REC-02 |
 | Chat and messages | Message text, attachments | Communication | Contract | Meeting chat: with meeting unless saved; DMs: until deleted |
 | Whiteboards | Board content, versions | Collaboration | Contract | Until deleted; versions pruned after 90 days |
 | Classroom data | Classes, posts, materials, assignments, submissions, grades | Education features | Contract | Until class deleted; owner and student export available |

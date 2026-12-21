@@ -169,3 +169,10 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Server: `src/server/calls/rules.ts` (who may send what, room names, even assignment), `breakouts.ts`, moderate route extended (co-hosts, stop video, permissions, Allow to talk), new `/api/meetings/[code]/breakouts`, lobby and board routes accept co-hosts, jobs tick closes timed rooms.
 - Call screen: People panel with "Let participants" switches and a per-person menu, Rooms panel, room label with countdown, messages to all rooms, noise suppression switch in Effects, reconnect between rooms.
 - Tests: rules, message parsing and permission unit tests; `e2e/controls.spec.ts` (chat off, unmute off, Allow to talk, breakout rooms with message, join and close, co-host). Existing call and share tests updated. Decision D-034 (includes the E2EE evaluation). Privacy policy draft 0.11.
+
+## 2026-12-21: Phase 15, recording, captions and transcripts
+
+- Data: `meeting.recordingSince`, `meeting.recordingBy` and `meeting_recording` (migration `recording`).
+- Server: `src/server/calls/recording.ts`, `/api/meetings/[code]/recording`, recording state in the `/enter` reply and on the join page, stale notices cleared by the jobs tick, "end" closes recordings.
+- Call screen: Record and Stop recording (hosts and co-hosts, desktop browsers), recording dialog with Leave, Recording label, notice on the join screen, Captions button with on-device captions, transcript file. Helpers in `recorder.ts` and `captions.ts`.
+- Tests: recorder, captions and message unit tests; `e2e/recording.spec.ts` (notices for people in the call and joining, guest cannot record, file saved). Decision D-035, DPIA draft `docs/DPIA_RECORDING.md`, privacy policy draft 0.12.

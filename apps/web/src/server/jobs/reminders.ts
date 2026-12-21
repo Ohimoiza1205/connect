@@ -4,6 +4,7 @@ import { occurrencesBetween, type Recurrence } from "../meetings/time";
 import { notify } from "../notify/service";
 import { untilText } from "./text";
 import { closeExpiredBreakouts } from "../calls/breakouts";
+import { closeStaleRecordings } from "../calls/recording";
 import { expireCalls } from "../direct-calls/service";
 
 export const MEETING_LEAD_MIN = 10;
@@ -86,6 +87,7 @@ export async function runReminders(now = new Date()) {
   // Clean-up: calls that were never answered, old notifications and reminder keys.
   await expireCalls(now);
   const breakoutsClosed = await closeExpiredBreakouts(now);
+  await closeStaleRecordings(now);
   const [oldNotes] = await Promise.all([
     prisma.notification.deleteMany({
       where: { createdAt: { lt: new Date(now.getTime() - NOTIFICATION_DAYS * 86_400_000) } },

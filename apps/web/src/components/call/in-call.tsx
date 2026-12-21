@@ -31,6 +31,23 @@ import {
   type CallMessage,
 } from "./layout";
 import { BoardStage } from "./board-stage";
+import {
+  captionSupport,
+  installCaptions,
+  mergeCaption,
+  startCaptions,
+  transcriptText,
+  type CaptionLine,
+  type CaptionSupport,
+} from "./captions";
+import {
+  captureTab,
+  recordingFileName,
+  recordingSupported,
+  saveFile,
+  startRecorder,
+  type Recorder,
+} from "./recorder";
 import { ShareStage } from "./share-stage";
 import {
   currentPresenter,
@@ -65,6 +82,7 @@ export type Admitted = {
   role: string;
   permissions: Permissions;
   breakout: { room: number | null; count: number; endsAt: string | null };
+  recording: { by: string } | null;
 };
 
 const isModRole = (role: string | undefined) => role === "host" || role === "cohost";
@@ -125,6 +143,23 @@ export function InCall(props: {
   }, [perms]);
   const [hostMessage, setHostMessage] = useState<{ from: string; text: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  // Recording (REC-01, REC-03): who is recording, and our own recorder if it is us.
+  const [recording, setRecording] = useState(props.admitted.recording);
+  const [recordNotice, setRecordNotice] = useState<string | null>(
+    props.admitted.recording ? props.admitted.recording.by : null,
+  );
+  const recorderRef = useRef<Recorder | null>(null);
+  const recordStartRef = useRef<Date | null>(null);
+  const [recordingMine, setRecordingMine] = useState(false);
+  const [recBusy, setRecBusy] = useState(false);
+  // Captions (REC-04): mine on or off, who else wants them, lines on screen, transcript.
+  const [ccOn, setCcOn] = useState(false);
+  const ccRef = useRef(false);
+  const [ccWanted, setCcWanted] = useState<Set<string>>(new Set());
+  const [captions, setCaptions] = useState<CaptionLine[]>([]);
+  const [ccSupport, setCcSupport] = useState<CaptionSupport | null>(null);
+  const transcriptRef = useRef<{ who: string; text: string; at: number }[]>([]);
+  const lang = typeof navigator !== "undefined" ? navigator.language || "en-US" : "en-US";
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [panel, setPanel] = useState<PanelId>("none");
   const [effect, setEffect] = useState<EffectId>("none");
@@ -173,10 +208,17 @@ export function InCall(props: {
         setAnnounce(`${p.name ?? "Someone"} joined`);
         // Tell newcomers that our hand is up (hands are not stored anywhere).
         if (handRef.current) void sendMessage(room, { t: "hand", up: true });
+        if (ccRef.current) void sendMessage(room, { t: "cc", on: true });
         // The host tells newcomers that the whiteboard is open.
         if (isHost && boardRef.current) void sendMessage(room, { t: "board", open: true });
       })
       .on(RoomEvent.ParticipantDisconnected, (p) => {
+        setCcWanted((w) => {
+          if (!w.has(p.identity)) return w;
+          const next = new Set(w);
+          next.delete(p.identity);
+          return next;
+        });
         setHands((h) => {
           const next = new Set(h);
           next.delete(p.identity);
@@ -265,6 +307,15 @@ export function InCall(props: {
           } else if (sm.t === "notice") {
             setHostMessage({ from: sm.from, text: sm.text });
             setAnnounce(`Message from ${sm.from} to all rooms: ${sm.text}`);
+          } else if (sm.t === "rec") {
+            setRecording(sm.on ? { by: sm.by } : null);
+            if (sm.on && !recorderRef.current) setRecordNotice(sm.by);
+            if (!sm.on) {
+              setRecordNotice(null);
+              setAnnounce("Recording stopped");
+              // Another host stopped our recording: save what we have.
+              if (recorderRef.current) void finishRecording(false);
+            } else setAnnounce(`${sm.by} started recording`);
           } else if (sm.t === "you") {
             setNotice(
               sm.action === "cohost"
@@ -298,6 +349,15 @@ export function InCall(props: {
             return next;
           });
           if (msg.up) setAnnounce(`${participant.name} raised their hand`);
+        } else if (msg.t === "cc") {
+          setCcWanted((w) => {
+            const next = new Set(w);
+            if (msg.on) next.add(participant.identity);
+            else next.delete(participant.identity);
+            return next;
+          });
+        } else if (msg.t === "cap") {
+          addCaption(participant.name ?? "Someone", msg.id, msg.text, msg.final);
         } else if (msg.t === "chat") {
           // With chat turned off, only hosts and co-hosts can be read (others' apps hide the
           // box; this ignores anyone who sends anyway).
@@ -354,8 +414,23 @@ export function InCall(props: {
       }
     }
     void start();
+    // Closing the page while recording: tell the server so the notice goes away.
+    const onHide = () => {
+      if (recorderRef.current) {
+        void fetch(`/api/meetings/${props.code}/recording`, {
+          method: "POST",
+          keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "stop" }),
+        });
+      }
+    };
+    window.addEventListener("pagehide", onHide);
     return () => {
       alive = false;
+      window.removeEventListener("pagehide", onHide);
+      // Leaving this room (breakout move or leaving): save the recording first.
+      if (recorderRef.current) void finishRecording(true);
       void room.disconnect();
     };
     // The room is created once per call; props are fixed for its lifetime.
@@ -505,6 +580,112 @@ export function InCall(props: {
     refresh();
   }
 
+  function addCaption(who: string, id: string, text: string, final: boolean) {
+    const at = Date.now();
+    setCaptions((lines) => mergeCaption(lines, { id, who, text, final, at }, at));
+    if (final && recorderRef.current) transcriptRef.current.push({ who, text, at });
+  }
+
+  // Caption my own speech while anyone in the room (me included) wants captions.
+  const wantCaptions = ccOn || ccWanted.size > 0;
+  useEffect(() => {
+    if (!wantCaptions || !micOn || ccSupport !== "available") return;
+    const stop = startCaptions(lang, (id, text, final) => {
+      addCaption("You", id, text, final);
+      void sendMessage(room, { t: "cap", id, text, final });
+    });
+    return stop;
+  }, [wantCaptions, micOn, ccSupport, lang, room]);
+
+  useEffect(() => {
+    if (wantCaptions && ccSupport === null) void captionSupport(lang).then(setCcSupport);
+  }, [wantCaptions, ccSupport, lang]);
+
+  async function toggleCaptions() {
+    const on = !ccOn;
+    setCcOn(on);
+    ccRef.current = on;
+    void sendMessage(room, { t: "cc", on });
+    if (!on) {
+      setCaptions([]);
+      return;
+    }
+    let support = ccSupport ?? (await captionSupport(lang));
+    if (support === "downloadable") {
+      setNotice("Downloading captions for your browser. This happens once.");
+      support = (await installCaptions(lang)) ? "available" : "unavailable";
+    }
+    setCcSupport(support);
+    if (support === "unavailable") {
+      setNotice(
+        "This browser cannot caption your speech on your device. You will still see captions from others.",
+      );
+    }
+  }
+
+  async function startRecording() {
+    if (recBusy || recording) return;
+    setRecBusy(true);
+    let display: MediaStream;
+    try {
+      display = await captureTab();
+    } catch {
+      setRecBusy(false);
+      return; // The person closed the picker.
+    }
+    // Everyone is told before a single frame is recorded.
+    const res = await fetch(`/api/meetings/${props.code}/recording`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "start" }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      display.getTracks().forEach((t) => t.stop());
+      setNotice(
+        res?.status === 409
+          ? "Someone else is already recording this meeting."
+          : "Recording could not start. Please try again.",
+      );
+      setRecBusy(false);
+      return;
+    }
+    transcriptRef.current = [];
+    recordStartRef.current = new Date();
+    recorderRef.current = startRecorder(room, display, () => void finishRecording(false));
+    setRecordingMine(true);
+    setRecording({ by: room.localParticipant.name ?? "You" });
+    setRecordNotice(null);
+    setRecBusy(false);
+  }
+
+  /** Stop our recorder, save the file (and transcript) and clear the notice for everyone. */
+  async function finishRecording(leaving: boolean) {
+    const recorder = recorderRef.current;
+    if (!recorder) return;
+    recorderRef.current = null;
+    setRecordingMine(false);
+    const started = recordStartRef.current ?? new Date();
+    const blob = await recorder.stop();
+    const ext = recorder.mimeType.includes("mp4") ? "mp4" : "webm";
+    saveFile(blob, recordingFileName(props.title, started, ext));
+    if (transcriptRef.current.length > 0) {
+      saveFile(
+        new Blob([transcriptText(props.title, transcriptRef.current)], { type: "text/plain" }),
+        recordingFileName(props.title, started, "txt"),
+      );
+    }
+    await fetch(`/api/meetings/${props.code}/recording`, {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "stop" }),
+    }).catch(() => undefined);
+    if (!leaving) {
+      setRecording(null);
+      setNotice("Recording saved to your computer.");
+    }
+  }
+
   async function toggleMic() {
     if (!micOn && !permissionAllows(local.permissions, "microphone")) {
       setNotice("The host has turned off unmuting. Raise your hand to ask to talk.");
@@ -581,6 +762,48 @@ export function InCall(props: {
                 <span className="text-[#bdc1c6]">, closes in {timeLeft(breakout.endsAt, now)}</span>
               ) : null}
             </p>
+          ) : null}
+          {recording ? (
+            <p
+              className="absolute top-2 left-2 z-10 flex items-center gap-2 rounded-md bg-black/70 px-3 py-1 text-sm font-medium"
+              data-testid="recording-indicator"
+            >
+              <span aria-hidden="true" className="size-2.5 rounded-full bg-[#ea4335]" />
+              Recording
+              <span className="sr-only">: {recording.by} is recording this meeting</span>
+            </p>
+          ) : null}
+          {recordNotice ? (
+            <div
+              role="alertdialog"
+              aria-labelledby="rec-notice-title"
+              className="absolute top-12 left-1/2 z-20 w-full max-w-md -translate-x-1/2 rounded-lg border border-[#44474c] bg-[#2d2f33] p-4 shadow-lg"
+            >
+              <h2 id="rec-notice-title" className="font-semibold">
+                This meeting is being recorded
+              </h2>
+              <p className="mt-1 text-sm text-[#dadce0]">
+                {recordNotice} is recording. The recording includes everyone&apos;s video, sound and
+                shared screens. If you do not want to be recorded, you can leave.
+              </p>
+              <div className="mt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => void room.disconnect()}
+                  className="rounded-md px-3 py-1.5 text-sm font-medium text-[#8ab4f8]"
+                >
+                  Leave meeting
+                </button>
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setRecordNotice(null)}
+                  className="rounded-md bg-accent px-4 py-1.5 text-sm font-medium text-white"
+                >
+                  OK
+                </button>
+              </div>
+            </div>
           ) : null}
           {hostMessage ? (
             <div
@@ -686,6 +909,20 @@ export function InCall(props: {
               ))}
             </div>
           )}
+          {ccOn && captions.length > 0 ? (
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-3 z-10 mx-auto w-fit max-w-3xl space-y-0.5 rounded-md bg-black/75 px-4 py-2 text-lg leading-snug"
+              aria-label="Captions"
+              role="region"
+            >
+              {captions.map((c) => (
+                <p key={c.id}>
+                  <span className="font-semibold text-[#bdc1c6]">{c.who}: </span>
+                  {c.text}
+                </p>
+              ))}
+            </div>
+          ) : null}
           {everyone.length > MAX_TILES ? (
             <p className="pt-2 text-center text-sm text-[#bdc1c6]">
               +{everyone.length - MAX_TILES} more in the call
@@ -806,60 +1043,83 @@ export function InCall(props: {
         role="toolbar"
         aria-label="Call controls"
       >
-        <p className="hidden w-64 truncate text-sm lg:block">{props.title}</p>
-        <div className="flex flex-1 items-center justify-center gap-1 sm:gap-1.5">
-          <ToolButton
-            icon={micOn ? "mic" : "micOff"}
-            label={micOn ? "Mute" : "Unmute"}
-            warn={!micOn}
-            pressed={!micOn}
-            onClick={() => void toggleMic()}
-          />
-          <ToolButton
-            icon={camOn ? "cam" : "camOff"}
-            label={camOn ? "Stop video" : "Start video"}
-            warn={!camOn}
-            pressed={!camOn}
-            onClick={() => void toggleCam()}
-          />
-          <ToolButton
-            icon="hand"
-            label={hands.has(local.identity) ? "Lower hand" : "Raise hand"}
-            pressed={hands.has(local.identity)}
-            onClick={() => void toggleHand()}
-          />
-          {canShareHere ? (
+        <p className="hidden w-56 shrink-0 truncate text-sm 2xl:block">{props.title}</p>
+        <div className="flex min-w-0 flex-1 items-center sm:justify-center">
+          <div className="flex min-w-0 items-center gap-1 overflow-x-auto sm:gap-1.5">
             <ToolButton
-              icon="share"
-              label={sharingNow ? "Stop sharing" : "Share screen"}
-              pressed={sharingNow}
-              onClick={() => void toggleShare()}
+              icon={micOn ? "mic" : "micOff"}
+              label={micOn ? "Mute" : "Unmute"}
+              warn={!micOn}
+              pressed={!micOn}
+              onClick={() => void toggleMic()}
             />
-          ) : null}
-          <ToolButton
-            icon="effects"
-            label="Effects"
-            pressed={panel === "effects"}
-            onClick={() => setPanel((p) => (p === "effects" ? "none" : "effects"))}
-          />
-          {/* The meeting whiteboard belongs to the main room. */}
-          {!inBreakout ? (
-            <ToolButton icon="board" label="Whiteboard" pressed={boardOpen} onClick={toggleBoard} />
-          ) : null}
-          {isMod ? (
             <ToolButton
-              icon="rooms"
-              label="Rooms"
-              pressed={panel === "rooms"}
-              onClick={() => setPanel((p) => (p === "rooms" ? "none" : "rooms"))}
+              icon={camOn ? "cam" : "camOff"}
+              label={camOn ? "Stop video" : "Start video"}
+              warn={!camOn}
+              pressed={!camOn}
+              onClick={() => void toggleCam()}
             />
-          ) : null}
+            <ToolButton
+              icon="hand"
+              label={hands.has(local.identity) ? "Lower hand" : "Raise hand"}
+              pressed={hands.has(local.identity)}
+              onClick={() => void toggleHand()}
+            />
+            <ToolButton
+              icon="cc"
+              label="Captions"
+              pressed={ccOn}
+              onClick={() => void toggleCaptions()}
+            />
+            {isMod && typeof window !== "undefined" && recordingSupported(navigator) ? (
+              <ToolButton
+                icon="rec"
+                label={recordingMine ? "Stop recording" : "Record"}
+                pressed={recordingMine}
+                warn={recordingMine}
+                onClick={() => void (recordingMine ? finishRecording(false) : startRecording())}
+              />
+            ) : null}
+            {canShareHere ? (
+              <ToolButton
+                icon="share"
+                label={sharingNow ? "Stop sharing" : "Share screen"}
+                pressed={sharingNow}
+                onClick={() => void toggleShare()}
+              />
+            ) : null}
+            <ToolButton
+              icon="effects"
+              label="Effects"
+              pressed={panel === "effects"}
+              onClick={() => setPanel((p) => (p === "effects" ? "none" : "effects"))}
+            />
+            {/* The meeting whiteboard belongs to the main room. */}
+            {!inBreakout ? (
+              <ToolButton
+                icon="board"
+                label="Whiteboard"
+                pressed={boardOpen}
+                onClick={toggleBoard}
+              />
+            ) : null}
+            {isMod ? (
+              <ToolButton
+                icon="rooms"
+                label="Rooms"
+                pressed={panel === "rooms"}
+                onClick={() => setPanel((p) => (p === "rooms" ? "none" : "rooms"))}
+              />
+            ) : null}
+          </div>
+          {/* Leave stays in view even when the other controls scroll on small phones. */}
           <button
             type="button"
             onClick={() => {
               void room.disconnect();
             }}
-            className="ml-1 flex min-w-14 flex-col items-center gap-0.5 rounded-md bg-[#d93025] px-3 py-1.5 text-xs text-white hover:bg-[#b3261e]"
+            className="ml-1 flex min-w-14 shrink-0 flex-col items-center gap-0.5 rounded-md bg-[#d93025] px-3 py-1.5 text-xs text-white hover:bg-[#b3261e]"
           >
             <CallIcon name="end" />
             <span className="max-sm:sr-only">Leave</span>
@@ -920,7 +1180,7 @@ function ToolButton(props: {
       type="button"
       aria-pressed={props.pressed}
       onClick={props.onClick}
-      className={`relative flex min-w-10 flex-col items-center gap-0.5 rounded-md px-1.5 py-1.5 text-xs sm:min-w-16 sm:px-2 hover:bg-white/10 ${base} ${state}`}
+      className={`relative flex min-w-10 shrink-0 flex-col items-center gap-0.5 rounded-md whitespace-nowrap px-1.5 py-1.5 text-xs sm:min-w-16 sm:px-2 hover:bg-white/10 ${base} ${state}`}
     >
       <CallIcon name={props.icon} />
       <span className="max-sm:sr-only">{props.label}</span>

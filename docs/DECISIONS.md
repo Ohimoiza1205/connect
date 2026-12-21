@@ -323,6 +323,18 @@ Architecture and product decision records. Newest decisions take precedence over
   6. Load results: Phase 08 showed a 10-person call with cameras on, everyone joining in under 0.6 seconds on a local server (`LOAD_TEST=1`, `e2e/load.spec.ts`). Phase 14 checks moves of people between rooms in real calls (`e2e/controls.spec.ts`, each move reconnects in about one second locally). Real capacity numbers (the roadmap's exit criterion) need the hosted LiveKit server and are an owner task at launch; LiveKit publishes about 150 camera participants or 3,000 viewers per 16-core node.
 - **Dependencies added:** none.
 
+### D-035 Phase 15: recording on the device, recording notices, on-device captions
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated). Legal wording pending review.
+- **Decision:**
+  1. Recording (REC-01) happens in the host's or co-host's browser: the call tab (through the browser's own picker, so the browser also shows that it is capturing) plus everyone's sound mixed with Web Audio, recorded with MediaRecorder (WebM VP9/Opus, MP4 fallback) and saved to their computer. Nothing is uploaded, which keeps storage cost at zero (D-011) and removes the largest privacy risk. One recording per meeting at a time, claimed atomically.
+  2. Notices (REC-03, PRIV-07, LEG-07): the browser asks the server first, and only records after the server has told every room. Everyone sees a "This meeting is being recorded" dialog with Leave meeting and OK, and a permanent "Recording" label; people about to join see the notice on the join screen. `meeting_recording` keeps who, which meeting, and start and end times. Closing the page sends a stop; the jobs tick clears notices older than 12 hours. Moving rooms saves the recording first.
+  3. Captions (REC-04) use the Web Speech API with `processLocally` only, so speech audio never leaves the speaker's device and no speech vendor is involved. Each person captions their own microphone while anyone in their room has captions on, and sends text over the data channel; nothing is stored. Browsers without on-device recognition (today mainly non-Chrome browsers) still show everyone else's captions. A cloud speech fallback was rejected: it would send audio to the browser maker.
+  4. Transcripts (REC-05): while recording with captions on, finished caption lines are saved as a text file next to the recording.
+  5. Cloud recording (REC-02) and playback inside Connect (REC-06) wait for launch hosting: they need object storage, LiveKit Egress and retention rules. Labelled "not started" in the feature matrix.
+  6. DPIA draft in `docs/DPIA_RECORDING.md` (pending legal review). Privacy policy draft 0.12.
+- **Dependencies added:** none.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |
