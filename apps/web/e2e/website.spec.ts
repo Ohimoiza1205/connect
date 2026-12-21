@@ -89,8 +89,12 @@ test("status page runs live checks", async ({ page }) => {
   await expect(
     page.getByRole("listitem").filter({ hasText: "Accounts and sign-in" }),
   ).toContainText("Operational");
+  // The test servers run LiveKit and the whiteboard sync server, so both are checked for real.
   await expect(page.getByRole("listitem").filter({ hasText: "Meetings" })).toContainText(
-    "Not launched",
+    "Operational",
+  );
+  await expect(page.getByRole("listitem").filter({ hasText: "Whiteboards" })).toContainText(
+    "Operational",
   );
   const first = await page.locator("time").getAttribute("datetime");
   await page.reload();

@@ -106,7 +106,7 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
 
   // Ending for everyone closes an instant meeting for good.
   await host.getByRole("button", { name: "End meeting for everyone" }).click();
-  await expect(host.getByText("The host ended the meeting for everyone.")).toBeVisible({
+  await expect(host.getByText("The meeting was ended for everyone.")).toBeVisible({
     timeout: 15_000,
   });
   await host.goto(link);

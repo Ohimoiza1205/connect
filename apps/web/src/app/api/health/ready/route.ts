@@ -1,0 +1,26 @@
+import { connection } from "next/server";
+import { serverEnv } from "@/lib/env";
+import { allChecks } from "@/server/ops/health";
+import { log } from "@/server/ops/log";
+
+/**
+ * Readiness for uptime monitors (Phase 17): each service's state only (ok, down, late or
+ * not_configured), no counts, names or addresses. Answers 503 when the database is down, since
+ * nothing works without it. /api/health stays the plain liveness check.
+ */
+export async function GET() {
+  await connection();
+  const checks = await allChecks();
+  const services = Object.fromEntries(Object.values(checks).map((c) => [c.name, c.state]));
+  const ready = checks.database.state === "ok";
+  if (!ready) log("error", "not_ready", services);
+  return Response.json(
+    {
+      status: ready ? "ok" : "down",
+      version: serverEnv().APP_VERSION,
+      services,
+      time: new Date().toISOString(),
+    },
+    { status: ready ? 200 : 503, headers: { "Cache-Control": "no-store" } },
+  );
+}

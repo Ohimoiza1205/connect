@@ -50,7 +50,7 @@ This review checks the built product against `SECURITY.md` (SEC-xx) and `PRIVACY
 | SEC-34 | Built | CI runs `npm audit` and a secret scan. Today: 4 low-severity advisories in production dependencies, none fixable without a major upgrade. |
 | SEC-40 | Built | Audit events for sign-ins, admin actions, role changes, data downloads, deletions, erasures and policy agreements. |
 | SEC-41 | Built | No tokens or contents in audit metadata; truncated IPs. |
-| SEC-42 | Phase 17 | Alerts belong with monitoring. |
+| SEC-42 | Built (Phase 17) | Alerts for failed Admin sign-ins, Admin sign-ins from new networks, mass data downloads and sign-up spikes, emailed to the owner (D-038). |
 | SEC-50 to SEC-53 | Owner, at launch | Production access, backups, secret rotation and environment isolation need real hosting. |
 
 ## Owner tasks from this review

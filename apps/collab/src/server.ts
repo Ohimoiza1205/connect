@@ -71,6 +71,23 @@ export function createCollabServer(config: CollabConfig) {
         response.end("ok");
         throw null;
       }
+      // Connection and document counts for Connect Admin (ADM 3.8). Numbers only, signed like
+      // the other internal requests so the outside world cannot read them.
+      if (request.method === "GET" && url.pathname === "/internal/stats") {
+        const ts = url.searchParams.get("ts") ?? "";
+        const mac = url.searchParams.get("mac") ?? "";
+        const ok = verifyInternal(url.pathname, "", ts, mac, config.secret, now());
+        response.writeHead(ok ? 200 : 403, { "Content-Type": "application/json" });
+        response.end(
+          ok
+            ? JSON.stringify({
+                boards: instance.getDocumentsCount(),
+                connections: instance.getConnectionsCount(),
+              })
+            : "{}",
+        );
+        throw null;
+      }
       // The web app asks us to drop everyone from a board after its sharing changed or it was
       // deleted. People reconnect with a fresh ticket, which the web app only gives if allowed.
       if (request.method === "POST" && url.pathname === "/internal/close") {

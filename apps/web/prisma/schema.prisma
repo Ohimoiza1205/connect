@@ -203,7 +203,7 @@ model StaffMember {
   totpSealed    String
   /// The last authenticator time step used, so a code cannot be used twice.
   totpLastStep  Int?
-  /// New sign-up emails: "off" or "instant" (ADM 3.4).
+  /// New sign-up emails: "off", "instant" or "daily" (ADM 3.4).
   notifySignups String    @default("off")
   invitedById   String?
   createdAt     DateTime  @default(now())
@@ -873,4 +873,47 @@ model MeetingRecording {
 
   @@index([meetingId, startedAt])
   @@map("meeting_recording")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Operations (Phase 17): job runs and alerts. Numbers and ids only, no personal content.
+// ---------------------------------------------------------------------------------------------
+
+/// One run of a background job, so Admin can show that jobs run and what they did.
+model JobRun {
+  id         String   @id @default(cuid())
+  /// "tick", "retention", "alerts" or "signup_digest"
+  name       String
+  startedAt  DateTime @default(now())
+  durationMs Int
+  ok         Boolean
+  /// Counts the job reports (for example rows deleted). Never personal data.
+  summary    Json?
+  /// Error class and message only, no stack or data.
+  error      String?
+
+  @@index([name, startedAt])
+  @@map("job_run")
+}
+
+/// Something staff should look at (SEC-42, ADM 3.8). One open alert per key; repeats count up.
+model OpsAlert {
+  id         String    @id @default(cuid())
+  /// Rule that raised it, for example "staff_sign_in_failures".
+  kind       String
+  /// Deduplication key: the same key updates the open alert instead of making a new one.
+  key        String
+  /// "warning" or "critical"
+  severity   String
+  message    String
+  count      Int       @default(1)
+  firstAt    DateTime  @default(now())
+  lastAt     DateTime  @default(now())
+  notifiedAt DateTime?
+  resolvedAt DateTime?
+  resolvedBy String?
+
+  @@index([key, resolvedAt])
+  @@index([resolvedAt, lastAt])
+  @@map("ops_alert")
 }

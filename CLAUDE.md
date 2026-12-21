@@ -32,7 +32,8 @@ You act as founding CTO, principal architect, senior product designer, security 
 - Phase 15 (recording, captions, transcription): **complete** (D-035). Local recording and notices (`src/server/calls/recording.ts`, `src/components/call/recorder.ts`), on-device captions (`captions.ts`). Cloud recording waits for launch storage. DPIA draft in `docs/DPIA_RECORDING.md`.
 - Phase 16 (privacy, legal and security infrastructure): **complete** (D-036). Download, erasure and retention in `apps/web/src/server/privacy`, policy change flow at `(auth)/policy-update`, review in `docs/SECURITY_REVIEW.md`.
 - Website redesign (owner request, 2026-12-21): new landing page with a live product film, colour chapters and demos, plus an interactive 404 (D-037). Code in `apps/web/src/components/landing`; export the film with `npm run film:record -w @connect/web`.
-- The owner has asked for continuous building ("Build it all"): continue phase by phase without waiting for approval between phases, but still stop for anything only the owner can do (accounts, payments, deployment, legal). Next is Phase 17 (monitoring, analytics and IT operations).
+- Phase 17 (monitoring, analytics, IT operations): **complete** (D-038). Code in `apps/web/src/server/ops`, Admin page `admin/(console)/operations`, readiness at `/api/health/ready`, runbooks in `docs/RUNBOOKS.md`.
+- The owner has asked for continuous building ("Build it all"): continue phase by phase without waiting for approval between phases, but still stop for anything only the owner can do (accounts, payments, deployment, legal). Next is Phase 18 (testing, performance and accessibility).
 
 Commands (from the repo root): `npm run dev`, `npm run collab`, `npm run worker -w @connect/web`, `npm run check` (format, lint, typecheck, unit tests), `npm run build`, `npm run test:e2e`, `npm run services:up`, `npm run db:migrate -w @connect/web`. Setup steps are in `docs/DEVELOPMENT.md`. Read `apps/web/AGENTS.md` before writing Next.js code: Next.js 16 differs from older versions, and its docs ship in `node_modules/next/dist/docs`.
 
@@ -108,5 +109,6 @@ Then append an entry to `docs/DEVELOPMENT_LOG.md`, record any decisions in `docs
 | `apps/web/` | The Next.js application (Phase 03 onward) |
 | `spikes/` | Throwaway experiments, not part of the app |
 | `docs/DPIA_RECORDING.md` | Draft DPIA for recording and captions (Phase 15) |
+| `docs/RUNBOOKS.md` | What to do when something breaks (Phase 17) |
 | `docs/SECURITY_REVIEW.md` | Security and privacy status against SEC and PRIV requirements (Phase 16) |
 | `docs/DEVELOPMENT_LOG.md` | Chronological log of phase work |

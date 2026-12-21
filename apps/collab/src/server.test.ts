@@ -164,6 +164,14 @@ describe("whiteboard sync server", () => {
     expect(ok.status).toBe(204);
     const bad = await fetch(`${http}/internal/close?board=b1&ts=${ts}&mac=00`, { method: "POST" });
     expect(bad.status).toBe(403);
+    const smac = createHmac("sha256", SECRET).update(`/internal/stats\n\n${ts}`).digest("hex");
+    const stats = await fetch(`${http}/internal/stats?ts=${ts}&mac=${smac}`);
+    expect(stats.status).toBe(200);
+    expect(await stats.json()).toEqual({
+      boards: expect.any(Number),
+      connections: expect.any(Number),
+    });
+    expect((await fetch(`${http}/internal/stats?ts=${ts}&mac=00`)).status).toBe(403);
     expect((await fetch(`${http}/other`)).status).toBe(404);
   });
 });

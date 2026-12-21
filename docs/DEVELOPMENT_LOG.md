@@ -192,3 +192,13 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - New 404 page: drag the Connect dot back into its ring to reconnect.
 - `npm run film:record -w @connect/web` exports the film as MP4 (wide or vertical for reels).
 - Tests: unit tests for the film timeline; `e2e/landing.spec.ts` (film controls, reduced motion, demos, font served, 404 status, drag and keyboard reconnect, axe in light and dark). Website axe tests now use reduced motion so reveals do not catch text mid-fade. Decision D-037.
+
+## 2026-12-21: Phase 17, monitoring, analytics and IT operations
+
+- Data: `job_run` and `ops_alert` (migration `operations`); staff sign-up emails can be "daily".
+- Server: `src/server/ops` (health checks, job recording, alert rules and alerts, live meetings, class and storage counts, usage report, daily summary, JSON logs); `/api/health/ready`; the jobs tick records every run and runs alerts every 5 minutes and the summary daily; the sync server answers signed `/internal/stats`.
+- Admin: Operations page (alerts, services, jobs, live meetings with emergency end, use, classes, storage, costs note, usage CSV), open alerts on Overview, first-use count on Sign-ups, daily summary option in My settings.
+- Status page checks video calls and whiteboards when they are set up.
+- Docs: `docs/RUNBOOKS.md`, monitoring in `INFRASTRUCTURE.md`, decision D-038.
+- Tests: alert rule, CSV and room-name unit tests; content boundary test now covers operations code; `e2e/operations.spec.ts` (readiness, alert raised and emailed and handled, live meeting ended by staff, usage report).
+

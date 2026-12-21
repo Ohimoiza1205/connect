@@ -59,8 +59,8 @@ export default async function SignupsPage() {
       </Section>
       <Section title="From sign-up to first use">
         <p className="text-sm text-text-2">
-          Created an account: {a.total}. Finished sign-up: {a.onboarded}. First meeting or class:
-          not measurable until meetings and classes exist (Phases 08 and 11).
+          Created an account: {a.total}. Finished sign-up: {a.onboarded}. Used Connect (hosted a
+          meeting, joined a class or made a board): {a.firstUse}.
         </p>
       </Section>
     </>

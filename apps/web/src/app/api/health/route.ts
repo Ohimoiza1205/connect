@@ -3,8 +3,7 @@ import { serverEnv } from "@/lib/env";
 
 /**
  * Liveness check for uptime monitoring and the status page (Phase 17).
- * Reports only non-sensitive facts. Dependency checks (database, cache) are added in the
- * phases that introduce them.
+ * Reports only non-sensitive facts. Service checks are at /api/health/ready.
  */
 export async function GET() {
   await connection(); // always answer at request time, never from a build-time snapshot

@@ -62,9 +62,9 @@ Required before beta: budget alerts at the provider level, a cost dashboard in A
 - **CI/CD:** GitHub Actions: lint, type check, unit tests, end-to-end tests, accessibility checks, security scans, build images, deploy to staging on merge, manual promotion to production.
 - **Migrations:** Prisma migrate run as a deploy step, backwards-compatible changes only (expand then contract).
 - **Backups:** managed point-in-time recovery for Postgres; object storage versioning; quarterly restore test.
-- **Monitoring and alerts:** uptime checks, error rate, latency, queue depth, media server health, cost thresholds. Alerts to the owner by email and a mobile push channel.
-- **Runbooks** for: outage, database restore, media server failure, credential compromise, data deletion request, abuse escalation.
-- **Status page** updated automatically from health checks with manual incident notes.
+- **Monitoring and alerts (built in Phase 17, D-038):** `/api/health` (liveness) and `/api/health/ready` (database, video calls, whiteboards, jobs, email) for an external uptime monitor; Admin, Operations shows services, job history, live meetings, classes and storage; alert rules run every 5 minutes from the jobs tick and email the owner once per alert. Logs are JSON lines without personal data. Still to add at launch: an external uptime monitor (a free tier is enough), the host's CPU, memory and error-rate dashboards, provider budget alerts, and a push channel for alerts.
+- **Runbooks:** `docs/RUNBOOKS.md` (outage, database restore, media server, whiteboards, jobs, alerts, credentials, abuse, data requests).
+- **Status page:** `/status` runs live checks for every service this server has set up; manual incident notes come with hosting.
 
 ## 6. Service level targets (initial)
 

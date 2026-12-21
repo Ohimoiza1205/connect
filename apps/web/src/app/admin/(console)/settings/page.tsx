@@ -30,6 +30,7 @@ export default async function StaffSettingsPage() {
             {[
               ["off", "Off"],
               ["instant", "Email me for every new account"],
+              ["daily", "One summary email each day"],
             ].map(([value, label]) => (
               <div key={value} className="flex items-center gap-2">
                 <input
@@ -45,7 +46,7 @@ export default async function StaffSettingsPage() {
             ))}
           </fieldset>
           <p className="text-sm text-muted">
-            A daily summary email needs a scheduler, which arrives when Connect goes online.
+            The daily summary covers the previous day in UTC and is sent by the background jobs.
           </p>
         </ActionForm>
       ) : (

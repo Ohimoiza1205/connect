@@ -152,6 +152,37 @@ export function newSignupEmail(to: string, name: string, email: string, link: st
   };
 }
 
+export function signupDigestEmail(
+  to: string,
+  day: string,
+  people: { name: string; email: string }[],
+  link: string,
+): Email {
+  const lines = people.map((p) => `${p.name} (${p.email})`);
+  const intro =
+    people.length === 1
+      ? `1 person finished signing up to Connect on ${day} (UTC).`
+      : `${people.length} people finished signing up to Connect on ${day} (UTC).`;
+  const outro = "You get this summary because daily sign-up emails are on in your Admin settings.";
+  return {
+    to,
+    subject: `Connect sign-ups on ${day}: ${people.length}`,
+    text: `${intro}\n\n${lines.join("\n")}\n\nSee them in Connect Admin:\n${link}\n\n${outro}`,
+    html: withLink(layout([intro, ...lines, outro]), link, "Open in Connect Admin"),
+  };
+}
+
+export function opsAlertEmail(to: string, message: string, link: string): Email {
+  const outro =
+    "Connect sends these alerts to Admin owners and administrators. Each alert is emailed once until it is resolved in Admin.";
+  return {
+    to,
+    subject: `Connect alert: ${message}`,
+    text: `${message}\n\nSee it in Connect Admin:\n${link}\n\n${outro}`,
+    html: withLink(layout([message, outro]), link, "Open in Connect Admin"),
+  };
+}
+
 export function meetingInviteEmail(
   to: string,
   m: { title: string; host: string; when: string; link: string; code: string; ics: string },

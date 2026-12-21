@@ -359,6 +359,19 @@ Architecture and product decision records. Newest decisions take precedence over
   6. The handwriting in the film uses Excalidraw's font, already served from our own site for the whiteboard (no new request to another host).
 - **Dependencies added:** `@fontsource/instrument-serif` 5.3.1 (OFL-1.1), self-hosted serif italic for display words.
 
+### D-038 Phase 17: monitoring, alerts and operations inside Connect
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated).
+- **Decision:**
+  1. No external monitoring service yet (Grafana, Sentry, Datadog and similar need accounts and cost, and there is nothing hosted to watch). Instead: `/api/health/ready` for any uptime monitor, an Operations page in Admin fed by real checks, JSON line logs the host can collect, and alert rules inside the app. Adding an external uptime monitor and the host's dashboards is an owner task at launch.
+  2. Job history (`job_run`, kept 14 days): every jobs tick records duration, counts and errors (no stack traces or data), so Admin can show that jobs run and what retention removed.
+  3. Alerts (`ops_alert`, SEC-42): every 5 minutes, rules check failed Admin sign-ins (5 in 15 minutes), Admin sign-ins from a network that person has not used in 90 days, data downloads (20 in an hour), new accounts (200 in an hour), failed jobs (3 in an hour) and video call or whiteboard servers not answering. One open alert per rule key; new alerts are emailed once to owners and administrators; service alerts clear themselves. Thresholds are deliberately simple and will be tuned with real traffic.
+  4. Live meetings come from the media server (who is really connected), shown as meeting code, kind, host, people and rooms, never titles. Staff can end a meeting in an emergency with a reason (ADM 3.6), using the host's own "end"; participants now see "The meeting was ended for everyone." for both cases.
+  5. Operations code may count and sum content tables but not read them; a test enforces this, with three named exceptions (live meeting ids, emergency end, creation dates for the usage report).
+  6. The daily sign-up summary (ADM 3.4) is now possible because the jobs tick exists. The usage report (ADM 3.18) is daily counts only, so no personal data leaves Admin through it.
+  7. The public status page now checks video calls and whiteboards for real when the server has them, and shows them as not set up otherwise.
+  8. Cost management (ADM 3.17) is not started: it needs billing exports from providers that are not chosen yet.
+- **Dependencies added:** none.
 
 ## Open decisions (owner input needed)
 

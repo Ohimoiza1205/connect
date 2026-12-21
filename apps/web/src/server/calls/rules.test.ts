@@ -8,6 +8,7 @@ import {
   mayChat,
   publicPermissions,
   roomName,
+  meetingIdOfRoom,
 } from "./rules";
 
 const open = {
@@ -91,5 +92,13 @@ describe("call rules", () => {
     expect(rooms.size).toBe(10);
     const counts = [1, 2, 3].map((n) => [...rooms.values()].filter((r) => r === n).length);
     expect(counts.sort()).toEqual([3, 3, 4]);
+  });
+});
+
+describe("meetingIdOfRoom", () => {
+  it("maps main and breakout rooms back to the meeting", () => {
+    expect(meetingIdOfRoom("m1")).toBe("m1");
+    expect(meetingIdOfRoom(roomName("m1", 3))).toBe("m1");
+    expect(meetingIdOfRoom("m-b1x")).toBe("m-b1x");
   });
 });

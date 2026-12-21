@@ -116,8 +116,27 @@ export const ACTION_LABEL: Record<string, string> = {
   admin_flag_changed: "Changed a feature flag",
   admin_exported_audit: "Exported the audit log",
   admin_access_denied: "Was refused access",
+  admin_ended_meeting: "Ended a meeting",
+  admin_resolved_alert: "Marked an alert as handled",
+  admin_exported_report: "Downloaded a report",
+  data_exported: "Downloaded their data",
+  account_erased: "Account erased",
+  policies_accepted: "Agreed to updated policies",
   user_blocked: "Blocked someone",
   user_reported: "Reported someone",
   admin_closed_report: "Closed a report",
   calendar_feed_reset: "Made a calendar address",
 };
+
+/** Sizes in binary units, one decimal under 10. */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let v = bytes / 1024;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
+}

@@ -32,7 +32,7 @@ const REFUSED: Record<string, string> = {
 const LEFT: Record<LeaveReason, string> = {
   left: "You left the meeting.",
   removed: "The host removed you from this meeting.",
-  ended: "The host ended the meeting for everyone.",
+  ended: "The meeting was ended for everyone.",
   error: "The connection to the meeting was lost.",
 };
 

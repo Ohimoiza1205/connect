@@ -14,6 +14,7 @@ const NAV: { href: string; label: string; needs?: StaffAction }[] = [
   { href: "/admin/users", label: "People", needs: "view_users" },
   { href: "/admin/signups", label: "Sign-ups", needs: "view_analytics" },
   { href: "/admin/reports", label: "Reports", needs: "handle_reports" },
+  { href: "/admin/operations", label: "Operations", needs: "view_operations" },
   { href: "/admin/security", label: "Security", needs: "view_security" },
   { href: "/admin/audit", label: "Audit log", needs: "view_audit" },
   { href: "/admin/flags", label: "Feature flags", needs: "manage_flags" },

@@ -34,11 +34,13 @@ describe("system status", () => {
     expect(overallState(["degraded", "down"])).toBe("down");
   });
 
-  it("runs the real checks and lists future components as not launched", async () => {
-    // The database check runs in the end-to-end tests, where a database exists.
+  it("runs the real checks and lists services this server lacks as not launched", async () => {
+    // The database, video and whiteboard checks run in the end-to-end tests, where they exist.
     const status = await getSystemStatus(liveChecks.filter((c) => c.id === "web"));
     expect(status.overall).toBe("operational");
     expect(status.components.find((c) => c.id === "web")?.state).toBe("operational");
-    expect(status.components.find((c) => c.id === "meetings")?.state).toBe("not_launched");
+    const meetings = status.components.find((c) => c.id === "meetings");
+    // Unit tests run without LiveKit settings, so meetings show as not set up here.
+    expect(meetings?.state).toBe(process.env.LIVEKIT_URL ? undefined : "not_launched");
   });
 });

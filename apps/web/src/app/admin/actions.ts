@@ -20,6 +20,7 @@ import { normaliseEmail, randomToken, sha256 } from "@/server/crypto";
 import { db } from "@/server/db";
 import { FLAG_KEY } from "@/server/flags";
 import { sendEmail, staffInviteEmail } from "@/server/mail";
+import { endMeetingById } from "@/server/ops/operations";
 import { canStaff, isStaffRole, STAFF_ROLE_NAMES, type StaffAction } from "@/server/policy/staff";
 import { unseal } from "@/server/seal";
 import { verifyTotp } from "@/server/totp";
@@ -230,8 +231,9 @@ export async function setSignupNotifications(
   form: FormData,
 ): Promise<AdminState> {
   const staff = await requireStaff();
-  const value = text(form, "notify") === "instant" ? "instant" : "off";
-  if (value === "instant" && !canStaff(staff.role, "view_user_detail").allowed) {
+  const asked = text(form, "notify");
+  const value = asked === "instant" || asked === "daily" ? asked : "off";
+  if (value !== "off" && !canStaff(staff.role, "view_user_detail").allowed) {
     return { error: "Your role cannot see people's details, so it cannot get these emails." };
   }
   await db().staffMember.update({ where: { id: staff.id }, data: { notifySignups: value } });
@@ -427,4 +429,38 @@ export async function closeReport(id: string) {
     });
   }
   revalidatePath("/admin/reports");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Operations (Phase 17): emergency meeting end (ADM 3.6) and alerts
+// ---------------------------------------------------------------------------------------------
+
+export async function endMeetingAsStaff(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const staff = await requireStaff("end_meeting");
+  const reason = reasonSchema.safeParse(form.get("reason"));
+  if (!reason.success) return { error: reason.error.issues[0]?.message };
+  const meetingId = text(form, "meetingId");
+  if (!(await endMeetingById(meetingId))) return { error: "That meeting no longer exists." };
+  await audit("admin_ended_meeting", {
+    actorKind: "staff",
+    actorId: staff.id,
+    targetId: meetingId,
+    reason: reason.data,
+    headers: await headers(),
+  });
+  revalidatePath("/admin/operations");
+  return { ok: true, message: "The meeting was ended for everyone." };
+}
+
+export async function resolveAlert(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const staff = await requireStaff("resolve_alerts");
+  const id = text(form, "alertId");
+  const done = await db().opsAlert.updateMany({
+    where: { id, resolvedAt: null },
+    data: { resolvedAt: new Date(), resolvedBy: staff.id },
+  });
+  if (done.count !== 1) return { error: "This alert was already resolved." };
+  await audit("admin_resolved_alert", { actorKind: "staff", actorId: staff.id, targetId: id });
+  revalidatePath("/admin/operations");
+  return { ok: true, message: "Marked as handled." };
 }
