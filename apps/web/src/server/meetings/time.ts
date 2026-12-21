@@ -119,6 +119,46 @@ export function currentOrNextStart(
   return null;
 }
 
+/**
+ * Starts of every occurrence that overlaps [from, to), at most `max`. Repeats keep the same
+ * wall-clock time in the meeting's time zone, as in currentOrNextStart.
+ */
+export function occurrencesBetween(
+  first: Date,
+  durationMin: number,
+  recurrence: Recurrence,
+  timeZone: string,
+  from: Date,
+  to: Date,
+  max = 100,
+): Date[] {
+  const overlaps = (start: Date) =>
+    start.getTime() < to.getTime() && start.getTime() + durationMin * 60_000 > from.getTime();
+  if (recurrence === "none") return overlaps(first) ? [first] : [];
+  const { date: firstDay, time } = utcToZoned(first, timeZone);
+  const firstWeekday = new Date(`${firstDay}T00:00:00Z`).getUTCDay();
+  const startDay = utcToZoned(
+    new Date(Math.max(from.getTime() - 86_400_000, first.getTime())),
+    timeZone,
+  ).date;
+  const cursor = new Date(`${startDay}T00:00:00Z`);
+  const out: Date[] = [];
+  // Walk day by day; the range is bounded by `to` plus a day and by `max`.
+  while (out.length < max && cursor.getTime() <= to.getTime() + 86_400_000) {
+    const weekday = cursor.getUTCDay();
+    const matches =
+      recurrence === "daily" ||
+      (recurrence === "weekdays" && weekday >= 1 && weekday <= 5) ||
+      (recurrence === "weekly" && weekday === firstWeekday);
+    if (matches) {
+      const start = zonedToUtc(cursor.toISOString().slice(0, 10), time, timeZone);
+      if (start && start.getTime() >= first.getTime() && overlaps(start)) out.push(start);
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return out;
+}
+
 /** Default start for a new meeting: the next full hour at least 5 minutes away. */
 export function nextFullHour(now: Date = new Date()): Date {
   return new Date(Math.ceil((now.getTime() + 5 * 60_000) / 3_600_000) * 3_600_000);

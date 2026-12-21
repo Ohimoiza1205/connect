@@ -152,3 +152,13 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Pages: assignments on Classwork, Create and Edit (with delete), the assignment page (teacher: attachments and student work table; student: Your work, turn in, unsubmit, returned grade, private comments), a grading page per student with previous and next, and a Grades tab (gradebook for teachers, own grades for students).
 - Tests: rules and formatting unit tests, `e2e/assignments.spec.ts` (create, attach, hand in, unsubmit, draft versus returned grades, private comments, student file upload and access, gradebook, CSV, closed late work) and a phone and accessibility check. Decision D-032. Privacy policy draft 0.9 covers assignments and grades.
 
+## 2026-12-21: Phase 13, messages, notifications, calendar and calls
+
+- Data (migration `messages_notifications`): `notification`, `notification_setting`, `reminder_sent`, `conversation`, `conversation_member`, `direct_message`, `user_block`, `user_report`, `direct_call`, and `user.calendarTokenHash`.
+- Notifications: `src/server/notify` (types with email defaults, signed unsubscribe, service), the Notifications page with unread count in the header, Settings, Notifications, `/unsubscribe` and `/api/unsubscribe`. Hooked into class posts, join requests, assignments, turn-in, return, private comments and meeting invitations.
+- Calendar: `src/server/calendar`, `(app)/calendar` (two-week agenda), private feed at `/api/calendar/[token]`, `occurrencesBetween` and `buildFeed` (unit tested).
+- Jobs: `src/server/jobs` (reminders, call expiry, clean-up), `POST /api/jobs/tick` with `JOBS_SECRET`, `npm run worker`.
+- Messages: `src/server/messages` (contact rules unit tested), `(app)/messages`, file sending, delete, block, report; blocked list in Settings, Privacy; Admin, Reports with the `handle_reports` permission.
+- Calls: `src/server/direct-calls`, Call button, incoming call dialog in the app layout, caller status in the call.
+- Tests: `e2e/messages.spec.ts` (notification email and unsubscribe, forged link refused, calendar and feed reset, reminder from the jobs endpoint, messages with a file, outsider gets 404, ringing call declined, report and block) plus a phone accessibility check. Decision D-033. Privacy policy draft 0.10.
+

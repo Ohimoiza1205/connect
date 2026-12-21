@@ -1,4 +1,6 @@
 "use server";
+import { notify } from "@/server/notify/service";
+import { classPeople } from "@/server/notify/people";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -86,10 +88,16 @@ export async function createAssignmentAction(
   _prev: FormResult,
   fd: FormData,
 ): Promise<FormResult> {
-  const { user } = await authorise(classId, null, "create_assignment");
+  const { user, view } = await authorise(classId, null, "create_assignment");
   const input = readAssignment(fd, zoneOf(user.timeZone));
   if ("error" in input) return input;
   const a = await createAssignment(classId, user.id, input);
+  await notify(await classPeople(classId, "students"), {
+    type: "assignment_new",
+    title: `New assignment in ${view.classroom.name}: ${a.title}`,
+    href: pathOf(classId, a.id),
+    actorId: user.id,
+  });
   refresh(classId);
   redirect(pathOf(classId, a.id));
 }
@@ -254,6 +262,14 @@ export async function turnInAction(
   const r = await turnIn(assignment!, user.id);
   if (r === "closed")
     return { error: "The due time has passed and this assignment does not take late work." };
+  if (r === "ok") {
+    await notify(await classPeople(classId, "teachers"), {
+      type: "work_turned_in",
+      title: `${user.name} turned in ${assignment!.title}`,
+      href: `${pathOf(classId, assignmentId)}/students/${user.id}`,
+      actorId: user.id,
+    });
+  }
   refresh(classId, assignmentId);
   return { ok: "Turned in.", at: Date.now() };
 }
@@ -280,12 +296,22 @@ export async function gradeAction(
   _prev: FormResult,
   fd: FormData,
 ): Promise<FormResult> {
-  const { assignment } = await authorise(classId, assignmentId, "grade");
+  const { user, assignment } = await authorise(classId, assignmentId, "grade");
   if (!(await isStudentOf(classId, studentId))) notFound();
   const g = parseGrade(text(fd, "grade"), assignment!.points);
   if ("error" in g) return g;
   const returnIt = fd.get("intent") === "return";
   await saveGrade(assignmentId, studentId, g.grade, clip(text(fd, "feedback"), 10_000), returnIt);
+  if (returnIt) {
+    await notify([studentId], {
+      type: "work_returned",
+      title: `${assignment!.title} was returned to you`,
+      body:
+        g.grade !== null && assignment!.points ? `Grade: ${g.grade}/${assignment!.points}` : null,
+      href: pathOf(classId, assignmentId),
+      actorId: user.id,
+    });
+  }
   refresh(classId, assignmentId);
   return {
     ok: returnIt ? "Returned to the student." : "Saved. The student sees it when you return it.",
@@ -300,7 +326,7 @@ export async function privateCommentAction(
   _prev: FormResult,
   fd: FormData,
 ): Promise<FormResult> {
-  const { user, view } = await authorise(classId, assignmentId, "private_comment");
+  const { user, view, assignment } = await authorise(classId, assignmentId, "private_comment");
   // Students comment only on their own work; teachers on any student's.
   if (view.role === "student" ? studentId !== user.id : !(await isStudentOf(classId, studentId))) {
     notFound();
@@ -311,6 +337,20 @@ export async function privateCommentAction(
     return { error: "You are commenting very fast. Please wait a few minutes." };
   }
   await addPrivateComment(assignmentId, studentId, user.id, body);
+  const note = {
+    type: "private_comment" as const,
+    title: `${user.name} commented on ${view.role === "student" ? "their" : "your"} work for ${assignment!.title}`,
+    body,
+    actorId: user.id,
+  };
+  if (view.role === "student") {
+    await notify(await classPeople(classId, "teachers"), {
+      ...note,
+      href: `${pathOf(classId, assignmentId)}/students/${studentId}`,
+    });
+  } else {
+    await notify([studentId], { ...note, href: pathOf(classId, assignmentId) });
+  }
   refresh(classId, assignmentId);
   return { ok: "Comment sent.", at: Date.now() };
 }

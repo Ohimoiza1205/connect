@@ -296,7 +296,19 @@ Architecture and product decision records. Newest decisions take precedence over
   3. Grading keeps two copies: the teacher's working grade and feedback, and the returned grade and feedback that the student sees. "Save draft" changes only the first; "Return to student" copies it over. Students never see a draft grade.
   4. Private comments sit on one student's submission and are visible only to that student and the class's teachers; 60 per 10 minutes per person.
   5. The gradebook shows every active student and assignment (drafts in italics). CSV export is teachers only, works in archived classes, and neutralises cells that a spreadsheet would run as formulas.
-  6. Rubrics (ASG-07) are deferred; multiple board pages (WB-09) are deferred to Phase 19, because a separate board per assignment covers handing in drawings. Due-date reminders and notifications are Phase 13.
+  6. Rubrics (ASG-07) are deferred; multiple board pages (WB-09) are deferred to Phase 20, because a separate board per assignment covers handing in drawings. Due-date reminders and notifications are Phase 13.
+- **Dependencies added:** none.
+
+### D-033 Phase 13: messages, notifications, calendar and ringing calls
+- **Date:** 2026-12-21
+- **Status:** Accepted (owner: "Build it all", engineering calls delegated)
+- **Decision:**
+  1. Notifications are rows written when something happens (announcement, new assignment, returned work, private comment, join request, meeting invitation, message, missed call, reminders). A person is never notified about their own action, and nothing reaches someone who blocked the actor. Each type has an email default; people change it in Settings, Notifications. Emails carry a signed unsubscribe link (HMAC of person and type) and RFC 8058 one-click headers. Opening the link changes nothing until the button is pressed, so mail scanners cannot unsubscribe people. Message emails are held back for 30 minutes while an earlier one is unread. Emails are sent after the action finishes so a mail failure never breaks it.
+  2. Calendar: a two-week agenda of scheduled meetings (repeats expanded in the host's time zone) and due work in active classes. The private feed address holds a random secret stored as SHA-256; it can be reset or turned off and includes no email addresses.
+  3. Reminders and clean-up run from `POST /api/jobs/tick`, protected by `JOBS_SECRET` and claimed per reminder in the database (`reminder_sent`), so any number of callers is safe. `npm run worker` calls it every minute; in production a scheduler can. Meetings get a reminder 10 minutes before, due work 24 hours before (only students who have not turned it in). Notifications are kept 90 days.
+  4. Direct messages are one-to-one. People who share an active class can always message each other; adults can also start with an adult's email address (work use); people under 18 are reachable only through a shared class. Blocks stop messages and calls in both directions, silently. Reports keep the reason, a note and, only if the reporter ticks the box, the last 10 messages from the reported person; Admin shows reports to owner, administrator and trust and safety roles (`handle_reports`) and nothing else from conversations. Messages refresh every 4 seconds while the page is visible; live push waits for Valkey in a later phase.
+  5. Ringing calls create a private meeting (`kind = "call"`, no guests) with the callee invited, so they skip the lobby. The callee sees an "is calling" dialog anywhere in the signed-in app (checked every 3 seconds) with a browser-made ring tone; unanswered calls become missed after 45 seconds and send a missed-call notice. The caller sees ringing, declined or no answer.
+  6. Saved meeting chat (COM-01) stays unsaved by design; conversations that should last belong in Messages.
 - **Dependencies added:** none.
 
 ## Open decisions (owner input needed)

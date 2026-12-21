@@ -1,0 +1,148 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { serverEnv } from "@/lib/env";
+import { randomToken, normaliseEmail } from "../crypto";
+import { db } from "../db";
+import { buildFeed } from "../meetings/ics";
+import { occurrencesBetween, type Recurrence } from "../meetings/time";
+
+export type CalendarEvent = {
+  key: string;
+  kind: "meeting" | "due";
+  start: Date;
+  end: Date | null;
+  title: string;
+  href: string;
+  detail: string;
+};
+
+const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/** Scheduled meetings the person hosts or was invited to. */
+async function meetingsFor(user: { id: string; email: string }) {
+  const email = normaliseEmail(user.email);
+  return db().meeting.findMany({
+    where: {
+      status: "scheduled",
+      kind: "scheduled",
+      startsAt: { not: null },
+      OR: [{ hostId: user.id }, { invites: { some: { OR: [{ userId: user.id }, { email }] } } }],
+    },
+    include: { host: { select: { name: true } } },
+    take: 500,
+  });
+}
+
+/** Assignments with a due time in the person's active, not archived classes. */
+async function dueFor(userId: string, from: Date, to: Date) {
+  return db().assignment.findMany({
+    where: {
+      dueAt: { gte: from, lt: to },
+      classroom: { archivedAt: null, members: { some: { userId, state: "active" } } },
+    },
+    include: {
+      classroom: {
+        select: { id: true, name: true, members: { where: { userId }, select: { role: true } } },
+      },
+      submissions: { where: { studentId: userId }, select: { state: true } },
+    },
+    orderBy: { dueAt: "asc" },
+    take: 500,
+  });
+}
+
+/** Everything on the person's calendar between two instants (CAL-01). */
+export async function calendarFor(
+  user: { id: string; email: string },
+  from: Date,
+  to: Date,
+): Promise<CalendarEvent[]> {
+  const [meetings, due] = await Promise.all([meetingsFor(user), dueFor(user.id, from, to)]);
+  const events: CalendarEvent[] = [];
+  for (const m of meetings) {
+    for (const start of occurrencesBetween(
+      m.startsAt!,
+      m.durationMin,
+      m.recurrence as Recurrence,
+      m.timeZone,
+      from,
+      to,
+    )) {
+      events.push({
+        key: `${m.id}:${start.toISOString()}`,
+        kind: "meeting",
+        start,
+        end: new Date(start.getTime() + m.durationMin * 60_000),
+        title: m.title,
+        href: `/meetings/${m.id}`,
+        detail: m.hostId === user.id ? "You are the host" : `Hosted by ${m.host.name}`,
+      });
+    }
+  }
+  for (const a of due) {
+    const teacher = a.classroom.members[0]?.role !== "student";
+    const handedIn = a.submissions[0] && a.submissions[0].state !== "draft";
+    events.push({
+      key: `due:${a.id}`,
+      kind: "due",
+      start: a.dueAt!,
+      end: null,
+      title: a.title,
+      href: `/classes/${a.classroom.id}/assignments/${a.id}`,
+      detail: `${a.classroom.name}. ${teacher ? "Due" : handedIn ? "Turned in" : "Due, not turned in yet"}`,
+    });
+  }
+  return events.sort((x, y) => x.start.getTime() - y.start.getTime());
+}
+
+/** Turns on (or resets) the private feed address. Returns the token, shown only once. */
+export async function resetCalendarToken(userId: string): Promise<string> {
+  const token = randomToken();
+  await db().user.update({ where: { id: userId }, data: { calendarTokenHash: hash(token) } });
+  return token;
+}
+
+export async function turnOffCalendarFeed(userId: string) {
+  await db().user.update({ where: { id: userId }, data: { calendarTokenHash: null } });
+}
+
+export function feedUrl(token: string): string {
+  return new URL(`/api/calendar/${token}`, serverEnv().APP_URL).toString();
+}
+
+/** The feed for a token, or null when no active person has that token (CAL-03). */
+export async function feedForToken(token: string, now = new Date()): Promise<string | null> {
+  if (!/^[\w-]{40,64}$/.test(token)) return null;
+  const user = await db().user.findUnique({ where: { calendarTokenHash: hash(token) } });
+  if (!user || user.status !== "active" || user.deletionRequestedAt) return null;
+  const app = serverEnv().APP_URL;
+  const [meetings, due] = await Promise.all([
+    meetingsFor(user),
+    dueFor(
+      user.id,
+      new Date(now.getTime() - 60 * 86_400_000),
+      new Date(now.getTime() + 365 * 86_400_000),
+    ),
+  ]);
+  return buildFeed(
+    "Connect",
+    meetings.map((m) => ({
+      id: m.id,
+      title: m.title,
+      startsAt: m.startsAt!,
+      durationMin: m.durationMin,
+      timeZone: m.timeZone,
+      recurrence: m.recurrence as Recurrence,
+      sequence: m.icsSequence,
+      link: new URL(`/m/${m.code}`, app).toString(),
+    })),
+    due.map((a) => ({
+      id: a.id,
+      title: a.title,
+      className: a.classroom.name,
+      dueAt: a.dueAt!,
+      link: new URL(`/classes/${a.classroom.id}/assignments/${a.id}`, app).toString(),
+    })),
+    now,
+  );
+}

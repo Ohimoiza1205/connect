@@ -38,7 +38,7 @@ model User {
   accounts          Account[]
   policyAcceptances PolicyAcceptance[]
   guardianRequests  GuardianRequest[]
-  hostedMeetings    Meeting[]          @relation("hostedMeetings")
+  hostedMeetings    Meeting[]             @relation("hostedMeetings")
   tipDismissals     TipDismissal[]
   boards            Board[]
   boardMemberships  BoardMember[]
@@ -51,6 +51,19 @@ model User {
   assignments       Assignment[]
   submissions       Submission[]          @relation("studentSubmissions")
   submissionNotes   SubmissionComment[]
+  notifications     Notification[]
+  notificationPrefs NotificationSetting[]
+  conversations     ConversationMember[]
+  directMessages    DirectMessage[]
+  blocking          UserBlock[]           @relation("blocker")
+  blockedBy         UserBlock[]           @relation("blocked")
+  reportsMade       UserReport[]          @relation("reporter")
+  reportsAbout      UserReport[]          @relation("reported")
+  callsMade         DirectCall[]          @relation("caller")
+  callsReceived     DirectCall[]          @relation("callee")
+
+  /// SHA-256 of the secret in the person's private calendar feed address (CAL-03). Null when off.
+  calendarTokenHash String? @unique
 
   @@map("user")
 }
@@ -462,8 +475,8 @@ model Classroom {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  members   ClassMember[]
-  invites   ClassInvite[]
+  members     ClassMember[]
+  invites     ClassInvite[]
   posts       ClassPost[]
   materials   ClassMaterial[]
   assignments Assignment[]
@@ -577,6 +590,7 @@ model StoredFile {
   material       ClassMaterial?
   attachment     AssignmentAttachment?
   submissionItem SubmissionItem?
+  directMessage  DirectMessage?
 
   @@index([ownerId])
   @@map("stored_file")
@@ -637,23 +651,23 @@ model AssignmentAttachment {
 /// work or comments. The grade and feedback the student sees are copied on return, so a
 /// teacher's unreturned changes stay private.
 model Submission {
-  id               String    @id
+  id               String     @id
   assignmentId     String
   assignment       Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   studentId        String
-  student          User      @relation("studentSubmissions", fields: [studentId], references: [id], onDelete: Cascade)
+  student          User       @relation("studentSubmissions", fields: [studentId], references: [id], onDelete: Cascade)
   /// "draft", "turned_in" or "returned".
-  state            String    @default("draft")
+  state            String     @default("draft")
   text             String?
   turnedInAt       DateTime?
-  late             Boolean   @default(false)
+  late             Boolean    @default(false)
   grade            Float?
   feedback         String?
   returnedGrade    Float?
   returnedFeedback String?
   returnedAt       DateTime?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
 
   items    SubmissionItem[]
   comments SubmissionComment[]
@@ -693,4 +707,135 @@ model SubmissionComment {
 
   @@index([submissionId, createdAt])
   @@map("submission_comment")
+}
+
+/// An in-app notification (NOT-01). Title and body are written when the event happens.
+model Notification {
+  id        String    @id
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// One of the types in src/server/notify/types.ts.
+  type      String
+  title     String
+  body      String?
+  /// A path inside Connect, such as /classes/<id>/assignments/<id>.
+  href      String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  @@index([userId, createdAt])
+  @@map("notification")
+}
+
+/// Email on or off for one notification type (NOT-02). No row means the type's default.
+model NotificationSetting {
+  userId String
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type   String
+  email  Boolean
+
+  @@id([userId, type])
+  @@map("notification_setting")
+}
+
+/// Reminders already sent (CAL-02), so the worker never sends one twice.
+model ReminderSent {
+  key       String   @id
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("reminder_sent")
+}
+
+/// A one-to-one conversation (COM-03). pairKey is the two user ids, sorted and joined.
+model Conversation {
+  id            String               @id
+  pairKey       String               @unique
+  createdAt     DateTime             @default(now())
+  lastMessageAt DateTime             @default(now())
+  members       ConversationMember[]
+  messages      DirectMessage[]
+
+  @@map("conversation")
+}
+
+model ConversationMember {
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt     DateTime?
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_member")
+}
+
+model DirectMessage {
+  id             String       @id
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body           String?
+  /// An attached file (COM-04), deleted with the message.
+  fileId         String?      @unique
+  file           StoredFile?  @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now())
+  /// The author deleted it; the text and file are removed and a note is shown.
+  deletedAt      DateTime?
+
+  @@index([conversationId, createdAt])
+  @@map("direct_message")
+}
+
+/// A person blocked by another (COM-05): no messages or calls between them.
+model UserBlock {
+  blockerId String
+  blocker   User     @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("user_block")
+}
+
+/// A report about a person (COM-05). The excerpt is what the reporter chose to send to staff.
+model UserReport {
+  id         String    @id
+  reporterId String
+  reporter   User      @relation("reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetId   String
+  target     User      @relation("reported", fields: [targetId], references: [id], onDelete: Cascade)
+  /// "harassment", "spam", "inappropriate", "safety" or "other".
+  reason     String
+  details    String?
+  /// Text of the reported message, copied with the reporter's consent.
+  excerpt    String?
+  /// "open" or "closed".
+  status     String    @default("open")
+  createdAt  DateTime  @default(now())
+  closedAt   DateTime?
+
+  @@index([status, createdAt])
+  @@map("user_report")
+}
+
+/// A ringing one-to-one call (MEET-09). It opens a private meeting for the two people.
+model DirectCall {
+  id         String    @id
+  callerId   String
+  caller     User      @relation("caller", fields: [callerId], references: [id], onDelete: Cascade)
+  calleeId   String
+  callee     User      @relation("callee", fields: [calleeId], references: [id], onDelete: Cascade)
+  meetingId  String
+  /// "ringing", "accepted", "declined", "missed" or "cancelled".
+  state      String    @default("ringing")
+  createdAt  DateTime  @default(now())
+  answeredAt DateTime?
+
+  @@index([calleeId, state])
+  @@map("direct_call")
 }

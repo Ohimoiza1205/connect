@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { currentOrNextStart, offsetMinutes, utcToZoned, zonedToUtc } from "./time";
+import {
+  currentOrNextStart,
+  occurrencesBetween,
+  offsetMinutes,
+  utcToZoned,
+  zonedToUtc,
+} from "./time";
 
 const CHI = "America/Chicago";
 
@@ -69,5 +75,56 @@ describe("currentOrNextStart", () => {
     expect(utcToZoned(currentOrNextStart(first, 30, "daily", CHI, now)!, CHI).date).toBe(
       "2026-12-24",
     );
+  });
+});
+
+describe("occurrencesBetween", () => {
+  const first = new Date("2026-12-07T19:00:00Z"); // Monday 1 PM in Chicago
+  const tz = "America/Chicago";
+  it("lists weekly occurrences in a range", () => {
+    const got = occurrencesBetween(
+      first,
+      30,
+      "weekly",
+      tz,
+      new Date("2026-12-14T00:00:00Z"),
+      new Date("2026-12-29T00:00:00Z"),
+    );
+    expect(got.map((d) => d.toISOString())).toEqual([
+      "2026-12-14T19:00:00.000Z",
+      "2026-12-21T19:00:00.000Z",
+      "2026-12-28T19:00:00.000Z",
+    ]);
+  });
+  it("skips weekends for weekday meetings and never goes before the first", () => {
+    const got = occurrencesBetween(
+      first,
+      30,
+      "weekdays",
+      tz,
+      new Date("2026-12-01T00:00:00Z"),
+      new Date("2026-12-14T00:00:00Z"),
+    );
+    expect(got).toHaveLength(5);
+    expect(got[0]!.toISOString()).toBe("2026-12-07T19:00:00.000Z");
+  });
+  it("keeps local time across daylight saving", () => {
+    const got = occurrencesBetween(
+      first,
+      30,
+      "weekly",
+      tz,
+      new Date("2027-03-15T00:00:00Z"),
+      new Date("2027-03-16T00:00:00Z"),
+    );
+    expect(got.map((d) => d.toISOString())).toEqual(["2027-03-15T18:00:00.000Z"]);
+  });
+  it("returns a one-off meeting only when it overlaps", () => {
+    expect(occurrencesBetween(first, 30, "none", tz, first, new Date("2027-01-01"))).toHaveLength(
+      1,
+    );
+    expect(
+      occurrencesBetween(first, 30, "none", tz, new Date("2026-12-08"), new Date("2027-01-01")),
+    ).toHaveLength(0);
   });
 });

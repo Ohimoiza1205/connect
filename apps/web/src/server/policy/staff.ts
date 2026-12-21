@@ -33,7 +33,9 @@ export type StaffAction =
   | "export_audit"
   | "manage_flags"
   | "view_legal"
-  | "manage_staff";
+  | "manage_staff"
+  /** Read and close reports people send about others (COM-05). */
+  | "handle_reports";
 
 /**
  * Who may do what in Connect Admin. Deny by default: an action not listed for a role is refused.
@@ -54,6 +56,7 @@ const MATRIX: Record<StaffRole, readonly StaffAction[]> = {
     "manage_flags",
     "view_legal",
     "manage_staff",
+    "handle_reports",
   ],
   administrator: [
     "view_overview",
@@ -67,9 +70,16 @@ const MATRIX: Record<StaffRole, readonly StaffAction[]> = {
     "view_audit",
     "manage_flags",
     "view_legal",
+    "handle_reports",
   ],
   support: ["view_users", "view_user_detail"],
-  trust_safety: ["view_users", "view_user_detail", "suspend_account", "force_sign_out"],
+  trust_safety: [
+    "view_users",
+    "view_user_detail",
+    "suspend_account",
+    "force_sign_out",
+    "handle_reports",
+  ],
   // Infrastructure only: no personal details beyond IDs, so no user directory.
   operations: ["view_overview", "view_security"],
   auditor: ["view_overview", "view_analytics", "view_audit", "export_audit", "view_legal"],

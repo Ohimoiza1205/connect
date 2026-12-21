@@ -116,4 +116,8 @@ export const ACTION_LABEL: Record<string, string> = {
   admin_flag_changed: "Changed a feature flag",
   admin_exported_audit: "Exported the audit log",
   admin_access_denied: "Was refused access",
+  user_blocked: "Blocked someone",
+  user_reported: "Reported someone",
+  admin_closed_report: "Closed a report",
+  calendar_feed_reset: "Made a calendar address",
 };

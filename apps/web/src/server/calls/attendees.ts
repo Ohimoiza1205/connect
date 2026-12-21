@@ -234,14 +234,18 @@ export async function moderate(
       return true;
     }
     case "end":
-      // Everyone leaves. Instant meetings end for good; scheduled ones can start again next time.
+      // Everyone leaves. Instant meetings and direct calls end for good; scheduled ones can
+      // start again next time.
       await rooms?.deleteRoom(meeting.id).catch(() => undefined);
       await prisma.meetingAttendee.deleteMany({
         where: { meetingId: meeting.id, state: { in: ["waiting", "admitted"] } },
       });
       await prisma.meeting.update({
         where: { id: meeting.id },
-        data: { locked: false, ...(meeting.kind === "instant" ? { status: "ended" } : {}) },
+        data: {
+          locked: false,
+          ...(meeting.kind === "instant" || meeting.kind === "call" ? { status: "ended" } : {}),
+        },
       });
       return true;
   }

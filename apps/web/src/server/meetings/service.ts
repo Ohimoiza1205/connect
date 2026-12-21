@@ -1,4 +1,5 @@
 import "server-only";
+import { notify } from "../notify/service";
 import { randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { serverEnv } from "@/lib/env";
@@ -152,13 +153,15 @@ export async function saveScheduledMeeting(
 
   let meeting: Meeting;
   let removed: string[] = [];
+  let before: string[] = [];
   if (existingId) {
     const current = await prisma.meeting.findFirst({
       where: { id: existingId, hostId: host.id, status: "scheduled", kind: "scheduled" },
       include: { invites: true },
     });
     if (!current) throw new Error("not_found");
-    removed = current.invites.map((i) => i.email).filter((e) => !invitees.includes(e));
+    before = current.invites.map((i) => i.email);
+    removed = before.filter((e) => !invitees.includes(e));
     meeting = await prisma.meeting.update({
       where: { id: existingId },
       data: { ...data, icsSequence: { increment: 1 } },
@@ -202,6 +205,16 @@ export async function saveScheduledMeeting(
       }),
     );
   }
+  // In-app notice for people with accounts who were newly invited (they also get the email).
+  const added = invitees.filter((e) => !before.includes(e));
+  const addedIds = added.map((e) => accounts.get(e)).filter((x): x is string => Boolean(x));
+  await notify(addedIds, {
+    type: "meeting_invite",
+    title: `${host.name} invited you to ${meeting.title}`,
+    body: when,
+    href: `/m/${meeting.code}`,
+    actorId: host.id,
+  });
   if (removed.length > 0) {
     const cancel = buildIcs(icsFor(meeting, host, removed), "CANCEL");
     for (const to of removed) {

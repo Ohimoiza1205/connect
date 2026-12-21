@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { CallApp } from "@/components/call/call-app";
+import { CallerStatus } from "@/components/call/caller-status";
 import { MeetingShell } from "@/components/call/shell";
 import { PasscodeForm } from "@/components/meetings/passcode-form";
 import { Notice } from "@/components/site/page";
@@ -54,16 +55,19 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
         ? pickTip("call", new Set(prefs.tipDismissals.map((d) => d.tipId)), prefs.tipsOff)
         : null;
       return (
-        <CallApp
-          code={code}
-          title={m.title}
-          hostName={hostName}
-          isHost={user?.id === m.hostId}
-          isGuest={!user}
-          goesToLobby={route === "lobby"}
-          defaultName={user?.name ?? ""}
-          tip={tip ? { id: tip.id, title: tip.title, body: tip.body } : null}
-        />
+        <>
+          {m.kind === "call" && user?.id === m.hostId ? <CallerStatus meetingId={m.id} /> : null}
+          <CallApp
+            code={code}
+            title={m.title}
+            hostName={hostName}
+            isHost={user?.id === m.hostId}
+            isGuest={!user}
+            goesToLobby={route === "lobby"}
+            defaultName={user?.name ?? ""}
+            tip={tip ? { id: tip.id, title: tip.title, body: tip.body } : null}
+          />
+        </>
       );
     }
     return (

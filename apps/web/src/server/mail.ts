@@ -11,6 +11,8 @@ export type Email = {
   html: string;
   /** A calendar invitation (RFC 5545), sent so mail apps show Add to calendar buttons. */
   icalEvent?: { method: "REQUEST" | "CANCEL"; content: string };
+  /** Extra headers, such as List-Unsubscribe for notification emails (NOT-02). */
+  headers?: Record<string, string>;
 };
 
 /** Where the development outbox writes emails (one JSON object per line). */
@@ -34,10 +36,11 @@ export async function sendEmail(email: Email): Promise<void> {
   }
   if (!env.SMTP_URL) throw new Error("SMTP_URL is not set, so email cannot be sent.");
   transporter ??= nodemailer.createTransport(env.SMTP_URL);
-  const { icalEvent, ...rest } = email;
+  const { icalEvent, headers, ...rest } = email;
   await transporter.sendMail({
     from: env.EMAIL_FROM,
     ...rest,
+    ...(headers ? { headers } : {}),
     ...(icalEvent
       ? {
           icalEvent: {
@@ -95,7 +98,7 @@ export function guardianRequestEmail(to: string, childName: string, link: string
   };
 }
 
-function withLink(html: string, link: string, label: string): string {
+export function withLink(html: string, link: string, label: string): string {
   return html.replace(
     "</body>",
     `<p><a href="${escapeHtml(link)}" style="color:#1d5bd6">${escapeHtml(label)}</a></p></body>`,
@@ -201,5 +204,34 @@ export function classInviteEmail(
       c.link,
       "Join the class",
     ),
+  };
+}
+
+/** A notification by email (NOT-02), with a link to open it and one to turn these emails off. */
+export function notificationEmail(
+  to: string,
+  n: {
+    title: string;
+    body: string | null;
+    link: string;
+    typeLabel: string;
+    unsubscribe: string;
+    oneClick: string;
+  },
+): Email {
+  const footer = `You get these emails for "${n.typeLabel}". Turn them off: ${n.unsubscribe}`;
+  return {
+    to,
+    subject: n.title,
+    text: `${n.title}\n\n${n.body ? `${n.body}\n\n` : ""}Open in Connect: ${n.link}\n\n${footer}`,
+    html: withLink(
+      withLink(layout([n.title, ...(n.body ? [n.body] : [])]), n.link, "Open in Connect"),
+      n.unsubscribe,
+      `Turn off emails for "${n.typeLabel}"`,
+    ),
+    headers: {
+      "List-Unsubscribe": `<${n.oneClick}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
   };
 }

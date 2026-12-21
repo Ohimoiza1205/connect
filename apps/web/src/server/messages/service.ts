@@ -1,0 +1,262 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { normaliseEmail } from "../crypto";
+import { db } from "../db";
+import { notify } from "../notify/service";
+import { mayContact, pairKey, type ContactDecision } from "./rules";
+
+export const MAX_MESSAGE = 4000;
+
+/** Whether `meId` may message or call `otherId`, with the reason when not. */
+export async function contactDecision(meId: string, otherId: string): Promise<ContactDecision> {
+  const prisma = db();
+  const [me, other, blocks, shared] = await Promise.all([
+    prisma.user.findUnique({ where: { id: meId }, select: { isMinor: true } }),
+    prisma.user.findUnique({
+      where: { id: otherId },
+      select: { isMinor: true, status: true, deletionRequestedAt: true },
+    }),
+    prisma.userBlock.count({
+      where: {
+        OR: [
+          { blockerId: meId, blockedId: otherId },
+          { blockerId: otherId, blockedId: meId },
+        ],
+      },
+    }),
+    prisma.classroom.count({
+      where: {
+        members: { some: { userId: meId, state: "active" } },
+        AND: { members: { some: { userId: otherId, state: "active" } } },
+      },
+    }),
+  ]);
+  return mayContact({
+    self: meId === otherId,
+    otherActive: Boolean(other && other.status === "active" && !other.deletionRequestedAt),
+    blockedEitherWay: blocks > 0,
+    shareClass: shared > 0,
+    bothAdults: Boolean(me && other && !me.isMinor && !other.isMinor),
+  });
+}
+
+/** People from the person's classes, for starting a conversation. */
+export async function classmates(userId: string) {
+  return db().user.findMany({
+    where: {
+      id: { not: userId },
+      status: "active",
+      classMemberships: {
+        some: {
+          state: "active",
+          classroom: { members: { some: { userId, state: "active" } } },
+        },
+      },
+    },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+    take: 500,
+  });
+}
+
+export async function userByEmail(email: string) {
+  return db().user.findUnique({ where: { email: normaliseEmail(email) }, select: { id: true } });
+}
+
+/** The conversation between two people, created on first use. */
+export async function openConversation(meId: string, otherId: string) {
+  const key = pairKey(meId, otherId);
+  const prisma = db();
+  const found = await prisma.conversation.findUnique({ where: { pairKey: key } });
+  if (found) return found;
+  return prisma.conversation
+    .create({
+      data: {
+        id: randomUUID(),
+        pairKey: key,
+        members: { create: [{ userId: meId }, { userId: otherId }] },
+      },
+    })
+    .catch(async () => prisma.conversation.findUniqueOrThrow({ where: { pairKey: key } }));
+}
+
+/** A conversation the person is in, with the other person, or null. */
+export async function conversationFor(id: string, userId: string) {
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  const c = await db().conversation.findFirst({
+    where: { id, members: { some: { userId } } },
+    include: {
+      members: { include: { user: { select: { id: true, name: true, status: true } } } },
+    },
+  });
+  if (!c) return null;
+  const other = c.members.find((m) => m.userId !== userId)!.user;
+  const mine = c.members.find((m) => m.userId === userId)!;
+  return { conversation: c, other, lastReadAt: mine.lastReadAt };
+}
+
+export async function listConversations(userId: string) {
+  const rows = await db().conversation.findMany({
+    where: { members: { some: { userId } }, messages: { some: {} } },
+    orderBy: { lastMessageAt: "desc" },
+    take: 200,
+    include: {
+      members: { include: { user: { select: { id: true, name: true } } } },
+      messages: { orderBy: { createdAt: "desc" }, take: 1 },
+    },
+  });
+  return rows.map((c) => {
+    const mine = c.members.find((m) => m.userId === userId)!;
+    const last = c.messages[0] ?? null;
+    return {
+      id: c.id,
+      other: c.members.find((m) => m.userId !== userId)!.user,
+      last,
+      unread: Boolean(
+        last && last.authorId !== userId && (!mine.lastReadAt || last.createdAt > mine.lastReadAt),
+      ),
+    };
+  });
+}
+
+export async function messagesIn(conversationId: string, take = 200) {
+  const rows = await db().directMessage.findMany({
+    where: { conversationId },
+    orderBy: { createdAt: "desc" },
+    take,
+    include: { file: { select: { id: true, name: true, sizeBytes: true } } },
+  });
+  return rows.reverse();
+}
+
+/** Marks the conversation, and its message notifications, as read. */
+export async function markConversationRead(conversationId: string, userId: string) {
+  const now = new Date();
+  await db().$transaction([
+    db().conversationMember.update({
+      where: { conversationId_userId: { conversationId, userId } },
+      data: { lastReadAt: now },
+    }),
+    db().notification.updateMany({
+      where: { userId, type: "message", href: `/messages/${conversationId}`, readAt: null },
+      data: { readAt: now },
+    }),
+  ]);
+}
+
+/** Sends a message after checking that the two people may still talk (blocks apply). */
+export async function sendMessage(
+  conversationId: string,
+  author: { id: string; name: string },
+  otherId: string,
+  content: { body: string | null; fileId?: string },
+): Promise<ContactDecision> {
+  const decision = await contactDecision(author.id, otherId);
+  if (!decision.ok) return decision;
+  const prisma = db();
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.directMessage.create({
+      data: {
+        id: randomUUID(),
+        conversationId,
+        authorId: author.id,
+        body: content.body,
+        fileId: content.fileId ?? null,
+        createdAt: now,
+      },
+    }),
+    prisma.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now } }),
+    prisma.conversationMember.update({
+      where: { conversationId_userId: { conversationId, userId: author.id } },
+      data: { lastReadAt: now },
+    }),
+  ]);
+  await notify(
+    [otherId],
+    {
+      type: "message",
+      title: `${author.name} sent you a message`,
+      body: content.body ?? "Sent a file",
+      href: `/messages/${conversationId}`,
+      actorId: author.id,
+    },
+    { quietMinutes: 30 },
+  );
+  return { ok: true };
+}
+
+/** The author removes their own message; its text and file are deleted. */
+export async function deleteMessage(conversationId: string, authorId: string, messageId: string) {
+  const prisma = db();
+  const m = await prisma.directMessage.findFirst({
+    where: { id: messageId, conversationId, authorId, deletedAt: null },
+  });
+  if (!m) return;
+  await prisma.directMessage.update({
+    where: { id: m.id },
+    data: { body: null, fileId: null, deletedAt: new Date() },
+  });
+  if (m.fileId) await prisma.storedFile.delete({ where: { id: m.fileId } });
+}
+
+export async function isBlocked(blockerId: string, blockedId: string) {
+  return (await db().userBlock.count({ where: { blockerId, blockedId } })) > 0;
+}
+
+export async function setBlocked(blockerId: string, blockedId: string, blocked: boolean) {
+  const prisma = db();
+  if (blocked) {
+    await prisma.userBlock.upsert({
+      where: { blockerId_blockedId: { blockerId, blockedId } },
+      create: { blockerId, blockedId },
+      update: {},
+    });
+  } else {
+    await prisma.userBlock.deleteMany({ where: { blockerId, blockedId } });
+  }
+}
+
+export async function blockedPeople(userId: string) {
+  return db().userBlock.findMany({
+    where: { blockerId: userId },
+    include: { blocked: { select: { id: true, name: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+/** A report to staff (COM-05). The excerpt is included only when the reporter chooses. */
+export async function fileReport(input: {
+  reporterId: string;
+  targetId: string;
+  reason: string;
+  details: string | null;
+  conversationId?: string;
+  includeMessages: boolean;
+}) {
+  let excerpt: string | null = null;
+  if (input.includeMessages && input.conversationId) {
+    const recent = await db().directMessage.findMany({
+      where: { conversationId: input.conversationId, authorId: input.targetId, deletedAt: null },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      select: { body: true, createdAt: true },
+    });
+    excerpt =
+      recent
+        .reverse()
+        .map((m) => `[${m.createdAt.toISOString()}] ${m.body ?? "(file)"}`)
+        .join("\n")
+        .slice(0, 8000) || null;
+  }
+  await db().userReport.create({
+    data: {
+      id: randomUUID(),
+      reporterId: input.reporterId,
+      targetId: input.targetId,
+      reason: input.reason,
+      details: input.details,
+      excerpt,
+    },
+  });
+}

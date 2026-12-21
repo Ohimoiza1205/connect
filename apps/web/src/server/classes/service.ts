@@ -507,9 +507,17 @@ export async function fileForMember(fileId: string, userId: string) {
           submission: { select: { studentId: true, assignment: { select: { classId: true } } } },
         },
       },
+      directMessage: {
+        select: { conversation: { select: { members: { select: { userId: true } } } } },
+      },
     },
   });
   if (!file?.blob) return null;
+  // A file sent in a direct message (COM-04): only the two people in that conversation.
+  if (file.directMessage) {
+    const members = file.directMessage.conversation.members.map((m) => m.userId);
+    return members.includes(userId) ? file : null;
+  }
   const classId =
     file.material?.classId ??
     file.attachment?.assignment.classId ??
