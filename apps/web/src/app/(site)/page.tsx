@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CallIcon, type IconName } from "@/components/call/icons";
+import { CallIcon } from "@/components/call/icons";
 import { JoinForm } from "@/components/site/join-form";
-import { BoardShot, ClassShot, MeetingShot, PrejoinShot } from "@/components/site/shots";
+import { Demos } from "@/components/site/demos";
+import { LiveCall } from "@/components/site/live-call";
+import { photos } from "@/components/site/media";
+import { PeopleWall } from "@/components/site/people-wall";
+import { Reveal } from "@/components/site/reveal";
+import { BoardShot, ClassShot, PrejoinShot } from "@/components/site/shots";
+import { Story, type StoryStep } from "@/components/site/story";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = {
@@ -17,55 +23,15 @@ export const metadata: Metadata = {
   },
 };
 
-/* Home page (D-041): one message per section, real product pictures, very little text. */
+/* Home page (D-041, D-042): a live sample call with real people at the top, a scroll story
+   through the three products, small demos you can try, and very little text. */
 
 export default function HomePage() {
   return (
     <>
       <Hero />
-      <FeatureRow
-        id="meet"
-        tone="surface"
-        eyebrow="Meetings"
-        title="Start in one click. Join from a link."
-        lead="No downloads and no time limits. Guests wait in the lobby until you let them in."
-        points={[
-          "Gallery and speaker view",
-          "Screen sharing with sound",
-          "Breakout rooms and co-hosts",
-        ]}
-        href="/features#meet"
-        picture={<PrejoinShot />}
-      />
-      <FeatureRow
-        id="whiteboard"
-        flip
-        eyebrow="Whiteboard"
-        title="Explain it on the same page."
-        lead="Draw together in a meeting or on your own. Boards save as you go."
-        points={[
-          "Pen pressure for stylus and tablet",
-          "Import a PDF and mark it up",
-          "Export as PNG or SVG",
-        ]}
-        href="/features#whiteboard"
-        picture={<BoardShot />}
-      />
-      <FeatureRow
-        id="classroom"
-        tone="surface"
-        eyebrow="Classroom"
-        title="Teach, set work and grade in one place."
-        lead="Every class gets its own call, materials and assignments."
-        points={[
-          "Invite with a link or class code",
-          "Hand-ins, feedback and grades",
-          "Export grades to a spreadsheet",
-        ]}
-        href="/features#classroom"
-        picture={<ClassShot />}
-      />
-      <Essentials />
+      <HowItWorks />
+      <TryIt />
       <Audiences />
       <Privacy />
       <ClosingCall />
@@ -79,11 +45,11 @@ function Container({ children, className }: { children: ReactNode; className?: s
 
 function Hero() {
   return (
-    <section aria-labelledby="hero-title" className="overflow-hidden pt-12 sm:pt-24">
+    <section aria-labelledby="hero-title" className="overflow-hidden pt-12 sm:pt-20">
       <Container className="text-center">
         <h1
           id="hero-title"
-          className="mx-auto max-w-4xl text-[2.25rem] leading-[1.08] font-semibold tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.25rem]"
+          className="connect-step mx-auto max-w-4xl text-[2.25rem] leading-[1.08] font-semibold tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.25rem]"
         >
           Meetings, whiteboards and classes in one place.
         </h1>
@@ -94,7 +60,7 @@ function Hero() {
         <div className="mx-auto mt-9 flex max-w-xl flex-col items-stretch gap-3 sm:flex-row sm:items-start">
           <Link
             href="/sign-in"
-            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-6 font-medium text-on-accent hover:bg-accent-hover"
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-6 font-medium text-on-accent transition-transform hover:bg-accent-hover active:scale-[0.98]"
           >
             <CallIcon name="cam" size={20} />
             Start a meeting
@@ -102,16 +68,115 @@ function Hero() {
           <JoinForm className="text-left" />
         </div>
       </Container>
-      <Container className="mt-10 sm:mt-14">
+      <Container className="mt-12 sm:mt-16">
         <div className="relative isolate mx-auto max-w-6xl">
           <div
             aria-hidden="true"
             className="absolute inset-x-10 -bottom-10 top-16 -z-10 rounded-[2rem] bg-accent-subtle sm:inset-x-0"
           />
-          <MeetingShot />
+          <LiveCall />
         </div>
+        <p className="mx-auto mt-16 max-w-xl text-center text-sm text-text-3">
+          A sample meeting. Select someone to pin them, the way speaker view works.
+        </p>
       </Container>
-      <div className="h-20 sm:h-28" />
+      <div className="h-12 sm:h-16" />
+    </section>
+  );
+}
+
+function SectionTitle({
+  id,
+  eyebrow,
+  title,
+  lead,
+}: {
+  id: string;
+  eyebrow: string;
+  title: string;
+  lead?: string;
+}) {
+  return (
+    <div className="max-w-2xl">
+      <p className="text-sm font-medium text-accent">{eyebrow}</p>
+      <h2
+        id={id}
+        className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-5xl"
+      >
+        {title}
+      </h2>
+      {lead ? <p className="mt-4 text-lg text-text-2 text-pretty">{lead}</p> : null}
+    </div>
+  );
+}
+
+const steps: StoryStep[] = [
+  {
+    id: "meet",
+    eyebrow: "Meetings",
+    title: "Start in one click. Join from a link.",
+    text: "No downloads and no time limits. Check your camera, then walk in. Guests wait in the lobby until you let them in.",
+    picture: <PrejoinShot />,
+  },
+  {
+    id: "whiteboard",
+    eyebrow: "Whiteboard",
+    title: "Explain it on the same page.",
+    text: "Draw together in a meeting or on your own, with pen pressure for a stylus. Boards save as you go.",
+    picture: <BoardShot />,
+  },
+  {
+    id: "classroom",
+    eyebrow: "Classroom",
+    title: "Teach, set work and grade in one place.",
+    text: "Every class gets its own call, materials and assignments, with hand-ins, feedback and grades.",
+    picture: <ClassShot />,
+  },
+];
+
+function HowItWorks() {
+  return (
+    <section aria-labelledby="how-title" className="bg-surface py-20 sm:py-28">
+      <Container>
+        <Reveal>
+          <SectionTitle
+            id="how-title"
+            eyebrow="One app"
+            title="From hello to homework."
+            lead="Meet, draw and teach without switching apps."
+          />
+        </Reveal>
+        <div className="mt-4 lg:mt-0">
+          <Story steps={steps} />
+        </div>
+        <Link
+          href="/features"
+          className="mt-6 inline-flex items-center gap-1.5 font-medium text-accent hover:underline"
+        >
+          See all features
+          <span aria-hidden="true">→</span>
+        </Link>
+      </Container>
+    </section>
+  );
+}
+
+function TryIt() {
+  return (
+    <section aria-labelledby="try-title" className="bg-white py-20 sm:py-28">
+      <Container>
+        <Reveal>
+          <SectionTitle
+            id="try-title"
+            eyebrow="Try it here"
+            title="Everything a good meeting needs."
+            lead="These work. Press the buttons."
+          />
+        </Reveal>
+        <Reveal className="mt-12">
+          <Demos />
+        </Reveal>
+      </Container>
     </section>
   );
 }
@@ -127,130 +192,56 @@ function Check() {
   );
 }
 
-function FeatureRow({
-  id,
-  eyebrow,
-  title,
-  lead,
-  points,
-  href,
-  picture,
-  flip,
-  tone = "white",
-}: {
-  id: string;
-  eyebrow: string;
-  title: string;
-  lead: string;
-  points: string[];
-  href: string;
-  picture: ReactNode;
-  flip?: boolean;
-  tone?: "white" | "surface";
-}) {
-  return (
-    <section
-      id={id}
-      aria-labelledby={`${id}-title`}
-      className={cn("scroll-mt-16 py-20 sm:py-28", tone === "surface" ? "bg-surface" : "bg-white")}
-    >
-      <Container className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
-        <div className={cn("lg:col-span-5", flip && "lg:order-2")}>
-          <p className="text-sm font-medium text-accent">{eyebrow}</p>
-          <h2
-            id={`${id}-title`}
-            className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl"
-          >
-            {title}
-          </h2>
-          <p className="mt-4 text-lg text-text-2 text-pretty">{lead}</p>
-          <ul className="mt-7 space-y-3">
-            {points.map((p) => (
-              <li key={p} className="flex gap-3 text-text">
-                <Check />
-                {p}
-              </li>
-            ))}
-          </ul>
-          <Link
-            href={href}
-            className="mt-8 inline-flex items-center gap-1.5 font-medium text-accent hover:underline"
-          >
-            Learn more about {eyebrow.toLowerCase()}
-            <span aria-hidden="true">→</span>
-          </Link>
-        </div>
-        <div className={cn("lg:col-span-7", flip && "lg:order-1")}>{picture}</div>
-      </Container>
-    </section>
-  );
-}
-
-const essentials: { icon: IconName; title: string; text: string }[] = [
-  { icon: "people", title: "Lobby", text: "You decide who comes in." },
-  { icon: "cc", title: "Live captions", text: "Made on your device, never uploaded." },
-  { icon: "rec", title: "Recording", text: "Everyone can see when it is on." },
-  { icon: "mic", title: "Noise suppression", text: "Keyboard and street noise filtered out." },
-  { icon: "effects", title: "Backgrounds", text: "Blur or replace, processed on your device." },
-  { icon: "rooms", title: "Breakout rooms", text: "Split into groups and bring everyone back." },
-];
-
-function Essentials() {
-  return (
-    <section aria-labelledby="essentials-title" className="bg-white py-20 sm:py-28">
-      <Container>
-        <h2
-          id="essentials-title"
-          className="max-w-2xl text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl"
-        >
-          Everything a good meeting needs.
-        </h2>
-        <ul className="mt-12 grid grid-cols-2 overflow-hidden rounded-xl border border-border-subtle lg:grid-cols-3">
-          {essentials.map((e) => (
-            <li
-              key={e.title}
-              className="-mt-px -ml-px border-t border-l border-border-subtle p-5 sm:p-8"
-            >
-              <span className="grid size-10 place-items-center rounded-lg bg-accent-subtle text-accent">
-                <CallIcon name={e.icon} size={20} />
-              </span>
-              <h3 className="mt-5 font-semibold">{e.title}</h3>
-              <p className="mt-1 text-text-2">{e.text}</p>
-            </li>
-          ))}
-        </ul>
-      </Container>
-    </section>
-  );
-}
-
 const audiences = [
   {
     title: "Teams",
     text: "Stand-ups, reviews and all-hands, with a board ready when words are not enough.",
+    photo: photos.work,
   },
-  { title: "Schools", text: "Live lessons, homework and grades, without five different apps." },
-  { title: "Families", text: "Large buttons, clear words and one link to join. Easy at any age." },
+  {
+    title: "Schools",
+    text: "Live lessons, homework and grades, without five different apps.",
+    photo: photos.learning,
+  },
+  {
+    title: "Families",
+    text: "Large buttons, clear words and one link to join. Easy at any age.",
+    photo: photos.family,
+  },
 ];
 
 function Audiences() {
   return (
     <section aria-labelledby="audiences-title" className="bg-surface py-20 sm:py-28">
       <Container>
-        <h2
-          id="audiences-title"
-          className="max-w-2xl text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl"
-        >
-          Built for work, school and home.
-        </h2>
-        <ul className="mt-12 grid gap-10 sm:grid-cols-3 sm:gap-8">
-          {audiences.map((a) => (
-            <li key={a.title} className="border-t-2 border-text pt-5">
-              <h3 className="text-lg font-semibold">{a.title}</h3>
-              <p className="mt-2 text-text-2">{a.text}</p>
-            </li>
-          ))}
-        </ul>
+        <Reveal>
+          <SectionTitle
+            id="audiences-title"
+            eyebrow="For everyone"
+            title="Built for work, school and home."
+          />
+        </Reveal>
+        <Reveal className="mt-12">
+          <ul className="grid gap-8 sm:grid-cols-3 sm:gap-6">
+            {audiences.map((a) => (
+              <li key={a.title} className="group">
+                <div className="overflow-hidden rounded-xl bg-border-subtle">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- photos we serve ourselves, already sized */}
+                  <img
+                    src={a.photo.src}
+                    alt={a.photo.alt}
+                    loading="lazy"
+                    width={1200}
+                    height={675}
+                    className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
+                  />
+                </div>
+                <h3 className="mt-5 text-lg font-semibold">{a.title}</h3>
+                <p className="mt-1.5 text-text-2">{a.text}</p>
+              </li>
+            ))}
+          </ul>
+        </Reveal>
       </Container>
     </section>
   );
@@ -299,31 +290,32 @@ function Privacy() {
 
 function ClosingCall() {
   return (
-    <section aria-labelledby="closing-title" className="bg-white pb-24 sm:pb-32">
-      <Container>
-        <div className="rounded-2xl bg-accent px-6 py-16 text-center text-white sm:px-12 sm:py-20">
+    <section aria-labelledby="closing-title" className="overflow-hidden bg-white pb-28 sm:pb-36">
+      <PeopleWall />
+      <Container className="relative -mt-24 sm:-mt-32">
+        <Reveal className="mx-auto max-w-2xl rounded-2xl bg-white px-6 py-12 text-center shadow-[0_1px_2px_rgba(16,24,40,0.06),0_30px_80px_-24px_rgba(16,24,40,0.35)] ring-1 ring-black/[0.06] sm:px-12 sm:py-14">
           <h2
             id="closing-title"
             className="text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-5xl"
           >
             Start your first meeting.
           </h2>
-          <p className="mt-4 text-lg text-white/85">Free for everyone. No time limits.</p>
+          <p className="mt-4 text-lg text-text-2">Free for everyone. No time limits.</p>
           <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
               href="/sign-in"
-              className="inline-flex h-12 items-center justify-center rounded-lg bg-white px-6 font-medium text-accent hover:bg-white/90"
+              className="inline-flex h-12 items-center justify-center rounded-lg bg-accent px-6 font-medium text-on-accent hover:bg-accent-hover"
             >
               Start free
             </Link>
             <Link
               href="/contact"
-              className="inline-flex h-12 items-center justify-center rounded-lg px-6 font-medium text-white ring-1 ring-white/50 hover:bg-white/10"
+              className="inline-flex h-12 items-center justify-center rounded-lg px-6 font-medium text-text ring-1 ring-border hover:bg-surface"
             >
               Contact us
             </Link>
           </div>
-        </div>
+        </Reveal>
       </Container>
     </section>
   );
