@@ -409,6 +409,18 @@ Architecture and product decision records. Newest decisions take precedence over
   6. Copy is cut to the minimum and brought up to date (all three products are built; Connect is not public yet). The Features page lists what is built, with the same pictures.
 - **Dependencies removed:** `@fontsource/instrument-serif`.
 
+### D-042 Website: real people, motion and things to try
+
+- **Date:** 2026-12-22. **Status:** accepted (owner request: "I need actual people... needs to be interactive, dynamic, moving, non AI. Look at Stripe, Netflix, Vercel").
+- **Context:** the D-041 structure was liked, but the drawn people looked fake and the page did not move. We studied Stripe (live product cards, two-tone headings), Vercel (sticky scroll story with a product picture that changes) and Netflix (a drifting wall of real imagery behind one call to action).
+- **Decision:**
+  1. Real people on short muted video clips and photos from Pexels, under the Pexels License (free for commercial use, no attribution required, no showing people in a bad light, no implied endorsement). We credit every creator anyway in `docs/MEDIA_CREDITS.md`. Names on the tiles are made up and the page says it is a sample meeting.
+  2. Media is served from our own site (`apps/web/public/media`, about 1.5 MB): 7 clips at 640 x 360, 7 seconds, no sound, plus 3 photos as WebP. No third-party requests, so the CSP and the "loads nothing from other servers" test stay as they are.
+  3. Home: a live sample call at the top (who is talking changes, someone waits in the lobby and is let in, a wave; click a person to pin them), a sticky scroll story through Meetings, Whiteboard and Classroom, five demos that really work in the page (lobby, captions, reactions and raised hand, breakout rooms, noise suppression), audience cards with photos, and a slowly drifting wall of people behind the closing call to action.
+  4. Motion rules: clips play only while on screen; one shared "Pause" switch stops every moving picture for the visit (WCAG 2.2.2); with reduced motion everything starts still on posters; content never depends on JavaScript to be visible.
+  5. The drawn product pictures keep their layout, with the drawn faces replaced by the same real clips (Features page included).
+- **Dependencies:** none added.
+
 
 ## Open decisions (owner input needed)
 

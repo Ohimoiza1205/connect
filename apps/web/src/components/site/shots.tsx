@@ -2,11 +2,13 @@ import type { CSSProperties, ReactNode } from "react";
 import { CallIcon, type IconName } from "@/components/call/icons";
 import { LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/cn";
+import { AutoVideo } from "./auto-video";
+import { clips, type Clip } from "./media";
 
 /*
  * Product pictures for the public website (D-041). Each one is drawn in HTML on a canvas 1200
  * units wide (see `.shot` in globals.css), copying the real screens of the app with sample
- * people and sample content. They are pictures, not working UI: the whole picture is one
+ * content. The people in them are real people on short video clips (D-042). They are pictures, not working UI: the whole picture is one
  * image to assistive technology, described by its `label`.
  */
 
@@ -75,225 +77,24 @@ export function Shot({
 }
 
 /* ------------------------------------------------------------------------------------------
-   Sample people. Flat portraits in front of a room wall, so a call looks like a call without
-   using photos of real people.
+   Sample people: short clips of real people from Pexels (D-042, credits in
+   docs/MEDIA_CREDITS.md). The names on the tiles are made up.
    ------------------------------------------------------------------------------------------ */
 
-type Hair = "short" | "long" | "bun" | "curly" | "crop";
-type Prop = "shelf" | "plant" | "frame" | "window";
-
-export type Person = {
-  name: string;
-  skin: string;
-  hair: string;
-  hairStyle: Hair;
-  shirt: string;
-  wall: string;
-  prop: Prop;
-};
+export type Person = Clip;
 
 export const people = {
-  bello: {
-    name: "Ms Bello",
-    skin: "#8d5a3b",
-    hair: "#1d1715",
-    hairStyle: "bun",
-    shirt: "#2f6f6a",
-    wall: "#e8e1d6",
-    prop: "shelf",
-  },
-  sam: {
-    name: "Sam",
-    skin: "#f0c6a4",
-    hair: "#6b4a2f",
-    hairStyle: "short",
-    shirt: "#3b5b9a",
-    wall: "#dde5ee",
-    prop: "frame",
-  },
-  grace: {
-    name: "Grace",
-    skin: "#c68863",
-    hair: "#2a1d17",
-    hairStyle: "long",
-    shirt: "#b4584a",
-    wall: "#efe6d8",
-    prop: "plant",
-  },
-  leo: {
-    name: "Leo",
-    skin: "#e2ae86",
-    hair: "#3a2a22",
-    hairStyle: "curly",
-    shirt: "#4b5563",
-    wall: "#e1e8df",
-    prop: "window",
-  },
-  kofi: {
-    name: "Kofi",
-    skin: "#5e3b27",
-    hair: "#151110",
-    hairStyle: "crop",
-    shirt: "#8a6d3b",
-    wall: "#e6e1ea",
-    prop: "plant",
-  },
-  maya: {
-    name: "Maya",
-    skin: "#f3d2b8",
-    hair: "#a0522d",
-    hairStyle: "long",
-    shirt: "#5b4a8a",
-    wall: "#f0ebe3",
-    prop: "frame",
-  },
+  bello: clips.teacher,
+  sam: clips.sam,
+  grace: clips.lena,
+  leo: clips.leo,
+  kofi: clips.host,
+  maya: clips.ana,
 } satisfies Record<string, Person>;
-
-function RoomProp({ prop }: { prop: Prop }) {
-  switch (prop) {
-    case "shelf":
-      return (
-        <g>
-          <rect x="24" y="96" width="120" height="6" fill="#00000014" />
-          <rect x="36" y="62" width="12" height="34" fill="#b4584a" opacity="0.55" />
-          <rect x="50" y="68" width="10" height="28" fill="#2f6f6a" opacity="0.5" />
-          <rect x="62" y="58" width="14" height="38" fill="#d9a441" opacity="0.55" />
-          <rect x="100" y="76" width="26" height="20" rx="3" fill="#00000012" />
-        </g>
-      );
-    case "plant":
-      return (
-        <g>
-          <rect x="318" y="196" width="40" height="44" rx="4" fill="#c9b8a3" />
-          <ellipse
-            cx="326"
-            cy="178"
-            rx="14"
-            ry="30"
-            fill="#5f8f6a"
-            transform="rotate(-20 326 178)"
-          />
-          <ellipse
-            cx="350"
-            cy="172"
-            rx="13"
-            ry="32"
-            fill="#4f7f5a"
-            transform="rotate(18 350 172)"
-          />
-          <ellipse cx="338" cy="160" rx="11" ry="30" fill="#6b9c75" />
-        </g>
-      );
-    case "frame":
-      return (
-        <g>
-          <rect x="296" y="40" width="78" height="96" fill="#ffffff" opacity="0.7" />
-          <rect x="304" y="48" width="62" height="80" fill="#c7d3e0" />
-          <path d="M304 128 L326 98 L340 112 L352 96 L366 128 Z" fill="#9fb3c8" />
-        </g>
-      );
-    case "window":
-      return (
-        <g>
-          <rect x="22" y="26" width="110" height="130" fill="#f6f8fb" />
-          <rect
-            x="22"
-            y="26"
-            width="110"
-            height="130"
-            fill="none"
-            stroke="#00000012"
-            strokeWidth="6"
-          />
-          <rect x="74" y="26" width="6" height="130" fill="#00000012" />
-        </g>
-      );
-  }
-}
-
-function HairBack({ style, color }: { style: Hair; color: string }) {
-  if (style === "long")
-    return (
-      <path
-        d="M150 148 C148 100 174 84 200 84 C226 84 252 100 250 148 L254 232 Q200 250 146 232 Z"
-        fill={color}
-      />
-    );
-  if (style === "bun") return <circle cx="200" cy="80" r="22" fill={color} />;
-  if (style === "curly")
-    return (
-      <g fill={color}>
-        {[
-          [160, 122],
-          [168, 100],
-          [184, 88],
-          [204, 84],
-          [224, 90],
-          [238, 104],
-          [244, 124],
-          [154, 144],
-          [246, 146],
-        ].map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r="18" />
-        ))}
-      </g>
-    );
-  return null;
-}
-
-function HairFront({ style, color }: { style: Hair; color: string }) {
-  switch (style) {
-    case "short":
-      return (
-        <path
-          d="M157 142 C154 100 178 88 202 88 C226 88 248 102 243 142 C238 120 224 110 200 112 C182 114 164 122 157 142 Z"
-          fill={color}
-        />
-      );
-    case "crop":
-      return (
-        <path
-          d="M159 132 C160 104 180 94 200 94 C222 94 240 104 241 132 C232 116 220 110 200 110 C180 110 166 118 159 132 Z"
-          fill={color}
-        />
-      );
-    case "long":
-    case "bun":
-      return (
-        <path
-          d="M156 146 C152 102 176 88 200 88 C226 88 250 104 244 146 C236 122 220 112 196 114 C178 116 162 128 156 146 Z"
-          fill={color}
-        />
-      );
-    case "curly":
-      return null;
-  }
-}
 
 /** A sample person on camera, filling its box. */
 export function Portrait({ person, className }: { person: Person; className?: string }) {
-  const p = person;
-  return (
-    <svg
-      viewBox="0 0 400 300"
-      preserveAspectRatio="xMidYMid slice"
-      className={cn("block size-full", className)}
-      aria-hidden="true"
-    >
-      <rect width="400" height="300" fill={p.wall} />
-      <rect y="240" width="400" height="60" fill="#00000008" />
-      <RoomProp prop={p.prop} />
-      <HairBack style={p.hairStyle} color={p.hair} />
-      <path d="M92 300 C98 236 140 214 200 211 C260 214 302 236 308 300 Z" fill={p.shirt} />
-      <path d="M176 214 Q200 236 224 214 Z" fill="#00000022" />
-      <rect x="185" y="176" width="30" height="44" rx="12" fill={p.skin} />
-      <rect x="185" y="190" width="30" height="16" fill="#00000018" />
-      <ellipse cx="157" cy="150" rx="8" ry="12" fill={p.skin} />
-      <ellipse cx="243" cy="150" rx="8" ry="12" fill={p.skin} />
-      <ellipse cx="200" cy="146" rx="43" ry="51" fill={p.skin} />
-      <HairFront style={p.hairStyle} color={p.hair} />
-    </svg>
-  );
+  return <AutoVideo clip={person} className={className} />;
 }
 
 function Initials({ name, color }: { name: string; color: string }) {
@@ -564,7 +365,7 @@ export function PrejoinShot({ className }: { className?: string }) {
             className="flex items-center rounded-md border border-[#8a919c]"
             style={{ height: u(44), paddingInline: u(12), marginTop: u(6), fontSize: u(15) }}
           >
-            Grace Adeyemi
+            Mei Lin
           </div>
           <div
             className="grid place-items-center rounded-md bg-[#1d5bd6] font-medium text-white"
@@ -737,7 +538,7 @@ export function BoardShot({ className }: { className?: string }) {
         >
           <span className="flex">
             {[
-              ["Ms Bello", "#2f6f6a"],
+              ["Mrs Hale", "#2f6f6a"],
               ["Sam", "#1d5bd6"],
               ["Grace", "#c2410c"],
             ].map(([n, c], i) => (
@@ -902,7 +703,7 @@ export function ClassShot({ className }: { className?: string }) {
                 Year 7 Maths
               </div>
               <div className="opacity-85" style={{ fontSize: u(14), marginTop: u(4) }}>
-                Ms Bello · 24 students
+                Mrs Hale · 24 students
               </div>
             </div>
             <span
@@ -980,10 +781,10 @@ export function ClassShot({ className }: { className?: string }) {
               </div>
               <div className="rounded-lg border border-[#e4e7eb]" style={{ padding: u(18) }}>
                 <div className="flex items-center" style={{ gap: u(10) }}>
-                  <Initials name="Ms Bello" color="#2f6f6a" />
+                  <Initials name="Mrs Hale" color="#2f6f6a" />
                   <div>
                     <div className="font-medium" style={{ fontSize: u(14) }}>
-                      Ms Bello
+                      Mrs Hale
                     </div>
                     <div className="text-[#5f6672]" style={{ fontSize: u(12) }}>
                       Yesterday

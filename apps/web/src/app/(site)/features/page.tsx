@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { MotionToggle } from "@/components/site/motion-toggle";
 import { PageIntro } from "@/components/site/page";
 import { BoardShot, ClassShot, MeetingShot } from "@/components/site/shots";
 import { fairUseLimits, productAreas } from "@/content/features";
@@ -53,6 +54,7 @@ export default function FeaturesPage() {
             ))}
           </ul>
         </nav>
+        <MotionToggle className="-ml-2 mt-6" />
       </PageIntro>
 
       {productAreas.map((area, i) => {

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-test.describe("home page (D-041)", () => {
+test.describe("home page (D-041, D-042)", () => {
   test("the join box explains a bad code and opens a meeting link", async ({ page }) => {
     await page.goto("/");
     const box = page.getByRole("textbox", { name: "Meeting code or link" });
@@ -29,10 +29,61 @@ test.describe("home page (D-041)", () => {
   test("product pictures are described as single images", async ({ page }) => {
     await page.goto("/");
     await expect(
-      page.getByRole("img", { name: /A Connect meeting in gallery view/ }),
-    ).toBeVisible();
-    await expect(page.getByRole("img", { name: /shared whiteboard/ })).toBeVisible();
-    await expect(page.getByRole("img", { name: /class page for Year 7 Maths/ })).toBeVisible();
+      page.getByRole("img", { name: /before joining a meeting/, includeHidden: true }).first(),
+    ).toBeAttached();
+    await expect(
+      page.getByRole("img", { name: /shared whiteboard/, includeHidden: true }).first(),
+    ).toBeAttached();
+    await expect(
+      page.getByRole("img", { name: /class page for Year 7 Maths/, includeHidden: true }).first(),
+    ).toBeAttached();
+  });
+
+  test("the sample call plays real people, can be paused and pins a person (D-042)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const pause = page.getByRole("button", { name: "Pause video" });
+    await expect(pause).toBeVisible();
+    const first = page.locator("video").first();
+    await expect
+      .poll(() => first.evaluate((v: HTMLVideoElement) => !v.paused && v.readyState > 1))
+      .toBe(true);
+    await pause.click();
+    await expect(page.getByRole("button", { name: "Play video" })).toBeVisible();
+    await expect.poll(() => first.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+    await page.getByRole("button", { name: "Pin Mei to the main view" }).click();
+    await expect(page.getByRole("button", { name: "Unpin Mei" })).toBeVisible();
+  });
+
+  test("with reduced motion the people stay still", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Play video" })).toBeVisible();
+    await page.waitForTimeout(800);
+    const playing = await page
+      .locator("video")
+      .evaluateAll((vs) => vs.filter((v) => !(v as HTMLVideoElement).paused).length);
+    expect(playing).toBe(0);
+  });
+
+  test("the demos work: admit from the lobby and open breakout rooms", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Admit" }).click();
+    await expect(page.getByText("Ana joined", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Open rooms" }).click();
+    await expect(page.getByRole("button", { name: "Bring everyone back" })).toBeVisible();
+    const sw = page.getByRole("switch", { name: "Noise suppression" });
+    await expect(sw).toHaveAttribute("aria-checked", "true");
+    await sw.click();
+    await expect(sw).toHaveAttribute("aria-checked", "false");
+  });
+
+  test("photos and clips are served from our own site", async ({ request }) => {
+    for (const path of ["/media/people/8685438.mp4", "/media/photos/7014805.webp"]) {
+      const res = await request.get(path);
+      expect(res.status(), path).toBe(200);
+    }
   });
 
   test("the handwriting font is served from our own site", async ({ request }) => {

@@ -230,3 +230,13 @@ The owner chose to see a hosting plan before anything goes live.
 - Features, About, Help, Security, Contact, Status, Accessibility and policy pages tightened and brought up to date. 404 kept (drag the dot back into the ring) in the light style.
 - Removed the product film, its export script, the try-it demos and the serif font.
 - Tests: `e2e/landing.spec.ts` now covers the join box, the forced light theme and picture descriptions, plus the 404; website headings updated.
+
+## 2026-12-22: Website with real people and motion (D-042)
+
+- Owner asked for real people and a page that moves and can be played with, like Stripe, Netflix and Vercel.
+- Added 7 short Pexels clips and 3 photos (credits in `docs/MEDIA_CREDITS.md`), served from our own site.
+- Home rebuilt around a live sample call (`components/site/live-call.tsx`), a sticky scroll story (`story.tsx`), five working demos (`demos.tsx`), photo audience cards and a moving wall of people (`people-wall.tsx`). Sections fade in once (`reveal.tsx`).
+- Drawn faces in the product pictures replaced with the real clips (`shots.tsx`, `auto-video.tsx`).
+- One pause switch for all moving pictures (`lib/site-motion.ts`); reduced motion starts everything still.
+- Tests: `e2e/landing.spec.ts` covers playing and pausing the call, pinning, reduced motion, the demos and the media files; the accessibility sweep passes.
+

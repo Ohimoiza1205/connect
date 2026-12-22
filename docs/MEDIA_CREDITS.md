@@ -1,0 +1,31 @@
+# Media credits
+
+Photos and video of real people on the public website (D-042). All come from [Pexels](https://www.pexels.com) under the [Pexels License](https://www.pexels.com/license/): free to use and change, including commercially, with no attribution required. The licence does not allow showing identifiable people in a bad light or suggesting that they endorse a product, so the website labels every call as a sample, uses made-up first names, and never quotes anyone.
+
+We credit the creators anyway. Files live in `apps/web/public/media/`.
+
+## Video clips (`media/people/`)
+
+Each clip was cut to 7 seconds, cropped to the face, scaled to 640 x 360, stripped of sound and encoded as H.264 with a JPG poster (same name).
+
+| File | Pexels video | Creator | Name used on the site |
+| --- | --- | --- | --- |
+| `8685438.mp4` | [A man using laptop while having online business meeting](https://www.pexels.com/video/8685438/) | ANTONI SHKRABA production | Daniel |
+| `8135789.mp4` | [Woman talking in an office](https://www.pexels.com/video/8135789/) | ANTONI SHKRABA production | Mei |
+| `7013395.mp4` | [Woman doing an online class](https://www.pexels.com/video/7013395/) | cottonbro studio | Mrs Hale |
+| `8136089.mp4` | [Man on a video call](https://www.pexels.com/video/8136089/) | ANTONI SHKRABA production | Sam |
+| `4962731.mp4` | [Woman talking to the camera](https://www.pexels.com/video/4962731/) | Tima Miroshnichenko | Ana |
+| `8439256.mp4` | [An elderly couple using a tablet](https://www.pexels.com/video/8439256/) | Kampus Production | Grandma and Grandpa |
+| `7686335.mp4` | [Man working on laptop](https://www.pexels.com/video/7686335/) | ArtHouse Studio | Leo |
+
+## Photos (`media/photos/`)
+
+Resized to 1200 pixels wide and saved as WebP.
+
+| File | Pexels photo | Creator | Used for |
+| --- | --- | --- | --- |
+| `7014805.webp` | [Distance learning](https://www.pexels.com/photo/7014805/) | cottonbro studio | Schools |
+| `8440984.webp` | [Elderly couple on a video call](https://www.pexels.com/photo/8440984/) | Kampus Production | Families |
+| `6985526.webp` | [Man in a video meeting](https://www.pexels.com/photo/6985526/) | Diva Plavalaguna | Teams |
+
+Titles above are short descriptions; the Pexels pages are the source of truth for each item. Before launch, re-check each link still resolves and keep this file next to any new media.
