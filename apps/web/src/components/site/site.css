@@ -585,6 +585,11 @@ button.site-link {
   top: calc(8.75rem + var(--returned));
 }
 
+@keyframes pin-in {
+  from {
+    transform: translateY(-100%);
+  }
+}
 /* Phones held upright: the call is laid straight onto the page, and its board stays at the top
    while the steps scroll under it. The slot keeps the board's full height, so nothing jumps when
    the board inside it gets smaller. Everything else keeps one card per step. */
@@ -592,6 +597,8 @@ button.site-link {
   .lesson-text {
     --pin: 4.5rem;
     --pinned: clamp(11.5rem, 28.5svh, 15rem);
+    /* The teacher and the comment under the pinned board, less the part of the slot that is empty. */
+    --gone: calc((100vw - 2.5rem) * (0.5625 - 412 / 344) + var(--pinned) + 10.5rem);
   }
   .lesson .lesson-hero,
   .lesson-hero > .lesson-own,
@@ -605,22 +612,30 @@ button.site-link {
     margin-top: 0.625rem;
   }
   .lesson-hero .stage-slot {
-    position: sticky;
+    position: relative;
     z-index: 10;
-    top: var(--pin);
+    top: 0;
     display: block;
     aspect-ratio: 344 / 412;
     margin-top: 0.625rem;
     pointer-events: none;
+  }
+  /* While the call is on, the board leaves with its buttons. It comes back, small, for the story,
+     and leaves again together with the teacher, who would otherwise pass behind it. */
+  .lesson-hero .stage-slot:not([data-at="0"]) {
+    position: sticky;
+    top: var(--pin);
+    margin-bottom: var(--gone);
+    animation: pin-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .lesson-hero .stage-slot:not([data-at="0"]) + .stage-bar {
+    margin-top: calc(0.625rem - var(--gone));
   }
   .lesson .lesson-hero .stage-slot > .stage-board {
     position: relative;
     height: 100%;
     aspect-ratio: auto;
     pointer-events: auto;
-    /* White around the pinned board hides the text passing behind it. */
-    box-shadow: 0 -8px 0 #fff;
-    transition: height 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .lesson .lesson-hero .stage-slot:not([data-at="0"]) > .stage-board {
     height: var(--pinned);
@@ -1112,11 +1127,20 @@ button.site-link {
   aspect-ratio: 1.15;
 }
 .views-row {
+  z-index: 1;
   display: grid;
   align-content: center;
-  padding: 1.5rem;
+  align-self: center;
+  margin: 1.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--c-border);
+  border-radius: 0.75rem;
+  background: #fff;
   opacity: 0;
   visibility: hidden;
+}
+.views-row > div:last-child {
+  border: 0;
 }
 .views-row > div {
   display: flex;
@@ -1137,12 +1161,22 @@ button.site-link {
 .views-row :is(dt, dd) {
   transition: opacity 320ms;
 }
-.views[data-staff="true"] .views-call {
+/* What staff cannot see stays in its place, closed. */
+.views :is(.views-call > p, .stage-face > *, .views-board > *) {
+  transition:
+    opacity 260ms,
+    visibility 0s;
+}
+.views[data-staff="true"] :is(.views-call > p, .stage-face > *, .views-board > *) {
   opacity: 0;
   visibility: hidden;
   transition:
     opacity 260ms,
     visibility 0s 260ms;
+}
+.views[data-staff="true"] :is(.stage-face, .views-board) {
+  border-color: transparent;
+  background: #e6e9ee;
 }
 .views[data-staff="true"] .views-row {
   opacity: 1;
@@ -1193,7 +1227,8 @@ button.site-link {
   }
   .views-row {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    padding: 0 2.5rem;
+    margin: 2rem;
+    padding: 0 1.75rem;
   }
   .views-row dd {
     width: max-content;
@@ -1201,7 +1236,7 @@ button.site-link {
   .views-row > div {
     display: block;
     padding: 1.25rem 0;
-    border-block: 1px solid var(--c-border);
+    border: 0;
   }
   .views-row dt {
     width: auto;
@@ -1290,8 +1325,11 @@ button.site-link {
   display: grid;
   gap: 2rem;
 }
-.practice-make-board {
+.practice-make > * {
   min-width: 0;
+}
+.practice-make .site-button {
+  overflow-wrap: anywhere;
 }
 @media (min-width: 60rem) {
   .practice-make {
@@ -1303,6 +1341,8 @@ button.site-link {
   }
 }
 .practice-bubble {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 0.875rem 1.125rem;
   border: 1px solid var(--c-border-subtle);
   border-radius: 1.125rem 1.125rem 1.125rem 0.3125rem;
@@ -1628,6 +1668,9 @@ button.site-link {
   }
 }
 /* A page folded across the middle: the flap covers what the other person drew. */
+.draw-page {
+  align-items: start;
+}
 .draw-page .keepsake-board {
   position: relative;
   perspective: 70rem;
@@ -1873,6 +1916,8 @@ button.site-link {
   gap: 0.625rem;
 }
 .heard-tools button {
+  min-width: 0;
+  max-width: 100%;
   min-height: 3rem;
   padding: 0.375rem 1.125rem;
   border: 1px solid var(--c-border-strong);
@@ -1888,7 +1933,7 @@ button.site-link {
   font-size: 0.875rem;
 }
 .heard[data-view="large"] :is(.heard-tools button, .heard-said) {
-  font-size: 1.875rem;
+  font-size: clamp(1.25rem, 0.75rem + 5vw, 1.875rem);
 }
 .heard[data-view="large"] .stage-name {
   font-size: clamp(1rem, 0.7rem + 1.2vw, 1.375rem);
@@ -2353,6 +2398,11 @@ button.site-link {
 .todo-under li button:hover {
   background: var(--c-accent-subtle);
 }
+.todo-person ul:empty::before {
+  display: none;
+  color: var(--c-text-2);
+  content: "Nothing to do yet";
+}
 .todo-hint:empty {
   display: none;
 }
@@ -2369,6 +2419,9 @@ button.site-link {
   .todo-line input {
     padding: 0 0.75rem;
     font-size: 1rem;
+  }
+  .todo-person ul:empty::before {
+    display: block;
   }
   .todo-people {
     grid-template-columns: minmax(0, 1fr);
@@ -2395,5 +2448,80 @@ button.site-link {
   .todo-form,
   .todo-person ul {
     display: none;
+  }
+}
+
+/*
+ * The samples, for text so large that a phone holds fewer than about 30 letters in a line (see
+ * "Text set so large" above): what stood side by side stands in a column. Last, so that it wins.
+ */
+@media (max-width: 19.5rem) {
+  .practice-picture:has(> .practice-message) {
+    place-items: center stretch;
+  }
+  .practice-body {
+    padding: 0.5rem;
+  }
+  .practice-message {
+    padding: 0.375rem;
+  }
+  .practice-bubble {
+    padding: 0.5rem 0.625rem;
+  }
+  .practice-message,
+  .practice-bubble {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .practice-bubble .whitespace-nowrap {
+    white-space: normal;
+  }
+  .stage-title {
+    flex-wrap: wrap;
+  }
+  .stage-title > *,
+  .stage-switch {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .stage-switch {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .door-knock {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .door-knock > * {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .views-row {
+    margin: 0.5rem;
+    padding-inline: 0.5rem;
+  }
+  .views-row dt {
+    width: 100%;
+  }
+  .door-knock {
+    inset-inline: 0.5rem;
+  }
+  .door-knock button {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+  .stage-title p {
+    flex-shrink: 1;
+  }
+  .print-row > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .todo-person {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .print-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

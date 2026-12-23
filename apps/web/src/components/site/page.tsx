@@ -16,7 +16,7 @@ export function PageIntro({
 }) {
   return (
     <div className="page-intro mx-auto w-full max-w-7xl px-5 pt-12 pb-10 sm:pt-20 sm:pb-14 lg:px-8">
-      <div className="flex items-center justify-between gap-16">
+      <div className="flex items-start justify-between gap-16">
         <div className="min-w-0">
           <h1 className="site-h1 max-w-3xl">{title}</h1>
           {lead ? (

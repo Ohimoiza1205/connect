@@ -17,7 +17,7 @@ export function cleanName(text: string): string {
     // Some "letters" show nothing at all. The joiner that Persian names need comes back below.
     .replace(/(?!\u200c)\p{Default_Ignorable_Code_Point}/gu, "")
     .replace(/(?<!\p{Script=Arabic})\u200c|\u200c(?!\p{Script=Arabic}|$)/gu, "")
-    .replace(/[^\p{L}\p{M}\u200c' \u2019&\u00b7.-]/gu, "")
+    .replace(/[^\p{L}\p{M}\u200c' \u2019&\u00b7\u30fb.-]/gu, "")
     // Accents can be piled up until they cover the lines above and below.
     .replace(/(\p{M}{2})\p{M}+/gu, "$1")
     .replace(/\s+/g, " ")
