@@ -19,6 +19,12 @@ import { exportBoard } from "./export";
 import { importFile } from "./import-file";
 import { STATUS_TEXT, type SyncStatus, type WhiteboardHandle } from "./types";
 import { Whiteboard } from "./whiteboard";
+import dynamic from "next/dynamic";
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import type { BinaryFiles } from "@excalidraw/excalidraw/types";
+import { stepsOf, type Mark } from "@/lib/steps";
+
+const StepsView = dynamic(() => import("./steps-view"), { ssr: false });
 
 export type BoardRole = "owner" | "editor" | "viewer";
 
@@ -54,15 +60,37 @@ export function BoardPage(props: BoardPageProps) {
   const [panel, setPanel] = useState<Panel>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** A worked example being written again, over the board. */
+  const [steps, setSteps] = useState<{
+    elements: readonly ExcalidrawElement[];
+    files: BinaryFiles;
+  } | null>(null);
+  const [hasSteps, setHasSteps] = useState(false);
   const handle = useRef<WhiteboardHandle | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   /** A student at work on it for an assignment goes back there when it is done. */
   const homework = props.place?.work && !props.locked ? props.place : null;
+  const lesson = props.place !== null && !props.place.work;
   const canDraw = props.role !== "viewer" && !props.locked;
 
   const onReady = useCallback((h: WhiteboardHandle | null) => {
     handle.current = h;
   }, []);
+
+  const onStatus = useCallback(
+    (s: SyncStatus) => {
+      setStatus(s);
+      // Something the teacher gave the class: it can be followed one step at a time.
+      const drawn = handle.current?.api.getSceneElements();
+      if (lesson && drawn && s !== "saving")
+        setHasSteps(stepsOf(drawn as unknown as Mark[]).length > 1);
+    },
+    [lesson],
+  );
+  function showSteps() {
+    const h = handle.current;
+    if (h) setSteps({ elements: [...h.api.getSceneElements()], files: h.api.getFiles() });
+  }
 
   async function onImport(file: File) {
     const h = handle.current;
@@ -185,6 +213,11 @@ export function BoardPage(props: BoardPageProps) {
             Share
           </Button>
         ) : null}
+        {hasSteps && !canDraw && !steps ? (
+          <Button onClick={showSteps} data-steps-button className="h-11">
+            Step by step
+          </Button>
+        ) : null}
         {homework ? (
           <Link
             href={homework.href}
@@ -207,6 +240,9 @@ export function BoardPage(props: BoardPageProps) {
               </>
             }
           >
+            {hasSteps && canDraw ? (
+              <MenuButton onClick={showSteps}>See it step by step</MenuButton>
+            ) : null}
             {canDraw ? (
               <>
                 <MenuButton disabled={busy} onClick={() => fileInput.current?.click()}>
@@ -279,14 +315,19 @@ export function BoardPage(props: BoardPageProps) {
       ) : null}
       <div className="relative flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
-          <Whiteboard
-            ticketEndpoint={`/api/boards/${props.boardId}/ticket`}
-            boardId={props.boardId}
-            userName={props.userName}
-            canExport={props.canExport}
-            onReady={onReady}
-            onStatus={setStatus}
-          />
+          <div className="h-full" inert={steps !== null}>
+            <Whiteboard
+              ticketEndpoint={`/api/boards/${props.boardId}/ticket`}
+              boardId={props.boardId}
+              userName={props.userName}
+              canExport={props.canExport}
+              mine={props.role === "owner"}
+              penReady={homework !== null}
+              onReady={onReady}
+              onStatus={onStatus}
+            />
+          </div>
+          {steps ? <StepsView {...steps} onClose={() => setSteps(null)} /> : null}
         </div>
         {panel === "share" && props.sharing ? (
           <SharePanel

@@ -268,7 +268,8 @@ export function Menu({
       if (!root.current?.contains(e.target as Node)) setOpen(false);
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      // A question that is open in front of the list is answered first.
+      if (e.key !== "Escape" || root.current?.querySelector("dialog[open]")) return;
       setOpen(false);
       trigger.current?.focus();
     };

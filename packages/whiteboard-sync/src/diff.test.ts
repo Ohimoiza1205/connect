@@ -44,6 +44,32 @@ function link(a: Y.Doc, b: Y.Doc) {
 }
 
 describe("element diff", () => {
+  it("deletes the chosen elements, also when they were moved to the back", () => {
+    const a = side();
+    const b = side();
+    link(a.doc, b.doc);
+    const el = (id: string) => ({ id, version: 1 });
+    a.write(["s1", "s2", "s3", "s4", "s5"].map(el));
+    a.write(["s4", "s1", "s2", "s3", "s5"].map(el));
+    a.write(["s2", "s3", "s5"].map(el));
+    expect(a.read().map((e) => e.id)).toEqual(["s2", "s3", "s5"]);
+    expect(b.read().map((e) => e.id)).toEqual(["s2", "s3", "s5"]);
+  });
+  it("deletes the chosen elements of two people who drew at the same time", () => {
+    const a = side();
+    const b = side();
+    const el = (id: string) => ({ id, version: 1 });
+    a.write(["a1", "a2", "a3"].map(el));
+    b.write(["b1", "b2", "b3"].map(el));
+    const [ua, ub] = [Y.encodeStateAsUpdate(a.doc), Y.encodeStateAsUpdate(b.doc)];
+    Y.applyUpdate(a.doc, ub, "remote");
+    Y.applyUpdate(b.doc, ua, "remote");
+    link(a.doc, b.doc);
+    a.resync();
+    a.write(a.read().filter((e) => !["a1", "b1"].includes(e.id)));
+    expect([...a.read().map((e) => e.id)].sort()).toEqual(["a2", "a3", "b2", "b3"]);
+    expect([...b.read().map((e) => e.id)].sort()).toEqual(["a2", "a3", "b2", "b3"]);
+  });
   it("adds elements in order and syncs them to another document", () => {
     const a = side();
     const b = side();

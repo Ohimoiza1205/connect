@@ -333,6 +333,7 @@ export async function callsBetween(
   me: string,
   other: string,
   since = new Date(0),
+  until?: Date,
   take = 1000,
 ): Promise<CallLine[]> {
   if (!other) return [];
@@ -342,7 +343,7 @@ export async function callsBetween(
         { callerId: me, calleeId: other },
         { callerId: other, calleeId: me },
       ],
-      createdAt: { gte: since },
+      createdAt: { gte: since, ...(until ? { lt: until } : {}) },
     },
     orderBy: { createdAt: "desc" },
     take,

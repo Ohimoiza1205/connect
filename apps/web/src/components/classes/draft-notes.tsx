@@ -22,7 +22,7 @@ export function keepWords<T>(draft: Draft<T>, action: Action): Action {
       // Going to another page is how some buttons end.
       unstable_rethrow(error);
       draft.resume();
-      return { error: "That did not get through. Your words are still here: try again." };
+      return { error: "We could not tell if that arrived. Your words are still here." };
     }
   };
 }

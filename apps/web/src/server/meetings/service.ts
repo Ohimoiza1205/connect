@@ -237,6 +237,8 @@ export async function saveScheduledMeeting(
   host: Host,
   input: ScheduleInput,
   existingId?: string,
+  /** For a new one, so that asking twice makes one meeting (once.ts). */
+  newId?: string,
 ): Promise<{ meeting: Meeting; told: Told }> {
   const prisma = db();
   const typed = new Set(input.invitees.map(normaliseEmail));
@@ -306,7 +308,7 @@ export async function saveScheduledMeeting(
   } else {
     meeting = await withUniqueCode((code) =>
       prisma.meeting.create({
-        data: { id: randomUUID(), code, hostId: host.id, kind: "scheduled", ...data },
+        data: { id: newId ?? randomUUID(), code, hostId: host.id, kind: "scheduled", ...data },
       }),
     );
   }

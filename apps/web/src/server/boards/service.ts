@@ -6,6 +6,7 @@ import * as Y from "yjs";
 import type { Board, Prisma } from "@/generated/prisma/client";
 import type { KeptDrawing } from "@/lib/kept-drawing";
 import { db } from "../db";
+import { onceId } from "../once";
 import { effectiveRole, meetingIsOpen } from "../calls/rules";
 import {
   boardRoleFor,
@@ -267,6 +268,91 @@ export async function copyBoard(boardId: string, userId: string, title?: string)
     },
     select: { id: true, title: true },
   });
+}
+
+/** The biggest whiteboard that a whole class may copy: thirty copies of it are kept. */
+const MAX_WORKSHEET_BYTES = 10 * 1024 * 1024;
+
+/** Which board is this student's own copy of a whiteboard that came with an assignment. */
+export const worksheetCopyId = (assignmentId: string, boardId: string, studentId: string) =>
+  onceId("worksheet", studentId, assignmentId, boardId);
+
+/**
+ * A student's own copy of a whiteboard attached to an assignment, to write on. There is one for
+ * each student: pressed again, or taken off the work and pressed again, it is the same one with
+ * what they wrote. The caller has checked that they are a student with this work to do. A copy is
+ * theirs to keep, so the owner's export setting counts.
+ */
+export async function copyWorksheet(
+  assignmentId: string,
+  boardId: string,
+  student: { id: string; name: string },
+): Promise<{ id: string; title: string; made: boolean } | "too_big" | "empty" | null> {
+  const prisma = db();
+  const a = await prisma.assignmentAttachment.findFirst({
+    where: { assignmentId, boardId },
+    select: {
+      board: { select: { title: true, viewersCanExport: true, sizeBytes: true, editedAt: true } },
+    },
+  });
+  if (!a?.board?.viewersCanExport) return null;
+  const id = worksheetCopyId(assignmentId, boardId, student.id);
+  const have = await prisma.board.findFirst({
+    where: { id, ownerId: student.id },
+    select: { id: true, title: true, createdAt: true, editedAt: true },
+  });
+  // Opened while the teacher was still drawing, and nothing written on it yet: it is taken anew.
+  const untouched =
+    have &&
+    (have.editedAt?.getTime() ?? 0) - have.createdAt.getTime() < 2000 &&
+    a.board.editedAt !== null &&
+    a.board.editedAt > have.createdAt;
+  if (have && !untouched) return { id, title: have.title, made: false };
+  if (a.board.sizeBytes > MAX_WORKSHEET_BYTES) return "too_big";
+  const from = await prisma.board.findUnique({ where: { id: boardId }, select: { state: true } });
+  // The teacher may be drawing it at this moment: an empty copy would stay empty for good.
+  if (!from?.state) return "empty";
+  const state = Buffer.from(withoutErased(from.state));
+  if (have) {
+    const now = new Date();
+    await prisma.board.updateMany({
+      where: { id, ownerId: student.id, editedAt: have.editedAt },
+      data: { state, sizeBytes: state.length, editedAt: now, createdAt: now },
+    });
+    return { id, title: have.title, made: false };
+  }
+  const title = cleanTitle(`${a.board.title} (${student.name})`);
+  const r = await prisma.board.createMany({
+    data: {
+      id,
+      ownerId: student.id,
+      title,
+      state,
+      sizeBytes: state.length,
+      editedAt: new Date(),
+    },
+    skipDuplicates: true,
+  });
+  return { id, title, made: r.count > 0 };
+}
+
+/** Boards to choose from: a person's own, with something on them. */
+export async function ownBoards(userId: string) {
+  return db().board.findMany({
+    where: { ownerId: userId, meetingId: null, editedAt: { not: null } },
+    orderBy: { editedAt: "desc" },
+    take: 60,
+    select: { id: true, title: true },
+  });
+}
+
+/** The drawing of somebody's own standalone board, to use it somewhere else as well. */
+export async function ownDrawing(boardId: string, userId: string) {
+  const b = await db().board.findFirst({
+    where: { id: boardId, ownerId: userId, meetingId: null },
+    select: { state: true },
+  });
+  return b?.state ? withoutErased(b.state) : null;
 }
 
 /** What a block does to a share by name or by link. */

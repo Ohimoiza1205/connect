@@ -704,6 +704,36 @@ Turned down: letting absent pupils copy the board themselves (a teacher should l
 
 **Checked:** 536 unit tests. In the browser: the new suite for the Join button on a computer and a phone, accessibility of every page, access rules, safety, calls, breakout rooms, lessons, classes, assignments, grading, messages, meetings, speed.
 
+### Round 11, 2026-12-23: worksheets, and a bad connection
+
+**Three fresh reviewers first.** One attacked round 10 (8 defects), one used the app at 400 kbit/s with lost answers (10 findings), one prepared a maths lesson on the whiteboard (12 findings). The worst: pupils could not write on a worksheet they were given, one Undo took back many strokes, an eraser could delete the worksheet, and "Turn in" said that it failed when it had worked.
+
+**Debate: "Show me again" and "Write on your copy"** (one round, three separate reviewers, each asked for a verdict)
+
+| Who | Position | What came of it |
+| --- | --- | --- |
+| Teacher | Build. At nine in the evening a pupil has the answer, not the order. One press for each line, because every pause is wrong for someone | "Next step" is the main button, nothing goes on by itself |
+| Designer | Build it small. No speed, no slider, no second mode for reduced motion. "Again" presumes they saw it live | "Step by step", "Once more", "Show all" |
+| Architect | Order is there, times are not. Never cut the live drawing: use a second one over it. Drop starting from a stroke that was touched | A drawing of its own over the board. Starting from a stroke was dropped |
+| Sceptic and privacy | It could show an answer that was covered on purpose. A copy needs its own way in with its own checks, one for each student, with a size | Filled shapes are there from the start. `copyWorksheet` apart from `copyBoard`, a fixed id, 10 MB |
+
+**Built.** See D-071.
+
+**Attack on the result.** One reviewer, 10 defects, 9 of them proved, all fixed:
+
+- An old one, worse than anything new: deleting several strokes at once deleted neighbours in the shared list. After "send to back", or after two people drew at the same time, those were other strokes, for everybody.
+- After Rejoin with the microphone switched off, a return that was still on its way could take the person in with it on.
+- Two tabs of one person threw each other out in turns.
+- A passcode changed after a lost answer was ignored.
+- A second copy of the same worksheet could not be brought into a call.
+- A pen with a background colour, fractions, a slow pen lift, Escape and focus in the step view, "Earlier messages" with nothing behind it, and a copy taken too early.
+
+**Tried by hand.** The connection of a running call was cut for 47 seconds until it dropped. It came back by itself, still muted.
+
+**Turned down.** Starting a step from a stroke that is touched (needs its own way of finding strokes, and hides a rule), frozen worksheets for the whole class, turning off preloading of links in lists (each page would open later for everyone to save the server a little).
+
+**Left.** Page arrows and marks on boards with several pages, formulas, following what another person looks at, drawing with only a keyboard.
+
 ## Security and admin
 
 ### Round 1, 2026-12-23: closing the holes

@@ -8,7 +8,13 @@ export type WorkItem = {
   title: string;
   url: string | null;
   file: { id: string; name: string; sizeBytes: number; mime?: string } | null;
-  board: { id: string; title: string; editedAt?: Date | null; sizeBytes?: number } | null;
+  board: {
+    id: string;
+    title: string;
+    editedAt?: Date | null;
+    sizeBytes?: number;
+    viewersCanExport?: boolean;
+  } | null;
 };
 
 export function fileSize(bytes: number) {
@@ -27,12 +33,15 @@ export function WorkItems({
   empty,
   remove,
   boardNote,
+  extra,
 }: {
   items: WorkItem[];
   label: string;
   empty?: string;
   remove?: (itemId: string) => () => Promise<void>;
   boardNote?: string;
+  /** Something more to do with an item. */
+  extra?: (item: WorkItem) => React.ReactNode;
 }) {
   if (items.length === 0) {
     return empty ? <p className="text-text-2">{empty}</p> : null;
@@ -82,6 +91,7 @@ export function WorkItems({
                 </p>
               </div>
             )}
+            {extra?.(m)}
             {remove ? (
               <form action={remove(m.id)}>
                 <button type="submit" className="min-h-11 text-text-2 hover:text-danger">

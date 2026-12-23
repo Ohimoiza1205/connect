@@ -662,8 +662,13 @@ export async function dueNext(classId: string, studentId: string | null, now = n
   });
 }
 
-export async function createPost(classId: string, authorId: string, body: string) {
-  return db().classPost.create({ data: { id: randomUUID(), classId, authorId, body } });
+/** False when this very post is there already (see once.ts). */
+export async function createPost(id: string, classId: string, authorId: string, body: string) {
+  const r = await db().classPost.createMany({
+    data: { id, classId, authorId, body },
+    skipDuplicates: true,
+  });
+  return r.count > 0;
 }
 
 export async function postInClass(postId: string, classId: string) {
@@ -674,8 +679,11 @@ export async function deletePost(postId: string) {
   await db().classPost.delete({ where: { id: postId } });
 }
 
-export async function createComment(postId: string, authorId: string, body: string) {
-  return db().classComment.create({ data: { id: randomUUID(), postId, authorId, body } });
+export async function createComment(id: string, postId: string, authorId: string, body: string) {
+  await db().classComment.createMany({
+    data: { id, postId, authorId, body },
+    skipDuplicates: true,
+  });
 }
 
 export async function commentInClass(commentId: string, classId: string) {

@@ -1,4 +1,5 @@
 "use server";
+import { onceId } from "../once";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -78,7 +79,10 @@ export async function sendMessageAction(
   if (!(await consume(`dm-send:${user.id}`, 120, 600))) {
     return { error: "You are sending messages very fast. Please wait a few minutes." };
   }
-  const r = await sendMessage(conversationId, user, other.id, { body });
+  const r = await sendMessage(conversationId, user, other.id, {
+    body,
+    id: onceId("message", user.id, fd.get("once"), `${conversationId} ${body}`),
+  });
   if (!r.ok) return { error: r.reason };
   revalidatePath("/messages", "layout");
   return { ok: "Sent.", at: Date.now() };

@@ -39,6 +39,12 @@ function imageSize(dataUrl: string): Promise<{ width: number; height: number }> 
   });
 }
 
+/** Where something that is added goes: to the right of what is there. */
+export function importedPlace(existing: readonly { x: number; width: number }[]) {
+  const right = existing.reduce((m, e) => Math.max(m, e.x + e.width), 0);
+  return { x: existing.length > 0 ? right + 80 : 0, y: 0 };
+}
+
 /** Re-encodes an image to at most PAGE_WIDTH wide, as JPEG, so boards stay small. */
 async function shrink(dataUrl: string): Promise<{ url: string; width: number; height: number }> {
   const { width, height } = await imageSize(dataUrl);
@@ -84,7 +90,8 @@ async function renderPdf(file: File, onProgress: (done: number, total: number) =
 
 /**
  * Adds a PDF (one image per page, stacked top to bottom) or an image to the right of what is on
- * the board, so people can write on it. Everything happens in the browser.
+ * the board, so people can write on it. The pages are fixed in place: an eraser or an arrow key must
+ * not take the worksheet away from under the writing (see pages.ts). Everything happens in the browser.
  */
 export async function importFile(
   api: ExcalidrawImperativeAPI,
@@ -107,9 +114,8 @@ export async function importFile(
 
   const { convertToExcalidrawElements } = await loadExcalidraw();
   const existing = api.getSceneElements();
-  const right = existing.reduce((m, e) => Math.max(m, e.x + e.width), 0);
-  const x = existing.length > 0 ? right + 80 : 0;
-  let y = 0;
+  const { x, y: top } = importedPlace(existing);
+  let y = top;
   const files: BinaryFileData[] = [];
   const skeletons = [];
   const now = Date.now();
@@ -121,7 +127,15 @@ export async function importFile(
       mimeType: p.url.startsWith("data:image/png") ? "image/png" : "image/jpeg",
       created: now,
     });
-    skeletons.push({ type: "image" as const, fileId: id, x, y, width: p.width, height: p.height });
+    skeletons.push({
+      type: "image" as const,
+      fileId: id,
+      x,
+      y,
+      width: p.width,
+      height: p.height,
+      locked: true,
+    });
     y += p.height + 40;
   }
   api.addFiles(files);
