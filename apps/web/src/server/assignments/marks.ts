@@ -68,24 +68,32 @@ export async function saveMarks(
   });
 }
 
-/** Gives the student what the teacher wrote, in the same step as the grade. */
+/**
+ * Gives the student what the teacher wrote, in the same step as the grade. `fresh` counts the pieces
+ * of work whose marks they have not had yet.
+ */
 export async function returnMarks(tx: Prisma.TransactionClient, submissionId: string) {
   const items = await tx.submissionItem.findMany({
     where: { submissionId, marks: { isNot: null } },
     select: { id: true, marks: true, board: { select: { editedAt: true } } },
   });
   let notes = 0;
+  let fresh = 0;
   for (const i of items) {
     // Written about an earlier version of the whiteboard: what was returned then stays.
     if (i.marks!.draftBasis !== basisOf(i)) continue;
     const marks = worthGiving(stored(i.marks!.draft));
     notes += marks.filter((m) => m.kind === "note").length;
+    const had = JSON.stringify(worthGiving(stored(i.marks!.returned)));
+    if (JSON.stringify(marks) !== had || i.marks!.returnedBasis !== i.marks!.draftBasis) {
+      if (marks.length > 0 || had !== "[]") fresh++;
+    }
     await tx.workMark.update({
       where: { itemId: i.id },
       data: { returned: json(marks), returnedBasis: i.marks!.draftBasis },
     });
   }
-  return notes;
+  return { notes, fresh };
 }
 
 /** What came back to the student. `there` is false once they changed the whiteboard under it. */

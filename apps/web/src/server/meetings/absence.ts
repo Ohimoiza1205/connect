@@ -10,7 +10,7 @@ import { nextOf, occurrencesOf, type Occurrence } from "./series";
 import type { Recurrence } from "./time";
 
 /**
- * "I can't come" (D-068). The only answer there is: silence is not a "no", and there is no "yes"
+ * "I can't come" (D-067). The only answer there is: silence is not a "no", and there is no "yes"
  * that someone would have to be asked for. Only the host sees it.
  */
 
@@ -88,7 +88,9 @@ export function cantComeLink(inviteId: string, day?: string): string {
 const invitation = {
   include: {
     absences: true,
-    meeting: { include: { changes: true, host: { select: { name: true, timeZone: true } } } },
+    meeting: {
+      include: { changes: true, host: { select: { name: true, timeZone: true, status: true } } },
+    },
   },
 } as const;
 
@@ -101,7 +103,7 @@ export async function invitationByLink(id: string, s: string): Promise<Invitatio
   const got = Buffer.from(s);
   if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
   const found = await load(id);
-  return found && stillOn(found) ? found : null;
+  return found && stillOn(found) && found.meeting.host.status === "active" ? found : null;
 }
 
 /** The invitation of someone who is signed in. */
@@ -145,38 +147,40 @@ export async function answer(
   const prisma = db();
   const key = every ? "" : day;
   const aboutAt = every && !once ? null : date.start;
-  const before = i.absences.some(
-    (a) => a.day === key && a.aboutAt?.getTime() === aboutAt?.getTime(),
-  );
   // Whether the host would get to see one more. If not, what they see stays as it is: an answer
   // that vanishes would tell them about the block.
   const after = { day: "new", aboutAt: null, createdAt: new Date() };
   const heard =
     ((await saidToHost(m.hostId, [{ ...i, absences: [after] }])).get(i.id) ?? []).length > 0;
-  if (cannot && !before) {
-    await prisma.$transaction([
+  let fresh = false;
+  if (cannot) {
+    fresh = await prisma.$transaction(async (tx) => {
+      // One at a time for each invitation: pressing twice is one answer. Gone if it was taken back.
+      const [row] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM meeting_invite WHERE id = ${i.id} FOR UPDATE`;
+      if (!row) return false;
+      const said = await tx.meetingAbsence.findFirst({ where: { inviteId: i.id, day: key } });
+      if (said && said.aboutAt?.getTime() === aboutAt?.getTime()) return false;
       // Every date holds the single ones as well.
-      prisma.meetingAbsence.deleteMany({
+      await tx.meetingAbsence.deleteMany({
         where: { inviteId: i.id, ...(every && heard ? {} : { day: key }) },
-      }),
-      prisma.meetingAbsence.create({
-        data: { inviteId: i.id, day: key, aboutAt },
-      }),
-    ]);
-  } else if (!cannot)
-    await prisma.meetingAbsence.deleteMany({ where: { inviteId: i.id, day: key } });
+      });
+      await tx.meetingAbsence.create({ data: { inviteId: i.id, day: key, aboutAt } });
+      return true;
+    });
+  } else await prisma.meetingAbsence.deleteMany({ where: { inviteId: i.id, day: key } });
 
   // One quiet line for the host, under the name they know this person by.
   const faces = await facesFor({ id: m.hostId }, [{ id: m.id, hostId: m.hostId, hostName: "" }]);
   const title = `${faces.get(m.id)!.names.get(i.id) ?? i.email} can't come to ${m.title}`;
-  const href = `/meetings/${m.id}`;
+  // The invitation is in the address, so this news is found again after the meeting got a new name.
+  const href = `/meetings/${m.id}#${i.id}`;
   if (!cannot) {
     await prisma.notification.deleteMany({
       where: {
         userId: m.hostId,
         type: "meeting_invite",
         href,
-        title,
         readAt: null,
         // They may have said the same about another date, which still stands.
         aboutAt,
@@ -184,7 +188,7 @@ export async function answer(
     });
     return "ok";
   }
-  if (!before && heard) {
+  if (fresh && heard) {
     await notify(
       [m.hostId],
       {

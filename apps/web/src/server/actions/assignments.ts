@@ -261,6 +261,7 @@ export async function addWorkLinkAction(
 /** A new whiteboard for this assignment, owned by the student; their teachers can view it. */
 export async function newWorkBoardAction(classId: string, assignmentId: string) {
   const { user, assignment } = await authorise(classId, assignmentId, "submit_work");
+  if (!(await consume(`new-board:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) return;
   const board = await createBoard(user.id, `${assignment!.title} (${user.name})`);
   const ok = await addWorkItem(assignmentId, user.id, {
     kind: "board",
@@ -368,12 +369,17 @@ export async function turnInAction(
   if (r === "closed")
     return { error: "The due time has passed and this assignment does not take late work." };
   if (r === "ok") {
-    await notify(await classPeople(classId, "teachers"), {
-      type: "work_turned_in",
-      title: `${user.name} turned in ${assignment!.title}`,
-      href: `${pathOf(classId, assignmentId)}/students/${user.id}`,
-      actorId: user.id,
-    });
+    await notify(
+      await classPeople(classId, "teachers"),
+      {
+        type: "work_turned_in",
+        title: `${user.name} turned in ${assignment!.title}`,
+        href: `${pathOf(classId, assignmentId)}/students/${user.id}`,
+        actorId: user.id,
+      },
+      // Turned in, taken back and turned in again is one piece of news.
+      { quietMinutes: 60, replace: true },
+    );
   }
   refresh(classId, assignmentId);
   return { ok: "Turned in.", at: Date.now() };
@@ -422,9 +428,17 @@ export async function withdrawWordsAction(
   studentId: string,
   gradeId: string,
 ): Promise<void> {
-  await authorise(classId, assignmentId, "grade");
+  const { user } = await authorise(classId, assignmentId, "grade");
   if (!(await isStudentOf(classId, studentId))) notFound();
-  await withdrawWords(assignmentId, studentId, gradeId);
+  // Another teacher's words can be taken back too, so it is written down who did it.
+  if (await withdrawWords(assignmentId, studentId, gradeId)) {
+    await audit("feedback_withdrawn", {
+      actorId: user.id,
+      targetId: assignmentId,
+      headers: await headers(),
+      meta: { gradeId },
+    });
+  }
   refresh(classId, assignmentId);
 }
 
@@ -442,7 +456,7 @@ export async function gradeAction(
   if ("error" in g) return g;
   const intent = fd.get("intent");
   const returnIt = intent === "return" || intent === "return_next";
-  const { result, notes } = await saveGrade(
+  const { result, notes, same } = await saveGrade(
     assignmentId,
     studentId,
     user.id,
@@ -471,19 +485,21 @@ export async function gradeAction(
       "work_turned_in",
       `${pathOf(classId, assignmentId)}/students/${studentId}`,
     );
-    await notify([studentId], {
-      type: "work_returned",
-      title: `${assignment!.title} was returned to you`,
-      body:
-        [
-          g.grade !== null && assignment!.points ? `Grade: ${g.grade}/${assignment!.points}` : "",
-          notes > 0 ? `${countNotes(notes)} on your work` : "",
-        ]
-          .filter(Boolean)
-          .join(". ") || null,
-      href: pathOf(classId, assignmentId),
-      actorId: user.id,
-    });
+    // Pressed again with nothing new in it: they have had this news.
+    if (!same)
+      await notify([studentId], {
+        type: "work_returned",
+        title: `${assignment!.title} was returned to you`,
+        body:
+          [
+            g.grade !== null && assignment!.points ? `Grade: ${g.grade}/${assignment!.points}` : "",
+            notes > 0 ? `${countNotes(notes)} on your work` : "",
+          ]
+            .filter(Boolean)
+            .join(". ") || null,
+        href: pathOf(classId, assignmentId),
+        actorId: user.id,
+      });
   }
   refresh(classId, assignmentId);
   if (intent === "return_next") {

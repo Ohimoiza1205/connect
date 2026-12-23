@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyFailure, expiryOf, queueLimit, retryAt } from "./rules";
+import { classifyFailure, expiryOf, neededLimit, personShare, queueLimit, retryAt } from "./rules";
 
 const now = new Date("2026-12-23T09:00:00Z");
 const minutes = (d: Date) => (d.getTime() - now.getTime()) / 60_000;
@@ -18,6 +18,13 @@ describe("email rules", () => {
 
   it("keeps a fifth of the day for sign-in codes", () => {
     expect(queueLimit(450)).toBe(360);
+  });
+
+  it("gives one person a share, and lets a parent's email go when the rest waits", () => {
+    expect(personShare(450)).toBe(144);
+    expect(personShare(20)).toBe(10);
+    expect(personShare(undefined)).toBe(600);
+    expect(neededLimit(450)).toBe(405);
   });
 
   it("gives up only on addresses that cannot work", () => {

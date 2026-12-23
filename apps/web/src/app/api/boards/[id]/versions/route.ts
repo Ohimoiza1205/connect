@@ -1,5 +1,11 @@
 import { audit } from "@/server/audit";
-import { MAX_BOARD_BYTES, openBoard, saveVersion, validBoardState } from "@/server/boards/service";
+import {
+  MAX_BOARD_BYTES,
+  openBoard,
+  saveVersion,
+  validBoardState,
+  versionsFull,
+} from "@/server/boards/service";
 import { readBytes } from "@/server/body";
 import { json, sameOrigin } from "@/server/calls/http";
 import { canOnBoard } from "@/server/policy";
@@ -28,6 +34,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!(await consume(`board-version:${session.user.id}`, 60, 3600))) {
     return json({ error: "too_many" }, 429);
   }
+  // Not the copy before a restore: without that, the drawing they have now would be gone.
+  if (kind === "manual" && (await versionsFull(id))) return json({ error: "full" }, 409);
   const state = await readBytes(req, MAX_BOARD_BYTES);
   if (!state) return json({ error: "too_large" }, 413);
   if (!validBoardState(state)) return json({ error: "bad_state" }, 400);
@@ -41,5 +49,5 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (kind === "before_restore") {
     await audit("board_version_restored", { actorId: session.user.id, targetId: id });
   }
-  return json({ id: version.id, createdAt: version.createdAt });
+  return json({ id: version.id, createdAt: version.createdAt, dropped: version.dropped });
 }

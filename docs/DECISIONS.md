@@ -5,39 +5,46 @@ Architecture and product decision records. Newest decisions take precedence over
 ## Accepted
 
 ### D-001 Documentation-first Phase 00
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner instruction)
 - **Decision:** Phase 00 produces documentation only. No application code, dependencies, services or deployments.
 - **Consequence:** Implementation starts in Phase 03.
 
 ### D-002 One application, four product areas
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner instruction)
 - **Decision:** Meet, Classroom, Whiteboard and Admin share one account system, navigation, file store and calendar.
 
 ### D-003 No subscription feature restrictions
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner instruction)
 - **Decision:** No paid tiers gate features. Published fair-use limits protect infrastructure and apply equally to all.
 
 ### D-004 Admin has no access to private content
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner instruction)
 - **Decision:** Admin console exposes operational metadata only. Reported content attached to abuse reports is the documented exception.
 
 ### D-005 Context-based product roles
+
 - **Date:** 2026-12-20
 - **Status:** Proposed
 - **Decision:** No "teacher account" type. Roles are per meeting, class and board. Staff roles are separate.
 - **Why:** Matches real use (a teacher is also a participant in other meetings) and keeps the account model simple.
 
 ### D-006 Modular monolith
+
 - **Date:** 2026-12-20
 - **Status:** Proposed
 - **Decision:** One Next.js application with domain modules, plus LiveKit, a Yjs collaboration server and a background worker as separate runtimes. No microservices initially.
 - **Why:** Small team, simpler operations, clear extraction seams later. See `ARCHITECTURE.md`.
 
 ### D-007 Better Auth instead of Auth.js
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (re-verified in Phase 03: Better Auth 1.7 is current, has email OTP, passkeys, two-factor and admin plugins; adopted in Phase 05)
 - **Context:** Auth.js became part of Better Auth in 2025 and is now in maintenance mode, with Better Auth as the recommended path. Connect needs MFA, passkeys, session management and admin capabilities.
@@ -45,22 +52,26 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequence:** Re-verify library status and features in Phase 03 before adopting.
 
 ### D-008 Excalidraw plus Yjs, subject to spike
+
 - **Date:** 2026-12-20
 - **Status:** Superseded by D-017 after the Phase 03 spike
 - **Decision:** Start with Excalidraw (MIT) and Yjs. Run a Phase 03 spike on stylus quality, PDF annotation and the community Yjs binding. Fallbacks: custom canvas with perfect-freehand on Yjs, or tldraw (commercial licence).
 
 ### D-009 Managed-first hosting for beta
+
 - **Date:** 2026-12-20
 - **Status:** Proposed
 - **Decision:** Managed Postgres, Redis, storage and (initially) LiveKit Cloud; all components containerised so self-hosting is a configuration change.
 
 ### D-010 Keep the name "Connect"
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner decision)
 - **Decision:** Keep "Connect" as the working name. Phase 01 records the trademark and domain risk and proposes a distinctive domain and wordmark so the brand can still be protected.
 - **Consequence:** Before any commercial launch, the owner should still run a formal trademark search; the generic name may be hard to register on its own.
 
 ### D-011 Free first, built on free tiers (resolves D-OPEN-02 and D-OPEN-09)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner decision)
 - **Context:** The owner is not building Connect to maximise profit. The first real user is the owner's father and a small circle of family and students.
@@ -71,6 +82,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequences:** Architecture choices must fit free-tier limits (see `INFRASTRUCTURE.md`). Self-hosting LiveKit on a free or very low cost VM, or LiveKit Cloud's free allowance, becomes a key Phase 03 and Phase 08 question. Cost dashboards and free-tier usage alerts matter from the start.
 
 ### D-012 Minimum age 12 (resolves D-OPEN-06)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner decision), with legal follow-up required
 - **Decision:** Users aged 12 and over may have accounts.
@@ -82,23 +94,27 @@ Architecture and product decision records. Newest decisions take precedence over
   - Until these are built and legally reviewed (Phase 16), private beta accounts are limited to the owner's invited users, and any under-13 user joins only with a parent setting up or approving the account.
 
 ### D-013 Private GitHub repository plus local clone (resolves D-OPEN-13)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner decision)
 - **Decision:** Source lives in a private GitHub repository under the owner's account. The owner clones it to their Windows computer, Claude Code works from the local copy, and changes are pushed to GitHub.
 
 ### D-014 Logo A (Ring), blue accent, Inter
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner chose logo A; palette and type adopted as defaults)
 - **Decision:** The Ring mark with the lowercase "connect" wordmark is the Connect logo. Accent #1D5BD6, Inter for interface text. Phase 01 is closed.
 - **Consequence:** Domain purchase is still open (D-OPEN-15); Connect stays on a free hosting subdomain until the owner decides.
 
 ### D-015 Design system basics
+
 - **Date:** 2026-12-20
 - **Status:** Proposed (Phase 02, awaiting owner review)
 - **Decision:** Lists and sections instead of cards; Lucide icons (ISC, free); meetings use the dark theme by default with whiteboards on a light canvas; whiteboard toolbar at the top on desktop and at the bottom on tablets and phones; parent consent step in sign up for under-13 users.
 - **Consequence:** Phase 03 sets these up as the Tailwind theme and restyled shadcn/ui components, using `design/tokens.json`.
 
 ### D-016 Seamless, passwordless sign-in and motion
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner direction after Phase 02 review, based on two reference videos of polished mobile sign-in flows)
 - **What the owner liked:** a sign-in sheet rising over a brand area; soft, roomy inputs; a 6-box verification code that moves to the next box by itself; a branded "checking" animation; a friendly retry ("That code isn't right"); a clear success moment; and a smooth hand-off into a personal greeting on Home.
@@ -113,6 +129,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequence:** Phase 05 uses Better Auth's email OTP plugin plus Google, then passkeys. Email deliverability becomes critical (free tier email provider with good reputation). Prototype: `design/prototype/signup.html`.
 
 ### D-017 Whiteboard: Excalidraw plus Yjs, own sync binding (resolves D-OPEN-04)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (Phase 03 spike, see `spikes/whiteboard/README.md`), pending the owner's stylus test
 - **Findings:** Excalidraw 0.18.1 runs on React 19.3; two-way Yjs sync of ink, shapes and moves works; pen pressure is stored per point; no outside requests while drawing. The community binding y-excalidraw (MIT) works but is unmaintained since December 2024 and declares Excalidraw 0.17 only. Excalidraw pulls in Mermaid, which brings 9 high audit findings. PDF import is not built in.
@@ -120,6 +137,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Fallback:** If the owner finds the stylus feel poor, build our own ink layer with perfect-freehand (MIT) on the same Yjs document. tldraw stays out because it needs a commercial licence (conflicts with D-011).
 
 ### D-018 Phase 03 stack and versions
+
 - **Date:** 2026-12-20
 - **Status:** Accepted
 - **Decision:**
@@ -135,12 +153,14 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added and why:** next, react, react-dom (app framework); tailwindcss and @tailwindcss/postcss (styling with tokens); class-variance-authority, clsx, tailwind-merge (component variants); zod (validation); @fontsource-variable/inter and jetbrains-mono (self-hosted fonts); typescript, @types/* (types); eslint, eslint-config-next, prettier (code quality); vitest (unit tests); @playwright/test, @axe-core/playwright (end-to-end and accessibility tests). The whiteboard spike has its own isolated dependencies in `spikes/whiteboard` that are not part of the app.
 
 ### D-019 Content Security Policy now, nonces in Phase 05
+
 - **Date:** 2026-12-20
 - **Status:** Accepted
 - **Decision:** Ship strict security headers from day one (CSP with `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, HSTS in production, COOP, Permissions-Policy limiting camera, microphone and screen share to our own origin). Scripts currently allow `'unsafe-inline'` because the holding page has no user content and Next.js needs inline bootstrap scripts. In Phase 05, before any user data or sign-in exists, switch to per-request nonces with `'strict-dynamic'` through the Next.js proxy.
 - **Consequence:** A Phase 05 exit criterion: no `'unsafe-inline'` in `script-src`.
 
 ### D-020 Public website approach (Phase 04)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted, pending owner review
 - **Decision:**
@@ -155,6 +175,7 @@ Architecture and product decision records. Newest decisions take precedence over
   - Nothing is deployed (CLAUDE.md rule 7). Hosting choice remains D-OPEN-08.
 
 ### D-021 Every page rendered per request, with nonce CSP (amends D-018 and D-019)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted
 - **Context:** D-019 required removing `'unsafe-inline'` from `script-src` before sign-in exists. Nonces only work when each page is rendered per request. Next.js cache components and partial prefetching (D-018) prerender static shells that cannot carry a per-request nonce. Next's experimental `sri` option was tried: it hashes the bundled script files but not Next's inline bootstrap scripts (16 CSP violations, pages did not hydrate).
@@ -162,6 +183,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequence:** Slightly more server work per page view, which is fine at our scale. Revisit if Next.js adds nonce support to prerendered shells.
 
 ### D-022 Accounts and sign-in (Phase 05)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted, pending owner review
 - **Decision:**
@@ -177,6 +199,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Deferred:** optional password (ACC-04), MFA and passkeys (ACC-07), avatar upload, data export (ACC-09).
 
 ### D-023 Connect Admin (Phase 06)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted, pending owner review
 - **Context:** The owner chose to keep the roadmap order (admin console before a meeting slice), which answers D-OPEN-10.
@@ -196,12 +219,14 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added and why:** qrcode 1.5.4 and @types/qrcode (QR code for setting up the authenticator app, rendered as SVG on the server).
 
 ### D-024 Connect Admin is owner-only
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner: "just let it be limited to me only")
 - **Decision:** Only the owner uses Connect Admin. Inviting other staff is switched off (`STAFF_INVITES_ENABLED = false` in `src/server/admin/constants.ts`): the Staff page shows no invite form and the server action refuses. The first owner is still created with `npm run admin:invite-owner`, which refuses when an owner exists. The six-role system stays in the code and its tests stay, so switching staff back on later is a one-line change plus a new decision record.
 - **Consequence:** If the owner loses their authenticator, recovery is through the setup script with `--force` on a machine with database access. A self-service portal for schools or families to manage their own people is a separate, later idea (around the Classroom phases), not part of Admin.
 
 ### D-025 How people meet: links, direct calls, lobby, plain UI
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner asked Claude to decide: "I need you to decide... I need an actual realistic industry standard ui")
 - **Decision:**
@@ -213,6 +238,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequence:** The ideas page options are withdrawn. "Organization" membership needs a model before the lobby rule can use it; until then, "invited" and "signed in with an account" stand in for it. Direct calls (MEET-09) need presence and ringing, planned for Phase 08.
 
 ### D-026 Feature tips and background effects
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner asked for pop-up tips with "OK" and "don't show again", and for background blur and backgrounds like Meet and Zoom)
 - **Decision:**
@@ -221,6 +247,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequence:** Tips need a small catalogue and a per-account "seen" list (Phase 07 for app tips, Phase 08 for call tips). Background effects need a device performance check: on slow devices Connect offers blur only, or turns effects off with a plain message.
 
 ### D-027 Phase 07 meetings: links, invitations and what waits for Phase 08
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner: "Build... make every good engineering decision")
 - **Decision:**
@@ -234,6 +261,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies:** none added.
 
 ### D-028 Phase 08: video calls on LiveKit
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -248,6 +276,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** `livekit-client` 2.26.3 (browser media), `livekit-server-sdk` 2.21.0 (tokens and host controls), `@livekit/track-processors` 0.9.1 (background effects; brings `@mediapipe/tasks-vision`). All Apache 2.0.
 
 ### D-029 Phase 09: whiteboards
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -263,6 +292,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** `@excalidraw/excalidraw` 0.18.1 (MIT), `yjs` 13.6.33 and `y-protocols` 1.0.7 (MIT), `@hocuspocus/provider` and `@hocuspocus/server` 4.11.0 (MIT), `fractional-indexing` 3.2.0 (CC0, same version Excalidraw uses), `pdfjs-dist` 6.5.438 (Apache 2.0), `pg` 8.23.1 (MIT, sync server database access). Test only: `ws` 8.23.4, `@types/pg`, `@types/ws`.
 
 ### D-030 Phase 10: screen sharing and annotations
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -274,6 +304,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-031 Phase 11: classrooms
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -288,6 +319,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-032 Phase 12: assignments, submissions and grading
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -300,6 +332,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-033 Phase 13: messages, notifications, calendar and ringing calls
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -312,6 +345,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-034 Phase 14: co-hosts, participant permissions, breakout rooms, noise suppression, E2EE
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -324,6 +358,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-035 Phase 15: recording on the device, recording notices, on-device captions
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated). Legal wording pending review.
 - **Decision:**
@@ -336,6 +371,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-036 Phase 16: data download, erasure, retention, policy changes
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated). Retention periods and policy wording pending legal review.
 - **Decision:**
@@ -348,6 +384,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-037 Website: expressive landing page, live product film and a playful 404
+
 - **Date:** 2026-12-21
 - **Status:** Superseded by D-041, except the 404 idea (point 5), which stays with a light look
 - **Decision:**
@@ -360,6 +397,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** `@fontsource/instrument-serif` 5.3.1 (OFL-1.1), self-hosted serif italic for display words.
 
 ### D-038 Phase 17: monitoring, alerts and operations inside Connect
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated).
 - **Decision:**
@@ -374,6 +412,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-039 Phase 18: testing, performance and accessibility checks
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated).
 - **Decision:**
@@ -387,6 +426,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-040 Phase 19 prep: hosting plan and deploy setup (nothing deployed)
+
 - **Date:** 2026-12-21
 - **Status:** Proposed. The owner chose "Prepare a hosting plan first"; deployment waits for the owner's go-ahead.
 - **Decision:**
@@ -398,6 +438,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none (Caddy and Postgres are container images used only on the server). Two security overrides in the root `package.json`: `katex` 0.18.11 (GHSA-238p-pmpm-9mq7, pulled in by Excalidraw's Mermaid import) and `mysql2` 3.27.0 (GHSA-f763-mv98-7rv9, pulled in by Prisma and Better Auth, unused because Connect runs on Postgres). Both advisories were published after Phase 18; same-major patch versions, board tests pass.
 
 ### D-041 Website: a light, structured company site with product pictures
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "I don't like the dark background ... it looks AI ... too much text ... get this thing looking like an actual company and a product that we can present as a Zoom competitor")
 - **Decision:**
@@ -444,6 +485,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Replaces:** points 3 and 5 of D-042. Real people, self-hosted clips, one pause switch and the motion rules stay.
 
 ### D-045 The signed-in app: a place in the day, people with faces, light by default
+
 - **Date:** 2026-12-23
 - **Status:** Accepted (autonomous round requested by the owner; argued by several reviewers, see `AUTONOMOUS_LOG.md`). Changes the Home rules of `DESIGN_PRINCIPLES.md` and part of D-016, D-018 and D-031.
 - **Decision:**
@@ -547,6 +589,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies:** none added.
 
 ### D-054 A restore is one script, practised by a test
+
 - **Date:** 2026-12-23
 - **Status:** Accepted
 - **Context:** Backups were made and tested, but bringing one back was a page of hand-typed commands. Practising it showed what those commands forgot: accounts erased since the backup came back, a half-loaded backup could have been put in use, and nothing said that `deploy/.env` is in no backup, although the owner's authenticator cannot be read without it.
@@ -592,6 +635,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies:** none added.
 
 ### D-056 What a host decides counts for one session of a meeting
+
 - **Date:** 2026-12-23
 - **Status:** Accepted
 - **Context:** A meeting row is used again for every occurrence of a weekly meeting and every lesson of a class. Locks, removals, denials and admissions stayed on it for ever, unless the host pressed "End meeting for everyone".
@@ -608,6 +652,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies:** none added.
 
 ### D-058 Admin answers its owner's questions and says what each button did
+
 - **Date:** 2026-12-23
 - **Status:** Accepted
 - **Context:** Someone who had never seen Admin did ten real jobs in it. Taking back a decision about reports left the person paused under the words "Closed without action", actions finished in silence, and the audit log could not say what was done on one day.
@@ -783,21 +828,43 @@ Architecture and product decision records. Newest decisions take precedence over
 
 **Known limits.** A meeting that was made or moved in the last minutes can appear up to five minutes late. The page of an open whiteboard has no sidebar, so nothing appears there.
 
+## D-070: One person gets a share, not everything
+
+Date: 2026-12-23. Status: accepted (technical).
+
+**Context.** On free plans everybody shares one mailbox (450 emails a day), one video plan (5,000 minutes a month) and one disk. An attacker with an ordinary account used them up for all: a replayed "Return" emailed a student each time, invitations alone allowed 400 a day where 360 exist, and saved whiteboard versions had a limit in number (50) but not in size. A walk through the go-live guide found the other half: a server that says "online" while nobody can reach it.
+
+**Decision.**
+
+1. All email that one person causes comes out of allowances of 40% of a day's ordinary email (144 of 360), in `src/server/email/allowance.ts`. There are three apart: meetings (invitations and changes), cancelling, and the email that goes with notifications (reminders are charged to the host, due work to its author). New invitations over it are refused, with the number that still fits. A change or a cancelled meeting always goes through, and the host reads how many people got no email. A notification always arrives in the app.
+2. Between ordinary email (80% of the day) and sign-in codes there is a second reserve of 10% for parent approvals, account notices and alerts.
+3. The same news is told once: returning a grade with nothing new in it, or handing in again and again, does not add news.
+4. 20 invitations a day from one person to one address. 40 new guests an hour from one network in one meeting.
+5. Saved versions of a whiteboard: 100 MB for the owner's and 100 MB for everyone else's, the newest always stays. 1 GB for all whiteboards of one owner. Automatic versions do not count in that. The copy made before a restore is never refused: over the total, the oldest such copies go. The page says how many older versions made room.
+6. `tellIfClassEnds` is the only way a class hears that it ends. It looks at how things are and makes the news match: it also covers the last co-teacher leaving, staff pausing or deleting a teacher, and takes the news back when someone can take over.
+7. `deploy/update.sh` ends by opening both addresses with their certificates. Certificates are only given out when the server can be reached from outside, so this is the check that "online" was missing.
+
+8. A parent can take permission back at any time, and give it again 5 times a day: those emails go before everyone else's.
+
+**Changed after review.** At first there was one allowance for everything. A day of a teacher with 28 students used it up: invitations, an assignment, a reminder and 28 returned papers, and then moving a lesson was refused. That is why there are three, and why a change is never refused.
+
+**Not done.** Several accounts together can still use up a day; making accounts can be paused in Admin. A cap on the video minutes of one host. A real teacher with three lessons a day would hit any number that also stops an attacker, so this stays an alert (D-068), the pause for guests and ending a live call in Admin.
+
 ## Open decisions (owner input needed)
 
-| ID | Question | Recommendation |
-| --- | --- | --- |
-| D-OPEN-03 | Fair-use limits (participants, storage, recording retention) | Use the proposed values in `FEATURE_MATRIX.md`, then adjust to fit free tiers and load tests |
-| D-OPEN-07 | Source code licence (proprietary or open source) | Given the owner's non-commercial goals, consider AGPL-3.0 open source later; private for now |
-| D-OPEN-08 | Hosting providers and region | Proposed in D-040: one Oracle Always Free server in the region nearest the first users (for example US Midwest, Chicago), LiveKit Cloud free. Waiting for the owner |
-| D-OPEN-11 | Jurisdiction of incorporation | Owner and counsel |
-| D-OPEN-12 | Native mobile and desktop apps | Web-first; revisit after beta |
-| D-OPEN-15 | Buy a domain (connect.study or joinconnect.org were available) | Not yet; use a free subdomain under D-011 |
-| D-OPEN-17 | May adults email meeting invitations to people under 18 they share no class with? | Allowed today, as in any calendar; direct messages and calls between them are blocked. Consider sending such invitations to the parent for 12-year-olds |
-| D-OPEN-18 | Keep the words of a deleted message for 30 days, hidden from everyone, only for a report? | Yes before children use Connect, after legal review and a line in the privacy policy. Not built: today the words are gone at once |
-| D-OPEN-19 | Should new classes ask a teacher to approve everyone who joins? | Consider it for classes with people under 18. Today the teacher can turn it on; it is off for a new class |
-| D-OPEN-20 | Who looks at urgent reports when the owner is asleep or away? | Name a second person before the beta, or state plainly how long an answer can take |
-| D-OPEN-21 | Admit 12-year-olds before a lawyer has approved how a parent proves who they are? | No: start with 13 and over. US rules (COPPA, 16 CFR 312.5) ask for more than an email when others can see what a child writes, as teachers and classmates do. Options later: the school consents, a card check, or a short video call. Also ask what happens to a child who turns 13 after a parent took permission back (today: still erased) |
-| D-OPEN-14 | Whether and how a Pro plan exists | Defer until after private beta; if added, only for costly extra capacity or voluntary support |
+| ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |
+| --------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D-OPEN-03 | Fair-use limits (participants, storage, recording retention)                              | Use the proposed values in `FEATURE_MATRIX.md`, then adjust to fit free tiers and load tests                                                                                                                                                                                                                                                   |
+| D-OPEN-07 | Source code licence (proprietary or open source)                                          | Given the owner's non-commercial goals, consider AGPL-3.0 open source later; private for now                                                                                                                                                                                                                                                   |
+| D-OPEN-08 | Hosting providers and region                                                              | Proposed in D-040: one Oracle Always Free server in the region nearest the first users (for example US Midwest, Chicago), LiveKit Cloud free. Waiting for the owner                                                                                                                                                                            |
+| D-OPEN-11 | Jurisdiction of incorporation                                                             | Owner and counsel                                                                                                                                                                                                                                                                                                                              |
+| D-OPEN-12 | Native mobile and desktop apps                                                            | Web-first; revisit after beta                                                                                                                                                                                                                                                                                                                  |
+| D-OPEN-15 | Buy a domain (connect.study or joinconnect.org were available)                            | Not yet; use a free subdomain under D-011                                                                                                                                                                                                                                                                                                      |
+| D-OPEN-17 | May adults email meeting invitations to people under 18 they share no class with?         | Allowed today, as in any calendar; direct messages and calls between them are blocked. Consider sending such invitations to the parent for 12-year-olds                                                                                                                                                                                        |
+| D-OPEN-18 | Keep the words of a deleted message for 30 days, hidden from everyone, only for a report? | Yes before children use Connect, after legal review and a line in the privacy policy. Not built: today the words are gone at once                                                                                                                                                                                                              |
+| D-OPEN-19 | Should new classes ask a teacher to approve everyone who joins?                           | Consider it for classes with people under 18. Today the teacher can turn it on; it is off for a new class                                                                                                                                                                                                                                      |
+| D-OPEN-20 | Who looks at urgent reports when the owner is asleep or away?                             | Name a second person before the beta, or state plainly how long an answer can take                                                                                                                                                                                                                                                             |
+| D-OPEN-21 | Admit 12-year-olds before a lawyer has approved how a parent proves who they are?         | No: start with 13 and over. US rules (COPPA, 16 CFR 312.5) ask for more than an email when others can see what a child writes, as teachers and classmates do. Options later: the school consents, a card check, or a short video call. Also ask what happens to a child who turns 13 after a parent took permission back (today: still erased) |
+| D-OPEN-14 | Whether and how a Pro plan exists                                                         | Defer until after private beta; if added, only for costly extra capacity or voluntary support                                                                                                                                                                                                                                                  |
 
 Resolved: D-OPEN-05 and D-OPEN-10 (D-023), D-OPEN-01 (D-010), D-OPEN-04 (D-017), D-OPEN-02 and D-OPEN-09 (D-011), D-OPEN-06 (D-012), D-OPEN-13 (D-013).

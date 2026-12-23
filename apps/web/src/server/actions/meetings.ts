@@ -23,14 +23,10 @@ import {
   saveScheduledMeeting,
   type Told,
 } from "@/server/meetings/service";
-import {
-  CHANGES_PER_DAY,
-  INVITES_PER_DAY,
-  MEETING_MAIL_PER_DAY,
-  NEW_ITEMS_PER_HOUR,
-  SLOW_DOWN,
-} from "@/server/limits";
-import { charge, consume, hasLeft, reserve } from "@/server/rate";
+import { CHANGES_PER_DAY, INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
+import { invitesLeftText, mailLeft, takeMail } from "@/server/email/allowance";
+import { askedTooOften } from "@/server/email/per-address";
+import { consume, reserve } from "@/server/rate";
 import { contactDecision, isBlocked } from "@/server/messages/service";
 import { requireActiveUser } from "@/server/session";
 import { closeTip } from "@/server/close-tip";
@@ -212,21 +208,27 @@ export async function saveMeeting(
         })
       ).map((i) => i.email)
     : [];
-  const added = new Set(
-    [...v.invitees, ...input.people.map((p) => p.email)]
-      .map(normaliseEmail)
-      .filter((e) => !already.includes(e)),
-  ).size;
-  if (v.id && !(await hasLeft(mailKey(user.id), MEETING_MAIL_PER_DAY))) return { error: MAILED };
+  const added = [
+    ...new Set(
+      [...v.invitees, ...input.people.map((p) => p.email)]
+        .map(normaliseEmail)
+        .filter((e) => !already.includes(e)),
+    ),
+  ];
   if (v.id && !(await consume(`change-meeting:${user.id}:${v.id}`, CHANGES_PER_DAY, 86_400))) {
     return { error: "This meeting was changed very often today. Please try again tomorrow." };
   }
-  if (!(await reserve(`invites:${user.id}`, INVITES_PER_DAY, 86_400, added))) {
-    return {
-      error:
-        "You have sent a lot of invitations today. Please try again tomorrow, or share the meeting link yourself.",
-      field: "invitees",
-    };
+  const left = await mailLeft("meeting", user.id);
+  if (added.length > left) return { error: invitesLeftText(left), field: "invitees" };
+  const often = await askedTooOften(user.id, added);
+  if (often) {
+    return { error: `You have invited ${often} very often today.`, field: "invitees" };
+  }
+  if (
+    !(await takeMail("meeting", user.id, added.length)) ||
+    !(await reserve(`invites:${user.id}`, INVITES_PER_DAY, 86_400, added.length))
+  ) {
+    return { error: invitesLeftText(0), field: "invitees" };
   }
   let id: string;
   let told: Told;
@@ -240,7 +242,6 @@ export async function saveMeeting(
     }
     throw error;
   }
-  await charge(mailKey(user.id), 86_400, told.changed);
   await audit(v.id ? "meeting_updated" : "meeting_created", {
     actorId: user.id,
     targetId: id,
@@ -249,7 +250,9 @@ export async function saveMeeting(
   });
   revalidatePath("/home");
   revalidatePath("/meetings");
-  redirect(`/meetings/${id}?saved=${told.invited}-${told.changed}-${told.removed}`);
+  redirect(
+    `/meetings/${id}?saved=${told.invited}-${told.changed}-${told.removed}${told.unsent ? `&unsent=${told.unsent}` : ""}`,
+  );
 }
 
 const oneDateSchema = z.object({
@@ -264,10 +267,6 @@ const oneDateSchema = z.object({
     .max(24 * 60),
 });
 
-const mailKey = (userId: string) => `meeting-mail:${userId}`;
-const MAILED =
-  "The people in your meetings have had a lot of emails from you today. Please try again tomorrow.";
-
 const GONE = "This date can no longer be changed.";
 
 async function oneDate(
@@ -275,14 +274,13 @@ async function oneDate(
   id: string,
   day: string,
   to: { startsAt: Date; durationMin: number } | null,
-): Promise<MeetingFormState | { told: number }> {
-  if (!(await hasLeft(mailKey(user.id), MEETING_MAIL_PER_DAY))) return { error: MAILED };
+): Promise<MeetingFormState | { told: number; unsent: number }> {
   if (!(await consume(`change-meeting:${user.id}:${id}`, CHANGES_PER_DAY, 86_400))) {
     return { error: "This meeting was changed very often today. Please try again tomorrow." };
   }
   const done = await changeOneDate(user, id, day, to);
   if (!done.ok) {
-    if (done.why === "same") return { told: 0 };
+    if (done.why === "same") return { told: 0, unsent: 0 };
     return {
       error:
         done.why === "past" && to
@@ -291,7 +289,6 @@ async function oneDate(
       field: done.why === "past" ? "date" : undefined,
     };
   }
-  await charge(mailKey(user.id), 86_400, done.told);
   await audit("meeting_updated", {
     actorId: user.id,
     targetId: id,
@@ -300,8 +297,12 @@ async function oneDate(
   });
   revalidatePath("/home");
   revalidatePath("/meetings");
-  return { told: done.told };
+  return { told: done.told, unsent: done.unsent };
 }
+
+/** What the meeting's page says about who heard of it. */
+const heard = (d: { told: number; unsent: number }) =>
+  `?saved=0-${d.told}-0${d.unsent ? `&unsent=${d.unsent}` : ""}`;
 
 /** Move one date of a repeating meeting (D-065). */
 export async function saveOneDate(
@@ -327,7 +328,7 @@ export async function saveOneDate(
   if (!startsAt) return { error: "That date or time does not exist.", field: "date" };
   const done = await oneDate(user, v.id, v.day, { startsAt, durationMin: v.durationMin });
   if (!("told" in done)) return done;
-  redirect(`/meetings/${v.id}?saved=0-${done.told}-0`);
+  redirect(`/meetings/${v.id}${heard(done)}`);
 }
 
 /** Leave out one date of a repeating meeting, or put it back as the repeat has it. */
@@ -346,7 +347,7 @@ export async function leaveOutDate(id: string, day: string, out: boolean) {
     String(day),
     out === true ? null : { startsAt: plain, durationMin: m.durationMin },
   );
-  redirect(`/meetings/${id}${"told" in done ? `?saved=0-${done.told}-0` : "?late=1"}`);
+  redirect(`/meetings/${id}${"told" in done ? heard(done) : "?late=1"}`);
 }
 
 /** Someone who was in a meeting keeps their own copy of its whiteboard. */
@@ -361,12 +362,13 @@ export async function keepBoardAction(boardId: string) {
 export async function cancelMeetingAction(formData: FormData) {
   const { user } = await requireActiveUser();
   const id = String(formData.get("id") ?? "");
-  if (await cancelMeeting(user, id)) {
+  const done = await cancelMeeting(user, id);
+  if (done) {
     await audit("meeting_cancelled", { actorId: user.id, targetId: id, headers: await headers() });
   }
   revalidatePath("/home");
   revalidatePath("/meetings");
-  redirect(`/meetings/${id}`);
+  redirect(`/meetings/${id}${done && done.unsent ? `?unsent=${done.unsent}` : ""}`);
 }
 
 /** Close a tip. "Don't show tips again" turns all tips off for this account (D-026). */

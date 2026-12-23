@@ -419,7 +419,7 @@ model MeetingInvite {
   @@map("meeting_invite")
 }
 
-/// Someone who was invited said "I can't come" (D-068). There is no "yes" and no "maybe": saying
+/// Someone who was invited said "I can't come" (D-067). There is no "yes" and no "maybe": saying
 /// nothing means that nothing was said. Only the host sees it.
 model MeetingAbsence {
   inviteId  String

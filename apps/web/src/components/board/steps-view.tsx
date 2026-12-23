@@ -88,7 +88,7 @@ export default function StepsView({
       data-steps={at + 1}
       className="absolute inset-0 z-20 flex flex-col bg-white"
     >
-      <div className="min-h-0 flex-1 [&_.layer-ui\\_\\_wrapper]:hidden">
+      <div className="min-h-0 flex-1 [&_.App-bottom-bar]:hidden [&_.layer-ui\\_\\_wrapper]:hidden">
         <Excalidraw
           excalidrawAPI={setApi}
           viewModeEnabled
@@ -99,8 +99,8 @@ export default function StepsView({
           <MainMenu />
         </Excalidraw>
       </div>
-      <div className="flex flex-wrap items-center gap-2.5 border-t border-border-subtle px-4 py-3">
-        <p role="status" className="mr-auto font-medium tabular-nums">
+      <div className="flex flex-wrap items-center gap-2.5 border-t border-border-subtle px-4 py-3 max-sm:[&>button]:grow max-sm:[&>button]:px-3">
+        <p role="status" className="mr-auto font-medium tabular-nums max-sm:basis-full">
           Step {at + 1} of {steps.length}
         </p>
         <Button variant="secondary" size="lg" onClick={onClose}>

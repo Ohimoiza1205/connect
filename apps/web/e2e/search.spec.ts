@@ -205,7 +205,7 @@ test("words written in a meeting are found by those who may read them, and only 
   await guest.page.goto("/meetings");
   await expect(earlier(guest.page).getByRole("link")).toContainText("with Hana Notes");
   await late.page.goto("/meetings");
-  await expect(late.page.getByRole("link", { name: /Studio hour/ })).toBeVisible();
+  await expect(late.page.getByRole("link", { name: /Studio hour/ }).first()).toBeVisible();
   await expect(earlier(late.page)).toHaveCount(0);
   for (const p of [host, guest, late]) await p.ctx.close();
 });

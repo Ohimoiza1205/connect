@@ -3,12 +3,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { cutConnections } from "@/server/account-state";
+import { classesHear, cutConnections } from "@/server/account-state";
 import { audit } from "@/server/audit";
 import { auth, cleanName } from "@/server/auth";
 import { dropSignedOut } from "@/server/calls/live";
-import { classesStay, tellClassesTheyEnd } from "../classes/leaving";
-import { errorText, log } from "../ops/log";
 import { db } from "@/server/db";
 import { safeNext } from "@/lib/safe-next";
 import { destinationFor, getSession, isFresh, requireActiveUser } from "@/server/session";
@@ -86,20 +84,17 @@ export async function requestDeletion(
   }
   const h = await headers();
   const prisma = db();
-  const asked = new Date();
-  const first = await prisma.user.updateMany({
+  await prisma.user.updateMany({
     where: { id: session.user.id, deletionRequestedAt: null },
-    data: { deletionRequestedAt: asked },
+    data: { deletionRequestedAt: new Date() },
   });
-  // Their own classes hear it, but a fault there must not keep anyone from leaving.
-  if (first.count === 1)
-    await tellClassesTheyEnd(session.user.id, asked).catch((e: unknown) =>
-      log("error", "class_end_not_told", { error: errorText(e) }),
-    );
   await audit("deletion_requested", { actorId: session.user.id, headers: h });
   // Sign out everywhere: every session of this account is removed.
   await prisma.session.deleteMany({ where: { userId: session.user.id } });
   await cutConnections(session.user.id);
+  // Last, when this sign-in can no longer be used to ask and cancel in turns. Their classes hear it,
+  // but a fault there must not keep anyone from leaving.
+  await classesHear(session.user.id);
   redirect("/goodbye");
 }
 
@@ -108,11 +103,16 @@ export async function cancelDeletion() {
   if (!session) redirect("/sign-in");
   // A deletion that staff started is not the person's to cancel; they can write to us about it.
   const kept = await db().user.updateMany({
-    where: { id: session.user.id, deletionByStaff: false, status: { not: "suspended" } },
+    where: {
+      id: session.user.id,
+      deletionRequestedAt: { not: null },
+      deletionByStaff: false,
+      status: { not: "suspended" },
+    },
     data: { deletionRequestedAt: null },
   });
   if (kept.count === 1) {
-    await classesStay(session.user.id);
+    await classesHear(session.user.id);
     await audit("deletion_cancelled", { actorId: session.user.id, headers: await headers() });
   }
   revalidatePath("/", "layout");

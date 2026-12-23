@@ -1,7 +1,7 @@
 import { expect, test, type Browser } from "@playwright/test";
 import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
 
-// The first hour of someone who has never used a tool like this (D-068).
+// The first hour of someone who has never used a tool like this (D-067).
 
 async function person(browser: Browser, name: string) {
   const ctx = await browser.newContext({

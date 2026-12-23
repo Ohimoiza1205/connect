@@ -39,8 +39,11 @@ import {
   updateClass,
 } from "@/server/classes/service";
 import { createBoard } from "@/server/boards/service";
+import { normaliseEmail } from "@/server/crypto";
 import { db } from "@/server/db";
 import { consume, reserve } from "@/server/rate";
+import { invitesLeftText, mailLeft, takeMail } from "@/server/email/allowance";
+import { askedTooOften } from "@/server/email/per-address";
 import { INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
 import type { ClassAction, ClassRole } from "@/server/policy";
 import { requireActiveUser } from "@/server/session";
@@ -188,8 +191,15 @@ export async function inviteAction(
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the addresses." };
   const role = fd.get("role") === "coteacher" ? "coteacher" : "student";
   // Counted by address, not by press of the button, and shared with meeting invitations.
-  if (!(await reserve(`invites:${user.id}`, INVITES_PER_DAY, 86_400, parsed.data.length))) {
-    return { error: "You have sent a lot of invitations today. Please try again tomorrow." };
+  const left = await mailLeft("meeting", user.id);
+  if (parsed.data.length > left) return { error: invitesLeftText(left) };
+  const often = await askedTooOften(user.id, [...new Set(parsed.data.map(normaliseEmail))]);
+  if (often) return { error: `You have invited ${often} very often today.` };
+  if (
+    !(await takeMail("meeting", user.id, parsed.data.length)) ||
+    !(await reserve(`invites:${user.id}`, INVITES_PER_DAY, 86_400, parsed.data.length))
+  ) {
+    return { error: invitesLeftText(0) };
   }
   const sent = await inviteByEmail(view, user, parsed.data, role);
   await audit("class_invites_sent", {

@@ -451,11 +451,12 @@ The owner chose to see a hosting plan before anything goes live.
 - Tests: `e2e/parent.spec.ts`, more in `accounts`, `restore`, `a11y`.
 - Open: D-OPEN-21.
 
-## 2026-12-23: Website, rounds 25 to 28
+## 2026-12-23: Website, rounds 25 to 29
 
 - Features: teachers' marks in the classroom sample, and Sam draws back on the whiteboard sample (`src/components/site/draws-back.ts`).
 - `/practice`: a practice call made for one person, inside a link (`src/lib/practice-link.ts`, `src/components/site/practice-for.tsx`).
 - `src/lib/link-code.ts` reads the part of a link after the # for `/practice` and `/draw`.
+- `/accessibility` is a call to use in three ways (`src/components/site/heard-call.tsx`). Its words are those of `components/call/in-call.tsx`.
 - Twelve defects of the newest parts fixed (round 27), ten more in round 28.
 - Tests: `e2e/practice.spec.ts`, `src/lib/practice-link.test.ts`, `src/lib/link-code.test.ts`, `draws-back.test.ts`.
 - Open: a try on a real iPhone and Android phone, the main button before opening.
@@ -483,3 +484,12 @@ The owner chose to see a hosting plan before anything goes live.
 - `docs/GO_LIVE.md`: the server keeps using its deploy key, so `deploy/update.sh` can fetch.
 - Migration `20261223260000_nothing_silent` (`returned_grade`, `call_minutes`). New optional setting `LIVEKIT_MONTHLY_MINUTES`.
 - Tests: `e2e/kept-work.spec.ts`, `apps/collab/src/server.test.ts`, `src/lib/backup-script.test.ts`, more in `src/server/ops/rules.test.ts`.
+
+## 2026-12-23: Round 15, before the first real server (D-070)
+
+**Summary**
+
+- One person gets a share of the day's email, saved whiteboard versions have a size, guests from one network a number. Parent approvals and alerts have a reserve of their own.
+- News about a class that ends is always true, whoever leaves or stays.
+- `docs/GO_LIVE.md` corrected in 12 places, `npm run preflight` finds the usual first mistakes, and `deploy/update.sh` says whether both addresses can really be opened.
+- Tests: `e2e/shares.spec.ts`, more in `e2e/kept-work.spec.ts` and `e2e/email.spec.ts`. No database change.

@@ -1,8 +1,7 @@
 import "server-only";
 import { normaliseEmail } from "../crypto";
 import { db } from "../db";
-import { MEETING_MAIL_PER_DAY } from "../limits";
-import { reserve } from "../rate";
+import { takeMail } from "../email/allowance";
 import { queueEmails } from "../email/outbox";
 import { hostWaitsEmail } from "../mail";
 import { blockersOf } from "../messages/service";
@@ -89,8 +88,7 @@ export async function remindMissing(
   host: { id: string; name: string },
 ): Promise<number | null> {
   const { missing } = await missingFrom(m);
-  if (!(await reserve(`meeting-mail:${host.id}`, MEETING_MAIL_PER_DAY, 86_400, missing.length)))
-    return null;
+  if (!(await takeMail("meeting", host.id, missing.length))) return null;
   // An account that is paused, or whose parent took back permission, cannot come.
   const closed = new Set(
     (

@@ -378,6 +378,16 @@ Two reviewers who had not seen the site before. One attacked the drawing parts o
 - What the app learned today is now on the website: single dates of repeating calls, who is not here yet, call alerts, one search, the page for parents. Help was wrong about one thing: a call also rings where somebody turned on call alerts, not only where Connect is open.
 - GitHub stopped running checks at 15:37 UTC because of the account's billing. All suites were run here instead.
 
+### Round 29 (2026-12-23): the accessibility page is something to use
+
+The weakest page was the one for the people Connect is most for: a statement in small print. It is now one call to use in three ways.
+
+- **As usual, larger, or with your eyes closed.** With eyes closed the pictures are gone, and what a screen reader says stands in their place. The words are the real call's own labels and announcements. "Read it aloud" speaks them, and appears only if the device has its own voice: some browsers send the words away to be spoken, and that would break what Security promises.
+- **Sceptic:** is it a show for people who can see? Yes, on purpose. The page itself works with a screen reader as before, and the line is hidden from one, so nothing is said twice. The people who choose for a school or a parent learn in ten seconds what a paragraph did not tell them.
+- **A gap added to the list:** what is on a whiteboard is not described to a screen reader.
+- **Found in the real call while copying its words:** "Unmute" was also marked as pressed, which says two opposite things. The app track corrected it the same hour.
+- **Kept in step with app round 9:** the practice call asks for the name first, as the real one now does. Help explains "I can't come", and the join box says what is wrong with a code.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23
@@ -588,26 +598,26 @@ Turned down: letting absent pupils copy the board themselves (a teacher should l
 
 **Found by three fresh reviewers.** One tried to break round 7 (11 defects, all fixed), one worked a week in an office with it (12 worst moments), one judged the whole app as a designer (14 findings).
 
-| Finding | What was done |
-| --- | --- |
-| A weekly meeting could not be moved or cancelled for one week, only for good | "Just one date" when editing, "Only Mon, Dec 28" when cancelling, and "Put it back". Calendar files say the same (RECURRENCE-ID, EXDATE) |
-| After a new time for every week, the weeks before were gone from the calendar | The dates it was held on stay |
-| Someone taken off the list read that the meeting was cancelled | "No longer invited. You do not need to come." |
-| Every small change sent everyone an invitation again | Email only for a new time or a new name. The page says who got one, and says so when nobody did |
-| "It was Mon, Dec 21" named the first week, not the one people had in mind | The next date |
-| Notifications told times on the host's clock | The time itself is kept, and each reader sees their own clock. Emails too, for people with an account |
-| Notes, plans and to-dos could not be found, past weeks neither | Search reads them, by the same rule as the notebook. "Earlier" lists each day someone was there |
-| In a call nobody could see who was still missing | "Not here yet" for the host, one press tells them, and the link is at hand for everyone |
-| Two people who had met in a planned meeting were strangers to Connect afterwards | A host and someone they asked, who then came, find each other by name. Adults only, blocks count |
-| Nothing warned of a double booking | "You already have Physics club then" while the time is picked |
-| Someone waiting at the door was only a notification | Home says who is waiting, and the button is Join |
-| "Earlier" and "Coming up" said "you hosted" and "2 invited" | People by their colours and names, a line as long as the meeting, and the drawing for a meeting that left one |
-| The meeting page after a meeting still wanted to start it | The whiteboard first and large, when it last met and with whom, and Start is quiet until it is time |
-| A press on the menu showed nothing until the page came | The place lights up at once |
-| Class tabs jumped up and down | The head has the same height on every tab |
-| Pictures of wide whiteboards were specks | A small picture shows what was drawn last |
-| On a phone, signing in was a bare form. On a computer two rings turned at once | The ring with people is in the corner of a phone too, and only it moves |
-| One of the colours for people was the blue of buttons | Warm stone instead, and two more colours |
+| Finding                                                                          | What was done                                                                                                                            |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| A weekly meeting could not be moved or cancelled for one week, only for good     | "Just one date" when editing, "Only Mon, Dec 28" when cancelling, and "Put it back". Calendar files say the same (RECURRENCE-ID, EXDATE) |
+| After a new time for every week, the weeks before were gone from the calendar    | The dates it was held on stay                                                                                                            |
+| Someone taken off the list read that the meeting was cancelled                   | "No longer invited. You do not need to come."                                                                                            |
+| Every small change sent everyone an invitation again                             | Email only for a new time or a new name. The page says who got one, and says so when nobody did                                          |
+| "It was Mon, Dec 21" named the first week, not the one people had in mind        | The next date                                                                                                                            |
+| Notifications told times on the host's clock                                     | The time itself is kept, and each reader sees their own clock. Emails too, for people with an account                                    |
+| Notes, plans and to-dos could not be found, past weeks neither                   | Search reads them, by the same rule as the notebook. "Earlier" lists each day someone was there                                          |
+| In a call nobody could see who was still missing                                 | "Not here yet" for the host, one press tells them, and the link is at hand for everyone                                                  |
+| Two people who had met in a planned meeting were strangers to Connect afterwards | A host and someone they asked, who then came, find each other by name. Adults only, blocks count                                         |
+| Nothing warned of a double booking                                               | "You already have Physics club then" while the time is picked                                                                            |
+| Someone waiting at the door was only a notification                              | Home says who is waiting, and the button is Join                                                                                         |
+| "Earlier" and "Coming up" said "you hosted" and "2 invited"                      | People by their colours and names, a line as long as the meeting, and the drawing for a meeting that left one                            |
+| The meeting page after a meeting still wanted to start it                        | The whiteboard first and large, when it last met and with whom, and Start is quiet until it is time                                      |
+| A press on the menu showed nothing until the page came                           | The place lights up at once                                                                                                              |
+| Class tabs jumped up and down                                                    | The head has the same height on every tab                                                                                                |
+| Pictures of wide whiteboards were specks                                         | A small picture shows what was drawn last                                                                                                |
+| On a phone, signing in was a bare form. On a computer two rings turned at once   | The ring with people is in the corner of a phone too, and only it moves                                                                  |
+| One of the colours for people was the blue of buttons                            | Warm stone instead, and two more colours                                                                                                 |
 
 **Decided without a debate, because each only repairs a promise already made:** all of the above. Who is missing goes to the host alone, because the list has addresses. The email to people who are missing says nothing of who has an account. "People you know" grows only by pairs who already had each other's address. A review by a security role follows in round 9.
 
@@ -982,6 +992,7 @@ The app thread asked for four things to be attacked: "who is missing" emails, bu
 **Held.** Search asks the notebook itself which days someone may read. Busy times are only the person's own. The list of who is missing goes to the host alone, does not show who has an account before they came, and counts people who blocked the host as if they had been told.
 
 **Did not hold.**
+
 - Email. Every limit was for one meeting, and the day's email is shared by all of Connect. Two meetings with 200 people each and 20 changes a day are 8,000 emails, where a free mailbox sends 500. One person could have silenced everybody's reminders and invitations (sign-in codes have their own reserve). Now one person's meetings can send 600 such emails a day, over all meetings, then changes wait until tomorrow. Cancelling always works.
 - Someone the host had sent away, or refused at the door, was "missing" and got the friendly email to come back. Accounts that are paused or waiting for a parent did too.
 
@@ -1009,3 +1020,20 @@ The app thread asked for four things to be attacked: "who is missing" emails, bu
 **Left.** Meeting notes that others wrote go with the host's account (the page says so). A class owner's space includes files they were left with.
 
 **What a test forced.** Every kind of alert must have advice in Admin. The test for that failed until the three new ones had it.
+
+### Round 15: before the first real server
+
+**Two questions to two fresh people.** One followed `docs/GO_LIVE.md` as a beginner, with every command checked against the files or run. One got an ordinary account and was asked to take everything from everybody.
+
+**The attacker** found no way to read or change another person's data. Grades, invitation links, blocks and the new join button held. What did not hold is what everyone shares (D-070): with one account the day's email, the month's video or the disk could be used up. Also: a class could hear "will be deleted" about a class that stays, or hear nothing about one that goes, when the co-teacher left after the owner.
+
+**The beginner** got stuck or was misled in 12 places. The worst: "version X is online" was printed when no one outside could open it, a domain typed with https:// passed the check, the backups belonged to somebody else so copying them failed every night, email looked green before one was ever sent, and changing the database password as the runbook said would have taken Connect offline.
+
+**Argued.** Should one host have a daily limit of video minutes? The attacker says yes. The teacher says: three lessons of 25 people are a normal day, and a call that ends by itself in the middle of a lesson is worse than the attack. No limit. Alerts, and a pause in Admin.
+Should email over the allowance wait instead of being left out? No: it would arrive the next day as old news, and the app already has it.
+
+**Found on the way.** The HTTPS server refused uploads over 25 MB, and the app allows saved whiteboards of 50 MB: large ones could never have been saved in production, only here. That is what having two places for one limit does.
+
+**Left.** A flood of invitations could push real meetings out of the newest 500 that Home reads. With 20 a day from one person this takes many accounts. An invitation email that is forwarded lets the receiver answer for the person invited, which its page says.
+
+**Taken apart by a third person (10 faults, all repaired).** They were asked to argue from three chairs. From the teacher's: the new allowance would have stopped a teacher with 28 students from moving a lesson, after grading. The safety of everybody's email was paid for by the person it was meant to protect. From the attacker's: reminders to oneself, due work and cancelled meetings did not count, and one parent and child could empty the reserve made for parents. From the engineer's at night: news for a class was sent before a removed member lost access, so a fault there would have left them in. The lesson is the first one: work out an ordinary busy day in numbers before choosing a limit.

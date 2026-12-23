@@ -146,10 +146,6 @@ export function PracticeCall({ made }: { made?: Practice }) {
               }}
             >
               {made ? null : <p>With Sam</p>}
-              <div className="flex flex-wrap gap-2">
-                <Toggle on={mic} what="Mic" onClick={() => setMic(!mic)} />
-                <Toggle on={cam} what="Camera" onClick={() => setCam(!cam)} />
-              </div>
               <div>
                 <label htmlFor={id} className="mb-1.5 block font-medium text-text">
                   Your name
@@ -172,9 +168,13 @@ export function PracticeCall({ made }: { made?: Practice }) {
               <button type="submit" className="site-button site-button-lg w-full">
                 Ask to join
               </button>
+              <div className="flex flex-wrap gap-2">
+                <Toggle on={mic} what="Mic" onClick={() => setMic(!mic)} />
+                <Toggle on={cam} what="Camera" onClick={() => setCam(!cam)} />
+              </div>
               <p>
-                On a real call, your browser asks about the camera and microphone first. Choose
-                Allow.
+                On a real call, your phone or browser may ask to use the camera and microphone.
+                Choose Allow.
               </p>
             </form>
           ) : null}

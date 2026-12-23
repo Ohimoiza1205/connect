@@ -29,6 +29,24 @@ export const CODES_RESERVE = 0.2;
 /** How many of a day's emails anything but a sign-in code may use. */
 export const queueLimit = (daily: number) => Math.floor(daily * (1 - CODES_RESERVE));
 
+/** Email that keeps people safe or in their account. It still goes when ordinary email has to wait. */
+export const NEEDED_KINDS: readonly EmailKind[] = [
+  "guardian",
+  "account_notice",
+  "ops_alert",
+  "staff_invite",
+];
+
+/** The daily limit for those: half of what is kept back. */
+export const neededLimit = (daily: number) => Math.floor(daily * (1 - CODES_RESERVE / 2));
+
+/**
+ * How much of a day's ordinary email one person may cause. A teacher with a class of 30 can invite
+ * them, set work and give it back on one day; nobody can use up everyone's.
+ */
+export const personShare = (daily: number | undefined) =>
+  daily ? Math.max(10, Math.floor(queueLimit(daily) * 0.4)) : 600;
+
 const WAITS_MIN = [1, 3, 10, 30, 60];
 
 /** Wait longer after each failure: 1, 3, 10, 30, then 60 minutes. */

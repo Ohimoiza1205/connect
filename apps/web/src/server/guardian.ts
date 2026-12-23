@@ -20,6 +20,7 @@ import {
   type Email,
 } from "./mail";
 import { claimForErasure, eraseAccount, UNAPPROVED_MINOR_DAYS } from "./privacy/deletion";
+import { RESTORES_PER_DAY } from "./limits";
 import { consume, networkKey } from "./rate";
 
 /**
@@ -341,10 +342,15 @@ export async function changePermission(
   email: string,
   requestId: string,
   headers: Headers,
-): Promise<void> {
+): Promise<"often" | void> {
   const known = (await childrenOf(email)).find((c) => c.id === requestId);
   if (!known) return;
   const child = known.user;
+  // Each turn sends emails that go before everyone else's. Only giving it back has a limit, so
+  // taking it away always works.
+  const gives = kind === "restore" || kind === "mine_after_all";
+  if (gives && !(await consume(`parent-gives:${child.id}`, RESTORES_PER_DAY, 86_400)))
+    return "often";
   const now = new Date();
   const changed = await db().$transaction(async (tx) => {
     await lockUser(tx, child.id);

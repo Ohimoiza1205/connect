@@ -1,8 +1,10 @@
 import "server-only";
 import { restingStatus } from "./age";
 import { disconnectPerson, endHostedRooms } from "./calls/live";
+import { tellClassesOf } from "./classes/leaving";
 import { db } from "./db";
 import { lockUser } from "./lock-user";
+import { errorText, log } from "./ops/log";
 
 /**
  * Pausing and un-pausing an account. Everything that takes a person's access away goes through
@@ -26,6 +28,7 @@ export async function suspendUser(userId: string): Promise<boolean> {
   ]);
   if (changed.count !== 1) return false;
   await cutConnections(userId);
+  await classesHear(userId);
   return true;
 }
 
@@ -33,7 +36,7 @@ export async function suspendUser(userId: string): Promise<boolean> {
 export async function reactivateUser(
   userId: string,
 ): Promise<"active" | "pending_guardian" | null> {
-  return db().$transaction(async (tx) => {
+  const status = await db().$transaction(async (tx) => {
     await lockUser(tx, userId);
     const user = await tx.user.findUnique({
       where: { id: userId },
@@ -50,4 +53,13 @@ export async function reactivateUser(
     await tx.user.update({ where: { id: userId }, data: { status } });
     return status;
   });
+  if (status) await classesHear(userId);
+  return status;
+}
+
+/** A class can end, or go on, with whether a teacher of it can still take it over (D-070). */
+export async function classesHear(userId: string): Promise<void> {
+  await tellClassesOf(userId).catch((e: unknown) =>
+    log("error", "class_end_not_told", { error: errorText(e) }),
+  );
 }

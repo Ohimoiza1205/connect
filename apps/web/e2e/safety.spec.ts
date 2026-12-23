@@ -95,8 +95,8 @@ test("someone removed from a class can only ask to come back", async ({ browser 
 
   for (const name of [student.name, second.name]) {
     await teacher.page.goto(`${url}/people`);
-    await teacher.page.getByRole("button", { name: `Remove ${name}` }).click();
-    await expect(teacher.page.getByRole("button", { name: `Remove ${name}` })).toHaveCount(0);
+    await removeFromClass(teacher.page, name);
+    await expect(teacher.page.getByRole("button", { name: `Options for ${name}` })).toHaveCount(0);
   }
   await spare.page.goto(/https?:\S+\/classes\/invite\/\S+/.exec(spareMail.text)![0]);
   await spare.page.getByRole("button", { name: "Accept and join" }).click();
@@ -115,7 +115,9 @@ test("someone removed from a class can only ask to come back", async ({ browser 
   expect((await student.page.goto(url))!.status()).toBe(404);
   await teacher.page.goto(`${url}/people`);
   await teacher.page.getByRole("button", { name: `Approve ${student.name}` }).click();
-  await expect(teacher.page.getByRole("button", { name: `Remove ${student.name}` })).toBeVisible();
+  await expect(
+    teacher.page.getByRole("button", { name: `Options for ${student.name}` }),
+  ).toBeVisible();
   expect((await student.page.goto(url))!.status()).toBe(200);
 });
 
