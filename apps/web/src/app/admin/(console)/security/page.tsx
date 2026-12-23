@@ -26,10 +26,10 @@ export default async function SecurityPage() {
         <Table head={["Who", "Device", "Network", "Signed in", "Last active", ""]}>
           {s.sessions.map((x) => (
             <tr key={x.id}>
-              <td>
+              <td className="font-medium">
                 {x.staff.name}
                 {x.id === staff.sessionId ? (
-                  <span className="text-text-2"> (this device)</span>
+                  <span className="font-normal text-text-2"> (this device)</span>
                 ) : null}
               </td>
               <td>{deviceName(x.userAgent)}</td>
@@ -46,6 +46,7 @@ export default async function SecurityPage() {
                     action={signOutOtherStaffSessions}
                     submitLabel="Sign out"
                     variant="secondary"
+                    small
                   >
                     <input type="hidden" name="session" value={x.id} />
                   </ActionForm>
@@ -63,7 +64,7 @@ export default async function SecurityPage() {
             />
           </div>
         ) : null}
-        <p className="mt-3 max-w-prose text-sm text-text-2">
+        <p className="mt-3 max-w-3xl text-sm text-text-2">
           Lost a phone or laptop? Sign it out here. If the authenticator was on it, set up a new one
           as well: on the server, as described in docs/RUNBOOKS.md, section 11.
         </p>

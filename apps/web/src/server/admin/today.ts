@@ -4,15 +4,18 @@ import { listBrakes } from "../brakes";
 import { db } from "../db";
 import { liveMeetings } from "../ops/operations";
 import { clearsItself } from "../ops/rules";
-import { lastDay, madeSince } from "../ops/watch";
+import { lastDay, madeSince, perDay } from "../ops/watch";
 import { canStaff } from "../policy/staff";
 import { ALERT_ADVICE } from "./advice";
+import { USER_LIST_FIELDS } from "./fields";
 import { reportQueue } from "./reports";
 
 export type NeedsYou = {
   key: string;
   urgent: boolean;
   title: string;
+  /** Which part of Connect it is about, in a word. */
+  area: string;
   /** What to do about it, in a sentence. */
   advice: string;
   since: Date | null;
@@ -42,30 +45,43 @@ const downloadsOf = (a: { firstAt: Date; lastAt: Date }) =>
     to: new Date(a.lastAt.getTime() + 60_000).toISOString(),
   })}`;
 
+const NEWEST = 6;
+
 /** Everything on the first Admin page (D-050): what needs the owner, then how the day went. */
 export async function today(staff: { id: string; role: string }, now = new Date()) {
   const can = (a: Parameters<typeof canStaff>[1]) => canStaff(staff.role, a).allowed;
   const visit = await lastVisit(staff.id, now);
-  const [day, alerts, reports, brakes, live, people, made, total] = await Promise.all([
-    lastDay(now),
-    db().opsAlert.findMany({
-      where: { resolvedAt: null },
-      orderBy: [{ firstAt: "asc" }],
-      take: 50,
-    }),
-    can("handle_reports") ? reportQueue() : null,
-    listBrakes(),
-    liveMeetings(),
-    db().user.count({ where: { createdAt: { gte: visit.at } } }),
-    madeSince(visit.at),
-    db().user.count(),
-  ]);
+  const [day, alerts, reports, brakes, live, people, made, total, days, newest] = await Promise.all(
+    [
+      lastDay(now),
+      db().opsAlert.findMany({
+        where: { resolvedAt: null },
+        orderBy: [{ firstAt: "asc" }],
+        take: 50,
+      }),
+      can("handle_reports") ? reportQueue() : null,
+      listBrakes(),
+      liveMeetings(),
+      db().user.count({ where: { createdAt: { gte: visit.at } } }),
+      madeSince(visit.at),
+      db().user.count(),
+      perDay(now),
+      can("view_users")
+        ? db().user.findMany({
+            select: USER_LIST_FIELDS,
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: NEWEST,
+          })
+        : null,
+    ],
+  );
 
   const items: NeedsYou[] = [];
   if (day.blind) {
     items.push({
       key: "blind",
       urgent: true,
+      area: "Checks",
       title: day.lastCheck
         ? "Connect has stopped checking itself"
         : "Connect has never checked itself",
@@ -79,6 +95,7 @@ export async function today(staff: { id: string; role: string }, now = new Date(
     items.push({
       key: "reports",
       urgent: reports.first > 0,
+      area: "Reports",
       title:
         reports.first > 0 && reports.first < reports.cases
           ? `${reports.cases} people were reported, ${reports.first} of them urgent`
@@ -98,6 +115,7 @@ export async function today(staff: { id: string; role: string }, now = new Date(
     items.push({
       key: a.id,
       urgent: a.severity === "critical",
+      area: known?.area ?? "Service",
       title: a.message.replace(/\.$/, ""),
       advice: known?.advice ?? "Look at the service page.",
       since: a.firstAt,
@@ -114,6 +132,7 @@ export async function today(staff: { id: string; role: string }, now = new Date(
     items.push({
       key: "open-door",
       urgent: false,
+      area: "Accounts",
       title: "Anyone can make an account, not only the people you invited",
       advice: `${invited === 1 ? "1 person is" : `${invited} people are`} on your list. For a private test, let only invited people in. If Connect is meant to be open, clear the list.`,
       since: null,
@@ -135,6 +154,8 @@ export async function today(staff: { id: string; role: string }, now = new Date(
     },
     visit: { ...visit, people, ...made },
     total,
+    days,
+    newest,
   };
 }
 

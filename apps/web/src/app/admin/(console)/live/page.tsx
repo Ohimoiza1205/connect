@@ -5,7 +5,7 @@ import { endMeetingAsStaff } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { ReasonField } from "@/components/admin/fields";
 import { LiveRefresh } from "@/components/admin/live-refresh";
-import { PageTitle, Table, When } from "@/components/admin/ui";
+import { Notice, PageTitle, Table, When } from "@/components/admin/ui";
 import { requireStaff } from "@/server/admin/staff-auth";
 import { auditView } from "@/server/audit";
 import { brakeOn } from "@/server/brakes";
@@ -33,7 +33,7 @@ export default async function LivePage() {
             : `${people} ${people === 1 ? "person" : "people"} in ${live.length} ${live.length === 1 ? "call" : "calls"}. You cannot join or listen from here.`}
       </PageTitle>
       {can("pull_brakes") ? (
-        <p className="mb-6 border-l-4 border-border pl-4">
+        <Notice tone={guestsPaused ? "warn" : "info"}>
           {guestsPaused ? (
             <>
               Guests are paused: only people with an account can join.{" "}
@@ -50,7 +50,7 @@ export default async function LivePage() {
               , then end the calls they are in.
             </>
           )}
-        </p>
+        </Notice>
       ) : null}
       {live && live.length > 0 ? (
         <Table head={["Host", "Kind", "People", "Started", "Recording", ""]} label="Live meetings">
@@ -58,10 +58,7 @@ export default async function LivePage() {
             <tr key={m.id}>
               <td>
                 {can("view_user_detail") ? (
-                  <Link
-                    href={`/admin/users/${m.hostId}`}
-                    className="underline decoration-border-strong"
-                  >
+                  <Link href={`/admin/users/${m.hostId}`} className="font-medium hover:underline">
                     {m.hostName}
                   </Link>
                 ) : (
@@ -83,7 +80,7 @@ export default async function LivePage() {
               <td>
                 {can("end_meeting") ? (
                   <details>
-                    <summary className="cursor-pointer text-danger max-md:py-2">
+                    <summary className="cursor-pointer font-medium text-danger max-md:py-2">
                       End meeting
                     </summary>
                     <ActionForm
@@ -102,7 +99,7 @@ export default async function LivePage() {
           ))}
         </Table>
       ) : null}
-      <p className="mt-6 max-w-prose text-sm text-text-2">
+      <p className="mt-4 max-w-3xl text-sm text-text-2">
         End a call only in an emergency, such as abuse going on in it. Everyone leaves every room at
         once, and nobody, the host included, can open that link for {STAFF_CLOSE_HOURS} hours. They
         can still start another call: to stop that too, open the host and pause the account.

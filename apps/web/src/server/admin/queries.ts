@@ -73,13 +73,9 @@ export function userHistory(id: string) {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Sign-up analytics (ADM 3.3): per day for 30 days, method, verification and onboarding. */
-export async function signupAnalytics(now = new Date(), days = 30) {
-  const from = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - (days - 1) * DAY,
-  );
-  const [created, total, verified, onboarded, google, firstUse] = await Promise.all([
-    db().user.findMany({ where: { createdAt: { gte: from } }, select: { createdAt: true } }),
+/** Sign-up analytics (ADM 3.3): method, verification, onboarding and first use. */
+export async function signupAnalytics() {
+  const [total, verified, onboarded, google, firstUse] = await Promise.all([
     db().user.count(),
     db().user.count({ where: { emailVerified: true } }),
     db().user.count({ where: { onboardedAt: { not: null } } }),
@@ -95,15 +91,7 @@ export async function signupAnalytics(now = new Date(), days = 30) {
       },
     }),
   ]);
-  const perDay = Array.from({ length: days }, (_, i) => {
-    const day = new Date(from.getTime() + i * DAY);
-    return { day: day.toISOString().slice(0, 10), count: 0 };
-  });
-  for (const { createdAt } of created) {
-    const index = Math.floor((createdAt.getTime() - from.getTime()) / DAY);
-    if (perDay[index]) perDay[index].count += 1;
-  }
-  return { perDay, total, verified, onboarded, google, email: total - google, firstUse };
+  return { total, verified, onboarded, google, email: total - google, firstUse };
 }
 
 export const AUDIT_FIELDS = {

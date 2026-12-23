@@ -67,29 +67,28 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
     <>
       <ZoneCookie name={ZONE_COOKIE} known={zone} />
       <PageTitle title="Audit log">
-        What was done in Admin, and every security event. Entries cannot be edited, and network
-        addresses are shortened before they are stored.
+        What was done in Admin, and every security event. Entries cannot be edited.
       </PageTitle>
       <form
         // A new form for each filter, or the fields would go on showing the one before.
         key={auditQuery(filter)}
-        className="mb-6 grid gap-x-3 gap-y-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_12rem_auto] lg:items-end"
+        className="mb-5 grid gap-x-3 gap-y-3 rounded-lg bg-surface px-4 pt-3 pb-2 sm:grid-cols-2 xl:grid-cols-[14rem_20rem_11rem_auto] xl:items-end"
       >
         <div>
-          <label htmlFor="who" className="mb-1.5 block text-sm font-medium">
+          <label htmlFor="who" className="mb-1 block text-sm font-medium">
             Done by
           </label>
-          <Select id="who" name="who" defaultValue={filter.who}>
+          <Select className="h-10" id="who" name="who" defaultValue={filter.who}>
             <option value="staff">Me and other staff</option>
             <option value="user">People using Connect</option>
             <option value="all">Everyone</option>
           </Select>
         </div>
         <div>
-          <label htmlFor="action" className="mb-1.5 block text-sm font-medium">
+          <label htmlFor="action" className="mb-1 block text-sm font-medium">
             Event
           </label>
-          <Select id="action" name="action" defaultValue={filter.action}>
+          <Select className="h-10" id="action" name="action" defaultValue={filter.action}>
             <option value="">All events</option>
             {Object.entries(ACTION_LABEL)
               .sort(([, a], [, b]) => a.localeCompare(b))
@@ -101,16 +100,27 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
           </Select>
         </div>
         <div>
-          <label htmlFor="day" className="mb-1.5 block text-sm font-medium">
+          <label htmlFor="day" className="mb-1 block text-sm font-medium">
             Day
           </label>
-          <TextInput id="day" name="day" type="date" max={today} defaultValue={filter.day} />
+          <TextInput
+            className="h-10"
+            id="day"
+            name="day"
+            type="date"
+            max={today}
+            defaultValue={filter.day}
+          />
         </div>
         {filter.target ? <input type="hidden" name="target" value={filter.target} /> : null}
-        <Button type="submit" variant="secondary" size="lg">
+        <Button
+          type="submit"
+          variant="secondary"
+          className="min-h-10 sm:self-end sm:justify-self-start"
+        >
           Show
         </Button>
-        <label className="flex min-h-10 items-center gap-2 text-sm sm:col-span-2 lg:col-span-4">
+        <label className="flex min-h-10 items-center gap-2 text-sm sm:col-span-2 xl:col-span-4">
           <input
             type="checkbox"
             name="looks"
@@ -151,7 +161,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
         ) : null}
       </p>
       {often.length > 0 ? (
-        <p className="mb-6 rounded-md bg-surface px-4 py-3 text-sm">
+        <p className="mb-6 rounded-lg bg-warning-subtle px-4 py-3 text-sm">
           More than once:{" "}
           {often.map((o, i) => (
             <span key={o.id}>
@@ -172,12 +182,12 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
       ) : null}
       {days.map((d) => (
         <section key={d.day} aria-label={dayName(d.day, today)} className="mt-6">
-          <h2 className="border-b border-border pb-1.5 font-semibold">{dayName(d.day, today)}</h2>
-          <ol>
+          <h2 className="mb-2.5 text-[1.0625rem] font-semibold">{dayName(d.day, today)}</h2>
+          <ol className="rounded-lg border border-border-subtle">
             {d.rows.map((r) => (
               <li
                 key={r.id}
-                className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-3 border-b border-border-subtle py-2.5 text-sm md:grid-cols-[3.25rem_minmax(0,1fr)_14rem]"
+                className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-3 border-border-subtle px-4 py-2.5 text-sm not-first:border-t hover:bg-surface/60 md:grid-cols-[3.25rem_13rem_minmax(0,1fr)_8rem]"
               >
                 <time
                   dateTime={r.createdAt.toISOString()}
@@ -186,20 +196,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
                 >
                   {utcToZoned(r.createdAt, zone).time}
                 </time>
-                <div className="min-w-0">
-                  <p>
-                    <span className="font-medium">{ACTION_LABEL[r.action] ?? r.action}</span>
-                    {r.targetId && r.targetId !== r.actorId ? (
-                      <>
-                        : <Who id={r.targetId} />
-                      </>
-                    ) : null}
-                  </p>
-                  {r.reason ? (
-                    <p className="max-w-prose break-words text-text-2">{r.reason}</p>
-                  ) : null}
-                </div>
-                <p className="text-text-2 max-md:col-start-2 md:text-right">
+                <p className="min-w-0">
                   {r.actorId === staff.id ? (
                     "You"
                   ) : (
@@ -214,9 +211,22 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
                       )}
                     </>
                   )}
-                  {r.ipPrefix ? (
-                    <span className="ml-2 font-mono text-xs text-muted">{r.ipPrefix}</span>
+                </p>
+                <div className="min-w-0 max-md:col-start-2">
+                  <p>
+                    <span className="font-medium">{ACTION_LABEL[r.action] ?? r.action}</span>
+                    {r.targetId && r.targetId !== r.actorId ? (
+                      <>
+                        : <Who id={r.targetId} />
+                      </>
+                    ) : null}
+                  </p>
+                  {r.reason ? (
+                    <p className="max-w-prose break-words text-text-2">{r.reason}</p>
                   ) : null}
+                </div>
+                <p className="font-mono text-xs leading-5 text-muted max-md:col-start-2">
+                  {r.ipPrefix}
                 </p>
               </li>
             ))}
