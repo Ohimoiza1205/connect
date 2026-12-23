@@ -112,7 +112,7 @@ export function AssignmentForm({
   defaults?: Defaults;
 }) {
   return (
-    <ActionForm action={action} className="max-w-xl space-y-4" resetOnSuccess={false}>
+    <ActionForm action={action} className="max-w-2xl space-y-4" resetOnSuccess={false}>
       <AssignmentFields timeZone={timeZone} defaults={defaults} />
       <Button type="submit">{submitLabel}</Button>
     </ActionForm>

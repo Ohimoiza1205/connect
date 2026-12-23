@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn";
-import { classLetters, initialsOf, pairFor } from "@/lib/person-colour";
+import { classLetters, initialsOf, isDeep, pairFor } from "@/lib/person-colour";
 
 /** A person's initials on their own colour. Decorative: the name is always written beside it. */
 export function Avatar({
@@ -14,6 +14,7 @@ export function Avatar({
   className?: string;
 }) {
   const pair = pairFor(id);
+  const [bg, fg] = isDeep(id) ? ["fg", "bg"] : ["bg", "fg"];
   return (
     <span
       aria-hidden="true"
@@ -25,8 +26,8 @@ export function Avatar({
         width: size,
         height: size,
         fontSize: Math.round(size * 0.38),
-        background: `var(--pair-${pair}-bg)`,
-        color: `var(--pair-${pair}-fg)`,
+        background: `var(--pair-${pair}-${bg})`,
+        color: `var(--pair-${pair}-${fg})`,
       }}
     >
       {initialsOf(name)}

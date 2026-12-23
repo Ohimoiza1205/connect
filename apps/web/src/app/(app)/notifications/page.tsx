@@ -43,7 +43,7 @@ export default async function NotificationsPage() {
     days.set(day, [...(days.get(day) ?? []), n]);
   }
   return (
-    <div className="max-w-3xl space-y-8">
+    <div className="max-w-2xl space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">Notifications</h1>
         <div className="flex items-center gap-5">

@@ -136,7 +136,7 @@ export function NewAssignment({
 
   return (
     <form
-      className="max-w-xl space-y-5"
+      className="max-w-2xl space-y-5"
       aria-busy={busy !== null}
       // Enter in a one-line field would give the work to the whole class. The button does that.
       onKeyDown={(e) => {

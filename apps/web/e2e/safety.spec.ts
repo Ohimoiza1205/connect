@@ -9,6 +9,7 @@ import {
   signIn,
   sql,
   testEmail,
+  removeFromClass,
 } from "./helpers";
 
 // Ways around removing, blocking and reporting, each one done for real in an attack (D-063).
@@ -164,7 +165,8 @@ test("a block closes every private way, and nobody is told", async ({ browser })
 
   // Reported and blocked from the class's list of people.
   await child.page.goto(`${url}/people`);
-  await child.page.getByRole("link", { name: `Block or report ${adult.name}` }).click();
+  await child.page.getByRole("button", { name: `Options for ${adult.name}` }).click();
+  await child.page.getByRole("link", { name: "Block or report" }).click();
   await expect(child.page.getByRole("radio", { name: /^Adam Adult/ })).toBeChecked();
   await child.page.getByRole("button", { name: "Send report" }).click();
   await expect(child.page.getByText("Choose what is wrong.")).toBeVisible();
@@ -492,8 +494,8 @@ test("a blocked teacher's school things arrive, their words do not, and their na
   await join(other.page, code);
   await expect(other.page.getByRole("heading", { level: 1, name: "Drama" })).toBeVisible();
   await teacher.page.goto(`${url}/people`);
-  await teacher.page.getByRole("button", { name: "Remove Olga Other" }).click();
-  await expect(teacher.page.getByRole("button", { name: "Remove Olga Other" })).toHaveCount(0);
+  await removeFromClass(teacher.page, "Olga Other");
+  await expect(teacher.page.getByRole("button", { name: "Options for Olga Other" })).toHaveCount(0);
   await other.page.goto(`/report?who=${t!.id}`);
   await expect(other.page.getByRole("radio", { name: /^Answer me now/ })).toBeChecked();
 
@@ -587,8 +589,8 @@ test("a list of people never leads to the wrong person, or to someone they never
     [board, classId, c!.id],
   );
   await me.page.goto(`${url}/people`);
-  await me.page.getByRole("button", { name: "Remove Cass Coteacher" }).click();
-  await expect(me.page.getByRole("button", { name: "Remove Cass Coteacher" })).toHaveCount(0);
+  await removeFromClass(me.page, "Cass Coteacher");
+  await expect(me.page.getByRole("button", { name: "Options for Cass Coteacher" })).toHaveCount(0);
   const [material] = await sql<{ id: string; ownerId: string }>(
     `SELECT b.id, b."ownerId" FROM class_material m JOIN board b ON b.id = m."boardId" WHERE m."classId" = $1`,
     [classId],
@@ -620,7 +622,8 @@ test("a host's list does not show who blocked them", async ({ browser }) => {
   const meeting = adult.page.url().split("?")[0]!;
 
   await child.page.goto(`${url}/people`);
-  await child.page.getByRole("link", { name: "Block or report Hank Host" }).click();
+  await child.page.getByRole("button", { name: "Options for Hank Host" }).click();
+  await child.page.getByRole("link", { name: "Block or report" }).click();
   await child.page.getByRole("button", { name: "Only block" }).click();
   await expect(child.page.getByText(/^Hank Host is blocked\./)).toBeVisible();
 

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AppIcon } from "@/components/app/icons";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { buttonVariants } from "@/components/ui/button";
 import { ShareLesson } from "@/components/classes/share-lesson";
 import { AddMaterial } from "@/components/classes/material-forms";
@@ -76,17 +78,14 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
   ].filter((s) => s.work.length > 0);
   const canAssign = teacher && !c.archivedAt;
   return (
-    <div className="space-y-6">
+    <div className="max-w-2xl space-y-8">
       <section aria-labelledby="asg-h">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="asg-h" className="text-lg font-semibold tracking-tight">
             Assignments
           </h2>
           {canAssign ? (
-            <Link
-              href={`/classes/${c.id}/assignments/new`}
-              className={buttonVariants({ className: "min-h-11" })}
-            >
+            <Link href={`/classes/${c.id}/assignments/new`} className={buttonVariants()}>
               Create assignment
             </Link>
           ) : null}
@@ -101,6 +100,10 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
                 {work.map((a) => {
                   const mine = a.submissions.find((s) => s.studentId === user.id) ?? null;
                   const handedIn = a.submissions.filter((s) => s.state !== "draft").length;
+                  const toGrade =
+                    a.points === null
+                      ? 0
+                      : a.submissions.filter((s) => s.state === "turned_in").length;
                   const status = statusTone(
                     workStatus(
                       a,
@@ -110,30 +113,37 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
                     a.points !== null,
                   );
                   return (
-                    <li key={a.id} className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <Link
-                          href={`/classes/${c.id}/assignments/${a.id}`}
-                          className="font-medium hover:underline"
-                        >
-                          {a.title}
-                        </Link>
-                        <p className="text-sm text-text-2">
-                          {dueText(a.dueAt, timeZone)}
-                          {a.points ? `. ${a.points} points` : ". Not graded"}
-                          {a.publishedAt ? "" : ". Saved for later, only you see it"}
-                        </p>
-                      </div>
-                      {teacher ? (
-                        <span className="shrink-0 text-sm text-text-2 tabular-nums">
-                          {handedIn} of {studentCount}
-                          <span className="max-sm:sr-only"> turned in</span>
+                    <li key={a.id} className="py-1">
+                      <Link
+                        href={`/classes/${c.id}/assignments/${a.id}`}
+                        className="-mx-3 flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium wrap-anywhere">{a.title}</span>
+                          <span className="block text-sm text-text-2">
+                            {dueText(a.dueAt, timeZone)}
+                            {a.points ? `. ${a.points} points` : ". Not graded"}
+                            {a.publishedAt ? "" : ". Saved for later, only you see it"}
+                          </span>
                         </span>
-                      ) : (
-                        <span className={`shrink-0 text-sm font-medium ${status.className}`}>
-                          {status.text}
-                        </span>
-                      )}
+                        {teacher ? (
+                          <span className="shrink-0 text-right text-sm text-text-2 tabular-nums">
+                            {toGrade > 0 ? (
+                              <span className="block font-semibold text-accent">
+                                {toGrade} to grade
+                              </span>
+                            ) : null}
+                            <span className="block">
+                              {handedIn} of {studentCount} turned in
+                            </span>
+                          </span>
+                        ) : (
+                          <span className={`shrink-0 text-sm font-medium ${status.className}`}>
+                            {status.text}
+                          </span>
+                        )}
+                        <AppIcon name="chevronRight" className="text-muted" />
+                      </Link>
                     </li>
                   );
                 })}
@@ -163,8 +173,8 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
         ) : (
           <ul className="mt-2 divide-y divide-border-subtle">
             {items.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
+              <li key={m.id} className="flex items-center justify-between gap-3 py-2">
+                <div className="min-w-0 wrap-anywhere">
                   {m.kind === "file" && m.file ? (
                     <a href={`/api/files/${m.file.id}`} className="font-medium hover:underline">
                       {m.title}
@@ -198,11 +208,17 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
                   </p>
                 </div>
                 {canAdd ? (
-                  <form action={deleteMaterialAction.bind(null, c.id, m.id)}>
-                    <button type="submit" className="text-sm text-text-2 hover:text-danger">
-                      Remove<span className="sr-only"> {m.title}</span>
-                    </button>
-                  </form>
+                  <ConfirmDelete
+                    action={deleteMaterialAction.bind(null, c.id, m.id)}
+                    label={`Remove ${m.title}`}
+                    question={`Remove "${m.title}" for the whole class?`}
+                    verb="Remove"
+                    doing="Removing"
+                    failure="It was not removed."
+                    className="grid size-11 place-items-center rounded-md text-muted hover:bg-surface hover:text-danger"
+                  >
+                    <AppIcon name="trash" size={18} />
+                  </ConfirmDelete>
                 ) : null}
               </li>
             ))}

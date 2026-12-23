@@ -44,7 +44,7 @@ export default async function PrivacySettingsPage() {
     <div className="space-y-10">
       {parent ? (
         <section aria-labelledby="parent-h" className="space-y-3">
-          <h2 id="parent-h" className="text-xl font-semibold">
+          <h2 id="parent-h" className="text-xl font-semibold tracking-tight">
             What your parent or guardian can see
           </h2>
           <p className="text-text-2">
@@ -72,7 +72,7 @@ export default async function PrivacySettingsPage() {
         </section>
       ) : null}
       <section aria-labelledby="download-h" className="space-y-3">
-        <h2 id="download-h" className="text-xl font-semibold">
+        <h2 id="download-h" className="text-xl font-semibold tracking-tight">
           Download your data
         </h2>
         <p className="text-text-2">
@@ -103,7 +103,7 @@ export default async function PrivacySettingsPage() {
         )}
       </section>
       <section aria-labelledby="blocked-h" className="space-y-3">
-        <h2 id="blocked-h" className="text-xl font-semibold">
+        <h2 id="blocked-h" className="text-xl font-semibold tracking-tight">
           Blocked people
         </h2>
         {blocked.length === 0 ? (
@@ -133,7 +133,7 @@ export default async function PrivacySettingsPage() {
         </Link>
       </section>
       <section aria-labelledby="consent-h" className="space-y-3">
-        <h2 id="consent-h" className="text-xl font-semibold">
+        <h2 id="consent-h" className="text-xl font-semibold tracking-tight">
           Policies you accepted
         </h2>
         <ul className="divide-y divide-border-subtle border-y border-border-subtle">
@@ -153,7 +153,7 @@ export default async function PrivacySettingsPage() {
         </ul>
       </section>
       <section aria-labelledby="delete-h" className="space-y-3">
-        <h2 id="delete-h" className="text-xl font-semibold">
+        <h2 id="delete-h" className="text-xl font-semibold tracking-tight">
           Delete your account
         </h2>
         {user.deletionRequestedAt ? (

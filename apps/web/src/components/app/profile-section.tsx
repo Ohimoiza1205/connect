@@ -14,7 +14,7 @@ export async function ProfileSection({
   const prefs = await db().user.findUnique({ where: { id: user.id }, select: { tipsOff: true } });
   return (
     <section aria-labelledby="profile-h" className="space-y-6">
-      <h2 id="profile-h" className="text-xl font-semibold">
+      <h2 id="profile-h" className="text-xl font-semibold tracking-tight">
         Profile
       </h2>
       <div className="flex items-center gap-4">

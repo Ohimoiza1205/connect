@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/app/avatar";
+import { MemberMenu } from "@/components/classes/member-menu";
+import { buttonVariants } from "@/components/ui/button";
 import { InviteForm } from "@/components/classes/forms";
 import {
   approveAction,
@@ -20,7 +21,6 @@ export const metadata: Metadata = { title: "Class people" };
 const ROLE: Record<string, string> = {
   owner: "Teacher",
   coteacher: "Co-teacher",
-  student: "Student",
 };
 
 /** People (CLS-02, CLS-03): teachers, students, join requests and invitations. */
@@ -49,31 +49,30 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
   const list = (rows: typeof active) => (
     <ul className="mt-2 divide-y divide-border-subtle">
       {rows.map((m) => (
-        <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+        <li key={m.id} className="flex items-center gap-3 py-2">
           <Avatar id={m.userId} name={m.user.name} size={40} />
           <div className="min-w-0 flex-1">
             <p className="font-medium">
               {m.user.name}
               {m.userId === user.id ? " (you)" : ""}
             </p>
-            <p className="text-sm text-text-2">
-              {[ROLE[m.role], showEmail ? m.user.email : null].filter(Boolean).join(". ")}
+            {/* Everyone under "Students" is one, so only teachers are told apart. */}
+            <p className="text-sm wrap-anywhere text-text-2 empty:hidden">
+              {[m.role === "student" ? null : ROLE[m.role], showEmail ? m.user.email : null]
+                .filter(Boolean)
+                .join(", ")}
             </p>
           </div>
           {m.userId !== user.id ? (
-            <Link
-              href={`/report?who=${m.userId}`}
-              className="inline-flex min-h-6 items-center text-sm text-text-2 hover:text-text"
-            >
-              Block or report<span className="sr-only"> {m.user.name}</span>
-            </Link>
-          ) : null}
-          {m.userId !== user.id && canInClass(ctx(m.role as ClassRole), "remove_member").allowed ? (
-            <form action={removeMemberAction.bind(null, c.id, m.userId)}>
-              <button type="submit" className="text-sm text-text-2 hover:text-danger">
-                Remove<span className="sr-only"> {m.user.name}</span>
-              </button>
-            </form>
+            <MemberMenu
+              id={m.userId}
+              name={m.user.name}
+              remove={
+                canInClass(ctx(m.role as ClassRole), "remove_member").allowed
+                  ? removeMemberAction.bind(null, c.id, m.userId)
+                  : undefined
+              }
+            />
           ) : null}
         </li>
       ))}
@@ -81,7 +80,7 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
   );
 
   return (
-    <div className="space-y-8">
+    <div className="max-w-2xl space-y-8">
       {canInvite && pending.length > 0 ? (
         <section aria-labelledby="req-h">
           <h2 id="req-h" className="text-lg font-semibold tracking-tight">
@@ -100,17 +99,17 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
                     </p>
                   ) : null}
                 </div>
-                <div className="flex gap-3">
+                <div className="flex items-center gap-3">
                   <form action={approveAction.bind(null, c.id, m.userId, false)}>
-                    <button type="submit" className="text-sm text-text-2 hover:text-danger">
+                    <button
+                      type="submit"
+                      className="min-h-11 px-2 font-medium text-text-2 hover:text-danger"
+                    >
                       Decline<span className="sr-only"> {m.user.name}</span>
                     </button>
                   </form>
                   <form action={approveAction.bind(null, c.id, m.userId, true)}>
-                    <button
-                      type="submit"
-                      className="rounded-md bg-accent px-3 py-1 text-sm font-medium text-on-accent"
-                    >
+                    <button type="submit" className={buttonVariants()}>
                       Approve<span className="sr-only"> {m.user.name}</span>
                     </button>
                   </form>

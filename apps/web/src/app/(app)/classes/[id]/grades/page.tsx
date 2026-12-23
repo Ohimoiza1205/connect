@@ -57,7 +57,7 @@ export default async function GradesPage({ params }: { params: Promise<{ id: str
       })
       .sort((x, y) => y.back - x.back);
     return (
-      <section aria-labelledby="gr-h" className="max-w-3xl space-y-3">
+      <section aria-labelledby="gr-h" className="max-w-2xl space-y-3">
         <h2 id="gr-h" className="text-lg font-semibold tracking-tight">
           Your grades
         </h2>

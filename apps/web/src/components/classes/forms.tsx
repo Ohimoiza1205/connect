@@ -13,7 +13,7 @@ const area =
 
 export function CreateClassForm({ action, me }: { action: Action; me: string }) {
   return (
-    <ActionForm action={action} className="max-w-xl space-y-5">
+    <ActionForm action={action} className="max-w-2xl space-y-5">
       <KeepForm id="class" me={me} />
       <Field label="Class name" htmlFor="name">
         <TextInput id="name" name="name" required maxLength={100} placeholder="Biology 101" />
@@ -190,7 +190,7 @@ export function SettingsForm({
   };
 }) {
   return (
-    <ActionForm action={action} className="max-w-xl space-y-5" resetOnSuccess={false}>
+    <ActionForm action={action} className="max-w-2xl space-y-5" resetOnSuccess={false}>
       <Field label="Class name" htmlFor="name">
         <TextInput id="name" name="name" required maxLength={100} defaultValue={values.name} />
       </Field>
@@ -249,7 +249,7 @@ export function SettingsForm({
 
 export function DeleteClassForm({ action, name }: { action: Action; name: string }) {
   return (
-    <ActionForm action={action} className="max-w-xl space-y-3">
+    <ActionForm action={action} className="max-w-2xl space-y-3">
       <Field label={`Type "${name}" to delete this class for everyone`} htmlFor="confirm">
         <TextInput id="confirm" name="confirm" autoComplete="off" required />
       </Field>

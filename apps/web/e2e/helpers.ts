@@ -131,3 +131,10 @@ export async function endForEveryone(page: Page) {
   await page.getByRole("button", { name: "Leave", exact: true }).click();
   await page.getByRole("button", { name: "End meeting for everyone" }).click();
 }
+
+/** On the People page of a class: the menu beside the name, and the question that follows. */
+export async function removeFromClass(page: Page, name: string) {
+  await page.getByRole("button", { name: `Options for ${name}` }).click();
+  await page.getByRole("button", { name: `Remove ${name}` }).click();
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+}

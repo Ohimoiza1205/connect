@@ -2,14 +2,19 @@
  * None of them is the blue of buttons and links. */
 export const PAIRS = 8;
 
-export function pairFor(id: string): number {
+const hash = (id: string): number => {
   let h = 2166136261;
   for (let i = 0; i < id.length; i++) {
     h ^= id.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  return (h >>> 0) % PAIRS;
-}
+  return h >>> 0;
+};
+
+export const pairFor = (id: string): number => hash(id) % PAIRS;
+
+/** Half of all people have their pair the other way round, so 16 of them can be told apart. */
+export const isDeep = (id: string): boolean => (hash(id) >>> 9) % 2 === 1;
 
 /** "Grace Adeyemi" becomes "GA", "Grace" becomes "G". */
 export function initialsOf(name: string): string {

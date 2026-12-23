@@ -55,7 +55,7 @@ export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
 );
 
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(control, "appearance-auto", className)} {...props} />;
+  return <select className={cn(control, "select-arrow", className)} {...props} />;
 }
 
 export function FinePrint({ children }: { children: ReactNode }) {

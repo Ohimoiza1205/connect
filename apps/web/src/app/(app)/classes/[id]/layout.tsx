@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppIcon } from "@/components/app/icons";
-import { ClassHead, ClassIntro } from "@/components/classes/class-head";
+import { ClassHead, ClassIntro, StartMeeting } from "@/components/classes/class-head";
 import { ClassCode } from "@/components/classes/class-code";
 import { RefreshOnLive } from "@/components/classes/live";
 import { ClassTabs } from "@/components/classes/class-tabs";
@@ -51,9 +51,13 @@ export default async function ClassLayout({
   const archived = Boolean(c.archivedAt);
   const action = archived ? null : teacher ? (
     <form action={startClassMeetingAction.bind(null, c.id)}>
-      <button type="submit" className={buttonVariants({ size: "lg" })}>
-        {live > 0 ? "Join class meeting" : "Start class meeting"}
-      </button>
+      {live > 0 ? (
+        <button type="submit" className={buttonVariants({ size: "lg" })}>
+          Join class meeting
+        </button>
+      ) : (
+        <StartMeeting classId={c.id} />
+      )}
     </form>
   ) : live > 0 && meeting?.status === "scheduled" ? (
     <a href={`/m/${meeting.code}`} className={buttonVariants({ size: "lg" })}>

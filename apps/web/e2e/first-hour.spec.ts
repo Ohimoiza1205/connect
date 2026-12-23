@@ -81,15 +81,15 @@ test("a code read over the phone is understood, and a wrong one says what is wro
   await page.goto("/meetings");
   const code = page.getByLabel("Meeting or class code, or link");
   const join = page.getByRole("button", { name: "Join", exact: true });
-  await code.fill("auq xkd");
+  await code.fill("qqz xxq");
   await join.click();
   await expect(page.getByText(/^This has 6 letters\. A meeting code has 10/)).toBeVisible();
-  await expect(code).toHaveValue("auq xkd");
-  await code.fill("AUQ. xkdm. anv.");
+  await expect(code).toHaveValue("qqz xxq");
+  await code.fill("QQZ. xxqk. zzv.");
   await join.click();
-  await expect(page).toHaveURL(/\/m\/auq-xkdm-anv$/);
+  await expect(page).toHaveURL(/\/m\/qqz-xxqk-zzv$/);
   await expect(page.getByRole("heading", { name: "We can't find that meeting" })).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveValue("auq-xkdm-anv");
+  await expect(page.getByRole("textbox")).toHaveValue("qqz-xxqk-zzv");
 });
 
 test("the newest message can be taken back, and its words are in the box again", async ({

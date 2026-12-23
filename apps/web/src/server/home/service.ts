@@ -284,7 +284,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
   };
 }
 
-async function classmatesAmong(meId: string, ids: string[]): Promise<Set<string>> {
+export async function classmatesAmong(meId: string, ids: string[]): Promise<Set<string>> {
   const rows = await db().classMember.findMany({
     where: {
       userId: { in: ids },

@@ -469,6 +469,12 @@ The owner chose to see a hosting plan before anything goes live.
 - Migration `20261223250000_cant_come`.
 - Tests: `e2e/first-hour.spec.ts`, more in `e2e/meetings.spec.ts`.
 
+## 2026-12-23: One consistent look, and never late, round 10 of the app (D-069)
+
+- Join button on every page around the start of a meeting: `src/lib/soon.ts`, `src/server/home/soon.ts`, `/api/me/next`, `src/components/app/soon.tsx`.
+- Two page widths, 16 looks for people, `MemberMenu` in a class, calendar columns, selects, class tabs.
+- No migration. Tests: `src/lib/soon.test.ts`, `e2e/soon.spec.ts`.
+
 ## 2026-12-23: Security and reliability, rounds 13 and 14 (D-068)
 
 - Round 13: the app's round 8 read as an attacker. One person's meetings can send 600 emails a day in all, and people who were sent away are not called back.

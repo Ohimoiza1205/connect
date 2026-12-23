@@ -25,6 +25,7 @@
 | Meetings | Invitations with .ics | MEET-05 | P0 | 07 | Built (email with calendar invite, updates and cancellations, .ics download, invite by name D-045) |
 | Meetings | Meeting history | MEET-06 | P1 | 07 / 08 | Built (each day someone was there, with who came and the drawing, D-065) |
 | Meetings | Say "I can't come" to an invitation, signed in or from the email | MEET-05 | P1 | 07 | Built (one date or all, only the host sees it, D-067) |
+| Meetings | Join button on every page when a meeting is about to begin | MEET-05 | P1 | 07 | Built (time only, never the title, D-069) |
 | Meetings | Guest access | MEET-07 | P1 | 08 | Built (name, then lobby; host can turn guests off) |
 | Meetings | No time limits | MEET-08 | P0 | 08 | Built (no limit in the app; media server capacity is the only limit) |
 | Meetings | Direct 1:1 calls that ring (D-025) | MEET-09 | P0 | 13 | Built (D-033): Call button in a conversation, ringing for 60 seconds, accept, decline, missed-call notice. Calls show in Messages (D-059) |

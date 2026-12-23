@@ -63,7 +63,7 @@ export function AddMaterial(props: {
               maxMb={props.maxMb}
             />
           ) : kind === "link" ? (
-            <ActionForm action={props.addLink} className="max-w-xl space-y-3">
+            <ActionForm action={props.addLink} className="max-w-2xl space-y-3">
               <Field label="Web address" htmlFor="url">
                 <TextInput id="url" name="url" required placeholder="https://" inputMode="url" />
               </Field>
@@ -80,7 +80,7 @@ export function AddMaterial(props: {
                 </Button>
               </form>
               {props.boards.length === 0 ? null : (
-                <ActionForm action={props.addBoard} className="max-w-xl space-y-3">
+                <ActionForm action={props.addBoard} className="max-w-2xl space-y-3">
                   <Field
                     label="Or one you have"
                     htmlFor="boardId"
@@ -128,7 +128,7 @@ export function FileUpload({
   const [msg, setMsg] = useState<{ error?: string; ok?: string }>({});
   return (
     <form
-      className="max-w-xl space-y-3"
+      className="max-w-2xl space-y-3"
       onSubmit={async (e) => {
         e.preventDefault();
         const form = e.currentTarget;
