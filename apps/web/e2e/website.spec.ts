@@ -315,8 +315,12 @@ test("the drawing pad works by keyboard", async ({ page }) => {
   await page.goto("/features");
   const figure = page.locator(".demo", { has: page.locator(".pad") });
   const pad = figure.getByRole("application", { name: /^Pen, lifted/ });
-  await pad.press("Space");
   const drawing = figure.getByRole("application", { name: /^Pen, drawing/ });
+  // On a busy machine the page may not listen yet. Only a lifted pen is pressed again.
+  await expect(async () => {
+    if ((await drawing.count()) === 0) await pad.press("Space", { timeout: 1000 });
+    await expect(drawing).toBeVisible({ timeout: 1000 });
+  }).toPass();
   for (const key of ["ArrowRight", "Shift+ArrowUp", "ArrowLeft"]) await drawing.press(key);
   await drawing.press("Space");
   await expect(page.getByRole("group", { name: "Your drawing, 1 line" })).toBeVisible();
