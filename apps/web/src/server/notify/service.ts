@@ -54,12 +54,13 @@ async function classGoesOn(ids: string[], actorId: string): Promise<Set<string>>
  * not active get nothing. People who blocked the actor get nothing either, except what they need
  * for a class the two share. With `quietMinutes`, no
  * email is sent when the person already has an unread notification for the same page from
- * that time, so a busy conversation does not fill their inbox.
+ * that time, so a busy conversation does not fill their inbox. With `noEmail`, the caller writes
+ * to them itself.
  */
 export async function notify(
   recipientIds: string[],
   n: NewNotification,
-  opts: { quietMinutes?: number } = {},
+  opts: { quietMinutes?: number; noEmail?: boolean } = {},
 ): Promise<void> {
   const ids = [...new Set(recipientIds)].filter((id) => id !== n.actorId);
   if (ids.length === 0) return;
@@ -125,7 +126,7 @@ export async function notify(
   const emailTo = people.filter(
     (p) => emailOn(n.type, p.notificationPrefs) && !recentlyTold.has(p.id),
   );
-  if (emailTo.length === 0) return;
+  if (emailTo.length === 0 || opts.noEmail) return;
   const link = new URL(n.href, serverEnv().APP_URL).toString();
   const kind = n.type === "meeting_reminder" ? "meeting_reminder" : "notification";
   await queueEmails(

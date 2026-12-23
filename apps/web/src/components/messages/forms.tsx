@@ -78,8 +78,8 @@ export function NewConversation({
       {q && !email && found.length === 0 ? (
         <p role="status" className="px-2 py-3 text-text-2">
           {adult
-            ? "Nobody in your classes has that name. Type their whole email address to reach someone else on Connect."
-            : "Nobody in your classes has that name."}
+            ? "Nobody you know here has that name. Type their whole email address to reach someone else on Connect."
+            : "Nobody you can write to has that name."}
         </p>
       ) : null}
     </ActionForm>

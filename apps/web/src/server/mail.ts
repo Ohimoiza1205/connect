@@ -327,6 +327,24 @@ export function meetingInviteEmail(
   };
 }
 
+/** The host is in the call and this person is not. */
+export function hostWaitsEmail(
+  to: string,
+  m: { title: string; host: string; link: string },
+): Email {
+  const what = `${m.host} is in the meeting now and is waiting for you.`;
+  return {
+    to,
+    subject: `${m.host} is waiting: ${m.title}`,
+    text: `${what}\n\n${m.title}\n\nJoin: ${m.link}\n\nIt opens in your browser. No download needed.`,
+    html: withLink(
+      layout([what, m.title, "It opens in your browser, no download needed."]),
+      m.link,
+      "Join the meeting",
+    ),
+  };
+}
+
 export function meetingCancelledEmail(
   to: string,
   m: {

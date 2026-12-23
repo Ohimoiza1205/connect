@@ -19,6 +19,7 @@ export const FACES_SHOWN = 4;
 export async function facesFor(
   me: { id: string },
   meetings: { id: string; hostId: string; hostName: string }[],
+  most = FACES_SHOWN,
 ): Promise<Map<string, Faces>> {
   const mine = meetings.filter((m) => m.hostId === me.id).map((m) => m.id);
   const invites = await db().meetingInvite.findMany({
@@ -50,7 +51,7 @@ export async function facesFor(
   for (const i of invites) {
     const faces = out.get(i.meetingId)!;
     faces.count++;
-    if (faces.shown.length >= FACES_SHOWN) continue;
+    if (faces.shown.length >= most) continue;
     const known =
       i.userId && (i.byName || there.has(`${i.meetingId} ${i.userId}`))
         ? names.get(i.userId)
