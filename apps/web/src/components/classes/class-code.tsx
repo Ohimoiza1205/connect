@@ -55,7 +55,12 @@ export function ClassCode({ code, link }: { code: string; link: string }) {
           onKeyDown={(e) => e.key === "Escape" && setBig(false)}
         >
           <div className="text-center">
-            <p className="text-lg text-text-2">Join at Classes, Join class, with this code</p>
+            <p className="text-[min(5vw,2.25rem)] leading-snug font-medium">
+              Go to {link.replace(/^https?:\/\//, "")}
+            </p>
+            <p className="mt-2 text-[min(4vw,1.5rem)] text-text-2">
+              or type this code in the Join box on Home
+            </p>
             <p className="mt-4 font-mono text-[min(18vw,10rem)] leading-none font-semibold tracking-widest">
               {code}
             </p>

@@ -1,3 +1,6 @@
+import { clock, dayWord } from "@/lib/relative-time";
+import { keptBoard } from "../boards/service";
+import { missedCalls } from "../direct-calls/service";
 import "server-only";
 import { calendarFor } from "../calendar/service";
 import { db } from "../db";
@@ -22,6 +25,8 @@ export type NextUp = {
   isHost: boolean;
   hostName: string;
   instant: boolean;
+  /** The whiteboard this meeting keeps, for its host. */
+  board: { id: string; editedAt: string } | null;
 };
 
 export type DayItem = {
@@ -36,7 +41,7 @@ export type DayItem = {
 
 export type Need = {
   key: string;
-  kind: "grade" | "due" | "late" | "message" | "todo";
+  kind: "grade" | "due" | "late" | "message" | "todo" | "call";
   title: string;
   detail: string;
   href: string;
@@ -44,6 +49,8 @@ export type Need = {
   at: string | null;
   /** Set for a to-do, which is ticked off right here. */
   todo?: { id: string; late: boolean };
+  /** Set for a missed call: who to call back. Not for under-18s. */
+  callBack?: string;
 };
 
 export type HomeData = {
@@ -61,6 +68,8 @@ export type HomeData = {
   isNew: boolean;
 };
 
+const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
 type Me = { id: string; email: string; isMinor?: boolean | null; timeZone?: string | null };
 
 /** Everything on Home, for one person and one moment. */
@@ -75,7 +84,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
   };
   const [dayStart, tomorrowStart, dayAfter] = [plus(0), plus(1), plus(2)];
 
-  const [upcoming, events, due, grading, unread, people, boards, classList, news, todos] =
+  const [upcoming, events, due, grading, unread, people, boards, classList, news, todos, missed] =
     await Promise.all([
       upcomingFor(me, now),
       calendarFor(me, dayStart, dayAfter),
@@ -100,8 +109,8 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
         take: 20,
       }),
       waitingForGrade(me.id, 20),
-      prisma.$queryRaw<{ id: string; name: string }[]>`
-      SELECT c.id, u.name
+      prisma.$queryRaw<{ id: string; name: string; otherId: string }[]>`
+      SELECT c.id, u.name, u.id AS "otherId"
       FROM "conversation_member" me
       JOIN "conversation" c ON c.id = me."conversationId"
       JOIN "conversation_member" o ON o."conversationId" = c.id AND o."userId" <> me."userId"
@@ -125,6 +134,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
       listClasses(me.id),
       classNews(me.id, now),
       openTodosFor(me),
+      missedCalls(me.id, now),
     ]);
 
   // For under-18s, an invitation from outside their classes stays in the lists but is never
@@ -150,6 +160,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
   const first = upcoming.find(
     (m) => !gone.has(m.id) && (m.isHost || !known || known.has(m.hostId)),
   );
+  const kept = first?.isHost ? await keptBoard(first.id) : null;
   const next: NextUp | null = first
     ? {
         title: first.title,
@@ -160,6 +171,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
         isHost: first.isHost,
         hostName: first.hostName,
         instant: first.kind === "instant",
+        board: kept,
       }
     : null;
 
@@ -183,14 +195,29 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
     ...open
       .filter((a) => a.dueAt! < now)
       .map((a) => need("late", a, a.classroom.name, a.dueAt!.toISOString())),
-    ...unread.map((c) => ({
-      key: `message:${c.id}`,
-      kind: "message" as const,
-      title: `New message from ${c.name}`,
-      detail: "",
-      href: `/messages/${c.id}`,
+    ...missed.map((c) => ({
+      key: `call:${c.callerId}`,
+      kind: "call" as const,
+      title: `${c.name} called you`,
+      // What someone wrote is never put in front of a child without opening the conversation.
+      detail:
+        c.note && !me.isMinor
+          ? c.note
+          : `${capital(dayWord(c.at, now, timeZone))}, ${clock(c.at, timeZone)}`,
+      href: c.conversationId ? `/messages/${c.conversationId}` : "/messages",
       at: null,
+      callBack: me.isMinor ? undefined : c.callerId,
     })),
+    ...unread
+      .filter((c) => !missed.some((m) => m.callerId === c.otherId))
+      .map((c) => ({
+        key: `message:${c.id}`,
+        kind: "message" as const,
+        title: `New message from ${c.name}`,
+        detail: "",
+        href: `/messages/${c.id}`,
+        at: null,
+      })),
     ...todos.map((t) => {
       const due = t.dueOn ? dueMoment(t.dueOn, timeZone) : null;
       return {
@@ -214,6 +241,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
 
   // What is late, then who is waiting, then today, then grading, then the days after.
   const rank = (n: Need) => {
+    if (n.kind === "call") return 0.5;
     if (n.kind === "message") return 1;
     if (n.kind === "grade") return 3;
     if (!n.at) return 5;
@@ -242,6 +270,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
     })),
     isNew:
       !next &&
+      missed.length === 0 &&
       events.length === 0 &&
       people.length === 0 &&
       boards.length === 0 &&

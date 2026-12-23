@@ -1,3 +1,4 @@
+import { OnceForm } from "@/components/ui/once-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { KeepFresh } from "@/components/app/keep-fresh";
@@ -120,7 +121,7 @@ export default async function HomePage() {
           aria-label="Start or join"
           className="grid grid-cols-2 gap-2.5 self-start lg:col-start-2 lg:grid-cols-1"
         >
-          <form action={startInstantMeeting}>
+          <OnceForm action={startInstantMeeting}>
             <button
               type="submit"
               className={cn(
@@ -131,7 +132,7 @@ export default async function HomePage() {
               <AppIcon name="meetings" size={22} />
               New meeting
             </button>
-          </form>
+          </OnceForm>
           <Link
             href="/meetings/new"
             className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full")}
@@ -185,9 +186,9 @@ function Begin({ name, teaches }: { name: string; teaches: boolean }) {
       : []),
     {
       href: "/messages",
-      icon: "messages",
-      title: "Message someone",
-      text: "Then call them from here with one press.",
+      icon: "phone",
+      title: "Call or write to someone",
+      text: teaches ? "Find them by their email address." : "Anyone in your classes.",
     },
   ];
   return (
@@ -271,6 +272,7 @@ const NEED_ICON: Record<Need["kind"], AppIconName> = {
   due: "work",
   grade: "work",
   message: "messages",
+  call: "phone",
   todo: "check",
 };
 
@@ -311,6 +313,21 @@ function NeedRow({ n, now, timeZone }: { n: Need; now: Date; timeZone: string })
         href={n.href}
         due={n.at ? dayWord(new Date(n.at), now, timeZone) : null}
       />
+    );
+  }
+  if (n.callBack) {
+    return (
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <NeedRow n={{ ...n, callBack: undefined }} now={now} timeZone={timeZone} />
+        </div>
+        <CallButton
+          personId={n.callBack}
+          className={cn(buttonVariants(), "h-11 whitespace-nowrap")}
+        >
+          Call back
+        </CallButton>
+      </div>
     );
   }
   const due = n.at ? dueWords(new Date(n.at), now, timeZone) : null;

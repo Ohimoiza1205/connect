@@ -176,6 +176,8 @@ export async function saveScheduledMeeting(
   let meeting: Meeting;
   let removed: string[] = [];
   let before: string[] = [];
+  /** The time people were told before, when it is another one now. */
+  let oldWhen: string | null = null;
   const byName = new Set([...picked].filter((e) => !typed.has(e)));
   if (existingId) {
     const current = await prisma.meeting.findFirst({
@@ -190,6 +192,7 @@ export async function saveScheduledMeeting(
       where: { id: existingId },
       data: { ...data, icsSequence: { increment: 1 } },
     });
+    if (whenOf(current) !== whenOf(meeting)) oldWhen = whenOf(current);
     const now = new Date();
     await moveDay(meeting.id, planDay(current, now), planDay(meeting, now));
     await prisma.meetingInvite.deleteMany({
@@ -235,6 +238,7 @@ export async function saveScheduledMeeting(
           when,
           link: meetingLink(meeting.code),
           code: meeting.code,
+          oldWhen: before.includes(to) ? oldWhen : null,
           // Each person's file names only them: guests do not get each other's addresses.
           ics: buildIcs(icsFor(meeting, host, [to], byName.has(to)), "REQUEST"),
         }),
@@ -242,8 +246,19 @@ export async function saveScheduledMeeting(
   );
   // In-app notice for people with accounts who were newly invited (they also get the email).
   const added = invitees.filter((e) => !before.includes(e));
-  const addedIds = added.map((e) => accounts.get(e)).filter((x): x is string => Boolean(x));
-  await notify(addedIds, {
+  // The meeting page is the same for all of these, so an earlier notice never tells an old time.
+  const told = (emails: string[]) =>
+    emails.map((e) => accounts.get(e)).filter((x): x is string => Boolean(x));
+  if (oldWhen) {
+    await notify(told(before.filter((e) => invitees.includes(e))), {
+      type: "meeting_invite",
+      title: `New time for ${meeting.title}`,
+      body: `${when}. It was ${oldWhen}.`,
+      href: `/m/${meeting.code}`,
+      actorId: host.id,
+    });
+  }
+  await notify(told(added), {
     type: "meeting_invite",
     title: `${host.name} invited you to ${meeting.title}`,
     body: when,
@@ -289,6 +304,13 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
       meeting.invites.map((i) => i.email),
     );
     const when = whenOf(meeting);
+    await notify([...(await linkAccounts(meeting.invites.map((i) => i.email))).values()], {
+      type: "meeting_invite",
+      title: `${meeting.title} was cancelled`,
+      body: when,
+      href: `/m/${meeting.code}`,
+      actorId: host.id,
+    });
     await queueEmails(
       meeting.invites
         .filter((i) => !silent.has(i.email))

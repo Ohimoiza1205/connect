@@ -110,6 +110,7 @@ const wasThere = (userId: string) =>
 
 /** The last drawing is written a moment after the call closes. */
 const SAVE_MARGIN_MS = 2 * 60_000;
+const LONGEST_STAY_MS = 6 * 3_600_000;
 
 /**
  * Until when this person saw the board: null while they may still see it live. Someone from an
@@ -117,7 +118,10 @@ const SAVE_MARGIN_MS = 2 * 60_000;
  */
 function sawUntil(attendees: { state: string; updatedAt: Date }[]): Date | null {
   const a = attendees[0];
-  return a?.state === "ended" ? new Date(a.updatedAt.getTime() + SAVE_MARGIN_MS) : null;
+  if (a?.state === "ended") return new Date(a.updatedAt.getTime() + SAVE_MARGIN_MS);
+  // Everyone left and nobody ended the meeting: being let in once does not last for ever.
+  const until = a && new Date(a.updatedAt.getTime() + LONGEST_STAY_MS);
+  return until && until < new Date() ? until : null;
 }
 
 const theirPlace = (userId: string) => ({
@@ -239,7 +243,13 @@ async function classRoleForBoard(
         assignments: {
           // Teachers see work once it is turned in, never while the student is still on it.
           some: {
-            submissions: { some: { state: { not: "draft" }, items: { some: { boardId } } } },
+            submissions: {
+              some: {
+                state: { not: "draft" },
+                turnedInAt: { not: null },
+                items: { some: { boardId } },
+              },
+            },
           },
         },
       },
@@ -490,6 +500,9 @@ export async function meetingBoard(meeting: { id: string; hostId: string; title:
         ownerId: meeting.hostId,
         meetingId: meeting.id,
         title: cleanTitle(`${meeting.title} board`),
+        // A class watches until the teacher hands out the pens.
+        attendeesCanDraw:
+          (await prisma.classroom.count({ where: { meetingId: meeting.id } })) === 0,
       },
     });
   } catch {
@@ -503,4 +516,20 @@ export function meetingBoardRole(
   attendeeRole: "host" | "cohost" | "participant" | "guest" | null,
 ): BoardRole | null {
   return meetingBoardRoleFor({ attendeeRole, attendeesCanDraw: board.attendeesCanDraw });
+}
+
+/** Drawings bigger than this (many photos or PDF pages) have no picture. */
+export const MAX_PICTURE_BYTES = 1.5 * 1024 * 1024;
+
+/** The whiteboard a meeting keeps between its days, when there is something to show of it. */
+export async function keptBoard(meetingId: string) {
+  const b = await db().board.findFirst({
+    where: {
+      meetingId,
+      editedAt: { not: null },
+      sizeBytes: { gt: 0, lte: MAX_PICTURE_BYTES },
+    },
+    select: { id: true, editedAt: true },
+  });
+  return b ? { id: b.id, editedAt: b.editedAt!.toISOString() } : null;
 }

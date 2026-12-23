@@ -15,6 +15,7 @@ import { Calling, type Other } from "./calling";
 import { ChatPanel, type ChatLine } from "./chat-panel";
 import { applyEffect, effectsSupported, saveEffect, savedEffect, type EffectId } from "./effects";
 import { EffectsPanel } from "./effects-panel";
+import { OtherCall } from "./other-call";
 import { Gallery, ROOM_FOR } from "./gallery";
 import { CallIcon } from "./icons";
 import {
@@ -759,7 +760,7 @@ export function InCall(props: {
       setNotice("The host has turned off unmuting. Raise your hand to ask to talk.");
       return;
     }
-    await local.setMicrophoneEnabled(!micOn).catch(() => undefined);
+    await local.setMicrophoneEnabled(!micOn).catch(() => setNotice(blocked("microphone")));
     refresh();
   }
   async function toggleCam() {
@@ -767,7 +768,7 @@ export function InCall(props: {
       setNotice("The host has turned off video for participants.");
       return;
     }
-    await local.setCameraEnabled(!camOn).catch(() => undefined);
+    await local.setCameraEnabled(!camOn).catch(() => setNotice(blocked("camera")));
     refresh();
   }
   async function chooseNoise(on: boolean) {
@@ -868,6 +869,7 @@ export function InCall(props: {
       ) : null}
       <div className="flex min-h-0 flex-1 gap-3 p-3">
         <main className="relative flex min-w-0 flex-1 flex-col" aria-label="Video">
+          {role === "guest" ? null : <OtherCall />}
           {banner ? (
             <p
               role="alert"
@@ -1434,3 +1436,7 @@ function AudioRenderer({ room }: { room: Room }) {
   }, [room]);
   return <div ref={ref} hidden />;
 }
+
+/** The browser said no, or the device is missing or busy in another app. */
+const blocked = (what: "microphone" | "camera") =>
+  `Connect cannot use your ${what}. Allow it with the icon beside the web address, and close other apps that use it. Then press the button again.`;

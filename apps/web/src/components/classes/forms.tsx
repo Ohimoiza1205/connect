@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
+import { useUnsent } from "@/lib/unsent";
 import { Button } from "@/components/ui/button";
 import { ActionForm, type FormResult } from "./action-form";
 
@@ -63,9 +64,10 @@ export function SingleButtonForm({
   );
 }
 
-export function PostForm({ action }: { action: Action }) {
+export function PostForm({ action, unsentKey }: { action: Action; unsentKey: string }) {
+  const [text, setText] = useUnsent(unsentKey);
   return (
-    <ActionForm action={action} className="space-y-2">
+    <ActionForm action={action} className="space-y-2" onDone={() => setText("")}>
       <label htmlFor="post-body" className="sr-only">
         Share something with your class
       </label>
@@ -74,6 +76,8 @@ export function PostForm({ action }: { action: Action }) {
         name="body"
         rows={3}
         maxLength={5000}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
         required
         placeholder="Share something with your class"
         className={area}

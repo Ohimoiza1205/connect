@@ -25,7 +25,7 @@ export default async function ClassLayout({
   if (!view) notFound();
   const { classroom: c, role } = view;
   const teacher = role !== "student";
-  const [owner, live, meeting] = await Promise.all([
+  const [owner, live, meeting, student] = await Promise.all([
     db().user.findUnique({ where: { id: c.ownerId }, select: { name: true } }),
     inMeetingNow(c.meetingId),
     c.meetingId
@@ -36,10 +36,14 @@ export default async function ClassLayout({
             code: true,
             status: true,
             board: { select: { editedAt: true } },
-            _count: { select: { days: true } },
+            days: { select: { id: true }, take: 1 },
           },
         })
       : null,
+    db().classMember.findFirst({
+      where: { classId: c.id, role: "student", state: "active" },
+      select: { id: true },
+    }),
   ]);
   const archived = Boolean(c.archivedAt);
   return (
@@ -68,6 +72,8 @@ export default async function ClassLayout({
         code={
           teacher && !archived ? <ClassCode code={c.code} link={classLink(c.code)} /> : undefined
         }
+        settled={student !== null}
+        live={live > 0}
         notices={
           <>
             {archived ? (
@@ -81,7 +87,7 @@ export default async function ClassLayout({
                 Class meeting in progress ({live} {live === 1 ? "person" : "people"}).
               </p>
             ) : null}
-            {meeting && (meeting._count.days > 0 || meeting.board?.editedAt) ? (
+            {meeting && (meeting.days.length > 0 || meeting.board?.editedAt) ? (
               <Link
                 href={`/meetings/${meeting.id}`}
                 className="inline-flex min-h-11 items-center gap-2 font-medium text-accent hover:underline"

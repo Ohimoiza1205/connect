@@ -1,4 +1,5 @@
 "use client";
+import { leftBoard } from "./fresh-pictures";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
@@ -131,6 +132,7 @@ export function BoardPage(props: BoardPageProps) {
       <header className="relative z-30 flex h-15 shrink-0 items-center gap-2 border-b border-border-subtle bg-bg px-2 sm:gap-3 sm:px-3">
         <Link
           href="/boards"
+          onClick={leftBoard}
           className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md px-2 font-medium text-text-2 hover:bg-surface"
         >
           <AppIcon name="chevronLeft" size={20} />

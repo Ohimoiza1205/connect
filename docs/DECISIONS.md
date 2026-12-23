@@ -508,6 +508,17 @@ Architecture and product decision records. Newest decisions take precedence over
   7. The feature flags page is removed because nothing used it. `flags.ts` and its tables stay for the first feature that needs one.
 - **Dependencies:** none added.
 
+### D-051 App round 4: a bad moment never costs anyone their words
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. Forms go through `ActionForm`, `OnceForm` or `steady` (`apps/web/src/lib/steady.ts`): a failed action becomes a message, nothing typed is cleared, and a second press within 700 ms is ignored.
+  2. A teacher sees schoolwork only while it is turned in or returned (`mayTeacherSee`). Returning checks that the page showed the newest version of the work.
+  3. Two people calling each other at once join one call. After a missed or declined call the caller can send a typed note as a direct message, for one hour. No handwriting, because it cannot be moderated.
+  4. "Where you left off" shows a meeting's whiteboard to its host only.
+  5. Access to copy a meeting's whiteboard ends six hours after the person was let in.
+- **Dependencies:** none added.
+
 ### D-052 Limits that hold when everything arrives at once
 
 - **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Findings in `AUTONOMOUS_LOG.md`, round 4.

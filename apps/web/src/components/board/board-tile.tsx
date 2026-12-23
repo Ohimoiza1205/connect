@@ -28,7 +28,11 @@ export function BoardTile({
               loading="lazy"
               className="size-full"
             />
-          ) : null}
+          ) : (
+            <span className="flex size-full items-center justify-center text-sm text-[#52596b]">
+              Nothing drawn yet
+            </span>
+          )}
         </span>
         <span className="mt-2.5 block truncate font-medium group-hover:underline">{title}</span>
         <span className="block truncate text-sm text-text-2">{line}</span>

@@ -11,6 +11,7 @@ import { gradeText, statusTone, whenText } from "@/server/assignments/format";
 import { groupOf, workStatus, type SubmissionState } from "@/server/assignments/rules";
 import {
   assignmentInClass,
+  mayTeacherSee,
   nextToGrade,
   submissionsForTeacher,
   workForTeacher,
@@ -78,7 +79,7 @@ export default async function StudentWorkPage({
                 : ""}
             </p>
           </div>
-          {s && s.state !== "draft" ? (
+          {s && mayTeacherSee(s) ? (
             <>
               {s.text ? (
                 <p
@@ -111,9 +112,11 @@ export default async function StudentWorkPage({
             </>
           ) : (
             <p className="text-text-2">
-              {s?.turnedInAt
-                ? `${first} took this back to change it. You see it when it is turned in again.`
-                : `You see ${first}\u2019s work when it is turned in. You can already write a grade, for work on paper.`}
+              {s?.state === "returned"
+                ? `Graded without work turned in on Connect.`
+                : s?.turnedInAt
+                  ? `${first} took this back to change it. You see it when it is turned in again.`
+                  : `You see ${first}\u2019s work when it is turned in. You can already write a grade, for work on paper.`}
             </p>
           )}
         </section>
@@ -148,6 +151,7 @@ export default async function StudentWorkPage({
               grade={s?.grade !== null && s?.grade !== undefined ? String(s.grade) : ""}
               feedback={s?.feedback ?? ""}
               studentName={first}
+              sawWork={Boolean(s && mayTeacherSee(s))}
             />
           )}
         </section>

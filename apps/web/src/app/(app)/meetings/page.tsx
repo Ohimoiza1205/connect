@@ -1,3 +1,4 @@
+import { OnceForm } from "@/components/ui/once-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppIcon } from "@/components/app/icons";
@@ -31,17 +32,17 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
   const listed = new Set(upcoming.map((m) => m.id));
   const over = past.filter((m) => !listed.has(m.id));
   return (
-    <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight lg:col-span-2">
         Meetings
       </h1>
       <section aria-label="Start or join" className="space-y-2.5 lg:order-2">
-        <form action={startInstantMeeting}>
+        <OnceForm action={startInstantMeeting}>
           <Button type="submit" size="lg" className="w-full">
             <AppIcon name="meetings" size={22} />
             New meeting
           </Button>
-        </form>
+        </OnceForm>
         <Link
           href="/meetings/new"
           className={buttonVariants({ variant: "secondary", size: "lg", className: "w-full" })}

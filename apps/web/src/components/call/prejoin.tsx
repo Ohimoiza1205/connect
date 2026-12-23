@@ -53,6 +53,14 @@ export function PreJoin(props: {
   /** Goes up by one for "Try again", which starts both devices afresh. */
   const [attempt, setAttempt] = useState(0);
   const [name, setName] = useState(props.defaultName);
+  // A guest who comes back after a reload does not have to say who they are again.
+  const isGuest = props.isGuest;
+  useEffect(() => {
+    if (!isGuest) return;
+    const kept = keptName();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- only the browser knows it
+    if (kept) setName((now) => now || kept);
+  }, [isGuest]);
   const [level, setLevel] = useState(0);
   const [quiet, setQuiet] = useState(false);
   const waiting = props.waiting ?? null;
@@ -148,6 +156,7 @@ export function PreJoin(props: {
   const nameOk = !props.isGuest || name.trim().length > 0;
 
   const join = () => {
+    if (props.isGuest) keepName(name.trim());
     if (!props.busy && nameOk) props.onJoin({ micOn, camOn, micId, camId, name: name.trim() });
   };
   return (
@@ -398,4 +407,20 @@ function DeviceSelect(props: {
       </select>
     </div>
   );
+}
+
+const NAME_KEY = "connect.guest-name";
+function keptName(): string | null {
+  try {
+    return sessionStorage.getItem(NAME_KEY);
+  } catch {
+    return null;
+  }
+}
+function keepName(name: string) {
+  try {
+    sessionStorage.setItem(NAME_KEY, name);
+  } catch {
+    // Storage is switched off: they type it again.
+  }
 }

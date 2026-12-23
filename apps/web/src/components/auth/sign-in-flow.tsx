@@ -186,7 +186,10 @@ export function SignInFlow({
       .emailOtp({ email: email.trim(), otp: code })
       .catch(() => ({ error: {} }));
     if (err) {
-      setStep("code");
+      // The code was right but no account may be made now: it will not work again, so start over.
+      const paused = "code" in err && err.code === "SIGNUPS_PAUSED";
+      if (paused) rememberPending(null);
+      setStep(paused ? "email" : "code");
       setError(messageFor(err));
       setDigits(empty());
       setShake((n) => n + 1);

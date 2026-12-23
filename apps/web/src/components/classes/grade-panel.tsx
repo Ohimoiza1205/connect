@@ -22,6 +22,7 @@ export function GradePanel({
   feedback,
   more,
   studentName,
+  sawWork,
 }: {
   action: Action;
   saveUrl: string;
@@ -32,6 +33,8 @@ export function GradePanel({
   grade: string;
   feedback: string;
   studentName: string;
+  /** The work is on this page. If the student takes it back meanwhile, nothing is returned. */
+  sawWork: boolean;
 }) {
   const { value, state, other, draft } = useDraft({
     url: saveUrl,
@@ -43,6 +46,7 @@ export function GradePanel({
   const change = (part: Partial<typeof value>) => draft.set({ ...value, ...part });
   return (
     <ActionForm className="space-y-4" resetOnSuccess={false} action={keepWords(draft, action)}>
+      {sawWork ? <input type="hidden" name="seen" value="work" /> : null}
       <div
         className="space-y-4"
         onKeyDown={(e) => {

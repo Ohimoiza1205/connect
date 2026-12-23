@@ -33,6 +33,8 @@
 | Meetings | Plan, shared notes and to-dos that follow people home (D-047) | MEET-13 | P1 | 07 | Built (repeating meetings carry open to-dos forward; guests excluded) |
 | Home | Search across a person's own things, and planning a meeting by typing it (D-047) | HOME-01 | P1 | 07 | Built (Ctrl+K or the search box; messages are not searched) |
 | Home | A class that is meeting now shows on Home, in Classes and as a notification (D-049) | HOME-02 | P1 | 11 | Built |
+| Home | Missed calls with the caller's note and Call back (D-051) | HOME-02 | P2 | 13 | Built |
+| Home | Where the whiteboard was left at the last meeting, for the host (D-051) | HOME-02 | P2 | 09 | Built |
 | Video and audio | HD adaptive video | AV-01 | P0 | 08 | Built (720p, simulcast, adaptive stream) |
 | Video and audio | Device selection | AV-02 | P0 | 08 | Built (before joining; switching during a call comes later) |
 | Video and audio | Noise suppression | AV-03 | P1 | 14 | Built (browser noise suppression, on by default, switch in Effects) |

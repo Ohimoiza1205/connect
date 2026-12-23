@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { AppIcon } from "@/components/app/icons";
 import { OtherWords, SignedOut } from "@/components/classes/draft-notes";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useUnsent } from "@/lib/unsent";
 import { cn } from "@/lib/cn";
 import { dayWord } from "@/lib/relative-time";
 import { dueIn, todoFrom } from "@/lib/todo-line";
@@ -135,7 +136,7 @@ export function CallNotebook({
       <div className="border-t border-border p-3">
         <Problem error={error} />
         {data.mayWrite ? (
-          <Composer data={data} send={send} />
+          <Composer code={code} data={data} send={send} />
         ) : (
           <p className="text-sm text-text-2">Only the host can write notes right now.</p>
         )}
@@ -188,7 +189,7 @@ export function PageNotebook({ code, initial }: { code: string; initial: Noteboo
           {data.mayWrite ? (
             <div className="mt-4">
               <Problem error={error} />
-              <Composer data={data} send={send} />
+              <Composer code={code} data={data} send={send} />
             </div>
           ) : (
             <Problem error={error} />
@@ -495,9 +496,9 @@ function DueDay({ day, done }: { day: string; done: boolean }) {
  * One line for everything. "Maya will bring the slides by Friday" is heard as a to-do for Maya;
  * the choice stays visible, so a wrong guess costs one press.
  */
-function Composer({ data, send }: { data: NotebookData; send: Send }) {
+function Composer({ code, data, send }: { code: string; data: NotebookData; send: Send }) {
   const id = useId();
-  const [line, setLine] = useState("");
+  const [line, setLine] = useUnsent(`${data.me}:note:${code}`);
   const [busy, setBusy] = useState(false);
   /** What the person picked by hand wins over what was heard. */
   const [kind, setKind] = useState<"note" | "todo" | null>(null);

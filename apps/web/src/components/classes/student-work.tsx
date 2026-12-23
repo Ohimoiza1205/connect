@@ -37,6 +37,7 @@ export function AnswerForm({
   children: ReactNode;
 }) {
   const { value, state, other, draft } = useDraft({ url: saveUrl, owner, initial: { text } });
+  const ready = hasItems || value.text.trim() !== "";
   return (
     <div className="space-y-5">
       <ActionForm
@@ -79,23 +80,33 @@ export function AnswerForm({
         </div>
       </ActionForm>
       {children}
-      <Button
-        type="submit"
-        form="answer"
-        name="intent"
-        value="turn_in"
-        size="lg"
-        disabled={!mayTurnIn || other !== null}
-        className="w-full"
+      {/* On a phone Turn in stays in reach once there is work; before that it covers nothing. */}
+      <div
+        className={
+          ready
+            ? "max-lg:sticky max-lg:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] max-lg:-mx-5 max-lg:border-t max-lg:border-border-subtle max-lg:bg-raised max-lg:px-5 max-lg:py-3"
+            : undefined
+        }
       >
-        {hasItems || value.text.trim() ? "Turn in" : "Mark as done"}
-      </Button>
+        <Button
+          type="submit"
+          form="answer"
+          variant={ready ? "primary" : "secondary"}
+          name="intent"
+          value="turn_in"
+          size="lg"
+          disabled={!mayTurnIn || other !== null}
+          className="w-full"
+        >
+          {ready ? "Turn in" : "Mark as done, with nothing added"}
+        </Button>
+      </div>
     </div>
   );
 }
 
 const row =
-  "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left font-medium hover:bg-surface focus-within:outline-2 focus-within:outline-accent";
+  "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left font-medium hover:bg-surface focus-within:outline-2 focus-within:outline-accent max-lg:scroll-mb-40";
 
 function RowLabel({ icon, children }: { icon: AppIconName; children: ReactNode }) {
   return (

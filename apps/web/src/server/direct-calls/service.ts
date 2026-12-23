@@ -1,9 +1,10 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import type { DirectCall } from "@/generated/prisma/client";
 import { endMeeting } from "../calls/attendees";
 import { db } from "../db";
 import { withUniqueCode } from "../meetings/service";
-import { contactDecision } from "../messages/service";
+import { contactDecision, openConversation, sendMessage } from "../messages/service";
 import { notify } from "../notify/service";
 
 /** How long a call rings before it counts as missed (MEET-09). */
@@ -22,6 +23,9 @@ export async function startDirectCall(caller: { id: string; name: string }, call
     select: { id: true, name: true, email: true },
   });
   if (!callee) return { ok: false as const, reason: "This person cannot be reached." };
+  // They are ringing this person at the same moment: pick up instead of ringing back.
+  const theirs = await ringingFrom(calleeId, caller.id);
+  if (theirs) return pickUp(theirs);
   // A new call replaces any call this person is still ringing.
   await prisma.directCall.updateMany({
     where: { callerId: caller.id, state: "ringing" },
@@ -44,7 +48,44 @@ export async function startDirectCall(caller: { id: string; name: string }, call
   const call = await prisma.directCall.create({
     data: { id: randomUUID(), callerId: caller.id, calleeId, meetingId: meeting.id },
   });
+  // Both pressed Call at once, and neither saw the other above: the older call is the one.
+  const crossed = await ringingFrom(calleeId, caller.id);
+  if (crossed && older(crossed, call)) {
+    await prisma.directCall.updateMany({
+      where: { id: call.id, state: "ringing" },
+      data: { state: "cancelled" },
+    });
+    await endMeeting(meeting);
+    return pickUp(crossed);
+  }
   return { ok: true as const, call, code: meeting.code };
+}
+
+const older = (a: DirectCall, b: DirectCall) =>
+  a.createdAt.getTime() - b.createdAt.getTime() < 0 ||
+  (a.createdAt.getTime() === b.createdAt.getTime() && a.id < b.id);
+
+const ringingFrom = (callerId: string, calleeId: string) =>
+  db().directCall.findFirst({
+    where: {
+      callerId,
+      calleeId,
+      state: "ringing",
+      createdAt: { gte: new Date(Date.now() - RING_SECONDS * 1000) },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+async function pickUp(call: DirectCall) {
+  await db().directCall.updateMany({
+    where: { id: call.id, state: "ringing" },
+    data: { state: "accepted", answeredAt: new Date() },
+  });
+  const { code } = await db().meeting.findUniqueOrThrow({
+    where: { id: call.meetingId },
+    select: { code: true },
+  });
+  return { ok: true as const, call, code };
 }
 
 /** Calls that rang too long become missed, and the callee is told (MEET-09). */
@@ -133,4 +174,77 @@ export async function callStateForCaller(meetingId: string, callerId: string) {
     orderBy: { createdAt: "desc" },
     select: { state: true, callee: { select: { name: true } } },
   });
+}
+
+/** Words for someone who did not answer. Only the caller, only for that call, within the hour. */
+export async function leaveNote(
+  meetingId: string,
+  caller: { id: string; name: string },
+  text: string,
+): Promise<boolean> {
+  const call = await db().directCall.findFirst({
+    where: {
+      meetingId,
+      callerId: caller.id,
+      state: { in: ["missed", "declined"] },
+      createdAt: { gte: new Date(Date.now() - 3_600_000) },
+    },
+    select: { calleeId: true },
+  });
+  if (!call || !(await contactDecision(caller.id, call.calleeId)).ok) return false;
+  const talk = await openConversation(caller.id, call.calleeId);
+  return (await sendMessage(talk.id, caller, call.calleeId, { body: text })).ok;
+}
+
+export type MissedCall = {
+  callerId: string;
+  name: string;
+  at: Date;
+  /** What the caller wrote after it. */
+  note: string | null;
+  conversationId: string | null;
+};
+
+/** Calls from the last three days that nobody answered and that got no reply since. */
+export async function missedCalls(userId: string, now = new Date()): Promise<MissedCall[]> {
+  return db().$queryRaw<MissedCall[]>`
+    SELECT DISTINCT ON (c."callerId")
+      c."callerId", u.name, c."createdAt" AS at, n.body AS note, t.id AS "conversationId"
+    FROM "direct_call" c
+    JOIN "user" u ON u.id = c."callerId" AND u.status = 'active'
+    LEFT JOIN LATERAL (
+      SELECT m."conversationId" AS id
+      FROM "conversation_member" m
+      JOIN "conversation_member" o
+        ON o."conversationId" = m."conversationId" AND o."userId" = c."callerId"
+      WHERE m."userId" = c."calleeId"
+      LIMIT 1
+    ) t ON true
+    LEFT JOIN LATERAL (
+      SELECT d.body FROM "direct_message" d
+      WHERE d."conversationId" = t.id AND d."authorId" = c."callerId"
+        AND d."createdAt" > c."createdAt" AND d."deletedAt" IS NULL AND d."fileId" IS NULL
+      ORDER BY d."createdAt" DESC LIMIT 1
+    ) n ON true
+    WHERE c."calleeId" = ${userId} AND c.state = 'missed'
+      AND c."createdAt" >= ${new Date(now.getTime() - 3 * 86_400_000)}
+      AND NOT EXISTS (
+        SELECT 1 FROM "direct_call" later
+        WHERE later."createdAt" > c."createdAt"
+          AND ((later."callerId" = c."calleeId" AND later."calleeId" = c."callerId")
+            OR (later."callerId" = c."callerId" AND later."calleeId" = c."calleeId"
+              AND later.state = 'accepted'))
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM "direct_message" d
+        WHERE d."conversationId" = t.id AND d."authorId" = c."calleeId"
+          AND d."createdAt" > c."createdAt"
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM "user_block" b
+        WHERE (b."blockerId" = c."calleeId" AND b."blockedId" = c."callerId")
+           OR (b."blockerId" = c."callerId" AND b."blockedId" = c."calleeId")
+      )
+    ORDER BY c."callerId", c."createdAt" DESC
+    LIMIT 5`;
 }
