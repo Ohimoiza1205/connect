@@ -3,7 +3,13 @@ import { randomUUID } from "node:crypto";
 import * as Y from "yjs";
 import type { Board } from "@/generated/prisma/client";
 import { db } from "../db";
-import { boardRoleFor, meetingBoardRoleFor, type BoardRole, type LinkAccess } from "../policy";
+import {
+  boardRoleFor,
+  canOnBoard,
+  meetingBoardRoleFor,
+  type BoardRole,
+  type LinkAccess,
+} from "../policy";
 import { closeBoardConnections } from "./collab";
 
 export const MAX_TITLE = 120;
@@ -71,6 +77,60 @@ export async function listBoards(userId: string): Promise<BoardListItem[]> {
 export async function createBoard(ownerId: string, title?: string): Promise<Board> {
   return db().board.create({
     data: { id: randomUUID(), ownerId, title: cleanTitle(title ?? "") },
+  });
+}
+
+/** Meetings whose board this person may keep a copy of: they were in the call. */
+const wasThere = (userId: string) => ({
+  meeting: {
+    attendees: { some: { userId, state: { in: ["admitted", "ended"] } } },
+  },
+});
+
+/** Boards a person can copy: their own, and those of meetings they were in. */
+export async function copyableBoards(userId: string) {
+  const rows = await db().board.findMany({
+    where: { editedAt: { not: null }, OR: [{ ownerId: userId }, wasThere(userId)] },
+    orderBy: { editedAt: "desc" },
+    take: 100,
+    select: {
+      id: true,
+      title: true,
+      ownerId: true,
+      viewersCanExport: true,
+      attendeesCanDraw: true,
+      meetingId: true,
+    },
+  });
+  return rows.filter((b) => mayCopy(b, userId)).map(({ id, title }) => ({ id, title }));
+}
+
+/** Copying is a way of taking the drawing away, so it follows the owner's export setting. */
+function mayCopy(
+  b: { ownerId: string; viewersCanExport: boolean; attendeesCanDraw: boolean },
+  userId: string,
+) {
+  const role = b.ownerId === userId ? "owner" : b.attendeesCanDraw ? "editor" : "viewer";
+  return canOnBoard({ role, viewersCanExport: b.viewersCanExport }, "export").allowed;
+}
+
+/** A separate board with the same drawing, owned by the person. Null when they may not. */
+export async function copyBoard(boardId: string, userId: string, title?: string) {
+  const prisma = db();
+  const from = await prisma.board.findFirst({
+    where: { id: boardId, OR: [{ ownerId: userId }, wasThere(userId)] },
+  });
+  if (!from?.state || !mayCopy(from, userId)) return null;
+  return prisma.board.create({
+    data: {
+      id: randomUUID(),
+      ownerId: userId,
+      title: cleanTitle(title ?? from.title),
+      state: from.state,
+      sizeBytes: from.sizeBytes,
+      editedAt: new Date(),
+    },
+    select: { id: true, title: true },
   });
 }
 

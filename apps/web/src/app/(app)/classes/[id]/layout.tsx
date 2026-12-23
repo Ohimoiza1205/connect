@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ClassTile } from "@/components/app/avatar";
 import { ClassCode } from "@/components/classes/class-code";
 import { ClassTabs } from "@/components/classes/class-tabs";
 import { buttonVariants } from "@/components/ui/button";
@@ -36,20 +37,27 @@ export default async function ClassLayout({
     <div className="space-y-6">
       <header className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight">{c.name}</h1>
-            <p className="text-sm text-text-2">
-              {[c.section, `Teacher: ${owner?.name ?? ""}`].filter(Boolean).join(". ")}
-            </p>
+          <div className="flex min-w-0 items-center gap-4">
+            <ClassTile id={c.id} name={c.name} size={56} />
+            <div className="min-w-0">
+              <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
+                {c.name}
+              </h1>
+              <p className="text-text-2">
+                {[c.section, teacher && c.ownerId === user.id ? null : owner?.name]
+                  .filter(Boolean)
+                  .join(", ")}
+              </p>
+            </div>
           </div>
           {archived ? null : teacher ? (
             <form action={startClassMeetingAction.bind(null, c.id)}>
-              <button type="submit" className={buttonVariants()}>
+              <button type="submit" className={buttonVariants({ size: "lg" })}>
                 {live > 0 ? "Join class meeting" : "Start class meeting"}
               </button>
             </form>
           ) : live > 0 && meeting?.status === "scheduled" ? (
-            <a href={`/m/${meeting.code}`} className={buttonVariants()}>
+            <a href={`/m/${meeting.code}`} className={buttonVariants({ size: "lg" })}>
               Join class meeting
             </a>
           ) : null}
@@ -65,9 +73,7 @@ export default async function ClassLayout({
           </p>
         ) : null}
         {teacher && !archived ? <ClassCode code={c.code} link={classLink(c.code)} /> : null}
-        {c.description ? (
-          <p className="text-sm whitespace-pre-wrap text-text-2">{c.description}</p>
-        ) : null}
+        {c.description ? <p className="whitespace-pre-wrap text-text-2">{c.description}</p> : null}
       </header>
       <ClassTabs classId={c.id} teacher={teacher} />
       {children}

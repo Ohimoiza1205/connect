@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CopyButton } from "@/components/meetings/copy-button";
-import { Badge, Notice } from "@/components/site/page";
-import { buttonVariants } from "@/components/ui/button";
-import { cancelMeetingAction } from "@/server/actions/meetings";
+import { Avatar } from "@/components/app/avatar";
+import { AppIcon } from "@/components/app/icons";
+import { BackLink } from "@/components/app/back-link";
+import { ShareLink } from "@/components/meetings/share-link";
+import { Notice } from "@/components/site/page";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { DialogButton } from "@/components/ui/dialog";
+import { cn } from "@/lib/cn";
+import { cancelMeetingAction, keepBoardAction } from "@/server/actions/meetings";
+import { copyableBoards } from "@/server/boards/service";
+import { db } from "@/server/db";
 import { meetingForViewer } from "@/server/meetings/access";
 import { describeWhen } from "@/server/meetings/format";
 import { meetingLink } from "@/server/meetings/service";
@@ -14,11 +21,12 @@ import { requireActiveUser } from "@/server/session";
 export const metadata: Metadata = { title: "Meeting" };
 
 const LOBBY_TEXT: Record<string, string> = {
-  uninvited: "People you did not invite, and guests, wait in the lobby",
-  everyone: "Everyone waits in the lobby until the host lets them in",
+  uninvited: "You let in guests and people you did not invite",
+  everyone: "You let in everyone",
   nobody: "Anyone with the link joins directly",
 };
 
+/** One meeting (MEET-05): when, how to get in, who is asked, and what is left of it after. */
 export default async function MeetingPage({
   params,
   searchParams,
@@ -39,133 +47,179 @@ export default async function MeetingPage({
       ? currentOrNextStart(m.startsAt, m.durationMin, recurrence, m.timeZone)
       : null;
   const cancelled = m.status === "cancelled";
+  const over = cancelled || m.status === "ended" || (m.kind === "scheduled" && m.startsAt && !next);
+  const [names, boards] = await Promise.all([
+    isHost
+      ? db().user.findMany({
+          where: { id: { in: m.invites.flatMap((i) => (i.byName && i.userId ? [i.userId] : [])) } },
+          select: { id: true, name: true },
+        })
+      : [],
+    m.board?.editedAt && !isHost ? copyableBoards(user.id) : [],
+  ]);
+  const nameOf = new Map(names.map((n) => [n.id, n.name]));
+  const mayKeep = boards.some((b) => b.id === m.board?.id);
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <Link href="/meetings" className="text-sm text-accent underline">
-        Meetings
-      </Link>
-      {saved ? (
-        <Notice tone="success" title="Saved">
-          {m.invites.length > 0
-            ? `Invitations with a calendar invite were sent to ${m.invites.length} ${m.invites.length === 1 ? "person" : "people"}.`
-            : "Share the link below with the people you want to join."}
-        </Notice>
-      ) : null}
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{m.title}</h1>
-        <p className="text-text-2">
-          {m.kind === "instant"
-            ? "Instant meeting"
-            : next
-              ? describeWhen(next, m.durationMin, viewerZone, recurrence)
-              : m.startsAt
-                ? `Ended. Was ${describeWhen(m.startsAt, m.durationMin, viewerZone)}`
-                : ""}
+    <div className="max-w-2xl space-y-10">
+      <div>
+        <BackLink href="/meetings">Meetings</BackLink>
+        {saved ? (
+          <div className="mb-6">
+            <Notice tone="success" title="Saved">
+              {m.invites.length > 0
+                ? `Invitations were sent to ${m.invites.length} ${m.invites.length === 1 ? "person" : "people"}.`
+                : "Send the link below to the people you want to join."}
+            </Notice>
+          </div>
+        ) : null}
+        <p className="font-medium text-text-2">
+          {cancelled
+            ? "Cancelled"
+            : m.kind === "instant"
+              ? over
+                ? "Ended"
+                : "Open now"
+              : m.classroom
+                ? "Class meeting"
+                : next
+                  ? describeWhen(next, m.durationMin, viewerZone, recurrence)
+                  : m.startsAt
+                    ? `Ended. It was ${describeWhen(m.startsAt, m.durationMin, viewerZone)}`
+                    : ""}
         </p>
-        <div className="flex gap-2 pt-1">
-          {cancelled ? <Badge tone="danger">Cancelled</Badge> : null}
-          {isHost ? <Badge>You are the host</Badge> : <Badge>Host: {m.host.name}</Badge>}
-        </div>
-      </div>
-
-      {!cancelled ? (
-        <section
-          aria-labelledby="link-h"
-          className="space-y-3 rounded-lg border border-border-subtle bg-raised p-4"
-        >
-          <h2 id="link-h" className="text-base font-semibold">
-            Meeting link
-          </h2>
-          <p className="font-mono text-sm break-all">{link}</p>
-          <p className="text-sm text-muted">
-            Code: <span className="font-mono">{m.code}</span>
-            {m.passcodeHash ? ". A passcode is required." : ""}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/m/${m.code}`} className={buttonVariants({ size: "sm" })}>
+        <h1 className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight">
+          {m.title}
+        </h1>
+        <p className="mt-1 text-text-2">
+          {isHost ? "You are the host" : `With ${m.host.name}`}
+          {!isHost && m.invites.length > 1 ? `, ${m.invites.length} invited` : ""}
+        </p>
+        {!over ? (
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            <Link href={`/m/${m.code}`} className={buttonVariants({ size: "lg" })}>
               {isHost ? "Start meeting" : "Join meeting"}
             </Link>
-            <CopyButton text={link} />
             {m.kind === "scheduled" ? (
               <a
                 href={`/meetings/${m.id}/calendar`}
-                className={buttonVariants({ variant: "secondary", size: "sm" })}
+                className={buttonVariants({ variant: "secondary", size: "lg" })}
               >
-                Add to calendar (.ics)
+                Add to calendar
               </a>
             ) : null}
+            {isHost && m.kind === "scheduled" ? (
+              <Link
+                href={`/meetings/${m.id}/edit`}
+                className={buttonVariants({ variant: "secondary", size: "lg" })}
+              >
+                Edit
+              </Link>
+            ) : null}
           </div>
+        ) : null}
+      </div>
+
+      {m.board?.editedAt && (isHost || mayKeep) ? (
+        <section aria-labelledby="b-h">
+          <h2 id="b-h" className="text-lg font-semibold tracking-tight">
+            Whiteboard
+          </h2>
+          {isHost ? (
+            <Link
+              href={`/boards/${m.board.id}`}
+              className={buttonVariants({ variant: "secondary", className: "mt-3 h-11" })}
+            >
+              <AppIcon name="boards" />
+              Open the whiteboard
+            </Link>
+          ) : (
+            <form action={keepBoardAction.bind(null, m.board.id)} className="mt-1 space-y-3">
+              <p className="text-text-2">
+                You were in this meeting, so you can keep what was drawn.
+              </p>
+              <Button type="submit" variant="secondary" className="h-11">
+                <AppIcon name="boards" />
+                Keep a copy
+              </Button>
+            </form>
+          )}
         </section>
       ) : null}
 
-      <section aria-labelledby="sec-h" className="space-y-2">
-        <h2 id="sec-h" className="text-base font-semibold">
-          Who can get in
-        </h2>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-text-2">
-          <li>{LOBBY_TEXT[m.lobby] ?? LOBBY_TEXT.uninvited}.</li>
-          <li>
-            {m.allowGuests
-              ? "Guests without an account can ask to join."
-              : "Only people with a Connect account can join."}
-          </li>
-          <li>{m.passcodeHash ? "A passcode is required." : "No passcode."}</li>
-          <li>
-            {m.screenShare === "host"
-              ? "Only the host can share their screen."
-              : "Everyone can share their screen."}
-          </li>
-        </ul>
-      </section>
-
-      {m.kind === "scheduled" && !isHost ? (
-        <p className="text-sm text-muted">
-          {m.invites.length} {m.invites.length === 1 ? "person is" : "people are"} invited.
-        </p>
+      {!over ? (
+        <section aria-labelledby="link-h">
+          <h2 id="link-h" className="text-lg font-semibold tracking-tight">
+            Send the link
+          </h2>
+          <p className="mt-1 mb-3 font-medium break-all text-text-2">{link}</p>
+          <ShareLink link={link} title={m.title} />
+          <p className="mt-3 text-sm text-text-2">
+            Code: <span className="font-medium text-text">{m.code}</span>
+            {m.passcodeHash ? ". People also need the passcode." : ""}
+          </p>
+        </section>
       ) : null}
 
-      {m.kind === "scheduled" && isHost ? (
-        <section aria-labelledby="inv-h" className="space-y-2">
-          <h2 id="inv-h" className="text-base font-semibold">
-            Invited ({m.invites.length})
+      {m.kind === "scheduled" && isHost && !m.classroom ? (
+        <section aria-labelledby="inv-h">
+          <h2 id="inv-h" className="text-lg font-semibold tracking-tight">
+            Invited
           </h2>
           {m.invites.length === 0 ? (
-            <p className="text-sm text-muted">Nobody yet.</p>
+            <p className="mt-1 text-text-2">Nobody yet. Send the link, or edit to add people.</p>
           ) : (
-            <ul className="divide-y divide-border-subtle text-sm">
-              {m.invites.map((i) => (
-                <li key={i.id} className="flex justify-between py-2">
-                  <span>{i.email}</span>
-                  <span className="text-muted">
-                    {i.userId ? "Has an account" : "Invited by email"}
-                  </span>
-                </li>
-              ))}
+            <ul className="mt-2">
+              {m.invites.map((i) => {
+                const name = i.byName
+                  ? ((i.userId && nameOf.get(i.userId)) ?? "Someone who left Connect")
+                  : i.email;
+                return (
+                  <li key={i.id} className="flex min-h-12 items-center gap-3">
+                    <Avatar id={(i.byName && i.userId) || i.email} name={name} size={32} />
+                    <span className="min-w-0 truncate">{name}</span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
       ) : null}
 
-      {isHost && !cancelled ? (
-        <div className="flex flex-wrap gap-3 border-t border-border-subtle pt-5">
-          {m.kind === "scheduled" ? (
-            <Link
-              href={`/meetings/${m.id}/edit`}
-              className={buttonVariants({ variant: "secondary" })}
-            >
-              Edit
-            </Link>
-          ) : null}
-          <form action={cancelMeetingAction}>
-            <input type="hidden" name="id" value={m.id} />
-            <button type="submit" className={buttonVariants({ variant: "ghost" })}>
-              {m.kind === "scheduled"
-                ? "Cancel meeting and tell invitees"
-                : "End this meeting link"}
-            </button>
-          </form>
-        </div>
+      {isHost && !over ? (
+        <section aria-labelledby="sec-h">
+          <h2 id="sec-h" className="text-lg font-semibold tracking-tight">
+            Who can get in
+          </h2>
+          <ul className="mt-2 space-y-1 text-text-2">
+            <li>{LOBBY_TEXT[m.lobby] ?? LOBBY_TEXT.uninvited}.</li>
+            <li>
+              {m.allowGuests
+                ? "People without an account can ask to join."
+                : "Only people with a Connect account can join."}
+            </li>
+            {m.screenShare === "host" ? <li>Only you can share a screen.</li> : null}
+          </ul>
+          <DialogButton
+            button={m.kind === "scheduled" ? "Cancel this meeting" : "Close this meeting link"}
+            title={m.kind === "scheduled" ? "Cancel this meeting?" : "Close this link?"}
+            className={cn(buttonVariants({ variant: "ghost" }), "mt-6 -ml-4 h-11 text-danger")}
+          >
+            <p className="mb-5 text-text-2">
+              {m.kind !== "scheduled"
+                ? "Nobody can join with it again."
+                : m.invites.length > 0
+                  ? "Everyone you invited gets an email, and it leaves their calendar."
+                  : "The link stops working."}
+            </p>
+            <form action={cancelMeetingAction}>
+              <input type="hidden" name="id" value={m.id} />
+              <Button type="submit" variant="danger" size="lg">
+                {m.kind === "scheduled" ? "Cancel meeting" : "Close link"}
+              </Button>
+            </form>
+          </DialogButton>
+        </section>
       ) : null}
     </div>
   );

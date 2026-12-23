@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PrivateCommentForm, WorkForm, WorkLinkForm } from "@/components/classes/assignment-forms";
+import {
+  CopyBoardForm,
+  PrivateCommentForm,
+  WorkForm,
+  WorkLinkForm,
+} from "@/components/classes/assignment-forms";
 import { AddMaterial, FileUpload } from "@/components/classes/material-forms";
 import { PrivateComments, WorkItems } from "@/components/classes/work-items";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   addAttachmentBoardAction,
   addAttachmentLinkAction,
   addWorkLinkAction,
+  copyWorkBoardAction,
   newWorkBoardAction,
   privateCommentAction,
   removeAttachmentAction,
@@ -27,9 +33,11 @@ import {
   assignmentInClass,
   attachments,
   editable,
+  nextToGrade,
   submissionFor,
   submissionsForTeacher,
 } from "@/server/assignments/service";
+import { copyableBoards } from "@/server/boards/service";
 import { ALLOWED_TEXT, MAX_FILE_BYTES } from "@/server/classes/files";
 import { classForMember } from "@/server/classes/service";
 import { db } from "@/server/db";
@@ -70,7 +78,7 @@ export default async function AssignmentPage({
             <h2 id="a-h" className="text-xl font-semibold">
               {a.title}
             </h2>
-            <p className="text-sm text-text-2">
+            <p className="text-text-2">
               {dueText(a.dueAt, timeZone)}. {a.points ? `${a.points} points.` : "Not graded."}{" "}
               {a.dueAt ? (a.allowLate ? "Late work accepted." : "No late work.") : ""}
             </p>
@@ -139,6 +147,8 @@ async function TeacherView({
         }),
   ]);
   const handedIn = rows.filter((r) => r.submission && r.submission.state !== "draft").length;
+  const toGrade = nextToGrade(rows);
+  const waiting = rows.filter((r) => r.submission?.state === "turned_in").length;
   return (
     <>
       {archived ? null : (
@@ -154,14 +164,24 @@ async function TeacherView({
         />
       )}
       <section aria-labelledby="work-h" className="space-y-2">
-        <h2 id="work-h" className="text-base font-semibold">
+        <h2 id="work-h" className="text-lg font-semibold tracking-tight">
           Student work
         </h2>
-        <p className="text-sm text-text-2">
-          {handedIn} of {rows.length} turned in.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-text-2">
+            {handedIn} of {rows.length} turned in.
+          </p>
+          {toGrade && !archived ? (
+            <Link
+              href={`/classes/${classId}/assignments/${a.id}/students/${toGrade.student.id}`}
+              className={buttonVariants({ className: "h-11" })}
+            >
+              Grade {waiting} {waiting === 1 ? "student" : "students"}
+            </Link>
+          ) : null}
+        </div>
         {rows.length === 0 ? (
-          <p className="text-sm text-text-2">No students in this class yet.</p>
+          <p className="text-text-2">No students in this class yet.</p>
         ) : (
           <div className="overflow-x-auto rounded-md border border-border-subtle">
             <table className="w-full text-left text-sm">
@@ -233,6 +253,7 @@ async function StudentView({
   const canTurnIn = !archived && mayTurnIn(a, now);
   const canUnsubmit = !archived && mayUnsubmit(a, facts, now);
   const items = s?.items ?? [];
+  const boards = canEdit ? await copyableBoards(userId) : [];
   return (
     <>
       <section
@@ -240,13 +261,13 @@ async function StudentView({
         className="space-y-4 rounded-lg border border-border-subtle p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="yw-h" className="text-base font-semibold">
+          <h2 id="yw-h" className="text-lg font-semibold tracking-tight">
             Your work
           </h2>
           <span className={`text-sm font-medium ${status.className}`}>{status.text}</span>
         </div>
         {s?.turnedInAt && s.state !== "draft" ? (
-          <p className="text-sm text-text-2">
+          <p className="text-text-2">
             Turned in {whenText(s.turnedInAt, timeZone)}
             {s.late ? ", after the due time" : ""}.
           </p>
@@ -285,11 +306,17 @@ async function StudentView({
                 withTitle={false}
               />
               <WorkLinkForm action={addWorkLinkAction.bind(null, classId, a.id)} />
+              {boards.length > 0 ? (
+                <CopyBoardForm
+                  action={copyWorkBoardAction.bind(null, classId, a.id)}
+                  boards={boards}
+                />
+              ) : null}
               <form action={newWorkBoardAction.bind(null, classId, a.id)}>
                 <Button type="submit" variant="secondary">
                   New whiteboard
                 </Button>
-                <p className="mt-1 text-sm text-muted">
+                <p className="mt-1 text-sm text-text-2">
                   Makes a board for this assignment. Your teachers can view it.
                 </p>
               </form>
@@ -313,7 +340,7 @@ async function StudentView({
             <Button type="submit" variant="secondary">
               Unsubmit
             </Button>
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-1 text-sm text-text-2">
               Unsubmit to change your work, then turn it in again.
             </p>
           </form>

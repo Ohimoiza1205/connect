@@ -28,3 +28,13 @@ Work done without the owner present, one section per track. Each entry says what
 - Sign-in picture: the designer wanted a stock photo, the sceptic wanted nothing. Decided against both: the picture is the logo itself, with a family inside the ring and the person they are calling as the dot. The dot moves closer with each step and takes its place when the code is right. Not loaded on phones.
 
 **Overruled.** The sceptic voted to cut search. It stays planned, because teachers with many classes need it, but as a visible box and not only a keyboard shortcut.
+
+**Built after the debate.** Shell, Home, sign-in, Messages, Calendar, Meetings, Classes, Whiteboards, Notifications, Settings. Details in D-045.
+
+**Decisions made while building.**
+
+- *Inviting by name leaks addresses.* The first version stored the classmate's email on the invite, and the host's page listed it. A flag now marks invites picked by name, and the address is left out of the host's page, their download and everyone's calendar file.
+- *A deleted account in a conversation* crashed the page. The conversation now stays, with "Deleted account" and no way to write.
+- *Handing in a copy, not the original.* A student could keep drawing on a board after turning it in, and a meeting's board belongs to the teacher. A copy solves both.
+- *Ending a meeting deleted the record of who was there*, so nobody could look back. Accounts are kept as "ended"; guests are still forgotten.
+- *Colours instead of profile pictures.* Pictures need storage, moderation and a policy for children. A stable colour with initials gives most of the recognition for none of the risk.

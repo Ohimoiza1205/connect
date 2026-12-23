@@ -13,7 +13,10 @@ export function ClassTabs({ classId, teacher }: { classId: string; teacher: bool
     ...(teacher ? [[`${base}/settings`, "Settings"]] : []),
   ];
   return (
-    <nav aria-label="Class" className="flex gap-1 border-b border-border-subtle text-sm">
+    <nav
+      aria-label="Class"
+      className="flex gap-1 overflow-x-auto border-b border-border-subtle max-lg:-mx-5 max-lg:px-5"
+    >
       {tabs.map(([href, label]) => {
         // Assignment pages belong to Classwork.
         const current =
@@ -23,7 +26,7 @@ export function ClassTabs({ classId, teacher }: { classId: string; teacher: bool
             key={href}
             href={href!}
             aria-current={current ? "page" : undefined}
-            className={`-mb-px shrink-0 border-b-2 px-2.5 py-2 whitespace-nowrap sm:px-3 ${current ? "border-accent font-medium text-text" : "border-transparent text-text-2 hover:text-text"}`}
+            className={`flex h-12 shrink-0 items-center border-b-[3px] px-3 font-medium whitespace-nowrap ${current ? "border-accent text-text" : "border-transparent text-text-2 hover:text-text"}`}
           >
             {label}
           </Link>

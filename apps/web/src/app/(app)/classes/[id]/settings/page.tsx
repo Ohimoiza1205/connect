@@ -44,10 +44,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
             }}
           />
           <section aria-labelledby="code-h" className="space-y-2">
-            <h2 id="code-h" className="text-base font-semibold">
+            <h2 id="code-h" className="text-lg font-semibold tracking-tight">
               Class code
             </h2>
-            <p className="text-sm text-text-2">
+            <p className="text-text-2">
               Reset the code if it was shared with the wrong people. The old code and link stop
               working; members stay in the class.
             </p>
@@ -61,11 +61,11 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
       )}
       {role === "owner" ? (
         <section aria-labelledby="owner-h" className="space-y-6 border-t border-border-subtle pt-6">
-          <h2 id="owner-h" className="text-base font-semibold">
+          <h2 id="owner-h" className="text-lg font-semibold tracking-tight">
             Owner controls
           </h2>
           <div className="space-y-2">
-            <p className="text-sm text-text-2">
+            <p className="text-text-2">
               {archived
                 ? "Restore the class to use it again."
                 : "Archive the class at the end of a term. Everyone keeps read-only access."}
@@ -79,7 +79,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
           {coteachers.length > 0 ? (
             <TransferForm action={transferAction.bind(null, c.id)} coteachers={coteachers} />
           ) : (
-            <p className="text-sm text-text-2">
+            <p className="text-text-2">
               To hand this class to someone else, invite them as a co-teacher first.
             </p>
           )}

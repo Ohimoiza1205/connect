@@ -6,7 +6,7 @@ import { ActionForm, type FormResult } from "./action-form";
 type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
 
 const area =
-  "w-full rounded-[10px] border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20";
+  "w-full rounded-lg border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20";
 
 export function CreateClassForm({ action }: { action: Action }) {
   return (
@@ -85,7 +85,7 @@ export function PostForm({ action }: { action: Action }) {
 export function CommentForm({ action, postId }: { action: Action; postId: string }) {
   const id = `comment-${postId}`;
   return (
-    <ActionForm action={action} className="mt-2 flex flex-wrap items-start gap-2">
+    <ActionForm action={action} className="mt-4 flex flex-wrap items-start gap-2">
       <label htmlFor={id} className="sr-only">
         Add a class comment
       </label>
@@ -95,9 +95,9 @@ export function CommentForm({ action, postId }: { action: Action; postId: string
         maxLength={2000}
         required
         placeholder="Add a class comment"
-        className="h-10 min-w-0 flex-1 rounded-md border border-border-strong bg-raised px-3 text-sm"
+        className="h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-raised px-3 outline-none focus:border-accent focus:ring-3 focus:ring-accent/20"
       />
-      <Button type="submit" variant="secondary" size="md">
+      <Button type="submit" variant="secondary" className="h-11">
         Comment
       </Button>
     </ActionForm>
@@ -124,11 +124,22 @@ export function InviteForm({
         <fieldset className="flex flex-wrap gap-4 text-sm">
           <legend className="sr-only">Invite as</legend>
           <label className="flex items-center gap-2">
-            <input type="radio" name="role" value="student" defaultChecked className="size-4" />
+            <input
+              type="radio"
+              name="role"
+              value="student"
+              defaultChecked
+              className="size-5 shrink-0 accent-accent"
+            />
             Students
           </label>
           <label className="flex items-center gap-2">
-            <input type="radio" name="role" value="coteacher" className="size-4" />
+            <input
+              type="radio"
+              name="role"
+              value="coteacher"
+              className="size-5 shrink-0 accent-accent"
+            />
             Co-teachers
           </label>
         </fieldset>
@@ -177,7 +188,7 @@ export function SettingsForm({
             type="checkbox"
             name="joinApproval"
             defaultChecked={values.joinApproval}
-            className="mt-0.5 size-4"
+            className="mt-0.5 size-5 shrink-0 accent-accent"
           />
           <span>
             <span className="font-medium">
@@ -191,7 +202,7 @@ export function SettingsForm({
             type="checkbox"
             name="studentsCanPost"
             defaultChecked={values.studentsCanPost}
-            className="size-4"
+            className="size-5 shrink-0 accent-accent"
           />
           Students can post on the stream
         </label>
@@ -200,7 +211,7 @@ export function SettingsForm({
             type="checkbox"
             name="studentsCanComment"
             defaultChecked={values.studentsCanComment}
-            className="size-4"
+            className="size-5 shrink-0 accent-accent"
           />
           Students can comment
         </label>

@@ -29,6 +29,7 @@ async function schedule(page: Page, opts: { title: string; invitees?: string; pa
   await page.getByLabel("Title").fill(opts.title);
   if (opts.invitees) await page.getByLabel("Invite people").fill(opts.invitees);
   if (opts.passcode) {
+    await page.getByText("Security", { exact: true }).click();
     await page.getByRole("radio", { name: "Require a passcode" }).check();
     await page.getByLabel("New passcode").fill(opts.passcode);
   }
@@ -50,7 +51,7 @@ test("New meeting starts an instant meeting in one click and shows on Home", asy
   await expect(host.page.getByRole("button", { name: "Start meeting" })).toBeEnabled();
   await host.page.goto("/home");
   await expect(
-    host.page.getByRole("link", { name: "Ola Host's meeting", exact: true }),
+    host.page.getByRole("link", { name: "Ola Host's meeting", exact: true }).first(),
   ).toBeVisible();
   await host.context.close();
 });
@@ -84,7 +85,7 @@ test("scheduling sends calendar invites and the lobby rules apply (D-025)", asyn
   // The invitee sees it on Home and goes straight in.
   await invitee.page.goto("/home");
   await expect(
-    invitee.page.getByRole("link", { name: "Planning review", exact: true }),
+    invitee.page.getByRole("link", { name: "Planning review", exact: true }).first(),
   ).toBeVisible();
   await invitee.page.goto(`/m/${code}`);
   await expect(invitee.page.getByRole("button", { name: "Join now" })).toBeVisible();
@@ -107,7 +108,8 @@ test("scheduling sends calendar invites and the lobby rules apply (D-025)", asyn
 
   // Cancelling tells invitees and closes the link.
   const before = Date.now() - 1000;
-  await host.page.getByRole("button", { name: "Cancel meeting and tell invitees" }).click();
+  await host.page.getByRole("button", { name: "Cancel this meeting", exact: true }).click();
+  await host.page.getByRole("button", { name: "Cancel meeting", exact: true }).click();
   await expect(host.page.getByText("Cancelled", { exact: true })).toBeVisible();
   await latestEmail(invitee.email, /^Cancelled: Planning review/, before);
   await guestPage.goto(`/m/${code}`);

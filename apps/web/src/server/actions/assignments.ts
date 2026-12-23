@@ -17,14 +17,16 @@ import {
   removeAttachment,
   removeWorkItem,
   saveGrade,
+  nextToGrade,
   saveWorkText,
+  submissionsForTeacher,
   turnIn,
   unsubmit,
   updateAssignment,
   type AssignmentInput,
 } from "@/server/assignments/service";
 import { audit } from "@/server/audit";
-import { createBoard } from "@/server/boards/service";
+import { copyBoard, createBoard } from "@/server/boards/service";
 import { classFor, clip } from "@/server/classes/service";
 import { db } from "@/server/db";
 import { tooMany } from "@/server/limit";
@@ -224,6 +226,35 @@ export async function newWorkBoardAction(classId: string, assignmentId: string) 
   redirect(`/boards/${board.id}`);
 }
 
+/**
+ * A copy of a board the student already has, or of a meeting they were in. The copy is theirs, so
+ * what the teacher sees does not change when the first board does.
+ */
+export async function copyWorkBoardAction(
+  classId: string,
+  assignmentId: string,
+  _prev: FormResult,
+  fd: FormData,
+): Promise<FormResult> {
+  const { user } = await authorise(classId, assignmentId, "submit_work");
+  if (tooMany(`board-copy:${user.id}`, 30, 60 * 60_000)) {
+    return { error: "You have copied many boards. Please wait a while." };
+  }
+  const board = await copyBoard(text(fd, "boardId"), user.id);
+  if (!board) return { error: "Choose one of your whiteboards." };
+  const ok = await addWorkItem(assignmentId, user.id, {
+    kind: "board",
+    title: board.title,
+    boardId: board.id,
+  });
+  if (!ok) {
+    await db().board.delete({ where: { id: board.id } });
+    return { error: "Unsubmit first to change your work." };
+  }
+  refresh(classId, assignmentId);
+  return { ok: "A copy was added. Your teachers can view it.", at: Date.now() };
+}
+
 export async function removeWorkItemAction(classId: string, assignmentId: string, itemId: string) {
   const { user } = await authorise(classId, assignmentId, "submit_work");
   await removeWorkItem(assignmentId, user.id, itemId);
@@ -300,7 +331,8 @@ export async function gradeAction(
   if (!(await isStudentOf(classId, studentId))) notFound();
   const g = parseGrade(text(fd, "grade"), assignment!.points);
   if ("error" in g) return g;
-  const returnIt = fd.get("intent") === "return";
+  const intent = fd.get("intent");
+  const returnIt = intent === "return" || intent === "return_next";
   await saveGrade(assignmentId, studentId, g.grade, clip(text(fd, "feedback"), 10_000), returnIt);
   if (returnIt) {
     await notify([studentId], {
@@ -313,6 +345,11 @@ export async function gradeAction(
     });
   }
   refresh(classId, assignmentId);
+  if (intent === "return_next") {
+    const next = nextToGrade(await submissionsForTeacher(classId, assignmentId), studentId);
+    const base = pathOf(classId, assignmentId);
+    redirect(next ? `${base}/students/${next.student.id}` : base);
+  }
   return {
     ok: returnIt ? "Returned to the student." : "Saved. The student sees it when you return it.",
     at: Date.now(),

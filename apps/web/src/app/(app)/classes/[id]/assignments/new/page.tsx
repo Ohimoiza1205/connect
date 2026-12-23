@@ -17,7 +17,7 @@ export default async function NewAssignmentPage({ params }: { params: Promise<{ 
       <h2 id="new-h" className="text-lg font-semibold">
         Create assignment
       </h2>
-      <p className="text-sm text-text-2">
+      <p className="text-text-2">
         After you create it, you can attach files, links and whiteboards.
       </p>
       <AssignmentForm

@@ -11,7 +11,9 @@ export default async function ClassInvitePage({ params }: { params: Promise<{ to
   const { token } = await params;
   return (
     <div className="max-w-xl space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Class invitation</h1>
+      <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
+        Class invitation
+      </h1>
       <p className="text-text-2">You are signed in as {user.email}.</p>
       <SingleButtonForm action={acceptInviteAction.bind(null, token)} label="Accept and join" />
     </div>

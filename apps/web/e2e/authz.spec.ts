@@ -81,7 +81,7 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   )![0];
 
   await t.page.goto("/boards");
-  await t.page.getByRole("button", { name: "New board" }).click();
+  await t.page.getByRole("button", { name: "New whiteboard" }).click();
   await expect(t.page).toHaveURL(/\/boards\/[0-9a-f-]{36}$/);
   const boardId = new URL(t.page.url()).pathname.split("/").at(-1)!;
   await t.page.getByLabel("Board name").fill("Secret board");
@@ -92,20 +92,17 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await s.page.getByRole("button", { name: "Join class" }).click();
   await expect(s.page.getByRole("heading", { level: 1, name: "Secret Algebra" })).toBeVisible();
   await s.page.goto("/messages");
-  await s.page.getByLabel("Someone from your classes").selectOption({ label: "Tia Teacher" });
-  await s.page.getByRole("button", { name: "Start conversation" }).click();
+  await s.page.getByRole("button", { name: "Message Tia Teacher" }).click();
   await expect(s.page.getByRole("heading", { level: 1, name: "Tia Teacher" })).toBeVisible();
   const convPath = new URL(s.page.url()).pathname;
   const convId = convPath.split("/").at(-1)!;
   await s.page.getByLabel("Message", { exact: true }).fill("Private note to my teacher");
   await s.page.getByLabel("Message", { exact: true }).press("Enter");
-  await s.page.getByText("Send a file").click();
   await s.page.locator("input#dm-file").setInputFiles({
     name: "answers.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4\n% answers\n"),
   });
-  await s.page.getByRole("button", { name: "Upload" }).click();
   const fileHref = (await s.page.getByRole("link", { name: /answers\.pdf/ }).getAttribute("href"))!;
 
   // The stranger: pages.

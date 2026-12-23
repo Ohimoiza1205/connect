@@ -11,7 +11,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const found = await meetingForViewer(id, session.user);
   if (!found || found.meeting.kind !== "scheduled") notFound();
   const { meeting, isHost } = found;
-  const attendees = isHost ? meeting.invites.map((i) => i.email) : [session.user.email];
+  const attendees = isHost
+    ? meeting.invites.filter((i) => !i.byName).map((i) => i.email)
+    : [session.user.email];
   const body = meetingIcs(meeting, meeting.host, attendees);
   return new Response(body, {
     headers: {

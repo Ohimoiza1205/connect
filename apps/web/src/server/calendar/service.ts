@@ -14,22 +14,37 @@ export type CalendarEvent = {
   title: string;
   href: string;
   detail: string;
+  /** Events with the same person or class share a colour. */
+  colour: string;
+  /** Due work the person has handed in. */
+  done?: boolean;
 };
 
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
-/** Scheduled meetings the person hosts or was invited to. */
-async function meetingsFor(user: { id: string; email: string }) {
+/** Scheduled meetings the person hosts or was invited to that can fall between two instants. */
+async function meetingsFor(user: { id: string; email: string }, from: Date, to: Date) {
+  // A meeting lasts at most a day, so one that began a day before `from` can still be on.
+  const dayBefore = new Date(from.getTime() - 86_400_000);
   const email = normaliseEmail(user.email);
   return db().meeting.findMany({
     where: {
       status: "scheduled",
       kind: "scheduled",
-      startsAt: { not: null },
-      OR: [{ hostId: user.id }, { invites: { some: { OR: [{ userId: user.id }, { email }] } } }],
+      startsAt: { not: null, lt: to },
+      OR: [
+        { hostId: user.id },
+        {
+          invites: { some: { OR: [{ userId: user.id }, { email }] } },
+          // Someone the person blocked cannot put things on their calendar.
+          host: { blockedBy: { none: { blockerId: user.id } } },
+        },
+      ],
+      AND: { OR: [{ recurrence: { not: "none" } }, { startsAt: { gte: dayBefore } }] },
     },
     include: { host: { select: { name: true } } },
-    take: 500,
+    orderBy: { startsAt: "desc" },
+    take: 1000,
   });
 }
 
@@ -57,7 +72,10 @@ export async function calendarFor(
   from: Date,
   to: Date,
 ): Promise<CalendarEvent[]> {
-  const [meetings, due] = await Promise.all([meetingsFor(user), dueFor(user.id, from, to)]);
+  const [meetings, due] = await Promise.all([
+    meetingsFor(user, from, to),
+    dueFor(user.id, from, to),
+  ]);
   const events: CalendarEvent[] = [];
   for (const m of meetings) {
     for (const start of occurrencesBetween(
@@ -75,7 +93,8 @@ export async function calendarFor(
         end: new Date(start.getTime() + m.durationMin * 60_000),
         title: m.title,
         href: `/meetings/${m.id}`,
-        detail: m.hostId === user.id ? "You are the host" : `Hosted by ${m.host.name}`,
+        detail: m.hostId === user.id ? "You are the host" : `With ${m.host.name}`,
+        colour: m.hostId,
       });
     }
   }
@@ -89,7 +108,9 @@ export async function calendarFor(
       end: null,
       title: a.title,
       href: `/classes/${a.classroom.id}/assignments/${a.id}`,
-      detail: `${a.classroom.name}. ${teacher ? "Due" : handedIn ? "Turned in" : "Due, not turned in yet"}`,
+      detail: `${a.classroom.name}. ${teacher ? "Your class" : handedIn ? "Turned in" : "Not turned in yet"}`,
+      colour: a.classroom.id,
+      done: !teacher && Boolean(handedIn),
     });
   }
   return events.sort((x, y) => x.start.getTime() - y.start.getTime());
@@ -116,13 +137,11 @@ export async function feedForToken(token: string, now = new Date()): Promise<str
   const user = await db().user.findUnique({ where: { calendarTokenHash: hash(token) } });
   if (!user || user.status !== "active" || user.deletionRequestedAt) return null;
   const app = serverEnv().APP_URL;
+  const since = new Date(now.getTime() - 60 * 86_400_000);
+  const until = new Date(now.getTime() + 365 * 86_400_000);
   const [meetings, due] = await Promise.all([
-    meetingsFor(user),
-    dueFor(
-      user.id,
-      new Date(now.getTime() - 60 * 86_400_000),
-      new Date(now.getTime() + 365 * 86_400_000),
-    ),
+    meetingsFor(user, since, until),
+    dueFor(user.id, since, until),
   ]);
   return buildFeed(
     "Connect",

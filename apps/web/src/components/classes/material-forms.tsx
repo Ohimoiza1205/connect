@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
+import { AppIcon } from "@/components/app/icons";
 import { Button } from "@/components/ui/button";
 import { ActionForm, type FormResult } from "./action-form";
 
@@ -23,79 +24,82 @@ export function AddMaterial(props: {
 }) {
   const [kind, setKind] = useState<"file" | "link" | "board">("file");
   return (
-    <section aria-labelledby="add-h" className="rounded-lg border border-border-subtle p-4">
-      <h2 id="add-h" className="text-base font-semibold">
+    <details className="group rounded-lg bg-surface px-4">
+      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3 rounded-md font-medium [&::-webkit-details-marker]:hidden">
+        <AppIcon name="plus" className="text-accent" />
         {props.heading ?? "Add material"}
-      </h2>
-      <div
-        role="radiogroup"
-        aria-label="Kind of material"
-        className="mt-3 flex flex-wrap gap-4 text-sm"
-      >
-        {(
-          [
-            ["file", "File"],
-            ["link", "Link"],
-            ["board", "Whiteboard"],
-          ] as const
-        ).map(([value, label]) => (
-          <label key={value} className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="material-kind"
-              checked={kind === value}
-              onChange={() => setKind(value)}
-              className="size-4"
+      </summary>
+      <div className="pt-1 pb-5">
+        <div
+          role="radiogroup"
+          aria-label="Kind of material"
+          className="mt-3 flex flex-wrap gap-4 text-sm"
+        >
+          {(
+            [
+              ["file", "File"],
+              ["link", "Link"],
+              ["board", "Whiteboard"],
+            ] as const
+          ).map(([value, label]) => (
+            <label key={value} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="material-kind"
+                checked={kind === value}
+                onChange={() => setKind(value)}
+                className="size-5 shrink-0 accent-accent"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+        <div className="mt-4">
+          {kind === "file" ? (
+            <FileUpload
+              url={props.uploadUrl ?? `/api/classes/${props.classId}/files`}
+              allowedText={props.allowedText}
+              maxMb={props.maxMb}
             />
-            {label}
-          </label>
-        ))}
-      </div>
-      <div className="mt-4">
-        {kind === "file" ? (
-          <FileUpload
-            url={props.uploadUrl ?? `/api/classes/${props.classId}/files`}
-            allowedText={props.allowedText}
-            maxMb={props.maxMb}
-          />
-        ) : kind === "link" ? (
-          <ActionForm action={props.addLink} className="max-w-xl space-y-3">
-            <Field label="Web address" htmlFor="url">
-              <TextInput id="url" name="url" required placeholder="https://" inputMode="url" />
-            </Field>
-            <Field label="Title (optional)" htmlFor="link-title">
-              <TextInput id="link-title" name="title" maxLength={200} />
-            </Field>
-            <Button type="submit">Add link</Button>
-          </ActionForm>
-        ) : props.boards.length === 0 ? (
-          <p className="text-sm text-text-2">
-            You have no boards yet. Make one under Boards, then add it here.
-          </p>
-        ) : (
-          <ActionForm action={props.addBoard} className="max-w-xl space-y-3">
-            <Field
-              label="Board"
-              htmlFor="boardId"
-              hint="Teachers can edit it. Students can view it."
-            >
-              <select
-                id="boardId"
-                name="boardId"
-                className="h-12 w-full rounded-[10px] border border-border-strong bg-raised px-3.5"
+          ) : kind === "link" ? (
+            <ActionForm action={props.addLink} className="max-w-xl space-y-3">
+              <Field label="Web address" htmlFor="url">
+                <TextInput id="url" name="url" required placeholder="https://" inputMode="url" />
+              </Field>
+              <Field label="Title (optional)" htmlFor="link-title">
+                <TextInput id="link-title" name="title" maxLength={200} />
+              </Field>
+              <Button type="submit">Add link</Button>
+            </ActionForm>
+          ) : props.boards.length === 0 ? (
+            <p className="text-text-2">
+              You have no boards yet. Make one under Whiteboards, then add it here.
+            </p>
+          ) : (
+            <ActionForm action={props.addBoard} className="max-w-xl space-y-3">
+              <Field
+                label="Board"
+                htmlFor="boardId"
+                hint="Teachers can edit it. Students can view it."
               >
-                {props.boards.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.title}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Button type="submit">Add board</Button>
-          </ActionForm>
-        )}
+                <select
+                  id="boardId"
+                  name="boardId"
+                  className="h-12 w-full rounded-lg border border-border-strong bg-raised px-3.5"
+                >
+                  {props.boards.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.title}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Button type="submit">Add board</Button>
+            </ActionForm>
+          )}
+        </div>
       </div>
-    </section>
+    </details>
   );
 }
 

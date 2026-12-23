@@ -165,6 +165,7 @@ export function AccountMenu({
       button={
         <>
           <Avatar id={user.id} name={user.name} size={32} />
+          <span className="sr-only">Account:</span>
           <span className="min-w-0 flex-1 truncate font-medium">{user.name}</span>
           <AppIcon name="more3" className="text-muted" />
         </>
@@ -252,7 +253,6 @@ export function Menu({
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={label}
         onClick={() => setOpen((o) => !o)}
         className={className}
       >

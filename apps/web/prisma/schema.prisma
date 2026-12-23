@@ -357,6 +357,8 @@ model MeetingInvite {
   meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
   email     String
   userId    String?
+  /// The host picked this person by name and never saw their address, so it is never shown.
+  byName    Boolean  @default(false)
   createdAt DateTime @default(now())
 
   @@unique([meetingId, email])
@@ -386,7 +388,7 @@ model MeetingAttendee {
   displayName String
   /// "host", "cohost" (signed-in people only, Phase 14), "participant" or "guest".
   role        String
-  /// "waiting", "admitted", "denied" or "removed".
+  /// "waiting", "admitted", "denied", "removed" or "ended" (was there when the host ended it).
   state       String
   keyHash     String?  @unique
   /// The breakout room this person is in (1 to breakoutCount), or null for the main room.

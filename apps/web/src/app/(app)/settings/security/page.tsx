@@ -65,7 +65,6 @@ export default async function SecuritySettingsPage() {
           </Button>
         </form>
       ) : null}
-      <p className="text-sm text-muted">Passkeys and two-step sign-in will be added later.</p>
     </section>
   );
 }

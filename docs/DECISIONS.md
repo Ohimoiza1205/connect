@@ -428,6 +428,22 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Decision:** `/sign-up` ("Create your account") and `/sign-in` ("Sign in to Connect") are separate screens that link to each other. The website's "Start free" and "Start a meeting" open sign-up. Underneath, the emailed code flow from D-016 is unchanged: either screen works for any email, and neither says whether an email already has an account. New people now also return to the page they came for after the welcome step.
 - **Dependencies:** none added.
 
+### D-045 The signed-in app: a place in the day, people with faces, light by default
+- **Date:** 2026-12-23
+- **Status:** Accepted (autonomous round requested by the owner; argued by several reviewers, see `AUTONOMOUS_LOG.md`). Changes the Home rules of `DESIGN_PRINCIPLES.md` and part of D-016, D-018 and D-031.
+- **Decision:**
+  - A sidebar with icons on computers and five tabs on phones (Home, Messages, Classes, Meetings, More). Boards are called Whiteboards everywhere.
+  - Home shows the next thing, what needs the person, and today as a line with a gap for each meeting and a dot for "now". No greeting. New people get three plain ways in.
+  - People and classes have a colour made from their id, used for avatars, class tiles and the calendar. There are no profile pictures to moderate.
+  - Light for everyone. Dark, or the same as the device, is a choice in Settings, Appearance, kept in a cookie on that device.
+  - One request every few seconds (`/api/me/pulse`) carries unread counts, new messages and incoming calls. It replaces the separate call polling.
+  - Messages: list and conversation side by side, live. A message counts as read when the conversation is on screen in a visible tab.
+  - Calendar: a week of hours on wide screens and a list of days on phones.
+  - People can be invited to a meeting by name. The host never sees their address (`meeting_invite.byName`). Each calendar file names only the person it is for.
+  - When a host ends a meeting, attendees with an account are kept in the state "ended" (no way back in). They can look back at the meeting and keep a copy of its whiteboard, following the owner's export setting. Students can hand in such a copy.
+- **Privacy:** no new personal data is collected. The host is no longer told whether an invited address has an account, and starting a conversation by email gives one answer for every address that cannot be reached.
+- **Consequence:** no new dependency. Migration `20261223090000_invite_by_name`.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

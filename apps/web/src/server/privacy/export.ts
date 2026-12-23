@@ -88,7 +88,8 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
         lobby: true,
         allowGuests: true,
         createdAt: true,
-        invites: { select: { email: true } },
+        // Addresses the host typed. People picked by name keep their address to themselves.
+        invites: { where: { byName: false }, select: { email: true } },
         attendees: { select: { displayName: true, role: true, state: true, createdAt: true } },
       },
     }),

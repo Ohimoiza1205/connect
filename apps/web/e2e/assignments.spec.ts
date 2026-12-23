@@ -67,6 +67,7 @@ test("students hand in work and teachers grade and return it", async ({ browser 
 
   // The teacher creates an assignment and attaches a link.
   const aUrl = await createAssignment(t.page, classUrl, { title: "Lab report", points: "10" });
+  await t.page.getByText("Attach to this assignment").click();
   await t.page.getByRole("radio", { name: "Link" }).check();
   await t.page.getByLabel("Web address").fill("example.org/lab-sheet");
   await t.page.getByLabel("Title (optional)").fill("Lab sheet");

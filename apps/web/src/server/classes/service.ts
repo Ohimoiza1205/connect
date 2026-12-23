@@ -65,6 +65,49 @@ export async function classFor(
   return decision.allowed ? view : null;
 }
 
+/** What is next in each class: the student's nearest due work, or work waiting for a grade. */
+export async function classNews(userId: string, now = new Date()) {
+  const prisma = db();
+  const active = { archivedAt: null, members: { some: { userId, state: "active" } } };
+  const [due, toGrade] = await Promise.all([
+    prisma.assignment.findMany({
+      where: {
+        dueAt: { gte: now },
+        classroom: {
+          archivedAt: null,
+          members: { some: { userId, state: "active", role: "student" } },
+        },
+        submissions: { none: { studentId: userId, state: { not: "draft" } } },
+      },
+      orderBy: { dueAt: "asc" },
+      take: 300,
+      select: { classId: true, title: true, dueAt: true },
+    }),
+    prisma.assignment.findMany({
+      where: {
+        classroom: {
+          ...active,
+          members: { some: { userId, state: "active", role: { not: "student" } } },
+        },
+        submissions: { some: { state: "turned_in" } },
+      },
+      take: 300,
+      select: {
+        classId: true,
+        _count: { select: { submissions: { where: { state: "turned_in" } } } },
+      },
+    }),
+  ]);
+  const news = new Map<string, { due?: { title: string; at: Date }; toGrade: number }>();
+  const of = (id: string) => {
+    if (!news.has(id)) news.set(id, { toGrade: 0 });
+    return news.get(id)!;
+  };
+  for (const a of due) of(a.classId).due ??= { title: a.title, at: a.dueAt! };
+  for (const a of toGrade) of(a.classId).toGrade += a._count.submissions;
+  return news;
+}
+
 export async function listClasses(userId: string) {
   const rows = await db().classMember.findMany({
     where: { userId },

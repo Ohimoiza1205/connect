@@ -247,3 +247,10 @@ The owner chose to see a hosting plan before anything goes live.
 - The page someone came for is kept through sign-up and the welcome step.
 - `safeNext` now refuses control characters, which browsers drop and which could have turned a path into another site's address.
 - Tests: three new account tests, and `/sign-up` added to the accessibility and performance suites.
+
+## 2026-12-23: The signed-in app redesigned (D-045)
+
+- New shell, Home, sign-in, Messages, Calendar, Meetings, Classes, Whiteboards, Notifications and Settings screens, for computers and phones.
+- New: invite by name, send a meeting link by WhatsApp or email, past meetings, keep a copy of a meeting's whiteboard, hand in a copy of any whiteboard, grade one student after another, Appearance setting.
+- Fixed: a conversation with an erased account broke the page; an odd week in the calendar address broke the page; reminders missed people who joined Connect after being invited; students could not open their class meeting's page; ending a meeting forgot who was there; form problems emptied the meeting form; messages were marked read in hidden tabs.
+- Placeholder sentences about later features removed.

@@ -12,16 +12,16 @@ export function EmailPrefsForm({
   return (
     <ActionForm action={action} className="space-y-4" resetOnSuccess={false}>
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Send me an email for</legend>
-        <ul className="space-y-2">
+        <legend className="mb-2 font-medium">Send me an email for</legend>
+        <ul className="space-y-1">
           {rows.map((r) => (
             <li key={r.type}>
-              <label className="flex items-center gap-2">
+              <label className="flex min-h-11 items-center gap-3">
                 <input
                   type="checkbox"
                   name={`email:${r.type}`}
                   defaultChecked={r.email}
-                  className="size-4"
+                  className="size-5 accent-accent"
                 />
                 {r.label}
               </label>

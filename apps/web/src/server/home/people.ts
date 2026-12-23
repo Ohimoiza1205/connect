@@ -4,6 +4,9 @@ import { mayContact } from "../messages/rules";
 
 export type Person = { id: string; name: string };
 
+/** How many people a picker offers. */
+export const PEOPLE_TO_PICK = 500;
+
 /**
  * People this person already knows and may reach now, most recent first: conversations, then
  * calls, then classmates. Never a directory: strangers and email addresses do not appear, and

@@ -33,7 +33,7 @@ export function WorkItems({
   boardNote?: string;
 }) {
   if (items.length === 0) {
-    return empty ? <p className="text-sm text-text-2">{empty}</p> : null;
+    return empty ? <p className="text-text-2">{empty}</p> : null;
   }
   return (
     <ul
@@ -41,7 +41,7 @@ export function WorkItems({
       className="divide-y divide-border-subtle rounded-md border border-border-subtle"
     >
       {items.map((m) => (
-        <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+        <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
           <div className="min-w-0">
             {m.kind === "file" && m.file ? (
               <a href={`/api/files/${m.file.id}`} className="font-medium hover:underline">
@@ -64,7 +64,7 @@ export function WorkItems({
             ) : (
               <span className="font-medium">{m.title}</span>
             )}
-            <p className="text-sm text-muted">
+            <p className="text-sm text-text-2">
               {m.kind === "file" && m.file
                 ? `File, ${fileSize(m.file.sizeBytes)}`
                 : m.kind === "board"
@@ -110,7 +110,7 @@ export function PrivateComments({
       <h3 id="pc-h" className="text-sm font-semibold">
         Private comments
       </h3>
-      <p className="text-sm text-muted">{note}</p>
+      <p className="text-sm text-text-2">{note}</p>
       {comments.length > 0 ? (
         <ul className="space-y-2">
           {comments.map((c) => (

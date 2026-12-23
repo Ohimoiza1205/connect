@@ -17,6 +17,28 @@ export async function once(key: string): Promise<boolean> {
   return r.count === 1;
 }
 
+/** Every meeting that could start in the window, in pages, so none is missed however many exist. */
+async function* startingMeetings(now: Date, soon: Date) {
+  let after: string | undefined;
+  for (;;) {
+    const page = await db().meeting.findMany({
+      where: {
+        status: "scheduled",
+        kind: "scheduled",
+        startsAt: { not: null, lte: soon },
+        OR: [{ recurrence: { not: "none" } }, { startsAt: { gt: now } }],
+        ...(after ? { id: { gt: after } } : {}),
+      },
+      include: { invites: { select: { userId: true, email: true } } },
+      orderBy: { id: "asc" },
+      take: 1000,
+    });
+    yield* page;
+    if (page.length < 1000) return;
+    after = page.at(-1)!.id;
+  }
+}
+
 /**
  * Reminders before meetings and due work, then clean-up. Safe to run every minute from several
  * places at once: each reminder is claimed in the database before it is sent.
@@ -27,12 +49,7 @@ export async function runReminders(now = new Date()) {
   let due = 0;
 
   const soon = new Date(now.getTime() + MEETING_LEAD_MIN * 60_000);
-  const rows = await prisma.meeting.findMany({
-    where: { status: "scheduled", kind: "scheduled", startsAt: { not: null, lte: soon } },
-    include: { invites: { select: { userId: true } } },
-    take: 5000,
-  });
-  for (const m of rows) {
+  for await (const m of startingMeetings(now, soon)) {
     const starts = occurrencesBetween(
       m.startsAt!,
       m.durationMin,
@@ -44,8 +61,20 @@ export async function runReminders(now = new Date()) {
     ).filter((s) => s.getTime() > now.getTime());
     for (const start of starts) {
       if (!(await once(`meeting:${m.id}:${start.toISOString()}`))) continue;
-      const people = [m.hostId, ...m.invites.map((i) => i.userId).filter((x): x is string => !!x)];
-      await notify(people, {
+      // Someone invited before they had an account is found by the address the invite went to.
+      const byEmail = m.invites.filter((i) => !i.userId).map((i) => i.email);
+      const joined = byEmail.length
+        ? await prisma.user.findMany({
+            where: { email: { in: byEmail }, emailVerified: true, status: "active" },
+            select: { id: true },
+          })
+        : [];
+      const people = new Set([
+        m.hostId,
+        ...m.invites.flatMap((i) => (i.userId ? [i.userId] : [])),
+        ...joined.map((u) => u.id),
+      ]);
+      await notify([...people], {
         type: "meeting_reminder",
         title: `${m.title} starts ${untilText(start.getTime() - now.getTime())}`,
         href: `/m/${m.code}`,

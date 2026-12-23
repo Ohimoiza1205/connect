@@ -315,3 +315,15 @@ export async function gradebook(classId: string) {
       map.get(key(assignmentId, studentId)) ?? null,
   };
 }
+
+/** The next student after `afterId` whose work waits for a grade, going round to the start. */
+export function nextToGrade<
+  T extends { student: { id: string }; submission: { state: string } | null },
+>(rows: T[], afterId?: string): T | null {
+  const from = rows.findIndex((r) => r.student.id === afterId) + 1;
+  return (
+    [...rows.slice(from), ...rows.slice(0, from)].find(
+      (r) => r.submission?.state === "turned_in" && r.student.id !== afterId,
+    ) ?? null
+  );
+}

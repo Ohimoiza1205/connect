@@ -1,7 +1,10 @@
 import type { JoinRoute } from "../policy";
 
-/** Attendee states stored in meeting_attendee. */
-export type AttendeeState = "waiting" | "admitted" | "denied" | "removed";
+/**
+ * Attendee states stored in meeting_attendee. "ended" means: was in the call when the host ended
+ * it. It gives no way back in, but the person keeps what they took part in.
+ */
+export type AttendeeState = "waiting" | "admitted" | "denied" | "removed" | "ended";
 
 export type EnterResult =
   | { kind: "admitted" }

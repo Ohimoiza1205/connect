@@ -144,7 +144,14 @@ export async function enterMeeting(opts: {
   ) {
     attendee = await prisma.meetingAttendee.update({
       where: { id: attendee.id },
-      data: { state: wanted, ...(viewer ? { displayName: viewer.name } : {}) },
+      data: {
+        state: wanted,
+        ...(viewer ? { displayName: viewer.name } : {}),
+        // A new session starts with the ordinary role: co-hosts are chosen each time.
+        ...(attendee.state === "ended"
+          ? { role: isHost ? "host" : isTeacher ? "cohost" : "participant" }
+          : {}),
+      },
     });
   }
 
@@ -319,9 +326,16 @@ export async function moderate(
         rooms?.deleteRoom(r).catch(() => undefined),
       ),
     );
-    await prisma.meetingAttendee.deleteMany({
-      where: { meetingId: meeting.id, state: { in: ["waiting", "admitted"] } },
-    });
+    // People with an account keep a record that they were there; everyone else is forgotten.
+    await prisma.$transaction([
+      prisma.meetingAttendee.updateMany({
+        where: { meetingId: meeting.id, state: "admitted", userId: { not: null } },
+        data: { state: "ended", breakout: null, talkAllowed: false },
+      }),
+      prisma.meetingAttendee.deleteMany({
+        where: { meetingId: meeting.id, state: { in: ["waiting", "admitted"] } },
+      }),
+    ]);
     await prisma.meetingRecording.updateMany({
       where: { meetingId: meeting.id, endedAt: null },
       data: { endedAt: new Date() },

@@ -61,7 +61,7 @@ test("download my data, accept a changed policy, and erase a deleted account", a
 
   // A board, so the archive has something to export.
   await page.goto("/boards");
-  await page.getByRole("button", { name: "New board" }).click();
+  await page.getByRole("button", { name: "New whiteboard" }).click();
   await expect(page).toHaveURL(/\/boards\/[\w-]+$/);
 
   // Download my data: right after signing in, no second sign-in is needed.

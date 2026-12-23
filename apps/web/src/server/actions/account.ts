@@ -21,7 +21,6 @@ const profileSchema = z.object({
       return false;
     }
   }, "Please choose a time zone from the list."),
-  language: z.enum(["en"]),
 });
 
 export async function updateProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {

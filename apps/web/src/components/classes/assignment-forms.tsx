@@ -6,7 +6,7 @@ import { ActionForm, type FormResult } from "./action-form";
 type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
 
 const area =
-  "w-full rounded-[10px] border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20";
+  "w-full rounded-lg border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20";
 
 /** Create or edit an assignment (ASG-01). The due time is read in the teacher's time zone. */
 export function AssignmentForm({
@@ -79,13 +79,13 @@ export function AssignmentForm({
             />
           </Field>
         </div>
-        <p className="text-sm text-muted">Times are in your time zone ({timeZone}).</p>
+        <p className="text-sm text-text-2">Times are in your time zone ({timeZone}).</p>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
             name="allowLate"
             defaultChecked={defaults?.allowLate ?? true}
-            className="size-4"
+            className="size-5 shrink-0 accent-accent"
           />
           Accept work after the due time (marked late)
         </label>
@@ -98,7 +98,7 @@ export function AssignmentForm({
 export function DeleteAssignmentForm({ action }: { action: Action }) {
   return (
     <ActionForm action={action} className="max-w-md space-y-3">
-      <p className="text-sm text-text-2">
+      <p className="text-text-2">
         Deleting removes the assignment and all work students handed in for it, including files.
       </p>
       <Field label='Type "delete" to confirm' htmlFor="confirm">
@@ -158,8 +158,11 @@ export function GradeForm({
   points,
   grade,
   feedback,
+  more = false,
 }: {
   action: Action;
+  /** Other students are waiting for a grade. */
+  more?: boolean;
   points: number | null;
   grade: string;
   feedback: string;
@@ -177,7 +180,7 @@ export function GradeForm({
           />
         </Field>
       ) : (
-        <p className="text-sm text-text-2">This assignment has no points.</p>
+        <p className="text-text-2">This assignment has no points.</p>
       )}
       <Field label="Feedback (optional)" htmlFor="feedback">
         <textarea
@@ -190,7 +193,12 @@ export function GradeForm({
         />
       </Field>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" name="intent" value="return">
+        {more ? (
+          <Button type="submit" name="intent" value="return_next">
+            Return and open next
+          </Button>
+        ) : null}
+        <Button type="submit" name="intent" value="return" variant={more ? "secondary" : "primary"}>
           Return to student
         </Button>
         <Button type="submit" name="intent" value="save" variant="secondary">
@@ -222,6 +230,40 @@ export function WorkLinkForm({ action }: { action: Action }) {
       </Field>
       <Button type="submit" variant="secondary">
         Add link
+      </Button>
+    </ActionForm>
+  );
+}
+
+/** Hand in a copy of a whiteboard the student already has, or of a meeting they were in. */
+export function CopyBoardForm({
+  action,
+  boards,
+}: {
+  action: Action;
+  boards: { id: string; title: string }[];
+}) {
+  return (
+    <ActionForm action={action} className="max-w-xl space-y-3">
+      <Field
+        label="Copy one of your whiteboards"
+        htmlFor="copy-board"
+        hint="Includes whiteboards from meetings you were in. The first one stays as it is."
+      >
+        <select
+          id="copy-board"
+          name="boardId"
+          className="h-12 w-full rounded-lg border border-border-strong bg-raised px-3.5"
+        >
+          {boards.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.title}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Button type="submit" variant="secondary">
+        Add a copy
       </Button>
     </ActionForm>
   );
