@@ -149,9 +149,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
       await Promise.all(
         upcoming
           .filter((m) => m.kind === "instant" && now.getTime() - m.start.getTime() > 10 * 60_000)
-          .map(async (m) =>
-            (await whoIsHere({ id: m.id, breakoutCount: 0 })).people === 0 ? m.id : null,
-          ),
+          .map(async (m) => ((await whoIsHere(m)).people === 0 ? m.id : null)),
       )
     ).filter((id) => id !== null),
   );

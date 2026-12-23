@@ -105,11 +105,9 @@ export async function turnOff() {
 export async function keepAlerts(userId: string) {
   try {
     if (localStorage.getItem(WHO) !== userId || !supported()) return;
-    if (sessionStorage.getItem(WHO) === userId) return;
     const s = await subscription();
     if (!s || Notification.permission !== "granted") return;
-    await tell(s);
-    sessionStorage.setItem(WHO, userId);
+    if (!(await ask("PUT", { endpoint: s.endpoint })).on) await tell(s);
   } catch {
     // They stay as they are. Settings shows how it stands.
   }
@@ -119,7 +117,6 @@ export async function keepAlerts(userId: string) {
 export function forgetAlerts() {
   try {
     localStorage.removeItem(WHO);
-    sessionStorage.removeItem(WHO);
     if (supported()) void subscription().then((s) => s?.unsubscribe());
   } catch {
     // Storage is off, so nothing was kept.

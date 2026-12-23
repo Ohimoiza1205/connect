@@ -132,7 +132,8 @@ export function SignInFlow({
       : null,
   );
   const [shake, setShake] = useState(0);
-  const wrong = useRef(0);
+  /** Wrong tries for the code that is out now. Asking again sends the same code. */
+  const wrong = useRef({ email: "", tries: 0 });
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -182,7 +183,8 @@ export function SignInFlow({
       .catch(() => ({ error: {} }));
     setBusy(false);
     if (err) return setError(messageFor(err));
-    wrong.current = 0;
+    if (wrong.current.email !== email.trim() || wrong.current.tries >= TRIES)
+      wrong.current = { email: email.trim(), tries: 0 };
     setDigits(empty());
     setStep("code");
     setResendIn(RESEND_SECONDS);
@@ -206,8 +208,10 @@ export function SignInFlow({
       const paused = "code" in err && err.code === "SIGNUPS_PAUSED";
       if (paused) rememberPending(null);
       setStep(paused ? "email" : "code");
-      wrong.current += 1;
-      setError(messageFor(err, wrong.current));
+      const refused = "code" in err ? err.code : null;
+      if (refused === "INVALID_OTP") wrong.current.tries += 1;
+      else if (refused) wrong.current.tries = 0;
+      setError(messageFor(err, wrong.current.tries));
       setDigits(empty());
       setShake((n) => n + 1);
       return;

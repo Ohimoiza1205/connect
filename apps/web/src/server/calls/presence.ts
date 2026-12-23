@@ -11,13 +11,15 @@ const recent = new Map<string, { at: number; here: Promise<Here> }>();
 /** Who is in the call right now, from the media server itself: how many, and whether a host is. */
 export function whoIsHere(m: { id: string; breakoutCount: number }): Promise<Here> {
   const now = Date.now();
-  const known = recent.get(m.id);
+  // Opening breakout rooms changes where people can be, so it is another question.
+  const key = `${m.id}:${m.breakoutCount}`;
+  const known = recent.get(key);
   if (known && now - known.at < KEEP_MS) return known.here;
   if (recent.size > 500) {
     for (const [id, r] of recent) if (now - r.at >= KEEP_MS) recent.delete(id);
   }
   const here = ask(m);
-  recent.set(m.id, { at: now, here });
+  recent.set(key, { at: now, here });
   return here;
 }
 

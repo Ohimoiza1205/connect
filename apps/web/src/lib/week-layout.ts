@@ -62,3 +62,16 @@ export function layoutTwo<T extends Span>(events: T[]): { shown: Placed<T>[]; mo
   close();
   return { shown, more };
 }
+
+/**
+ * The minute the week opens at: never in the middle of a meeting, whose name is at its top. Going
+ * up for one meeting can land in another, so it looks again until nothing is cut.
+ */
+export function openAt(usual: number, events: Span[]): number {
+  let open = usual;
+  for (;;) {
+    const cut = events.filter((e) => e.startMin < open && e.endMin > open).map((e) => e.startMin);
+    if (cut.length === 0) return open;
+    open = Math.min(...cut);
+  }
+}

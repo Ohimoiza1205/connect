@@ -8,7 +8,7 @@ import { DialogButton } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { clock } from "@/lib/relative-time";
 import { pairFor } from "@/lib/person-colour";
-import { MIN_SHOWN, layoutTwo } from "@/lib/week-layout";
+import { MIN_SHOWN, layoutTwo, openAt } from "@/lib/week-layout";
 
 export type WeekDay = {
   date: string;
@@ -68,11 +68,9 @@ export function WeekGrid({
   const [firstMin] = useState(nowMin);
   const usual = days.some((d) => d.today) ? Math.min(8 * 60, Math.max(0, firstMin - 60)) : 8 * 60;
   // Never in the middle of a meeting: its name is at its top.
-  const open = Math.min(
+  const open = openAt(
     usual,
-    ...days.flatMap((d) =>
-      d.meetings.filter((m) => m.startMin < usual && m.endMin > usual).map((m) => m.startMin),
-    ),
+    days.flatMap((d) => d.meetings),
   );
   const early = days.map((d) => d.meetings.filter((m) => m.endMin <= open));
   const week = days[0]?.date;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutDay, layoutTwo } from "./week-layout";
+import { layoutDay, layoutTwo, openAt } from "./week-layout";
 
 const e = (id: string, startMin: number, endMin: number) => ({ id, startMin, endMin });
 const at = (list: ReturnType<typeof layoutDay<ReturnType<typeof e>>>, id: string) => {
@@ -56,5 +56,15 @@ describe("layoutTwo", () => {
     );
     const { shown, more } = layoutTwo(many);
     expect(shown.length + more.reduce((n, m) => n + m.items.length, 0)).toBe(30);
+  });
+});
+
+describe("openAt", () => {
+  it("goes up until no meeting is cut", () => {
+    const wed = { startMin: 330, endMin: 420 };
+    const thu = { startMin: 390, endMin: 540 };
+    expect(openAt(480, [wed, thu])).toBe(330);
+    expect(openAt(480, [])).toBe(480);
+    expect(openAt(480, [{ startMin: 480, endMin: 500 }])).toBe(480);
   });
 });

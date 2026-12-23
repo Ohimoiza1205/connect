@@ -76,3 +76,58 @@ test("a call takes one press to make and one to answer, and hanging up ends it f
   await ben.goto("/notifications");
   await expect(ben.getByRole("button", { name: "Mark all as read" })).toHaveCount(0);
 });
+
+test("a call that is given up for another one was missed, and a reply does not hide it", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const [{ page: xena }, { page: yara, email: y }, { page: zoe, email: z }] = await Promise.all([
+    person(browser, "Xena Caller"),
+    person(browser, "Yara Writer"),
+    person(browser, "Zoe Drawer"),
+  ]);
+  const open = async (email: string) => {
+    await xena.goto("/messages");
+    await xena.getByLabel(/email/i).fill(email);
+    await xena.getByLabel(/email/i).press("Enter");
+    await expect(xena).toHaveURL(/\/messages\/.+/);
+    return new URL(xena.url()).pathname;
+  };
+  const toYara = await open(y);
+  const toZoe = await open(z);
+  await xena.goto(toYara);
+  await xena.getByRole("button", { name: "Call", exact: true }).click();
+  const rings = (p: typeof xena) => p.getByRole("alertdialog", { name: "Xena Caller is calling" });
+  await expect(rings(yara)).toBeVisible({ timeout: 15_000 });
+  // Yara writes back while it rings.
+  await yara.goto(toYara);
+  await yara.getByRole("textbox", { name: /message/i }).fill("In a meeting, later?");
+  await yara.keyboard.press("Enter");
+  await expect(yara.getByRole("log").or(yara.locator("main")).first()).toContainText(
+    "In a meeting, later?",
+  );
+  await yara.goto("/messages");
+  await expect(yara.getByRole("link", { name: /Xena Caller/ })).toContainText("In a meeting");
+
+  // Zoe is drawing. It rings on a whiteboard too.
+  await zoe.goto("/boards");
+  await zoe
+    .getByRole("button", { name: /new whiteboard/i })
+    .first()
+    .click();
+  await expect(zoe).toHaveURL(/\/boards\/[0-9a-f-]{36}/);
+  await xena.goto(toZoe);
+  await xena.getByRole("button", { name: "Call", exact: true }).click();
+  await expect(rings(zoe)).toBeVisible({ timeout: 15_000 });
+
+  // For Yara that was a missed call. The list notices by itself, and looking at it settles it.
+  await expect(rings(yara)).toHaveCount(0, { timeout: 15_000 });
+  await yara.goto("/notifications");
+  await yara.getByRole("link", { name: /Missed call from Xena Caller/ }).click();
+  await expect(yara).toHaveURL(new RegExp(toYara));
+  await expect(yara.getByText(/^Missed call, /)).toBeVisible();
+  await yara.waitForTimeout(1500);
+  await yara.goto("/notifications");
+  await expect(yara.getByText(/Missed call from Xena/)).toBeVisible();
+  await expect(yara.getByRole("button", { name: "Mark all as read" })).toHaveCount(0);
+});
