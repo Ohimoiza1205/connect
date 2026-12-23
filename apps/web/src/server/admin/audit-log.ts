@@ -10,7 +10,7 @@ export const ZONE_COOKIE = "connect_admin_zone";
 
 /** The time zone of the person looking, once their browser has said so. */
 export async function staffZone(): Promise<string> {
-  const zone = decodeURIComponent((await cookies()).get(ZONE_COOKIE)?.value ?? "");
+  const zone = (await cookies()).get(ZONE_COOKIE)?.value ?? "";
   return zone && isTimeZone(zone) ? zone : "UTC";
 }
 
@@ -36,19 +36,26 @@ export type AuditFilter = {
   looks: boolean;
 };
 
+/** Nothing was recorded outside of these, and dates much further out stop working. */
+const EARLIEST = Date.UTC(2000, 0, 1);
+const LATEST = Date.UTC(2200, 0, 1);
+
 /** Read the filter from an address. Without one: what staff did, without what they looked at. */
 export function auditFilter(get: (key: string) => string): AuditFilter {
   const time = (v: string) => {
     const d = new Date(v);
-    return v && !Number.isNaN(d.getTime()) ? d : null;
+    return v && d.getTime() > EARLIEST && d.getTime() < LATEST ? d : null;
   };
+  const day = get("day");
+  // 31 February and the like would silently become another day.
+  const real = /^\d{4}-\d{2}-\d{2}$/.test(day) ? time(`${day}T12:00:00Z`) : null;
   const who = get("who");
   const narrow = Boolean(get("action") || get("target"));
   return {
     action: get("action"),
     who: who === "staff" || who === "user" || who === "all" ? who : narrow ? "all" : "staff",
     target: get("target"),
-    day: /^\d{4}-\d{2}-\d{2}$/.test(get("day")) ? get("day") : "",
+    day: real?.toISOString().slice(0, 10) === day ? day : "",
     from: time(get("from")),
     to: time(get("to")),
     looks: get("looks") === "1",

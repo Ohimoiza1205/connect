@@ -152,7 +152,7 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
                 variant={paused ? "primary" : "danger"}
               >
                 <input type="hidden" name="userId" value={user.id} />
-                <input type="hidden" name="action" value={paused ? "reactivate" : "suspend"} />
+                <input type="hidden" name="what" value={paused ? "reactivate" : "suspend"} />
                 <ReasonField id="reason-suspend" />
               </ActionForm>
             </Act>
@@ -168,7 +168,7 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
                 variant="secondary"
               >
                 <input type="hidden" name="userId" value={user.id} />
-                <input type="hidden" name="action" value="sign_out" />
+                <input type="hidden" name="what" value="sign_out" />
                 <ReasonField id="reason-signout" />
               </ActionForm>
             </Act>
@@ -196,11 +196,13 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
               </p>
             </div>
           </Act>
-          {can("mark_for_deletion") && user.deletionRequestedAt && user.deletionByStaff ? (
+          {can("mark_for_deletion") &&
+          user.deletionRequestedAt &&
+          (user.deletionByStaff || paused) ? (
             <Act title="Stop the deletion" about="The account and everything in it stays.">
               <ActionForm action={accountAction} submitLabel="Keep the account" variant="primary">
                 <input type="hidden" name="userId" value={user.id} />
-                <input type="hidden" name="action" value="cancel_deletion" />
+                <input type="hidden" name="what" value="cancel_deletion" />
                 <ReasonField id="reason-keep" />
               </ActionForm>
             </Act>
@@ -212,7 +214,7 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
             >
               <ActionForm action={accountAction} submitLabel="Delete in 30 days" variant="danger">
                 <input type="hidden" name="userId" value={user.id} />
-                <input type="hidden" name="action" value="mark_for_deletion" />
+                <input type="hidden" name="what" value="mark_for_deletion" />
                 <ReasonField id="reason-delete" />
                 <TotpField id="totp-delete" />
               </ActionForm>

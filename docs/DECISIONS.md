@@ -500,7 +500,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Status:** Accepted
 - **Context:** Someone who had never seen Admin did ten real jobs in it. Taking back a decision about reports left the person paused under the words "Closed without action", actions finished in silence, and the audit log could not say what was done on one day.
 - **Decision:**
-  - Undoing a decision can also end the pause, and a paused account is never described as "no action".
+  - Undoing a decision can also end the pause, and a paused account is never described as "no action". It is refused when a later decision kept the person paused. Letting someone back in can be undone the same way.
   - The result of an action stays on screen after the thing it was about has gone. What was typed stays when the server refuses.
   - The audit log opens on what staff did, by day, without the pages they only looked at. Its download is complete and streamed.
   - An account page shows the last five emails to that person: kind, time and result. Only sign-in codes and account notices are named, because other kinds would say what someone does. The Privacy Policy says so (0.15).

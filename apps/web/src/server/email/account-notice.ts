@@ -15,15 +15,21 @@ export async function tellAccount(userId: string, notice: AccountNotice): Promis
   try {
     const user = await db().user.findUnique({
       where: { id: userId },
-      select: { email: true, deletionRequestedAt: true },
+      select: { email: true, status: true, deletionRequestedAt: true },
     });
     if (!user) return;
     const erased = user.deletionRequestedAt
       ? new Date(user.deletionRequestedAt.getTime() + DELETION_GRACE_DAYS * 86_400_000)
       : null;
-    const email = accountNoticeEmail(user.email, notice, serverEnv().CONTACT_EMAIL, erased);
+    const email = accountNoticeEmail(user.email, notice, {
+      contact: serverEnv().CONTACT_EMAIL,
+      erased,
+      waitsForParent: user.status === "pending_guardian",
+    });
     // The newest state is the one that counts: paused by mistake and let in again sends one email.
-    await queueEmails([{ kind: "account_notice", email, about: "account" }]);
+    // A pause and a deletion are two stories, and news about one must not replace the other.
+    const about = notice === "deletion" || notice === "kept" ? "account:deletion" : "account:pause";
+    await queueEmails([{ kind: "account_notice", email, about }]);
   } catch (error) {
     log("error", "account_notice_failed", { error: errorText(error) });
   }

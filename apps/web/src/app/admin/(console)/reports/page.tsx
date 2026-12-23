@@ -17,6 +17,13 @@ export const metadata: Metadata = { title: "Reports" };
 const CASES = 10;
 const REPORTS_SHOWN = 3;
 
+const OUTCOMES: Record<string, string> = {
+  paused: "Paused the account",
+  kept_paused: "Kept the account paused",
+  let_in: "Let them back in",
+  no_action: "No action",
+};
+
 const reasonText = (r: string) => REPORT_REASONS[r as ReportReason] ?? r;
 
 function PersonLink({ person, link }: { person: ReportCase["person"]; link: boolean }) {
@@ -123,6 +130,7 @@ function Case({ c, link, canPause }: { c: ReportCase; link: boolean; canPause: b
             name={c.person?.name ?? null}
             canPause={canPause && c.person !== null}
             paused={c.person?.status === "suspended"}
+            gone={c.person === null}
             decided={c.decided}
           />
         </div>
@@ -217,11 +225,7 @@ async function Closed({ link, page: asked }: { link: boolean; page: number }) {
               ) : null}
             </td>
             <td>
-              {r.outcome === "paused"
-                ? "Paused the account"
-                : r.outcome === "no_action"
-                  ? "No action"
-                  : "Closed"}
+              {OUTCOMES[r.outcome ?? ""] ?? "Closed"}
               {r.note ? (
                 <span className="block max-w-sm break-words text-text-2">{r.note}</span>
               ) : null}

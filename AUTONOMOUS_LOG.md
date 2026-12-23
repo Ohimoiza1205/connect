@@ -231,3 +231,5 @@ The first four are in files of the app track and were handed over as a tested pa
 - *Optional reason.* Only for pausing a feature, where seconds matter. Accounts and calls still need one.
 
 **Also changed:** last emails on an account page, emails to people about what staff did to their account, an Admin page for addresses that do not exist (it was the public one with "Start free"), sign-in with "Send a new code", first setup on the phone itself, half as long lists on a phone.
+
+**Taken apart again by a new reviewer (12 findings, all fixed):** the worst was mine. A hidden field called `action` hides the form's own `action`, so on a slow phone a press on "Pause account" before the page had finished loading was lost without a word. There is now a test with slowed-down scripts. Also: undoing one decision could overrule a later one, news about a pause could replace a waiting email about a deletion, and 31 February or a damaged cookie broke the audit log.

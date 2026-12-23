@@ -7,45 +7,83 @@ import { Button } from "@/components/ui/button";
 /** Staff sign-in: email, then the emailed code plus an authenticator code (ADM-AC-02). */
 export function StaffSignInForm({ next }: { next: string }) {
   const [first, request, requesting] = useActionState<AdminState, FormData>(requestStaffCode, {});
+  const [other, setOther] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const waiting = first.step === "codes";
+  const onCodes = waiting && !other;
+  const email = first.message ?? "";
+  useEffect(() => {
+    if (!onCodes) heading.current?.focus();
+  }, [onCodes]);
+
+  if (onCodes) {
+    return (
+      <Codes
+        // Another address starts clean: what went wrong with the one before is not about it.
+        key={email}
+        email={email}
+        next={next}
+        request={request}
+        requesting={requesting}
+        onAnother={() => setOther(true)}
+      />
+    );
+  }
+  return (
+    <form
+      action={(form) => {
+        setOther(false);
+        request(form);
+      }}
+      className="space-y-6"
+    >
+      <StepHeading ref={heading} title="Connect Admin">
+        The private console for running Connect.
+      </StepHeading>
+      <Field label="Your Admin email" htmlFor="email">
+        <TextInput id="email" name="email" type="email" autoComplete="email" required />
+      </Field>
+      {first.error ? (
+        <p role="alert" className="text-sm text-danger">
+          {first.error}
+        </p>
+      ) : null}
+      <Button type="submit" size="lg" className="w-full" disabled={requesting}>
+        Continue
+      </Button>
+      {waiting ? (
+        <button
+          type="button"
+          onClick={() => setOther(false)}
+          className="min-h-10 text-sm underline"
+        >
+          Back to the codes for {email}
+        </button>
+      ) : null}
+    </form>
+  );
+}
+
+function Codes({
+  email,
+  next,
+  request,
+  requesting,
+  onAnother,
+}: {
+  email: string;
+  next: string;
+  request: (form: FormData) => void;
+  requesting: boolean;
+  onAnother: () => void;
+}) {
   const [second, complete, completing] = useActionState<AdminState, FormData>(
     completeStaffSignIn,
     {},
   );
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [other, setOther] = useState(false);
   const [again, setAgain] = useState(false);
-  const onCodes = !other && first.step === "codes";
-  const email = first.message ?? "";
-
-  useEffect(() => heading.current?.focus(), [onCodes]);
-
-  if (!onCodes) {
-    return (
-      <form
-        action={(form) => {
-          setOther(false);
-          request(form);
-        }}
-        className="space-y-6"
-      >
-        <StepHeading ref={heading} title="Connect Admin">
-          The private console for running Connect.
-        </StepHeading>
-        <Field label="Your Admin email" htmlFor="email">
-          <TextInput id="email" name="email" type="email" autoComplete="email" required />
-        </Field>
-        {first.error ? (
-          <p role="alert" className="text-sm text-danger">
-            {first.error}
-          </p>
-        ) : null}
-        <Button type="submit" size="lg" className="w-full" disabled={requesting}>
-          Continue
-        </Button>
-      </form>
-    );
-  }
-
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
   return (
     <div className="space-y-6">
       <form action={complete} className="space-y-6">
@@ -103,7 +141,7 @@ export function StaffSignInForm({ next }: { next: string }) {
             Send a new code
           </button>
         </form>
-        <button type="button" onClick={() => setOther(true)} className="min-h-10 underline">
+        <button type="button" onClick={onAnother} className="min-h-10 underline">
           Use another email
         </button>
         <p role="status" className="basis-full text-text-2">

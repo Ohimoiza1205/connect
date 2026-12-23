@@ -1,5 +1,5 @@
 "use client";
-import { startTransition, useActionState, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
 import type { AdminState } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { useTell } from "./result";
@@ -7,24 +7,43 @@ import { useTell } from "./result";
 type Action = (prev: AdminState, form: FormData) => Promise<AdminState>;
 
 /**
+ * After a refusal. A press before the page had loaded empties the form, so put back what was typed.
+ * An authenticator code works once: that one is of no more use.
+ */
+function restore(form: HTMLFormElement | null, sent: FormData | null) {
+  for (const field of form?.elements ?? []) {
+    if (field instanceof HTMLInputElement && field.name === "totp") field.value = "";
+    if (field instanceof HTMLTextAreaElement && field.value === "") {
+      field.value = String(sent?.get(field.name) ?? "");
+    }
+  }
+}
+
+/**
  * Runs a server action from a form. What was typed stays when the server refuses, so a wrong
  * authenticator code does not cost someone their written reason.
+ *
+ * Never call a field in such a form "action": it hides the form's own, and a press before the page
+ * has finished loading is then lost.
  */
 export function useAdminForm(action: Action) {
   const tell = useTell();
   const form = useRef<HTMLFormElement>(null);
+  const sent = useRef<FormData>(null);
   const [state, run, pending] = useActionState<AdminState, FormData>(async (prev, data) => {
+    sent.current = data;
+    // What the action before this one did is no longer news.
+    tell?.({});
     const next = await action(prev, data);
-    if (next.error) {
-      // A code works once, so this one is of no more use.
-      const code = form.current?.elements.namedItem("totp");
-      if (code instanceof HTMLInputElement) code.value = "";
-    } else {
+    if (!next.error) {
       form.current?.reset();
       if (next.message) tell?.(next);
     }
     return next;
   }, {});
+  useEffect(() => {
+    if (state.error) restore(form.current, sent.current);
+  }, [state]);
   return {
     state,
     pending,
@@ -36,6 +55,7 @@ export function useAdminForm(action: Action) {
       // React empties a form after its action. Starting it by hand leaves that to us.
       onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (pending) return;
         const data = new FormData(e.currentTarget, e.nativeEvent.submitter);
         startTransition(() => run(data));
       },
@@ -66,7 +86,13 @@ export function ActionForm({
     <form {...props} className={className}>
       {children}
       <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" variant={variant} disabled={pending}>
+        {/* Not "disabled" while it runs: that would take the keyboard focus away. */}
+        <Button
+          type="submit"
+          variant={variant}
+          aria-disabled={pending}
+          className="aria-disabled:opacity-45"
+        >
           {submitLabel}
         </Button>
         {words ? (

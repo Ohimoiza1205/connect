@@ -68,6 +68,21 @@ test("what did I do on that day: only that day, in my time zone, and all of it t
   await page.getByLabel("Day", { exact: true }).fill("2024-02-03");
   await page.getByRole("button", { name: "Show" }).click();
   await expect(page.getByText(/^Nothing was recorded on that day/)).toBeVisible();
+  // Clearing the filter clears the fields too, or the next search would still have it.
+  await page.getByRole("link", { name: "Clear" }).click();
+  await expect(page.getByLabel("Day", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel(/only looked at/)).not.toBeChecked();
+  // Rubbish is ignored: a day that does not exist, a time out of range, a broken cookie.
+  await page
+    .context()
+    .addCookies([
+      { name: "connect_admin_zone", value: "%25E0", domain: "localhost", path: "/admin" },
+    ]);
+  for (const bad of ["day=2026-02-31", "day=2026-13-45", "from=-271821-04-20", "page=1e999"]) {
+    const res = await page.goto(`/admin/audit?${bad}`);
+    expect(res?.status(), bad).toBe(200);
+    await expect(page.getByLabel("Day", { exact: true })).toHaveValue("");
+  }
 });
 
 test("a download of the log is not cut off", async ({ page }) => {
@@ -136,6 +151,19 @@ test("a wrong code keeps the reason, a deletion is announced and can be stopped"
   expect(mail.text).toContain("download your data");
   expect(mail.text).not.toContain("Asked by email");
 
+  // News about a pause must not replace the news about the deletion while both are waiting.
+  await openAct(page, "Pause the account");
+  await page.locator("#reason-suspend").fill("Checking who asked");
+  await page.getByRole("button", { name: "Pause account" }).click();
+  const paused = await latestEmail(email, /account is paused$/, started);
+  expect(paused.text).toContain("It will still be deleted on");
+  const topics = await sql<{ topic: string }>(
+    `SELECT DISTINCT split_part(topic, ':', 2) AS topic FROM email_job
+     WHERE "toHash" = $1 AND kind = 'account_notice' ORDER BY 1`,
+    [hash],
+  );
+  expect(topics.map((t) => t.topic)).toEqual(["deletion", "pause"]);
+
   await openAct(page, "Stop the deletion");
   await page.locator("#reason-keep").fill("They changed their mind");
   await page.getByRole("button", { name: "Keep the account" }).click();
@@ -143,6 +171,34 @@ test("a wrong code keeps the reason, a deletion is announced and can be stopped"
   await page.goto("/admin/users/nobody-with-this-id");
   await expect(page.getByRole("heading", { name: "This is not here" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Look for a person" })).toBeVisible();
+});
+
+test("a press before the page has finished loading still counts", async ({ page }) => {
+  await joinFromInvite(page, await ownerInvitePath(testEmail("slow")), "Slo Owner");
+  const id = `slow-${randomUUID()}`;
+  await sql(
+    `INSERT INTO "user" (id, name, email, "emailVerified", status, "createdAt", "updatedAt")
+     VALUES ($1, 'Sue Slow', $2, true, 'active', now(), now())`,
+    [id, `${id}@example.com`],
+  );
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.goto(`/admin/users/${id}`, { waitUntil: "commit" });
+  await openAct(page, "Pause the account");
+  await page.locator("#reason-suspend").fill("Abuse in a call");
+  await page.getByRole("button", { name: "Pause account" }).click();
+  await expect(page.getByRole("status", { name: "Result" })).toContainText("Account paused", {
+    timeout: 20_000,
+  });
+  // Elsewhere and back: that is not the moment to say it again.
+  await page.unrouteAll({ behavior: "wait" });
+  await page.getByRole("link", { name: "Everything in the audit log" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Audit log" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText("Let them back in")).toBeVisible();
+  await expect(page.getByText(/^Account paused and signed out/)).toHaveCount(0);
 });
 
 test("a lost laptop is signed out by name, and a new code can be asked for", async ({
@@ -157,10 +213,15 @@ test("a lost laptop is signed out by name, and a new code can be asked for", asy
   await laptop.goto("/admin/sign-in");
   await laptop.getByLabel("Your Admin email").fill("wrong@example.com");
   await laptop.getByRole("button", { name: "Continue" }).click();
+  await laptop.getByLabel("Code from the email").fill("000000");
+  await laptop.getByLabel("Authenticator code").fill("000000");
+  await laptop.getByRole("button", { name: "Sign in" }).click();
+  await expect(laptop.getByText("Those codes did not work.")).toBeVisible();
   await laptop.getByRole("button", { name: "Use another email" }).click();
   await laptop.getByLabel("Your Admin email").fill(email);
   await laptop.getByRole("button", { name: "Continue" }).click();
   await expect(laptop.getByText(`If ${email} can open Admin`)).toBeVisible();
+  await expect(laptop.getByText("Those codes did not work.")).toHaveCount(0);
   await latestEmail(email, /is your Connect Admin code/, 0);
   const again = Date.now();
   await laptop.getByRole("button", { name: "Send a new code" }).click();

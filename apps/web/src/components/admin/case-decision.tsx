@@ -4,8 +4,28 @@ import { decideReportsAction, reopenReportsAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { useAdminForm } from "./action-form";
 
+/** A long name wraps instead of pushing the page wide. */
+const BUTTON =
+  "h-auto min-h-10 max-w-full whitespace-normal py-2 text-left break-words aria-disabled:opacity-45";
+
 const ids = (reportIds: string[]) =>
   reportIds.map((id) => <input key={id} type="hidden" name="report" value={id} />);
+
+function said(outcome: string, paused: boolean, gone: boolean): string {
+  if (outcome === "paused" || outcome === "kept_paused") {
+    if (gone) return "Decided: the account was paused. It has been erased since.";
+    if (!paused) return "Decided: the account was paused. It is not paused any more.";
+    return outcome === "paused"
+      ? "Decided: the account is paused."
+      : "Decided: the account stays paused.";
+  }
+  if (outcome === "let_in") {
+    return paused
+      ? "Decided: let back in. The account was paused again since."
+      : "Decided: let back in.";
+  }
+  return paused ? "Closed. The account is still paused." : "Closed without action.";
+}
 
 /** Decide a case where it is read. The result takes the form's place, so nothing jumps away. */
 export function CaseDecision({
@@ -14,6 +34,7 @@ export function CaseDecision({
   name,
   canPause,
   paused,
+  gone,
   decided,
 }: {
   caseId: string;
@@ -22,6 +43,8 @@ export function CaseDecision({
   canPause: boolean;
   /** Paused right now, whatever was decided here. */
   paused: boolean;
+  /** The account has been erased. */
+  gone: boolean;
   decided: { outcome: string; note: string | null } | null;
 }) {
   const decide = useAdminForm(decideReportsAction);
@@ -34,37 +57,41 @@ export function CaseDecision({
     wasOpen.current = !decided;
   }, [decided]);
   const them = name || "this person";
+  const undo =
+    !canPause || !decided
+      ? null
+      : paused && decided.outcome === "paused"
+        ? `Undo: let ${them} back in`
+        : !paused && decided.outcome === "let_in"
+          ? `Undo: pause ${them} again`
+          : null;
 
   if (decided) {
     return (
       <div className="border-l-2 border-border-strong pl-3">
         <p ref={result} tabIndex={-1} className="outline-none">
-          <span className="font-medium">
-            {decided.outcome === "paused"
-              ? paused
-                ? "Decided: the account is paused."
-                : "Decided: the account was paused. It is active again."
-              : paused
-                ? "Closed. The account is still paused."
-                : "Closed without action."}
-          </span>{" "}
+          <span className="font-medium">{said(decided.outcome, paused, gone)}</span>{" "}
           {decided.note ? <span className="text-text-2">{decided.note}</span> : null}
         </p>
         <form {...reopen.props} className="mt-2 flex flex-wrap items-center gap-x-5 text-sm">
           {ids(reportIds)}
-          {paused && canPause ? (
+          {undo ? (
             <button
               type="submit"
-              name="letIn"
+              name="undo"
               value="1"
-              disabled={reopen.pending}
-              className="min-h-10 underline"
+              aria-disabled={reopen.pending}
+              className="min-h-10 text-left underline"
             >
-              Undo: let {them} back in
+              {undo}
             </button>
           ) : null}
-          <button type="submit" disabled={reopen.pending} className="min-h-10 underline">
-            {paused ? "Decide again, stays paused" : "Take back this decision"}
+          <button
+            type="submit"
+            aria-disabled={reopen.pending}
+            className="min-h-10 text-left underline"
+          >
+            {undo ? "Only open the report again" : "Take back this decision"}
           </button>
           {reopen.state.error ? (
             <span role="alert" className="text-danger">
@@ -97,7 +124,8 @@ export function CaseDecision({
             name="decision"
             value="pause"
             variant="danger"
-            disabled={decide.pending}
+            aria-disabled={decide.pending}
+            className={BUTTON}
           >
             {paused ? "Keep paused" : `Pause ${name || "the account"}`}
           </Button>
@@ -107,7 +135,8 @@ export function CaseDecision({
           name="decision"
           value={paused && canPause ? "let_in" : "no_action"}
           variant="secondary"
-          disabled={decide.pending}
+          aria-disabled={decide.pending}
+          className={BUTTON}
         >
           {paused && canPause ? `Close and let ${them} back in` : "No action needed"}
         </Button>

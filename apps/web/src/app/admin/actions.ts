@@ -323,7 +323,7 @@ const ACCOUNT_ACTIONS: Record<
 };
 
 export async function accountAction(_prev: AdminState, form: FormData): Promise<AdminState> {
-  const kind = text(form, "action") as AccountAction;
+  const kind = text(form, "what") as AccountAction;
   const spec = ACCOUNT_ACTIONS[kind];
   if (!spec) forbidden();
   const staff = await requireStaff(spec.permission);
@@ -338,8 +338,12 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
   const paused = user.status === "suspended";
   if (kind === "suspend" && paused) return { error: "This account is already paused." };
   if (kind === "reactivate" && !paused) return { error: "This account is not paused." };
-  if (kind === "cancel_deletion" && !(user.deletionRequestedAt && user.deletionByStaff)) {
-    return { error: "No deletion started by staff is waiting here." };
+  // Someone who asked for it can stop it alone, unless they are paused and cannot get there.
+  if (
+    kind === "cancel_deletion" &&
+    !(user.deletionRequestedAt && (user.deletionByStaff || paused))
+  ) {
+    return { error: "There is no deletion to stop here." };
   }
   if (spec.reauth) {
     const denied = await reauth(staff, form);
@@ -375,10 +379,14 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
       break;
     case "cancel_deletion": {
       const kept = await prisma.user.updateMany({
-        where: { id: userId, deletionRequestedAt: { not: null }, deletionByStaff: true },
+        where: {
+          id: userId,
+          deletionRequestedAt: { not: null },
+          OR: [{ deletionByStaff: true }, { status: "suspended" }],
+        },
         data: { deletionRequestedAt: null, deletionByStaff: false },
       });
-      if (kept.count !== 1) return { error: "No deletion started by staff is waiting here." };
+      if (kept.count !== 1) return { error: "There is no deletion to stop here." };
       await tellAccount(userId, "kept");
       break;
     }
@@ -423,22 +431,17 @@ export async function decideReportsAction(_prev: AdminState, form: FormData): Pr
   return { ok: true };
 }
 
-/** Take back a decision about reports, and the pause that came with it when asked to. */
+/** Take back a decision about reports, with what it did to the account when asked to. */
 export async function reopenReportsAction(_prev: AdminState, form: FormData): Promise<AdminState> {
   const staff = await requireStaff("handle_reports");
-  const letIn = text(form, "letIn") === "1";
-  if (letIn && !canStaff(staff.role, "suspend_account").allowed) forbidden();
+  const undo = text(form, "undo") === "1";
+  if (undo && !canStaff(staff.role, "suspend_account").allowed) forbidden();
   const ids = form.getAll("report").map(String).slice(0, 200);
-  const { reopened, backIn } = await reopenReports(ids, staff.id, await headers(), { letIn });
+  const result = await reopenReports(ids, staff.id, await headers(), { undo });
+  if ("error" in result) return { error: result.error };
   revalidatePath("/admin", "layout");
-  if (reopened === 0) return { error: "Already open." };
-  const what = reopened === 1 ? "The report is" : "The reports are";
-  return {
-    ok: true,
-    message: backIn
-      ? `The account is not paused any more. ${what} open again.`
-      : `${what} open again.`,
-  };
+  const open = result.reopened === 1 ? "The report is open again." : "The reports are open again.";
+  return { ok: true, message: `${result.account} ${open}`.trim() };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -70,7 +70,11 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
         What was done in Admin, and every security event. Entries cannot be edited, and network
         addresses are shortened before they are stored.
       </PageTitle>
-      <form className="mb-6 grid gap-x-3 gap-y-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_12rem_auto] lg:items-end">
+      <form
+        // A new form for each filter, or the fields would go on showing the one before.
+        key={auditQuery(filter)}
+        className="mb-6 grid gap-x-3 gap-y-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_12rem_auto] lg:items-end"
+      >
         <div>
           <label htmlFor="who" className="mb-1.5 block text-sm font-medium">
             Done by

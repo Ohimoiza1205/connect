@@ -135,9 +135,9 @@ export type AccountNotice = "paused" | "resumed" | "deletion" | "kept";
 export function accountNoticeEmail(
   to: string,
   notice: AccountNotice,
-  contact: string,
-  erased: Date | null,
+  about: { contact: string; erased: Date | null; waitsForParent: boolean },
 ): Email {
+  const { contact, erased } = about;
   const day = erased
     ? new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(erased)
     : "30 days from now";
@@ -146,20 +146,27 @@ export function accountNoticeEmail(
     paused: {
       subject: "Your Connect account is paused",
       lines: [
-        "The Connect team paused your account, so you cannot use Connect for now. Nothing was deleted.",
+        "The Connect team paused your account, so you cannot use Connect for now.",
+        erased
+          ? `It will still be deleted on ${day}, as announced before.`
+          : "Nothing was deleted.",
         "You can still sign in to download your data.",
         mistake,
       ],
     },
     resumed: {
       subject: "Your Connect account is not paused any more",
-      lines: ["The Connect team ended the pause of your account. Sign in as usual."],
+      lines: [
+        about.waitsForParent
+          ? "The Connect team ended the pause of your account. A parent or guardian still has to approve it before you can use Connect."
+          : "The Connect team ended the pause of your account. Sign in as usual.",
+      ],
     },
     deletion: {
       subject: "Your Connect account will be deleted",
       lines: [
         `The Connect team marked your account for deletion. On ${day} the account and what is in it will be erased for good.`,
-        "Until then you can sign in and download your data under Settings, Privacy.",
+        "Until then you can sign in and download your data.",
         `If you did not ask for this, or want to keep the account, write to ${contact} from this address before that day.`,
       ],
     },
