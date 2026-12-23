@@ -366,7 +366,7 @@ test("two answers at once do not doom an account, and a mistaken one can be undo
   await openAct(admin, "Ask for another parent");
   await admin.locator("#reason-replace").fill("A wrong address answered");
   await admin.getByRole("button", { name: "Ask for another parent" }).click();
-  await expect(admin.getByText("Took back permission")).toHaveCount(0);
+  await expect(admin.getByText(/unless they give it again/)).toHaveCount(0);
   await sql(`UPDATE "user" SET "updatedAt" = now() - interval '9 days' WHERE id = $1`, [kid.id]);
   expect((await tick()).ok()).toBe(true);
   await signIn(kid.page, kid.email);

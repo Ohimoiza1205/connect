@@ -11,8 +11,49 @@ export interface BoardStore {
 
 /** An automatic version is kept at most every 10 minutes while people draw (D-029). */
 export const AUTO_VERSION_EVERY_MS = 10 * 60 * 1000;
-/** Automatic versions kept per board; manual ones are kept until the board is deleted. */
+/** Automatic versions kept per board, at most; manual ones are kept until the board is deleted. */
 export const AUTO_VERSIONS_KEPT = 30;
+/** And at most this much of them, because each is a whole board with its pictures. */
+export const AUTO_BYTES_KEPT = 100 * 1024 * 1024;
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+/**
+ * Which automatic versions to let go: all of the last hour stay, then one an hour for a day, one a
+ * day for a month and one a month after that. So 30 versions reach back months, not five hours.
+ * The newest one always stays.
+ */
+export function versionsToDrop(
+  versions: { id: string; at: Date; bytes: number }[],
+  now: number,
+): string[] {
+  const drop: string[] = [];
+  const seen = new Set<string>();
+  let kept = 0;
+  let bytes = 0;
+  for (const v of [...versions].sort((a, b) => b.at.getTime() - a.at.getTime())) {
+    const t = v.at.getTime();
+    const age = now - t;
+    const slot =
+      age < HOUR
+        ? v.id
+        : age < DAY
+          ? `h${Math.floor(t / HOUR)}`
+          : age < 30 * DAY
+            ? `d${Math.floor(t / DAY)}`
+            : `m${v.at.toISOString().slice(0, 7)}`;
+    const fits = kept < AUTO_VERSIONS_KEPT && bytes + v.bytes <= AUTO_BYTES_KEPT;
+    if (kept > 0 && (seen.has(slot) || !fits)) {
+      drop.push(v.id);
+      continue;
+    }
+    seen.add(slot);
+    kept++;
+    bytes += v.bytes;
+  }
+  return drop;
+}
 
 export function postgresStore(databaseUrl: string): BoardStore {
   const pool = new pg.Pool({
@@ -60,12 +101,14 @@ export function postgresStore(databaseUrl: string): BoardStore {
              SELECT $1, $2, 'auto', $3, $4 WHERE EXISTS (SELECT 1 FROM board WHERE id = $2)`,
             [randomUUID(), boardId, bytes, bytes.length],
           );
-          await client.query(
-            `DELETE FROM board_version WHERE id IN (
-               SELECT id FROM board_version WHERE "boardId" = $1 AND kind = 'auto'
-               ORDER BY "createdAt" DESC OFFSET $2)`,
-            [boardId, AUTO_VERSIONS_KEPT],
+          const all = await client.query<{ id: string; at: Date; bytes: number }>(
+            `SELECT id, "createdAt" AS at, "sizeBytes" AS bytes FROM board_version
+             WHERE "boardId" = $1 AND kind = 'auto'`,
+            [boardId],
           );
+          await client.query(`DELETE FROM board_version WHERE id = ANY($1)`, [
+            versionsToDrop(all.rows, Date.now()),
+          ]);
         }
         await client.query("COMMIT");
       } catch (e) {

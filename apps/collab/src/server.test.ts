@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import * as Y from "yjs";
 import { createCollabServer, withoutErasedPictures } from "./server.ts";
-import { memoryStore } from "./store.ts";
+import { AUTO_BYTES_KEPT, memoryStore, versionsToDrop } from "./store.ts";
 import type { BoardTicket } from "./token.ts";
 
 const SECRET = "test-secret-0123456789abcdef0123456789"; // gitleaks:allow (test value, not a secret)
@@ -209,6 +209,7 @@ describe("whiteboard sync server", () => {
     expect(await stats.json()).toEqual({
       boards: expect.any(Number),
       connections: expect.any(Number),
+      unsaved: 0,
     });
     expect((await fetch(`${http}/internal/stats?ts=${ts}&mac=00`)).status).toBe(403);
     expect((await fetch(`${http}/other`)).status).toBe(404);
@@ -227,5 +228,87 @@ describe("whiteboard sync server", () => {
     expect(text).not.toContain("OFFOFF");
     // Whoever has the board open can still undo.
     expect(assets.has("off")).toBe(true);
+  });
+
+  it("keeps a drawing until it is saved, also when everyone has left", async () => {
+    const kept = new Map<string, Uint8Array>([["b1", new Uint8Array()]]);
+    let broken = true;
+    let tries = 0;
+    const store = memoryStore(kept);
+    const own = createCollabServer({
+      secret: SECRET,
+      appOrigin: ORIGIN,
+      port: 0,
+      retrySaveMs: 50,
+      store: {
+        ...store,
+        save: async (id, state) => {
+          tries++;
+          if (broken) throw new Error("no space left on device");
+          await store.save(id, state);
+        },
+      },
+    });
+    own.hocuspocus.configuration.debounce = 20;
+    await own.listen();
+    const main = url;
+    url = `ws://127.0.0.1:${own.address.port}`;
+    const drawn = () => {
+      const doc = new Y.Doc();
+      Y.applyUpdate(doc, kept.get("b1")!);
+      return doc.getArray("elements").toArray();
+    };
+    try {
+      const a = connect(ticket({}));
+      await until(() => a.events.synced);
+      a.doc.getArray("elements").push(["one"]);
+      await until(() => tries >= 2);
+      a.provider.destroy();
+      await until(() => own.hocuspocus.getConnectionsCount() === 0);
+      const before = tries;
+      await until(() => tries > before + 1);
+      expect(own.hocuspocus.getDocumentsCount()).toBe(1);
+      expect(own.hocuspocus.failedStores.size).toBe(1);
+      broken = false;
+      await until(() => own.hocuspocus.getDocumentsCount() === 0);
+      expect(drawn()).toEqual(["one"]);
+
+      // The same while the server is being stopped: it waits for the database.
+      const b = connect(ticket({}));
+      await until(() => b.events.synced);
+      broken = true;
+      b.doc.getArray("elements").push(["two"]);
+      await until(() => own.hocuspocus.failedStores.size === 1);
+      setTimeout(() => (broken = false), 150);
+      await own.destroy();
+      b.provider.destroy();
+      expect(drawn()).toEqual(["one", "two"]);
+    } finally {
+      url = main;
+      broken = false;
+      await own.destroy();
+    }
+  });
+
+  it("lets go of old versions, not of the newest", () => {
+    const now = Date.UTC(2026, 11, 23, 12, 0);
+    const min = 60_000;
+    const at = (ago: number, bytes = 1000) => ({ id: `${ago}`, at: new Date(now - ago), bytes });
+    // Every 10 minutes for three days: 6 of the last hour, an hour each, then a day each.
+    const three = Array.from({ length: 432 }, (_, i) => at(i * 10 * min));
+    const left = 432 - versionsToDrop(three, now).length;
+    expect(left).toBe(30);
+    expect(versionsToDrop(three, now)).not.toContain("0");
+    // Doing it again changes nothing.
+    const gone = new Set(versionsToDrop(three, now));
+    expect(
+      versionsToDrop(
+        three.filter((v) => !gone.has(v.id)),
+        now,
+      ),
+    ).toEqual([]);
+    // Big boards keep fewer, and always one.
+    expect(versionsToDrop([at(0, AUTO_BYTES_KEPT), at(10 * min)], now)).toEqual([`${10 * min}`]);
+    expect(versionsToDrop([at(0, AUTO_BYTES_KEPT * 2)], now)).toEqual([]);
   });
 });
