@@ -147,7 +147,7 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
   await page.reload();
   await expect(
     page.getByRole("region", { name: "Background jobs" }).getByRole("row").filter({
-      hasText: "Every minute",
+      hasText: "Every minute: reminders",
     }),
   ).not.toContainText("Never");
   const report = await page.request.get("/admin/operations/usage-report");
