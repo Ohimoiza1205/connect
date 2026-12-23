@@ -27,6 +27,11 @@ async function person(browser: Browser, name: string, year = 1985) {
 type Person = Awaited<ReturnType<typeof person>>;
 const YOUNG = new Date().getUTCFullYear() - 15;
 
+const letters = (n: number) =>
+  Array.from({ length: n }, () => "abcdefghjkmnpqrstuvwxyz"[Math.floor(Math.random() * 23)]).join(
+    "",
+  );
+
 async function makeClass(teacher: Page, name: string) {
   await teacher.goto("/classes/new");
   await teacher.getByLabel("Class name").fill(name);
@@ -39,6 +44,11 @@ async function makeClass(teacher: Page, name: string) {
 async function join(who: Page, code: string) {
   await who.goto(`/classes/join/${code}`);
   await who.getByRole("button", { name: "Join class" }).click();
+  // The page they join on shows the class's name too, so wait until they are in, or asked.
+  await expect(async () => {
+    const asked = await who.getByText(/^You asked to join\./).isVisible();
+    expect(asked || !who.url().includes("/join/")).toBe(true);
+  }).toPass();
 }
 
 async function invite(teacher: Page, url: string, email: string, coteacher = false) {
@@ -298,6 +308,9 @@ test("anyone in a call can report, also a guest, and staff see where it was", as
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
   await joinFromInvite(page, await ownerInvitePath(testEmail("safetyowner")), "Orla Owner");
   await page.goto("/admin/reports");
+  // Oldest first: with many open cases a new one is further on.
+  for (let n = 2; n < 40 && !(await page.getByText(words).isVisible()); n++)
+    await page.goto(`/admin/reports?page=${n}`);
   await expect(page.getByText(words)).toBeVisible();
   await expect(page.getByText("Guest, age not known").first()).toBeVisible();
   await expect(page.getByText(/^They met here: Meeting: /).first()).toBeVisible();
@@ -407,4 +420,218 @@ test("a child cannot be their own parent, or try another birthday", async ({ bro
   await finishWelcome(kid, "Eli Eleven", 1, 1985);
   await expect(kid).toHaveURL(/\/too-young$/);
   expect(await sql(`SELECT 1 FROM "user" WHERE email = $1`, [young])).toEqual([]);
+});
+
+test("a blocked teacher's school things arrive, their words do not, and their name stays put", async ({
+  browser,
+}) => {
+  const teacher = await person(browser, "Theo Teacher");
+  const pupil = await person(browser, "Pia Pupil", YOUNG);
+  const { url, code } = await makeClass(teacher.page, "Drama");
+  const classId = url.split("/").at(-1)!;
+  await join(pupil.page, code);
+  await expect(pupil.page.getByRole("heading", { level: 1, name: "Drama" })).toBeVisible();
+  const [t] = await sql<{ id: string }>(`SELECT id FROM "user" WHERE email = $1`, [teacher.email]);
+  const [p] = await sql<{ id: string }>(`SELECT id FROM "user" WHERE email = $1`, [pupil.email]);
+
+  // The pupil's own weekly meeting, with the teacher invited by name.
+  const own = "11111111-1111-4111-8111-" + Date.now().toString().padStart(12, "0");
+  const ownCode = `${letters(3)}-${letters(4)}-${letters(3)}`;
+  await sql(
+    `INSERT INTO meeting (id, code, "hostId", title, kind, "startsAt", "durationMin", "timeZone", recurrence, "updatedAt")
+     VALUES ($1, $2, $3, 'Rehearsal', 'scheduled', now() - interval '5 minutes', 60, 'UTC', 'weekly', now())`,
+    [own, ownCode, p!.id],
+  );
+  await sql(
+    `INSERT INTO meeting_invite (id, "meetingId", email, "userId", "byName") VALUES ($1, $1, $2, $3, true)`,
+    [own, teacher.email, t!.id],
+  );
+
+  await pupil.page.goto(`/report?who=${t!.id}`);
+  await pupil.page.getByRole("button", { name: "Only block" }).click();
+  await expect(pupil.page.getByText(/^Theo Teacher is blocked\./)).toBeFocused();
+  await expect(pupil.page.getByRole("button", { name: "Send report" })).toHaveCount(0);
+
+  // The door of the pupil's meeting stays shut, without a word to either.
+  const post = (path: string, data: object) =>
+    teacher.page.request.post(path, {
+      data,
+      headers: { origin: new URL(teacher.page.url()).origin },
+    });
+  const knock = await post(`/api/meetings/${ownCode}/enter`, {});
+  expect(await knock.json()).toMatchObject({ kind: "waiting" });
+  expect(await sql(`SELECT 1 FROM meeting_attendee WHERE "meetingId" = $1`, [own])).toEqual([]);
+  expect(
+    (await post(`/api/meetings/${ownCode}/notes`, { kind: "note", text: "hi" })).status(),
+  ).toBe(404);
+  expect((await teacher.page.goto(`/meetings/${own}`))!.status()).toBe(404);
+
+  // A new name is not a way to write.
+  await sql(`UPDATE "user" SET name = 'Answer me now' WHERE id = $1`, [t!.id]);
+  for (const path of ["/report", "/settings/privacy"]) {
+    await pupil.page.goto(path);
+    await expect(pupil.page.getByText("Theo Teacher").first()).toBeVisible();
+    await expect(pupil.page.getByText("Answer me now")).toHaveCount(0);
+  }
+
+  // Homework still arrives.
+  await teacher.page.goto(`${url}/assignments/new`);
+  await teacher.page.getByLabel("Title", { exact: true }).fill("Learn your lines");
+  await teacher.page.getByRole("button", { name: "Assign", exact: true }).click();
+  await expect(
+    teacher.page.getByRole("heading", { level: 2, name: "Learn your lines" }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      sql(`SELECT body FROM notification WHERE "userId" = $1 AND type = 'assignment_new'`, [p!.id]),
+    )
+    .toEqual([{ body: null }]);
+
+  // Thrown out of the class by the very person they want to report: still possible.
+  const other = await person(browser, "Olga Other", YOUNG);
+  await join(other.page, code);
+  await expect(other.page.getByRole("heading", { level: 1, name: "Drama" })).toBeVisible();
+  await teacher.page.goto(`${url}/people`);
+  await teacher.page.getByRole("button", { name: "Remove Olga Other" }).click();
+  await expect(teacher.page.getByRole("button", { name: "Remove Olga Other" })).toHaveCount(0);
+  await other.page.goto(`/report?who=${t!.id}`);
+  await expect(other.page.getByRole("radio", { name: /^Answer me now/ })).toBeChecked();
+
+  // Whoever leaves by themselves can come back, but asking and leaving does not undo a removal.
+  await join(other.page, code);
+  await expect(other.page.getByText(/^You asked to join\./)).toBeVisible();
+  expect(await sql(`SELECT "left" FROM class_removal WHERE "classId" = $1`, [classId])).toEqual([
+    { left: false },
+  ]);
+});
+
+test("a list of people never leads to the wrong person, or to someone they never met", async ({
+  browser,
+}) => {
+  const me = await person(browser, "Nia Nice");
+  const [mine] = await sql<{ id: string }>(`SELECT id FROM "user" WHERE email = $1`, [me.email]);
+  const tag = Date.now().toString(36);
+  const { url } = await makeClass(me.page, "Choir");
+  const classId = url.split("/").at(-1)!;
+  const mate = async (name: string, inClass: boolean) => {
+    const id = `${tag}${name.replace(/\W/g, "")}`.toLowerCase();
+    await sql(
+      `INSERT INTO "user" (id, name, email, "emailVerified", status, "onboardedAt", "updatedAt")
+       VALUES ($1, $2, $3, true, 'active', now(), now())`,
+      [id, name, `${id}@example.com`],
+    );
+    if (inClass)
+      await sql(
+        `INSERT INTO class_member (id, "classId", "userId", role) VALUES ($1, $2, $1, 'student')`,
+        [id, classId],
+      );
+    return id;
+  };
+  for (let i = 0; i < 9; i++) await mate(`Mate ${i}`, true);
+
+  await me.page.goto("/report");
+  await me.page.getByRole("radio", { name: /^Mate 0/ }).check();
+  await me.page.getByLabel("Spam or scams").check();
+  await me.page.getByLabel("Find by name").fill("Mate 7");
+  await me.page.getByLabel("Find by name").press("Enter");
+  await expect(me.page.getByRole("radio", { name: /^Mate 7/ })).toBeVisible();
+  expect(await sql(`SELECT 1 FROM user_report WHERE "reporterId" = $1`, [mine!.id])).toEqual([]);
+  await me.page.getByRole("radio", { name: /^Mate 7/ }).check();
+  await me.page.getByRole("button", { name: "Send report" }).click();
+  await expect(me.page.getByText(/^Thank you\. Your report about Mate 7 was sent/)).toBeFocused();
+  // Their own class: staff are told who chose the name of the place.
+  expect(await sql(`SELECT place FROM user_report WHERE "reporterId" = $1`, [mine!.id])).toEqual([
+    { place: "Class: Choir (the person who reports chose this title)" },
+  ]);
+
+  // The same link used every week: only people who were there on the same day.
+  const host = await mate("Harry Hours", false);
+  const [same, earlier] = [await mate("Sam Sameday", false), await mate("Tom Tutored", false)];
+  await sql(
+    `INSERT INTO meeting (id, code, "hostId", title, kind, "durationMin", "timeZone", recurrence, "updatedAt")
+     VALUES ($1, $2, $1, 'Office hours', 'scheduled', 60, 'UTC', 'weekly', now())`,
+    [host, `${letters(3)}-${letters(4)}-${letters(3)}`],
+  );
+  const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+  for (const [who, when] of [
+    [mine!.id, day(1)],
+    [same, day(1)],
+    [host, day(1)],
+    [earlier, day(8)],
+  ])
+    await sql(`INSERT INTO meeting_visit ("meetingId", "userId", day) VALUES ($1, $2, $3)`, [
+      host,
+      who,
+      when,
+    ]);
+  await me.page.goto("/report");
+  await me.page.getByLabel("Find by name").fill("Office hours");
+  await expect(me.page.getByRole("radio", { name: /^Sam Sameday/ })).toBeVisible();
+  await expect(me.page.getByRole("radio", { name: /^Harry Hours/ })).toBeVisible();
+  await expect(me.page.getByRole("radio", { name: /^Tom Tutored/ })).toHaveCount(0);
+
+  // A co-teacher who is removed no longer draws in front of the class.
+  const co = await person(browser, "Cass Coteacher");
+  const [c] = await sql<{ id: string }>(`SELECT id FROM "user" WHERE email = $1`, [co.email]);
+  await sql(
+    `INSERT INTO class_member (id, "classId", "userId", role) VALUES ($1, $2, $1, 'coteacher')`,
+    [c!.id, classId],
+  );
+  const board = `${tag}board00000`;
+  await sql(
+    `INSERT INTO board (id, "ownerId", title, "updatedAt") VALUES ($1, $2, 'Notes', now())`,
+    [board, c!.id],
+  );
+  await sql(
+    `INSERT INTO class_material (id, "classId", "authorId", kind, title, "boardId") VALUES ($1, $2, $3, 'board', 'Notes', $1)`,
+    [board, classId, c!.id],
+  );
+  await me.page.goto(`${url}/people`);
+  await me.page.getByRole("button", { name: "Remove Cass Coteacher" }).click();
+  await expect(me.page.getByRole("button", { name: "Remove Cass Coteacher" })).toHaveCount(0);
+  const [material] = await sql<{ id: string; ownerId: string }>(
+    `SELECT b.id, b."ownerId" FROM class_material m JOIN board b ON b.id = m."boardId" WHERE m."classId" = $1`,
+    [classId],
+  );
+  expect(material!.ownerId).toBe(mine!.id);
+  expect(material!.id).not.toBe(board);
+});
+
+test("a host's list does not show who blocked them", async ({ browser }) => {
+  const [adult, child] = [
+    await person(browser, "Hank Host"),
+    await person(browser, "Cora Child", YOUNG),
+  ];
+  const { url, code } = await makeClass(adult.page, "Judo");
+  await join(child.page, code);
+  await expect(child.page.getByRole("heading", { level: 1, name: "Judo" })).toBeVisible();
+  await adult.page.goto("/meetings/new");
+  await adult.page.getByLabel("Title").fill("Training");
+  await adult.page
+    .getByLabel("Date")
+    .fill(new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
+  await expect(async () => {
+    await adult.page.getByLabel("Invite people").fill("");
+    await adult.page.getByLabel("Invite people").fill("Cora");
+    await adult.page.getByRole("option", { name: /Cora Child/ }).click({ timeout: 1000 });
+  }).toPass();
+  await adult.page.getByRole("button", { name: /^(Save|Schedule|Send)/ }).click();
+  await expect(adult.page).toHaveURL(/saved=1/);
+  const meeting = adult.page.url().split("?")[0]!;
+
+  await child.page.goto(`${url}/people`);
+  await child.page.getByRole("link", { name: "Block or report Hank Host" }).click();
+  await child.page.getByRole("button", { name: "Only block" }).click();
+  await expect(child.page.getByText(/^Hank Host is blocked\./)).toBeVisible();
+
+  await adult.page.goto(`${meeting}/edit`);
+  await adult.page.getByLabel("Title").fill("Why did you block me");
+  await adult.page.getByRole("button", { name: /^(Save|Schedule|Send)/ }).click();
+  await expect(adult.page).toHaveURL(/saved=1/);
+  await expect(adult.page.getByText("Cora Child").first()).toBeVisible();
+  for (const path of ["/home", "/meetings", "/notifications", "/report"]) {
+    await child.page.goto(path);
+    await expect(child.page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(child.page.getByText("Why did you block me")).toHaveCount(0);
+  }
 });

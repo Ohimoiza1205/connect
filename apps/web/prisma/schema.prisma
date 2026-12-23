@@ -654,6 +654,8 @@ model ClassRemoval {
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   removedAt DateTime  @default(now())
+  /// They left by themselves: kept 90 days so they can still block or report, and stops nobody.
+  left      Boolean   @default(false)
 
   @@id([classId, userId])
   @@index([userId])
@@ -989,6 +991,8 @@ model UserBlock {
   blockedId String
   blocked   User     @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+  /// Their name at that moment: a new name would be a way to write to the blocker (D-063).
+  name      String?
 
   @@id([blockerId, blockedId])
   @@index([blockedId])

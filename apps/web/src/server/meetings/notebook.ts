@@ -7,8 +7,9 @@ import { normaliseEmail } from "../crypto";
 import { isKeptOut } from "../calls/steps";
 import { db } from "../db";
 import { mayContact } from "../messages/rules";
+import { blockBetween } from "../messages/service";
 import { stampOf } from "../stamp";
-import { meetingForViewer } from "./access";
+import { meetingForViewer, notFromBlocked } from "./access";
 import { mayReadDay, notesDay, planDay, readableDays, type Readable } from "./notebook-rules";
 import { utcToZoned } from "./time";
 
@@ -103,6 +104,14 @@ export async function notebookAccess(
   // The same line as meetingForViewer: a host's decision outlives an invitation, and a class
   // meeting belongs to the class.
   if (!isHost && isKeptOut(place)) return null;
+  // A block between the host and this person closes the meeting's pages, not a call they are in.
+  if (
+    !isHost &&
+    !m.classroom &&
+    place?.state !== "admitted" &&
+    (await blockBetween(m.hostId, me.id))
+  )
+    return null;
   const came = place?.state === "admitted" || place?.state === "ended" ? place : null;
   const mod =
     isHost ||
@@ -385,7 +394,13 @@ export async function removeEntry(a: Access, kind: "note" | "todo", id: string):
  */
 export async function openTodosFor(me: { id: string; email: string }, take = 10) {
   const todos = await db().meetingTodo.findMany({
-    where: { ownerId: me.id, doneAt: null, declinedAt: null },
+    where: {
+      ownerId: me.id,
+      doneAt: null,
+      declinedAt: null,
+      OR: [{ giverId: null }, { giver: { blockedBy: { none: { blockerId: me.id } } } }],
+      day: { meeting: notFromBlocked(me.id) },
+    },
     orderBy: [{ dueOn: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
     take,
     select: {

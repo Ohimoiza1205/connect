@@ -245,9 +245,10 @@ export async function isBlocked(blockerId: string, blockedId: string) {
 export async function setBlocked(blockerId: string, blockedId: string, blocked: boolean) {
   const prisma = db();
   if (blocked) {
+    const who = await prisma.user.findUnique({ where: { id: blockedId }, select: { name: true } });
     await prisma.userBlock.upsert({
       where: { blockerId_blockedId: { blockerId, blockedId } },
-      create: { blockerId, blockedId },
+      create: { blockerId, blockedId, name: who?.name },
       update: {},
     });
   } else {
@@ -256,11 +257,13 @@ export async function setBlocked(blockerId: string, blockedId: string, blocked: 
 }
 
 export async function blockedPeople(userId: string) {
-  return db().userBlock.findMany({
+  const rows = await db().userBlock.findMany({
     where: { blockerId: userId },
     include: { blocked: { select: { id: true, name: true } } },
     orderBy: { createdAt: "desc" },
   });
+  // The name they had then: whatever they call themselves now is not brought to the blocker.
+  return rows.map((r) => ({ ...r, blocked: { ...r.blocked, name: r.name ?? r.blocked.name } }));
 }
 
 /** Of these addresses, the ones whose owner blocked this person: they hear nothing from them. */

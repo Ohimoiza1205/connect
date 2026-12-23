@@ -112,6 +112,10 @@ export async function withOwnApp(
     const old = readFileSync(path.join(WEB, ".next", "BUILD_ID"), "utf8");
     writeFileSync(path.join(folder, ".next", "BUILD_ID"), `${old.slice(0, -4)}next`);
   };
+  // Two tests with one port would each be talking to the other's app.
+  if (await request.get(`${app}/api/health`).catch(() => null)) {
+    throw new Error(`Port ${port} is in use. Give each test that starts its own app its own port.`);
+  }
   try {
     execFileSync("npx", ["prisma", "migrate", "deploy"], { cwd: WEB, env, stdio: "pipe" });
     await db.connect();

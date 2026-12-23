@@ -209,8 +209,8 @@ async function memberRole(classId: string, userId: string): Promise<ClassRole | 
 }
 
 export async function approveAction(classId: string, userId: string, approve: boolean) {
-  await authorise(classId, "invite_member");
-  await approveMember(classId, userId, approve);
+  const { user } = await authorise(classId, "invite_member");
+  await approveMember(classId, userId, approve, user.id);
   refresh(classId);
 }
 

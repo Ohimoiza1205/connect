@@ -10,6 +10,7 @@ const DAY = 24 * 60 * 60 * 1000;
  */
 export const RETENTION = {
   /** Sign-in sessions: "up to 90 days" (expired ones go at once). */
+  leftClassDays: 90,
   sessionDays: 90,
   /** Security logs (audit events): "up to 12 months". */
   auditDays: 365,
@@ -79,6 +80,11 @@ export async function runRetention(now = new Date()) {
       prisma.staffSession.deleteMany({ where: { expiresAt: { lt: now } } }),
       prisma.staffLoginCode.deleteMany({ where: { expiresAt: { lt: cutoff(now, 1) } } }),
     ]);
+
+  // Who left a class by themselves: only kept so that they can still report someone from it.
+  await prisma.classRemoval.deleteMany({
+    where: { left: true, removedAt: { lt: cutoff(now, RETENTION.leftClassDays) } },
+  });
 
   const emails = await prisma.emailJob.deleteMany({
     where: { finishedAt: { lt: cutoff(now, RETENTION.emailRecordDays) } },

@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import { serverEnv } from "@/lib/env";
 import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail } from "../crypto";
+import { notFromBlocked } from "./access";
 import { closeMeeting, revokeMeetingAccess } from "../calls/live";
 import { MAX_PICTURE_BYTES } from "../boards/service";
 import { db } from "../db";
@@ -709,7 +710,10 @@ export async function pastFor(user: { id: string }, now = new Date()): Promise<P
         meeting: {
           kind: { not: "call" },
           status: { not: "cancelled" },
-          OR: [{ recurrence: "none" }, { status: "ended" }],
+          AND: [
+            { OR: [{ recurrence: "none" }, { status: "ended" }] },
+            notFromBlocked(user.id),
+          ],
         },
       },
       orderBy: { updatedAt: "desc" },
@@ -736,9 +740,14 @@ export async function pastFor(user: { id: string }, now = new Date()): Promise<P
           recurrence: { not: "none" },
           status: "scheduled",
           // A class meeting belongs to the class: people who left it see nothing of it.
-          OR: [
-            { classroom: { is: null } },
-            { classroom: { members: { some: { userId: user.id, state: "active" } } } },
+          AND: [
+            {
+              OR: [
+                { classroom: { is: null } },
+                { classroom: { members: { some: { userId: user.id, state: "active" } } } },
+              ],
+            },
+            notFromBlocked(user.id),
           ],
           attendees: { none: { userId: user.id, state: { in: ["removed", "denied"] } } },
         },

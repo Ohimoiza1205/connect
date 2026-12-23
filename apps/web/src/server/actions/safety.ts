@@ -27,8 +27,9 @@ export async function blockOrReportAction(_prev: FormResult, fd: FormData): Prom
 
   let target: ReportTarget;
   let place: string | null;
+  let name: string;
   if (who === "other") {
-    const name = clip(text(fd, "name"), 120);
+    name = clip(text(fd, "name"), 120) ?? "";
     if (!name) return { error: "Write who it is about: a name, or what they called themselves." };
     if (!report) return { error: "Only someone in the list can be blocked." };
     target = { typed: name };
@@ -39,7 +40,8 @@ export async function blockOrReportAction(_prev: FormResult, fd: FormData): Prom
     const met = (await peopleMet(user)).find((m) => m.key === who);
     if (!met) return { error: "This could not be sent. Load the page again, or write to us." };
     target = who.startsWith("u:") ? { userId: who.slice(2) } : { guest: met.name };
-    place = met.where;
+    place = met.place;
+    name = met.name;
   }
   if (report) {
     if (!(await consume(`report:${user.id}`, 10, 3600))) {
@@ -65,8 +67,8 @@ export async function blockOrReportAction(_prev: FormResult, fd: FormData): Prom
   const blocked = block && targetId ? " They are blocked too." : "";
   return {
     ok: report
-      ? `Thank you. Your report was sent to the Connect team.${blocked}`
-      : "Blocked. They cannot message, call or invite you, and they are not told.",
+      ? `Thank you. Your report about ${name} was sent to the Connect team.${blocked}`
+      : `${name} is blocked. They cannot message, call or invite you, and they are not told.`,
     at: Date.now(),
   };
 }

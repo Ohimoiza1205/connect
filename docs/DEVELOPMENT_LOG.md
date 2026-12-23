@@ -354,7 +354,7 @@ The owner chose to see a hosting plan before anything goes live.
 
 - `src/server/safety` (`blockPerson`, `fileReport`, `peopleMet`), page `/report`, reports from inside a call at `/api/meetings/[code]/report`.
 - `removeMember` records removals, `CANNOT_REACH` is the one sentence for every refusal, `mayBeInCall` checks every entry to a direct call, `dropSignedOut` ends calls of signed-out devices.
-- Migration `20261223230000_safety`. `deploy/restore.sh` carries removals over.
+- Migrations `20261223230000_safety` and `20261223232000_left_and_blocked_name`. `deploy/restore.sh` carries removals over.
 - Tests: `e2e/safety.spec.ts`, more in `authz`, `a11y`, `restore`.
 - Open: D-OPEN-18, D-OPEN-19, D-OPEN-20.
 
