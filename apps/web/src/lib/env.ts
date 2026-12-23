@@ -51,6 +51,8 @@ const serverEnvSchema = z
     LIVEKIT_URL: optional(z.url()),
     LIVEKIT_API_KEY: optional(z.string().min(3)),
     LIVEKIT_API_SECRET: optional(z.string().min(6)),
+    /** Video minutes a month before calls stop. Only needed when the plan is not the free one. */
+    LIVEKIT_MONTHLY_MINUTES: optional(z.coerce.number().int().positive()),
 
     // Whiteboards (Phase 09): the sync server in apps/collab. COLLAB_URL is the WebSocket address
     // browsers use; COLLAB_SECRET (32+ characters) is shared with that server. Set both or none.

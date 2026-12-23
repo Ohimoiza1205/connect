@@ -20,9 +20,45 @@ const quiet: Signals = {
   browserReports: [],
   backupAgeHours: null,
   restoreFailed: false,
+  diskFree: null,
+  boardsUnsaved: 0,
+  callMinutes: null,
 };
 
 describe("alert rules", () => {
+  const keys = (s: Partial<Signals>) => evaluateRules({ ...quiet, ...s }).map((a) => a.key);
+
+  it("warns before the disk is full, and again when it is urgent", () => {
+    expect(keys({ diskFree: 20 })).toEqual([]);
+    expect(keys({ diskFree: 19 })).toEqual(["disk_low"]);
+    expect(keys({ diskFree: 9 })).toEqual(["disk_very_low"]);
+    expect(autoResolvable("disk_low", { ...quiet, diskFree: 9 })).toBe(true);
+    expect(autoResolvable("disk_very_low", { ...quiet, diskFree: 9 })).toBe(false);
+    expect(autoResolvable("disk_low", { ...quiet, diskFree: 40 })).toBe(true);
+  });
+
+  it("warns while free video minutes are left", () => {
+    const used = (n: number) => ({ callMinutes: { used: n, limit: 5000 } });
+    expect(keys(used(2999))).toEqual([]);
+    expect(keys(used(3000))).toEqual(["call_minutes_60"]);
+    expect(keys(used(4250))).toEqual(["call_minutes_85"]);
+    expect(autoResolvable("call_minutes_60", { ...quiet, ...used(4250) })).toBe(true);
+    // A new month.
+    expect(autoResolvable("call_minutes_85", { ...quiet, ...used(0) })).toBe(true);
+  });
+
+  it("says when whiteboards cannot be saved, until they are", () => {
+    expect(keys({ boardsUnsaved: 2 })).toEqual(["boards_unsaved"]);
+    expect(autoResolvable("boards_unsaved", { ...quiet, boardsUnsaved: 1 })).toBe(false);
+    expect(autoResolvable("boards_unsaved", quiet)).toBe(true);
+  });
+
+  it("hears a school whose calls all fail", () => {
+    const five = (what: string) => ({ browserReports: [{ route: "/m/[id]", what, count: 5 }] });
+    expect(keys(five("TypeError"))).toEqual([]);
+    expect(evaluateRules({ ...quiet, ...five("call_connect") })[0]?.message).toContain("a school");
+  });
+
   it("raises nothing when all is quiet", () => {
     expect(evaluateRules(quiet)).toEqual([]);
   });

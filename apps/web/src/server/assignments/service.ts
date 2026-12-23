@@ -311,14 +311,26 @@ export async function isStudentOf(classId: string, studentId: string) {
 export async function saveGrade(
   assignmentId: string,
   studentId: string,
+  by: string,
   grade: number | null,
   feedback: string | null,
   returnIt: boolean,
-  /** The teacher had the work in front of them, so it has to be there still. */
-  sawWork = false,
-): Promise<{ result: "saved" | "returned" | "taken_back"; notes: number }> {
+  opts: {
+    /** The teacher had the work in front of them, so it has to be there still. */
+    sawWork?: boolean;
+    /** The grade their page started from. Another teacher's newer one is not written over. */
+    stamp?: string | null;
+  } = {},
+): Promise<{ result: "saved" | "returned" | "taken_back" | "changed"; notes: number }> {
   const s = await ensureSubmission(assignmentId, studentId);
-  await db().submission.update({ where: { id: s.id }, data: { grade, feedback } });
+  const now = stampOf(gradeDraft(s));
+  if (opts.stamp && now !== opts.stamp && now !== stampOf(gradeDraft({ grade, feedback })))
+    return { result: "changed", notes: 0 };
+  const saved = await db().submission.updateMany({
+    where: { id: s.id, grade: s.grade, feedback: s.feedback },
+    data: { grade, feedback },
+  });
+  if (saved.count !== 1) return { result: "changed", notes: 0 };
   if (!returnIt) return { result: "saved", notes: 0 };
   const back = {
     state: "returned",
@@ -326,22 +338,49 @@ export async function saveGrade(
     returnedFeedback: feedback,
     returnedAt: new Date(),
   };
+  // Pressing Return twice is one grade; a different one is always written down.
+  const writeDown = async (tx: Prisma.TransactionClient) => {
+    const last = await tx.returnedGrade.findFirst({
+      where: { submissionId: s.id },
+      orderBy: { at: "desc" },
+    });
+    if (last && last.grade === grade && (last.feedback ?? "") === (feedback ?? "")) return;
+    await tx.returnedGrade.create({
+      data: { id: randomUUID(), submissionId: s.id, byId: by, grade, feedback },
+    });
+  };
   const notes = await db().$transaction(async (tx) => {
     const done = await tx.submission.updateMany({
       where: { id: s.id, state: { not: "draft" } },
       data: back,
     });
-    return done.count === 1 ? returnMarks(tx, s.id) : null;
+    if (done.count !== 1) return null;
+    await writeDown(tx);
+    return returnMarks(tx, s.id);
   });
   if (notes !== null) return { result: "returned", notes };
-  if (sawWork) return { result: "taken_back", notes: 0 };
+  if (opts.sawWork) return { result: "taken_back", notes: 0 };
   // Work on paper, or a grade for nothing: what the student is still writing stays private, so
   // it does not count as turned in (see mayTeacherSee).
-  await db().submission.updateMany({
-    where: { id: s.id, state: "draft" },
-    data: { ...back, turnedInAt: null },
+  await db().$transaction(async (tx) => {
+    await tx.submission.updateMany({
+      where: { id: s.id, state: "draft" },
+      data: { ...back, turnedInAt: null },
+    });
+    await writeDown(tx);
   });
   return { result: "returned", notes: 0 };
+}
+
+/** Grades this student was given before the one they have now, newest first. For teachers. */
+export async function earlierGrades(assignmentId: string, studentId: string) {
+  const all = await db().returnedGrade.findMany({
+    where: { submission: { assignmentId, studentId } },
+    orderBy: { at: "desc" },
+    take: 51,
+    select: { id: true, at: true, grade: true, feedback: true, by: { select: { name: true } } },
+  });
+  return { now: all[0] ?? null, before: all.slice(1) };
 }
 
 /** Teachers see work that was turned in and not taken back. */

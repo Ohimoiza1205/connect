@@ -7,7 +7,7 @@ import { explainFailure } from "../email/history";
 import { emailState } from "../email/outbox";
 import { ALERT_RULES } from "./rules";
 
-export type CheckState = "ok" | "down" | "late" | "not_configured";
+export type CheckState = "ok" | "down" | "late" | "low" | "not_configured";
 export type Check = {
   name: string;
   label: string;
@@ -63,7 +63,9 @@ export async function checkMedia(): Promise<Check & { rooms?: number; participan
 }
 
 /** Whiteboard sync server: open boards and connections, or down. */
-export async function checkCollab(): Promise<Check & { boards?: number; connections?: number }> {
+export async function checkCollab(): Promise<
+  Check & { boards?: number; connections?: number; unsaved?: number }
+> {
   const env = collabEnv();
   if (!env) return { name: "collab", label: "Whiteboards (sync server)", state: "not_configured" };
   const path = "/internal/stats";
@@ -75,7 +77,7 @@ export async function checkCollab(): Promise<Check & { boards?: number; connecti
         cache: "no-store",
       });
       if (!res.ok) throw new Error(`status ${res.status}`);
-      return (await res.json()) as { boards: number; connections: number };
+      return (await res.json()) as { boards: number; connections: number; unsaved?: number };
     });
     return {
       name: "collab",
@@ -84,6 +86,7 @@ export async function checkCollab(): Promise<Check & { boards?: number; connecti
       ms,
       boards: value.boards,
       connections: value.connections,
+      unsaved: value.unsaved ?? 0,
     };
   } catch {
     return { name: "collab", label: "Whiteboards (sync server)", state: "down" };
@@ -157,13 +160,45 @@ export async function checkEmail(now = new Date()): Promise<Check> {
   }
 }
 
+/** Free space on the server's disk in percent, written down by the backup program (D-067). */
+export async function diskFree(): Promise<number | null> {
+  const last = await db().jobRun.findFirst({
+    where: { name: "disk", startedAt: { gte: new Date(Date.now() - 3 * 3_600_000) } },
+    orderBy: { startedAt: "desc" },
+    select: { summary: true },
+  });
+  const free = (last?.summary as { freePercent?: unknown } | null)?.freePercent;
+  return typeof free === "number" ? free : null;
+}
+
+/** The disk that the database and its backups share. */
+export async function checkDisk(): Promise<Check> {
+  const base = { name: "disk", label: "Disk space" };
+  try {
+    const free = await diskFree();
+    if (free === null) return { ...base, state: "not_configured" };
+    return { ...base, state: free < ALERT_RULES.diskLow ? "low" : "ok", detail: `${free}% free` };
+  } catch {
+    return { ...base, state: "down" };
+  }
+}
+
+/**
+ * Whether an uptime monitor should call. Late jobs count on the production server: when the disk is
+ * full the database still answers, but no job runs, so no alert could ever be sent from here.
+ */
+export const isReady = (checks: { database: Check; jobs: Check }) =>
+  checks.database.state === "ok" &&
+  !(checks.jobs.state === "late" && Boolean(serverEnv().BACKUPS_EXPECTED));
+
 export async function allChecks(now = new Date()) {
-  const [database, media, collab, jobs, email] = await Promise.all([
+  const [database, media, collab, jobs, email, disk] = await Promise.all([
     checkDatabase(),
     checkMedia(),
     checkCollab(),
     checkJobs(now),
     checkEmail(now),
+    checkDisk(),
   ]);
-  return { database, media, collab, jobs, email };
+  return { database, media, collab, jobs, email, disk };
 }

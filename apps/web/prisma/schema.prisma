@@ -55,6 +55,7 @@ model User {
   files             StoredFile[]
   assignments       Assignment[]
   submissions       Submission[]          @relation("studentSubmissions")
+  gradesGiven       ReturnedGrade[]       @relation("gradesGiven")
   submissionNotes   SubmissionComment[]
   notifications     Notification[]
   notificationPrefs NotificationSetting[]
@@ -402,14 +403,14 @@ model Meeting {
 
 /// A person invited to a scheduled meeting, by email. userId is filled when they have an account.
 model MeetingInvite {
-  id        String   @id
+  id        String           @id
   meetingId String
-  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  meeting   Meeting          @relation(fields: [meetingId], references: [id], onDelete: Cascade)
   email     String
   userId    String?
   /// The host picked this person by name and never saw their address, so it is never shown.
-  byName    Boolean  @default(false)
-  createdAt DateTime @default(now())
+  byName    Boolean          @default(false)
+  createdAt DateTime         @default(now())
   absences  MeetingAbsence[]
 
   @@unique([meetingId, email])
@@ -879,10 +880,28 @@ model Submission {
 
   items    SubmissionItem[]
   comments SubmissionComment[]
+  given    ReturnedGrade[]
 
   @@unique([assignmentId, studentId])
   @@index([studentId])
   @@map("submission")
+}
+
+/// Each grade and feedback a student was given back, so that a new one never replaces the last
+/// without a trace (D-067). Only added to. `byId` is null when the teacher's account is gone.
+model ReturnedGrade {
+  id           String     @id
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  byId         String?
+  by           User?      @relation("gradesGiven", fields: [byId], references: [id], onDelete: SetNull)
+  grade        Float?
+  feedback     String?
+  at           DateTime   @default(now())
+
+  @@index([submissionId, at])
+  @@index([byId])
+  @@map("returned_grade")
 }
 
 model SubmissionItem {
@@ -937,17 +956,17 @@ model SubmissionComment {
 
 /// An in-app notification (NOT-01). Title and body are written when the event happens.
 model Notification {
-  id        String    @id
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String    @id
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// One of the types in src/server/notify/types.ts.
-  type      String
-  title     String
-  body      String?
+  type        String
+  title       String
+  body        String?
   /// A path inside Connect, such as /classes/<id>/assignments/<id>.
-  href      String
-  createdAt DateTime  @default(now())
-  readAt    DateTime?
+  href        String
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
   /// The time the news is about, shown on the reader's own clock in place of the body (D-065).
   aboutAt     DateTime?
   aboutMin    Int?
@@ -1148,6 +1167,14 @@ model JobRun {
 
   @@index([name, startedAt])
   @@map("job_run")
+}
+
+/// Minutes of video calls a day, everybody's together: never whose (D-067).
+model CallMinutes {
+  day     DateTime @id @db.Date
+  minutes Int      @default(0)
+
+  @@map("call_minutes")
 }
 
 /// Something staff should look at (SEC-42, ADM 3.8). One open alert per key; repeats count up.

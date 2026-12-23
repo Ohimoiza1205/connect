@@ -47,7 +47,7 @@ Where to look first, for every incident: **Admin, Today** (`/admin`) lists what 
 ## 4. Whiteboards do not sync
 
 1. Services: "Whiteboards (sync server)" says "Not answering".
-2. Restart the sync server (`apps/collab`). Boards are saved in the database every few seconds, so at most the last seconds of drawing are lost.
+2. Restart the sync server (`apps/collab`). Boards are saved in the database every few seconds, so at most the last seconds of drawing are lost. When Operations says that whiteboards are not saved yet, do not restart it: see the table in section 6.
 3. Check that `COLLAB_SECRET` matches on both the app and the sync server, and that `APP_URL` on the sync server is the app's address (board connections from other origins are refused).
 
 ## 5. Background jobs are late or failing
@@ -69,6 +69,9 @@ Where to look first, for every incident: **Admin, Today** (`/admin`) lists what 
 | Pages or requests failed | Look for `request_failed` in the web logs: it has the route and the code people see on the error page. If it started with an update, go back to the version before. |
 | Browsers reported the same problem | Our server saw nothing wrong, so look at "Reported by browsers" in Operations: where, what, which browser. Open that kind of page in that browser. If it started with an update, go back to the version before. "A call did not connect" from many places: section 2. "A whiteboard did not connect": section 4. Anyone can send such a report, so a problem nobody can repeat may be made up. |
 | The last good backup is old, or could not be restored | `docker compose logs backup`. Usually a full disk. Make one now with `docker compose -f deploy/compose.yml --env-file deploy/.env exec backup /bin/sh /backup.sh once`. |
+| The disk is filling up | On the server: `df -h`, then `docker system df` and `du -sh deploy/backups`. `docker builder prune -f` empties what builds left. Backups thin themselves to three when less than a quarter of the disk is free. If the database itself has grown (Operations, Storage), make the disk bigger: Oracle's free plan allows 200 GB. |
+| Whiteboards cannot be saved | Do not restart `collab`: it holds the drawings in memory and tries again every 5 seconds. Look at the disk first, then `docker compose logs collab postgres`. The alert clears when all are saved. |
+| Free video minutes are running out | The number in Operations is our own count; the LiveKit dashboard has the exact one. Before they are gone, either move to our own LiveKit server (`docs/HOSTING_PLAN.md`, option C) or pay for a plan and set `LIVEKIT_MONTHLY_MINUTES`. |
 | Service not answering | Sections 2 and 4. Clears by itself when the service answers again. |
 
 Mark each alert as handled in Operations once dealt with.

@@ -395,11 +395,19 @@ export async function gradeAction(
   const { result, notes } = await saveGrade(
     assignmentId,
     studentId,
+    user.id,
     g.grade,
     clip(text(fd, "feedback"), 10_000),
     returnIt,
-    fd.get("seen") === "work",
+    { sawWork: fd.get("seen") === "work", stamp: text(fd, "stamp") },
   );
+  if (result === "changed") {
+    refresh(classId, assignmentId);
+    return {
+      error:
+        "Another teacher changed this grade while your page was open, so nothing was returned. Choose which one to keep.",
+    };
+  }
   if (result === "taken_back") {
     refresh(classId, assignmentId);
     return {

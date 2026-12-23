@@ -53,7 +53,10 @@ works() {
       const get = (p) => fetch("http://localhost:3000" + p, { signal: AbortSignal.timeout(5000) });
       const ready = await get("/api/health/ready");
       const page = await get("/sign-in");
-      process.exit(ready.ok && page.ok && (await ready.json()).version === process.argv[1] ? 0 : 1);
+      // Not ready.ok: the jobs, which it counts too, only start again after the app.
+      const { version, services } = await ready.json();
+      const good = version === process.argv[1] && services.database === "ok";
+      process.exit(good && page.ok ? 0 : 1);
     ' --input-type=module "$1" >/dev/null 2>&1; then return 0; fi
     tries=$((tries + 1))
     sleep 2
