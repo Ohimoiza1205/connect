@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 export function linkPreview(p: {
   title: string;
   description: string;
-  picture: "drawing" | "invitation" | "check";
+  picture: "drawing" | "invitation" | "practice" | "check";
   alt: string;
 }): Pick<Metadata, "openGraph" | "twitter"> {
   return {

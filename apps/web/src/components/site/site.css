@@ -1256,6 +1256,52 @@ button.site-link {
   gap: 0.625rem;
   padding: 1rem;
 }
+.practice-sender {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.practice-sender .practice-initial {
+  width: 100%;
+  max-width: none;
+  font-size: 1.25rem;
+}
+/* Somebody's drawing where their picture would be. */
+.practice-picture[data-made="call"] {
+  border: 1px solid var(--c-border-subtle);
+  background: #fff;
+}
+/* Your own picture stands beside the drawing, never on it. */
+.practice .practice-picture[data-made="call"] > .drawing {
+  width: 72%;
+  justify-self: start;
+}
+.practice .practice-picture[data-made="call"] > .practice-you {
+  width: 24%;
+  right: 0.5rem;
+}
+.practice-picture[data-made="call"] > .practice-name {
+  max-width: 70%;
+}
+.practice-make {
+  display: grid;
+  gap: 2rem;
+}
+.practice-make-board {
+  min-width: 0;
+}
+@media (min-width: 60rem) {
+  .practice-make {
+    grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: clamp(2.5rem, 5vw, 5rem);
+  }
+  .practice-make-board {
+    grid-area: 1 / 2 / span 2;
+  }
+}
 .practice-bubble {
   padding: 0.875rem 1.125rem;
   border: 1px solid var(--c-border-subtle);

@@ -36,6 +36,10 @@ export default function HomePage() {
           <Link href="/help#practice" className="site-link">
             Practise joining one
           </Link>
+          . Someone else&rsquo;s?{" "}
+          <Link href="/practice" className="site-link">
+            Make them a practice call
+          </Link>
         </p>
       </section>
       <SmallPrint />

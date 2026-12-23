@@ -25,9 +25,18 @@ const wave = `<g fill="none" stroke="#1d5bd6" stroke-width="5" stroke-linecap="r
   <path d="M72 200C78 168 108 154 134 151M248 200C243 168 214 155 187 151"/>
   <path d="M262 196C268 170 268 150 263 132C250 116 246 104 252 100C258 97 264 108 269 114C267 98 266 84 273 83C280 83 279 98 281 111C284 99 288 89 294 92C300 95 294 108 292 118C297 112 304 110 306 116C307 124 295 134 290 146C288 160 290 178 291 196"/></g>`;
 
+// Somebody's drawing on the call, and you in the corner.
+const call = `<g fill="none" stroke="#14171c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M74 70C190 64 330 65 446 71C452 160 452 250 446 338C320 344 190 343 76 337C69 250 69 160 74 70"/>
+  <path d="M262 342C263 360 262 374 260 392M178 396C230 391 290 391 346 395"/></g>
+  <g transform="translate(76 78) scale(.56)">${face.replace(/<g transform[^]*$/, "")}</g>
+  <path d="M330 232C362 229 396 229 430 232C433 260 433 292 430 320C396 323 362 323 330 320C327 292 327 260 330 232" fill="#fff" stroke="#1d5bd6" stroke-width="6"/>
+  <g fill="none" stroke="#1d5bd6" stroke-width="5" stroke-linecap="round"><path d="M380 244C396 244 404 256 403 269C402 282 392 291 380 291C367 291 358 282 357 268C357 254 366 244 380 244M372 264L372 268M388 264L388 268M370 277C374 283 385 283 390 276M346 316C350 304 360 298 370 296M414 316C410 304 400 298 391 296"/></g>`;
+
 const pictures = [
   { file: "drawing.png", words: ["A drawing", "for you."], art: face },
   { file: "invitation.png", words: ["You are", "invited", "to a call."], art: door },
+  { file: "practice.png", words: ["A practice", "call for you."], art: call },
   { file: "check.png", words: ["Check your", "camera", "and sound."], art: wave },
 ];
 

@@ -4,7 +4,7 @@ export const privacyPolicy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
   summary: "What we collect, why, how long we keep it, and your rights.",
-  version: "0.18 (draft)",
+  version: "0.19 (draft)",
   reacceptFrom: "0.18",
   changes: [
     "You can choose to be alerted on a device when someone calls you and Connect is closed. The alert travels through the company that makes your browser (Google, Apple, Mozilla or Microsoft). It is off until you turn it on.",

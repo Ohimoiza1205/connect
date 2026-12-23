@@ -59,7 +59,7 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
       {
         id: "no-answer",
         q: "They didn't answer. What now?",
-        a: "Leave a note, such as \u201cCall me after dinner\u201d. It waits for them in Connect with your missed call. A call rings for a minute, and only where they have Connect open, so a message first can help.",
+        a: "Leave a note, such as \u201cCall me after dinner\u201d. It waits for them in Connect with your missed call. A call rings for a minute, where they have Connect open or turned on call alerts. A message first can help.",
       },
       {
         id: "missed-call",
@@ -86,7 +86,16 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
       },
       {
         q: "How old do I need to be?",
-        a: "At least 12 to have an account. At 12, a parent or guardian approves it first. They can see the classes, or take permission back, at /parent.",
+        a: (
+          <>
+            At least 12 to have an account. At 12, a parent or guardian approves it first. Parents
+            can see the classes, or take permission back, on the{" "}
+            <Link href="/parent" className="site-link">
+              page for parents
+            </Link>
+            .
+          </>
+        ),
       },
       {
         q: "Will it cost anything?",
@@ -182,6 +191,12 @@ export default function HelpPage() {
           Want to be sure they see and hear you?{" "}
           <Link href="/check" className="site-link">
             Check your camera and sound
+          </Link>
+        </p>
+        <p className="mt-2 text-[1.0625rem] text-text-2">
+          Is someone else nervous about it?{" "}
+          <Link href="/practice" className="site-link">
+            Make a practice call for them
           </Link>
         </p>
         <p className="only-without-js text-text-2">

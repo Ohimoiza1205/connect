@@ -365,6 +365,19 @@ Two reviewers who had not seen the site before. One attacked the drawing parts o
 - **Kept for the owner.** "Start a meeting" beside "not open yet", named again.
 - **Taken further:** the practice call for one person, see round 28.
 
+### Round 28 (2026-12-23): a practice call made for one person
+
+**Why.** The person Connect is for is somebody's dad. He does not go looking for a practice call on a Help page. The person who wants to call him does. So she makes it: his name, her name, a drawing. He opens her link, practises joining, and finds her drawing where her picture would be.
+
+- `/practice`, in the footer and under the practice call on Help. Names and drawing travel after the # and never reach a server (`src/lib/practice-link.ts`). Drawing nothing sends a smile. "See it first" shows exactly what the other person gets.
+- **Security engineer:** a hostile link could show a name made of letters that print nothing, or "Connect support". Names are now letters and name marks only, in one alphabet, at most 30, and never start with our own name. No digits, links or free text get through. A list of banks was turned down: never complete, and it would look like a promise. "Not sure she sent it? Call them and ask" stands at the top instead of below.
+- **Sceptical critic:** "Skip to content" broke the page, Back threw the drawing away, a second link carried on from the first, a full stop after the link made it "not whole", and his own picture covered her drawing. All fixed (`src/lib/link-code.ts`), also on `/draw`, which had the same faults.
+- **Not claimed:** nobody is waiting, and the page says so on every step.
+- Tried in Safari's engine and Firefox, together with rounds 24 to 27 (folding, Sam's answers, marking): no differences.
+- A practice link sent in a chat has its own picture: "A practice call for you", with a drawn smile on a screen and you in the corner. Before, it promised only a drawing.
+- What the app learned today is now on the website: single dates of repeating calls, who is not here yet, call alerts, one search, the page for parents. Help was wrong about one thing: a call also rings where somebody turned on call alerts, not only where Connect is open.
+- GitHub stopped running checks at 15:37 UTC because of the account's billing. All suites were run here instead.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23

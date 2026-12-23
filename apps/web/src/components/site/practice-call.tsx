@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import type { Practice } from "@/lib/practice-link";
 import { AutoVideo } from "./auto-video";
 import { clips } from "./media";
 import { PauseButton } from "./pause-button";
+import { Replay } from "./replay";
 import { You } from "./you";
 
 /*
@@ -19,7 +22,9 @@ const order: Step[] = ["link", "ready", "waiting", "call", "left"];
 /** How long Sam takes to open the door. */
 const ADMIT_AFTER = 3200;
 
-export function PracticeCall() {
+/** `made` is a practice call that somebody made for one person, with their drawing inside. */
+export function PracticeCall({ made }: { made?: Practice }) {
+  const host = made?.from ?? "Sam";
   const [step, setStep] = useState<Step>("link");
   const [name, setName] = useState("");
   const [asked, setAsked] = useState(false);
@@ -58,11 +63,11 @@ export function PracticeCall() {
 
   const nameMissing = asked && !name.trim();
   const title = {
-    link: "Sam sent you a link.",
-    ready: "Sunday call",
-    waiting: "Sam can see that you are here",
+    link: `${host} sent you a link.`,
+    ready: made ? `Call with ${host}` : "Sunday call",
+    waiting: made ? `On a real call, ${host} now sees you here` : "Sam can see that you are here",
     call: !tried ? "You are in. Try Mute." : mic ? "And now they can." : "Now nobody hears you.",
-    left: "You left Sunday call",
+    left: made ? `You are ready for ${host}.` : "You left Sunday call",
   }[step];
 
   return (
@@ -75,7 +80,7 @@ export function PracticeCall() {
             nobody is waiting.
           </span>
         </p>
-        {step === "call" ? <PauseButton /> : null}
+        {step === "call" && !made ? <PauseButton /> : null}
         {step !== "link" && step !== "left" ? (
           <button type="button" className="stage-tool whitespace-nowrap" onClick={() => go("link")}>
             Start again
@@ -84,14 +89,14 @@ export function PracticeCall() {
       </div>
 
       <div className="practice-body">
-        <div ref={picture} className="practice-picture">
+        <div ref={picture} className="practice-picture" data-made={made ? step : undefined}>
           {step === "link" ? (
             <div className="practice-message">
-              <span className="size-12 shrink-0 overflow-hidden rounded-full">
-                <AutoVideo clip={clips.sam} still />
+              <span className="practice-sender">
+                {made ? <Initial name={host} /> : <AutoVideo clip={clips.sam} still />}
               </span>
               <div className="practice-bubble">
-                <p>Sunday call? Tap this:</p>
+                <p>{made ? `Hello ${made.to}! Tap this:` : "Sunday call? Tap this:"}</p>
                 <button type="button" className="practice-link" onClick={() => go("ready")}>
                   connect/m/
                   <wbr />
@@ -101,8 +106,12 @@ export function PracticeCall() {
             </div>
           ) : step === "call" ? (
             <>
-              <AutoVideo clip={clips.sam} />
-              <span className="stage-name practice-name">Sam</span>
+              {made ? (
+                <Replay strokes={made.strokes} name={host} />
+              ) : (
+                <AutoVideo clip={clips.sam} />
+              )}
+              <span className="stage-name practice-name">{made ? `Drawn by ${host}` : "Sam"}</span>
               <div className="practice-you" data-on={cam}>
                 {cam ? <You /> : <Initial name={name} />}
                 <span className="stage-name">{name.trim()}</span>
@@ -136,7 +145,7 @@ export function PracticeCall() {
                 else field.current?.focus();
               }}
             >
-              <p>With Sam</p>
+              {made ? null : <p>With Sam</p>}
               <div className="flex flex-wrap gap-2">
                 <Toggle on={mic} what="Mic" onClick={() => setMic(!mic)} />
                 <Toggle on={cam} what="Camera" onClick={() => setCam(!cam)} />
@@ -172,7 +181,9 @@ export function PracticeCall() {
 
           {step === "waiting" ? (
             <>
-              <p>Nothing to do. Sam opens the door.</p>
+              <p>
+                Nothing to do. {made ? "Here the door opens by itself." : "Sam opens the door."}
+              </p>
               <span className="door-waiting" aria-hidden="true">
                 <span />
                 <span />
@@ -220,7 +231,16 @@ export function PracticeCall() {
 
           {step === "left" ? (
             <>
-              <p>You know how it works now. The real one works the same way.</p>
+              <p>
+                {made
+                  ? "The real one works the same way: open the link, type your name, ask to join."
+                  : "You know how it works now. The real one works the same way."}
+              </p>
+              {made ? (
+                <Link href="/draw" className="site-button site-button-lg">
+                  Draw something back
+                </Link>
+              ) : null}
               <button
                 type="button"
                 className="site-button site-button-lg site-button-quiet"

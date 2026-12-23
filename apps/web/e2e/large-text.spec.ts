@@ -7,6 +7,7 @@ const pages = [
   "/help",
   "/check",
   "/draw",
+  "/practice",
   "/security",
   "/features",
   "/about",

@@ -39,7 +39,7 @@ const schools = [
     title: "Already there",
     items: [
       "Under 18, messages come only from people in the same class.",
-      "At 12, a parent or guardian approves the account first.",
+      "At 12, a parent or guardian approves the account first, and can take that back.",
       "Guests cannot join a class call.",
       "Whoever a teacher removes stays out until a teacher lets them back in.",
       "Our staff tools cannot open classwork, files or boards.",

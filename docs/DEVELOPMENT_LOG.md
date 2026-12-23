@@ -451,6 +451,15 @@ The owner chose to see a hosting plan before anything goes live.
 - Tests: `e2e/parent.spec.ts`, more in `accounts`, `restore`, `a11y`.
 - Open: D-OPEN-21.
 
+## 2026-12-23: Website, rounds 25 to 28
+
+- Features: teachers' marks in the classroom sample, and Sam draws back on the whiteboard sample (`src/components/site/draws-back.ts`).
+- `/practice`: a practice call made for one person, inside a link (`src/lib/practice-link.ts`, `src/components/site/practice-for.tsx`).
+- `src/lib/link-code.ts` reads the part of a link after the # for `/practice` and `/draw`.
+- Twelve defects of the newest parts fixed (round 27), ten more in round 28.
+- Tests: `e2e/practice.spec.ts`, `src/lib/practice-link.test.ts`, `src/lib/link-code.test.ts`, `draws-back.test.ts`.
+- Open: a try on a real iPhone and Android phone, the main button before opening.
+
 ## 2026-12-23: "I can't come", and the first hour on a phone, round 9 of the app (D-067)
 
 - `src/server/meetings/absence.ts`, page `/invitation/[id]`, "Can't come" for the host on the meeting, in lists and in the call.
