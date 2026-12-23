@@ -78,6 +78,9 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
     ? new Date(user.deletionRequestedAt.getTime() + DELETION_GRACE_DAYS * 86_400_000)
     : null;
   const approval = user.guardianRequests.find((r) => r.decision === "approved");
+  const answered = user.guardianRequests.some(
+    (r) => r.decision === "approved" || r.decision === "declined",
+  );
   const google = user.accounts.some((a) => a.providerId === "google");
 
   return (
@@ -185,13 +188,13 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
               </ActionForm>
             </Act>
           ) : null}
-          {can("suspend_account") && full && approval ? (
+          {can("suspend_account") && full && approval && !user.guardianWithdrawnAt ? (
             <Act
               title={approval.closedAt ? "Open the parent page again" : "Close the parent page"}
               about={
                 approval.closedAt
                   ? "The parent who approved this account cannot see it now."
-                  : "For a child who is afraid of the parent who approved the account, or when it was the wrong person."
+                  : "For a child who is afraid of the parent who approved the account."
               }
             >
               <ActionForm
@@ -212,6 +215,28 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
                   value={approval.closedAt ? "open_parent" : "close_parent"}
                 />
                 <ReasonField id="reason-parent" />
+              </ActionForm>
+            </Act>
+          ) : null}
+          {can("suspend_account") && full && answered ? (
+            <Act
+              title="Ask for another parent"
+              about="When the wrong person answered, or to stop a deletion that a parent started."
+            >
+              <ActionForm
+                action={accountAction}
+                submitLabel="Ask for another parent"
+                variant="danger"
+              >
+                <p className="max-w-prose">
+                  {user.guardianWithdrawnAt ? "The deletion stops. " : ""}
+                  The account closes now and nothing in it is deleted. The child is asked for the
+                  address of another parent or guardian, who has 30 days to say yes. The first
+                  parent gets no email and cannot be asked again.
+                </p>
+                <input type="hidden" name="userId" value={user.id} />
+                <input type="hidden" name="what" value="replace_parent" />
+                <ReasonField id="reason-replace" />
               </ActionForm>
             </Act>
           ) : null}

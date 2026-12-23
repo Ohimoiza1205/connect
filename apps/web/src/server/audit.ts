@@ -42,6 +42,7 @@ export type AuditAction =
   | "admin_cancelled_deletion"
   | "admin_closed_parent_page"
   | "admin_opened_parent_page"
+  | "admin_replaced_parent"
   // Written by earlier versions; kept so old entries still read well.
   | "admin_flag_changed"
   | "admin_brake_on"

@@ -10,7 +10,8 @@ export default async function GuardianDonePage({ searchParams }: PageProps<"/gua
     return (
       <div className="space-y-4">
         <StepHeading title="Thank you, your answer is saved">
-          We told your child, and sent you an email with the way to change your mind.
+          Your child sees it when they open Connect. We sent you an email with the way to change
+          your mind.
         </StepHeading>
         <p className="text-text-2">
           Keep the address of the{" "}
@@ -30,9 +31,9 @@ export default async function GuardianDonePage({ searchParams }: PageProps<"/gua
     );
   }
   return (
-    <StepHeading title="The account was deleted">
-      Thank you for letting us know. Your child was not told by email: it is best to tell them
-      yourself.
+    <StepHeading title="Your answer is saved">
+      A new account is deleted now. One that was in use before is closed now and deleted in 7 days,
+      and your child gets an email about it.
     </StepHeading>
   );
 }

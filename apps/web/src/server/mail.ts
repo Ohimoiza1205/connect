@@ -131,9 +131,10 @@ export function guardianRequestEmail(
     to,
     "Your permission is needed on Connect",
     [
-      `${plainName(child.name)} (${child.email}) wants to use Connect, an app for video calls, classes and shared whiteboards, and gave us your address as their parent or guardian. They are 12, so they cannot use it without your permission.`,
+      "A child wants to use Connect, an app for video calls, classes and shared whiteboards, and gave us your address as their parent or guardian. They are 12, so they cannot use it without your permission.",
+      `Their name, as they typed it: ${plainName(child.name)}. Their email address: ${child.email}`,
       "The link below explains what Connect would keep about them, who would see it, and how you can take permission back later. It works for 7 days.",
-      "Until you say yes, the account stays closed. If nobody does, it is deleted 30 days after it was made.",
+      "Until you say yes, the account stays closed. If nobody does, it is deleted.",
       `If you do not know this child, open the link and say so, or ignore this email. Questions: ${contact}`,
     ],
     link,
@@ -152,7 +153,7 @@ export function guardianConfirmedEmail(
     to,
     "You gave permission on Connect",
     [
-      `${plainName(childName)} can now use Connect, because someone with this email address gave permission as their parent or guardian.`,
+      `Someone with this email address gave permission for ${plainName(childName)} to use Connect, as their parent or guardian.`,
       "On the parent page you can see that the account is on and which classes it is in, and you can take your permission back. You do not need an account: we email you a link when you ask for one.",
       `If this was not you, take permission back there or write to ${contact}.`,
     ],
@@ -213,6 +214,20 @@ export function permissionWithdrawnEmail(
     [
       "Your parent or guardian took back their permission, so you cannot use Connect at the moment.",
       `On ${day} your account will be deleted, unless they change their mind. Until then you can sign in to download what is yours.`,
+    ],
+    `${app}/sign-in`,
+    "Sign in",
+  );
+}
+
+/** The person who said yes turned out not to be the parent, or staff put them aside. */
+export function askAgainEmail(to: string, erased: Date, app: string): Email {
+  return linkedEmail(
+    to,
+    "We need to ask a parent again",
+    [
+      "The permission for your Connect account does not count any more, so the account is closed until another parent or guardian says yes.",
+      `Sign in and give us their email address. If nobody has said yes by ${longDay(erased)}, the account is deleted.`,
     ],
     `${app}/sign-in`,
     "Sign in",

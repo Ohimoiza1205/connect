@@ -5,7 +5,7 @@ import { joinFromInvite, openAct, ownerInvitePath } from "./admin-helpers";
 import { finishWelcome, latestEmail, randomIp, signIn, sql, testEmail } from "./helpers";
 
 // A parent's permission for a 12-year-old: given, seen by both sides, taken back, given again
-// (D-012, D-065).
+// (D-012, D-066).
 
 // The clean-up runs only for whoever knows the secret.
 if (!process.env.JOBS_SECRET) {
@@ -144,7 +144,8 @@ test("a parent sees that the account is on and its classes, and takes permission
   await expect(mum.getByText("Secret garden")).toBeVisible();
   expect(await status(kid.id)).toBe("active");
   await kid.page.goto("/home");
-  await expect(kid.page.getByRole("heading", { name: "Welcome, Kemi" })).toBeVisible();
+  await expect(kid.page).toHaveURL(/\/home$/);
+  await expect(kid.page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
 test("someone else's child: the wrong person can say so, and deletes nothing", async ({
@@ -269,6 +270,126 @@ test("nobody else gets in: unknown addresses, other parents' children, a closed 
   await adult.getByRole("button", { name: "Take it back" }).click();
   await expect(adult.getByText("There is no child here now.", { exact: false })).toBeVisible();
   expect(await status(kid.id)).toBe("active");
+});
+
+/** A child in use for months, whose parent said yes, without the clicks. */
+async function approvedChild(browser: Browser, name: string, parent: string) {
+  const page = await visitor(browser);
+  const email = testEmail("kid");
+  await signIn(page, email);
+  await finishWelcome(page, name, 1, 1990);
+  await expect(page).toHaveURL(/\/home$/);
+  const [row] = await sql<{ id: string }>(
+    `UPDATE "user" SET "birthDate" = (now() - interval '12 years 6 months')::date, "isMinor" = true,
+       "createdAt" = now() - interval '200 days' WHERE email = $1 RETURNING id`,
+    [email],
+  );
+  await sql(
+    `INSERT INTO guardian_request (id, "userId", "guardianEmail", "tokenHash", "expiresAt", decision, "decidedAt", "agreedTo")
+     VALUES ($1 || '-yes', $1, $2, $1, now(), 'approved', now() - interval '199 days', 'terms 0.1')`,
+    [row!.id, parent],
+  );
+  return { page, email, id: row!.id };
+}
+
+test("two answers at once do not doom an account, and a mistaken one can be undone", async ({
+  browser,
+}) => {
+  test.slow();
+  const parent = testEmail("two");
+  const kid = await approvedChild(browser, "Tia Two", parent);
+  const mum = await visitor(browser);
+  await openParentPage(mum, parent);
+  const tab = await mum.context().newPage();
+  await tab.goto("/parent");
+  await mum.getByRole("button", { name: /^Take back permission/ }).click();
+  await tab.getByRole("button", { name: /^This is not my child/ }).click();
+  await Promise.all([
+    mum.getByRole("button", { name: "Take it back" }).click(),
+    tab.getByRole("button", { name: "Not my child", exact: true }).click(),
+  ]);
+  await expect(mum.getByRole("dialog")).toHaveCount(0);
+  await expect(tab.getByRole("dialog")).toHaveCount(0);
+  const [now] = await sql<{ gone: boolean; decision: string }>(
+    `SELECT u."guardianWithdrawnAt" IS NOT NULL AS gone, g.decision
+     FROM "user" u JOIN guardian_request g ON g."userId" = u.id WHERE u.id = $1`,
+    [kid.id],
+  );
+  expect(now!.gone).toBe(now!.decision === "approved");
+
+  // Whichever it was, the parent can undo it on the page they see now.
+  await mum.goto("/parent");
+  await mum
+    .getByRole("button", { name: /^(Give permission again|This is my child after all)/ })
+    .click();
+  await mum.getByRole("button", { name: /^Yes/ }).click();
+  await expect(mum.getByRole("button", { name: /^Take back permission/ })).toBeVisible();
+  expect(await status(kid.id)).toBe("active");
+
+  // Said by mistake: the child hears why, and it can be taken back too.
+  await mum.getByRole("button", { name: /^This is not my child/ }).click();
+  await mum.getByRole("button", { name: "Not my child", exact: true }).click();
+  await expect(mum.getByText(/^You said that this is not your child/)).toBeVisible();
+  await latestEmail(kid.email, /^We need to ask a parent again/);
+  await signIn(kid.page, kid.email);
+  await expect(
+    kid.page.getByRole("heading", { name: "That was not the right address" }),
+  ).toBeVisible();
+  await expect(
+    kid.page.getByText(/^If nobody says yes, your account is deleted after/),
+  ).toBeVisible();
+
+  // Another wrong address that says "delete it" closes the account, and does not erase it at once.
+  const wrong = testEmail("wrong");
+  await kid.page.getByLabel("Parent or guardian's email").fill(wrong);
+  await kid.page.getByRole("button", { name: "Send request" }).click();
+  await expect(kid.page.getByText(`Sent to ${wrong}.`)).toBeVisible();
+  const them = await visitor(browser);
+  await them.goto(`${await questionFor(wrong)}?answer=no`);
+  await them.getByRole("button", { name: "Yes, delete my child's account" }).click();
+  await expect(them.getByRole("heading", { name: "Your answer is saved" })).toBeVisible();
+  const tick = () =>
+    them.request.post("/api/jobs/tick", {
+      headers: { authorization: `Bearer ${process.env.JOBS_SECRET}` },
+    });
+  expect((await tick()).ok()).toBe(true);
+  expect(await status(kid.id)).toBe("pending_guardian");
+  await kid.page.goto("/waiting");
+  await expect(
+    kid.page.getByRole("heading", { name: "Your account is closed for now" }),
+  ).toBeVisible();
+
+  // The child writes to us: staff stop it and ask for another parent.
+  const admin = await visitor(browser);
+  await joinFromInvite(admin, await ownerInvitePath(testEmail("owner")), "Olu Owner");
+  await admin.goto(`/admin/users/${kid.id}`);
+  await openAct(admin, "Ask for another parent");
+  await admin.locator("#reason-replace").fill("A wrong address answered");
+  await admin.getByRole("button", { name: "Ask for another parent" }).click();
+  await expect(admin.getByText("Took back permission")).toHaveCount(0);
+  await sql(`UPDATE "user" SET "updatedAt" = now() - interval '9 days' WHERE id = $1`, [kid.id]);
+  expect((await tick()).ok()).toBe(true);
+  await signIn(kid.page, kid.email);
+  await expect(
+    kid.page.getByRole("heading", { name: "We need to ask another parent" }),
+  ).toBeVisible();
+
+  // Turning 13 while waiting ends the waiting.
+  await sql(
+    `UPDATE "user" SET "birthDate" = (now() - interval '13 years 2 months')::date WHERE id = $1`,
+    [kid.id],
+  );
+  await kid.page.goto("/waiting");
+  await expect(kid.page).toHaveURL(/\/home$/);
+});
+
+test("a friend of the same age cannot say yes", async ({ browser }) => {
+  const friend = await approvedChild(browser, "Finn Friend", testEmail("friendsmum"));
+  const kid = await child(browser, "Nora New", friend.email);
+  const link = await questionFor(friend.email);
+  await friend.page.goto(link);
+  await expect(friend.page.getByRole("heading", { name: "This needs an adult" })).toBeVisible();
+  expect(await status(kid.id)).toBe("pending_guardian");
 });
 
 test("time: a week to change one's mind, then erased; and a late question is not cut off", async ({

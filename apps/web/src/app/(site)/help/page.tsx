@@ -36,7 +36,7 @@ const faqs: { q: string; a: ReactNode }[] = [
   },
   {
     q: "How old do I need to be?",
-    a: "At least 12. People aged 12 need a parent or guardian to set up or approve their account.",
+    a: "At least 12. People aged 12 need a parent or guardian to approve their account. Parents can see the classes, or take permission back, at /parent.",
   },
   {
     q: "Will I need a password?",

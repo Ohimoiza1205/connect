@@ -8,7 +8,8 @@ import { serverEnv } from "@/lib/env";
 import { maskEmail } from "@/lib/mask-email";
 import { longDate } from "@/lib/relative-time";
 import { db } from "@/server/db";
-import { erasedAfterWithdrawal } from "@/server/guardian";
+import { erasedAfterWithdrawal, unansweredUntil } from "@/server/guardian";
+import { graduate } from "@/server/guardian-age";
 import { getSession } from "@/server/session";
 
 export const metadata: Metadata = { title: "Waiting for approval" };
@@ -17,10 +18,11 @@ export default async function WaitingPage() {
   const session = await getSession();
   if (!session) redirect("/sign-in");
   if (session.user.status !== "pending_guardian") redirect("/continue");
-  const [child, last] = await Promise.all([
+  if (await graduate(session.user.id)) redirect("/continue");
+  const [child, last, refusal] = await Promise.all([
     db().user.findUnique({
       where: { id: session.user.id },
-      select: { guardianWithdrawnAt: true },
+      select: { guardianWithdrawnAt: true, createdAt: true },
     }),
     db().guardianRequest.findFirst({
       // Not decided is empty in the database, and "not superseded" alone would leave those out.
@@ -29,6 +31,11 @@ export default async function WaitingPage() {
         OR: [{ decision: null }, { decision: { not: "superseded" } }],
       },
       orderBy: { createdAt: "desc" },
+    }),
+    db().guardianRequest.findFirst({
+      where: { userId: session.user.id, decision: { in: ["not_parent", "replaced"] } },
+      orderBy: { decidedAt: "desc" },
+      select: { decidedAt: true },
     }),
   ]);
   const contact = serverEnv().CONTACT_EMAIL;
@@ -42,8 +49,8 @@ export default async function WaitingPage() {
           account is deleted on {longDate(erasedAfterWithdrawal(child.guardianWithdrawnAt), "UTC")}.
         </StepHeading>
         <p className="text-text-2">
-          Talk to them if you can. If something about this worries you, talk to an adult you trust,
-          such as a teacher, or write to us at{" "}
+          Talk to them if you can. If you think it was not them, or something about this worries
+          you, talk to an adult you trust, such as a teacher, or write to us at{" "}
           <a href={`mailto:${contact}`} className="text-accent underline">
             {contact}
           </a>
@@ -69,6 +76,11 @@ export default async function WaitingPage() {
           The person at {maskEmail(last.guardianEmail)} told us that they are not your parent or
           guardian. Check the address with your parent and try again.
         </StepHeading>
+      ) : last?.decision === "replaced" ? (
+        <StepHeading title="We need to ask another parent">
+          The permission you had does not count any more. Give us the email address of another
+          parent or guardian. Nothing in your account was deleted.
+        </StepHeading>
       ) : last && !last.decidedAt ? (
         <StepHeading title="Your parent did not answer in time">
           The link we sent to {maskEmail(last.guardianEmail)} worked for 7 days. Send a new one, and
@@ -81,6 +93,12 @@ export default async function WaitingPage() {
         </StepHeading>
       )}
       <GuardianForm submitLabel={open ? "Send to another email" : "Send request"} />
+      {child ? (
+        <p className="text-sm text-text-2">
+          If nobody says yes, your account is deleted after{" "}
+          {longDate(unansweredUntil(child, refusal?.decidedAt ?? null), "UTC")}.
+        </p>
+      ) : null}
       <Export />
       <SignOutButton />
     </div>

@@ -1,6 +1,6 @@
 BEGIN;
 -- A parent who approved a 12-year-old can come back: see that the account is on, and take the
--- permission back (D-065).
+-- permission back (D-066).
 ALTER TABLE "user" ADD COLUMN "guardianWithdrawnAt" TIMESTAMP(3);
 ALTER TABLE "guardian_request" ADD COLUMN "agreedTo" TEXT;
 ALTER TABLE "guardian_request" ADD COLUMN "seenAt" TIMESTAMP(3);

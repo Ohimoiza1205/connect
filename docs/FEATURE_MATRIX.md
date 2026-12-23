@@ -17,7 +17,7 @@
 | Accounts | Data export | ACC-09 | P1 | 16 | Built (zip download in Settings, Privacy) |
 | Accounts | Policy acceptance records | ACC-10 | P0 | 05 | Built |
 | Accounts | Age gate (12+) | ACC-11 | P0 | 05 | Built |
-| Accounts | Parental consent and minor protections | ACC-12 | P0 | 05 / 16 | In progress (email approval by a parent built; needs legal review before any under-13 user, D-022) |
+| Accounts | Parental consent and minor protections | ACC-12 | P0 | 05 / 16 | In progress (email approval, parent page and taking permission back built, D-066; needs legal review before any under-13 user, D-022) |
 | Meetings | Instant meetings | MEET-01 | P0 | 07 / 08 | Built |
 | Meetings | Join by link or code, pre-join check | MEET-02 | P0 | 08 | Built (camera preview, device choice, microphone level, permission help) |
 | Meetings | Scheduling | MEET-03 | P0 | 07 | Built (create, edit, cancel, time zones) |

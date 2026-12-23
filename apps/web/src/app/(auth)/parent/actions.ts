@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import type { FormResult } from "@/components/classes/action-form";
 import { normaliseEmail } from "@/server/crypto";
-import { notMyChild, restorePermission, withdrawPermission } from "@/server/guardian";
+import { changePermission } from "@/server/guardian";
 import { clientIp } from "@/server/ip";
 import { log, errorText } from "@/server/ops/log";
 import {
@@ -28,7 +28,7 @@ export async function askForParentLink(_prev: FormResult, form: FormData): Promi
     }
   });
   return {
-    ok: `If ${email.data} gave permission for a child, a link is on its way. It works for 30 minutes.`,
+    ok: `If ${email.data} gave permission for a child, a link is on its way. It works for 30 minutes. You can ask 3 times an hour: use the newest email.`,
   };
 }
 
@@ -43,12 +43,13 @@ export async function closeParentPageAction() {
   redirect("/parent");
 }
 
-const CHANGES = { withdraw: withdrawPermission, restore: restorePermission, notMine: notMyChild };
+const KINDS = ["withdraw", "restore", "not_mine", "mine_after_all"] as const;
 
 /** Every change asks again who is there: the page may have been open for an hour. */
-export async function changePermission(kind: keyof typeof CHANGES, requestId: string) {
+export async function changePermissionAction(kind: (typeof KINDS)[number], requestId: string) {
   const email = await parentEmail();
-  const change = Object.hasOwn(CHANGES, kind) ? CHANGES[kind] : null;
-  if (email && change) await change(email, String(requestId), await headers());
+  if (email && KINDS.includes(kind)) {
+    await changePermission(kind, email, String(requestId), await headers());
+  }
   redirect("/parent");
 }

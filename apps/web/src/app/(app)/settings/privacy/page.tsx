@@ -44,8 +44,8 @@ export default async function PrivacySettingsPage() {
           </h2>
           <p className="text-text-2">
             {maskEmail(parent.guardianEmail)} said yes to your account. Until you are 13 they can
-            see that it is on, your name and email address, your classes and who teaches them. They
-            can also close the account.
+            see whether it is on, paused or going to be deleted, your name and email address, your
+            classes and who teaches them. They can also close the account.
           </p>
           <p className="text-text-2">
             They cannot see your messages, calls, meetings, grades, who you talk to, or anyone you

@@ -2,6 +2,7 @@ import "server-only";
 import { restingStatus } from "./age";
 import { disconnectPerson, endHostedRooms } from "./calls/live";
 import { db } from "./db";
+import { lockUser } from "./lock-user";
 
 /**
  * Pausing and un-pausing an account. Everything that takes a person's access away goes through
@@ -32,22 +33,21 @@ export async function suspendUser(userId: string): Promise<boolean> {
 export async function reactivateUser(
   userId: string,
 ): Promise<"active" | "pending_guardian" | null> {
-  const prisma = db();
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      status: true,
-      birthDate: true,
-      onboardedAt: true,
-      guardianWithdrawnAt: true,
-      guardianRequests: { where: { decision: "approved" }, select: { id: true }, take: 1 },
-    },
+  return db().$transaction(async (tx) => {
+    await lockUser(tx, userId);
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: {
+        status: true,
+        birthDate: true,
+        onboardedAt: true,
+        guardianWithdrawnAt: true,
+        guardianRequests: { where: { decision: "approved" }, select: { id: true }, take: 1 },
+      },
+    });
+    if (user?.status !== "suspended") return null;
+    const status = restingStatus({ ...user, approvedByGuardian: user.guardianRequests.length > 0 });
+    await tx.user.update({ where: { id: userId }, data: { status } });
+    return status;
   });
-  if (user?.status !== "suspended") return null;
-  const status = restingStatus({ ...user, approvedByGuardian: user.guardianRequests.length > 0 });
-  const changed = await prisma.user.updateMany({
-    where: { id: userId, status: "suspended" },
-    data: { status },
-  });
-  return changed.count === 1 ? status : null;
 }

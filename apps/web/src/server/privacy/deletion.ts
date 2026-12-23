@@ -1,11 +1,13 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
-import { DELETION_GRACE_DAYS, WITHDRAWN_DAYS } from "../account";
+import { DELETION_GRACE_DAYS, ERASING, WITHDRAWN_DAYS } from "../account";
 import { audit } from "../audit";
 import { deletingMeetings, disconnectPerson } from "../calls/live";
 import { transferOwnership } from "../classes/service";
 import { db } from "../db";
 import { forgetAddress } from "../email/outbox";
+import { graduate } from "../guardian-age";
+import { lockUser } from "../lock-user";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Accounts of 12-year-olds whose parent never answered are erased after this many days. */
@@ -66,6 +68,25 @@ async function handOverClasses(userId: string) {
 
 type ErasureReason = "requested" | "unapproved_minor" | "parent_declined" | "parent_withdrew";
 
+/**
+ * The last moment to stop: from here the account counts as long overdue, so nothing can bring it
+ * back halfway, and a clean-up that fails is taken up by the next one.
+ */
+export async function claimForErasure(
+  userId: string,
+  still: Prisma.UserWhereInput = {},
+): Promise<boolean> {
+  return db().$transaction(async (tx) => {
+    await lockUser(tx, userId);
+    if ((await tx.user.count({ where: { AND: [{ id: userId }, still] } })) === 0) return false;
+    await tx.user.update({
+      where: { id: userId },
+      data: { deletionRequestedAt: ERASING, deletionByStaff: true },
+    });
+    return true;
+  });
+}
+
 /** Erase one account and everything that belongs only to it (database cascades do the rest). */
 export async function eraseAccount(userId: string, reason: ErasureReason) {
   await handOverClasses(userId);
@@ -109,7 +130,9 @@ async function unapprovedSince(now: Date): Promise<Prisma.UserWhereInput> {
     guardianWithdrawnAt: null,
     createdAt: { lte: since },
     id: { notIn: unpaused.map((e) => e.targetId).filter((x): x is string => Boolean(x)) },
-    guardianRequests: { none: { decision: "not_parent", decidedAt: { gt: since } } },
+    guardianRequests: {
+      none: { decision: { in: ["not_parent", "replaced"] }, decidedAt: { gt: since } },
+    },
     OR: [
       { createdAt: { lte: new Date(since.getTime() - 15 * DAY) } },
       { guardianRequests: { none: { decidedAt: null, expiresAt: { gt: now } } } },
@@ -123,49 +146,51 @@ async function unapprovedSince(now: Date): Promise<Prisma.UserWhereInput> {
  */
 export async function eraseDueAccounts(now = new Date(), limit = 20) {
   const prisma = db();
+  const graceOver = {
+    deletionRequestedAt: { lte: new Date(now.getTime() - DELETION_GRACE_DAYS * DAY) },
+  };
   const due = await prisma.user.findMany({
-    where: { deletionRequestedAt: { lte: new Date(now.getTime() - DELETION_GRACE_DAYS * DAY) } },
+    where: graceOver,
     select: { id: true },
     take: limit,
   });
-  // A parent said no, and erasing the account did not finish then.
-  const declined = await prisma.user.findMany({
-    where: { status: { not: "active" }, guardianRequests: { some: { decision: "declined" } } },
-    select: { id: true },
-    take: limit,
-  });
-  const withdrawnBefore = new Date(now.getTime() - WITHDRAWN_DAYS * DAY);
-  const withdrawn = await prisma.user.findMany({
-    where: { guardianWithdrawnAt: { lte: withdrawnBefore } },
-    select: { id: true },
-    take: limit,
-  });
-  const unapproved = await prisma.user.findMany({
+  // Children who turned 13 while they waited need nobody's permission any more.
+  const waiting = await prisma.user.findMany({
     where: await unapprovedSince(now),
     select: { id: true },
     take: limit,
   });
+  const unapproved = [];
+  for (const u of waiting) if (!(await graduate(u.id))) unapproved.push(u);
+  const lists: [ErasureReason, Prisma.UserWhereInput, { id: string }[] | null][] = [
+    ["requested", graceOver, due],
+    // A parent said no, and erasing the account did not finish then.
+    [
+      "parent_declined",
+      {
+        status: { not: "active" },
+        guardianWithdrawnAt: null,
+        guardianRequests: { some: { decision: "declined" }, none: { agreedTo: { not: null } } },
+      },
+      null,
+    ],
+    [
+      "parent_withdrew",
+      { guardianWithdrawnAt: { lte: new Date(now.getTime() - WITHDRAWN_DAYS * DAY) } },
+      null,
+    ],
+    ["unapproved_minor", await unapprovedSince(now), unapproved],
+  ];
   // One account that cannot be erased must not keep everyone after it waiting.
   let erased = 0;
   let failure: unknown;
-  for (const [list, reason] of [
-    [due, "requested"],
-    [declined, "parent_declined"],
-    [withdrawn, "parent_withdrew"],
-    [unapproved, "unapproved_minor"],
-  ] as const) {
+  for (const [reason, still, found] of lists) {
+    const list =
+      found ?? (await prisma.user.findMany({ where: still, select: { id: true }, take: limit }));
     for (const u of list) {
       try {
-        // A parent may have answered since the list was made.
-        if (reason === "unapproved_minor" || reason === "parent_withdrew") {
-          const still = await prisma.user.count({
-            where:
-              reason === "parent_withdrew"
-                ? { id: u.id, guardianWithdrawnAt: { lte: withdrawnBefore } }
-                : { AND: [{ id: u.id }, await unapprovedSince(now)] },
-          });
-          if (still === 0) continue;
-        }
+        // Someone may have answered, or kept their account, since the list was made.
+        if (!(await claimForErasure(u.id, still))) continue;
         await eraseAccount(u.id, reason);
         erased++;
       } catch (error) {

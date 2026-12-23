@@ -7,6 +7,7 @@ describe("emails to a parent", () => {
     expect(plainName("https://evil.com")).toBe("https evil com");
     expect(plainName("Anne-Marie O'Neil Žofia")).toBe("Anne-Marie O'Neil Žofia");
     expect(plainName("x".repeat(80))).toHaveLength(40);
+    expect(plainName("Bank alert 0800 555 0199")).toBe("Bank alert");
     expect(plainName("///")).toBe("A child");
   });
 });

@@ -4,7 +4,7 @@ import { StepHeading } from "@/components/auth/parts";
 import { SendingButton } from "@/components/auth/sending-button";
 import { buttonVariants } from "@/components/ui/button";
 import { serverEnv } from "@/lib/env";
-import { openRequest } from "@/server/guardian";
+import { addressOfMinor, openRequest } from "@/server/guardian";
 import { decideGuardianRequest } from "./actions";
 
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-/** A parent or guardian decides about a 12-year-old's account (D-012, D-065, ACC-12). */
+/** A parent or guardian decides about a 12-year-old's account (D-012, D-066, ACC-12). */
 export default async function GuardianPage({
   params,
   searchParams,
@@ -39,6 +39,14 @@ export default async function GuardianPage({
     );
   }
   const { name, email } = request.user;
+  if (await addressOfMinor(request.guardianEmail)) {
+    return (
+      <StepHeading title="This needs an adult">
+        This email address belongs to a Connect account of someone under 18, so it cannot give
+        permission for {name}. {name} can send the question to a parent or guardian instead.
+      </StepHeading>
+    );
+  }
 
   if ((await searchParams).answer === "no") {
     return (
@@ -54,7 +62,8 @@ export default async function GuardianPage({
               Yes, delete my child&apos;s account
             </SendingButton>
             <p className="text-sm text-text-2">
-              It is deleted at once, with everything in it. This cannot be undone.
+              A new account is deleted at once, and this cannot be undone. One that was in use
+              before is closed at once and deleted in 7 days.
             </p>
           </div>
           <div className="space-y-2">
@@ -85,7 +94,7 @@ export default async function GuardianPage({
         items={[
           "What they write, upload and draw: messages, class posts, schoolwork, notes, files and whiteboards.",
           "Their grades and feedback, and which meetings and calls they were in. Not the sound or picture.",
-          "Now we have only their name, email address, month of birth, and your address.",
+          "Today we have their name, email address, month of birth, time zone and how they signed in (device and network address), and your address.",
         ]}
       />
       <Facts
@@ -114,7 +123,7 @@ export default async function GuardianPage({
           Privacy Policy
         </Link>{" "}
         says we use their data. Both are drafts until a lawyer has checked them. If you do not
-        answer, the account stays closed and is deleted 30 days after it was made. Questions:{" "}
+        answer, the account stays closed and is then deleted. Questions:{" "}
         <a href={`mailto:${contact}`} className="text-accent underline">
           {contact}
         </a>

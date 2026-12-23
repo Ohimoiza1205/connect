@@ -82,6 +82,7 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
           decidedAt: true,
           agreedTo: true,
           seenAt: true,
+          closedAt: true,
         },
       },
       tipDismissals: { select: { tipId: true, at: true } },

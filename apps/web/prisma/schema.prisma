@@ -33,7 +33,7 @@ model User {
   deletionRequestedAt DateTime?
   /// True when staff asked for the deletion: the person cannot cancel it themselves.
   deletionByStaff     Boolean   @default(false)
-  /// When a parent took back their permission (D-065). The account waits, and is erased a week later.
+  /// When a parent took back their permission (D-066). The account waits, and is erased a week later.
   guardianWithdrawnAt DateTime?
   /// "Don't show tips again" (D-026).
   tipsOff             Boolean   @default(false)
@@ -177,7 +177,7 @@ model GuardianRequest {
   @@map("guardian_request")
 }
 
-/// How a parent without an account opens the parent page (D-065): an emailed link, then half an hour.
+/// How a parent without an account opens the parent page (D-066): an emailed link, then half an hour.
 model ParentAccess {
   id        String    @id @default(cuid())
   /// SHA-256 of the token in the link or in the cookie.

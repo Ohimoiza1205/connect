@@ -126,6 +126,7 @@ const LABELS: Record<AuditAction, string> = {
   guardian_withdrew: "Parent took back permission",
   guardian_restored: "Parent gave permission again",
   admin_closed_parent_page: "Closed the parent page of an account",
+  admin_replaced_parent: "Put a parent aside and asked for another",
   admin_opened_parent_page: "Opened the parent page of an account",
   profile_updated: "Changed profile",
   deletion_requested: "Asked to delete account",

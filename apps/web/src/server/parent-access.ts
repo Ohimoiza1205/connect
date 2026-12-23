@@ -9,7 +9,7 @@ import { parentLinkEmail } from "./mail";
 import { consume, networkKey } from "./rate";
 
 /**
- * How a parent opens the parent page (D-065). They have no account: a link goes to the address
+ * How a parent opens the parent page (D-066). They have no account: a link goes to the address
  * that approved the child, works once within half an hour, and opens the page for half an hour.
  */
 const COOKIE = "connect_parent";
