@@ -7,6 +7,7 @@ import {
   type Ticket,
   type WhiteboardHandle,
 } from "@/components/board/types";
+import { cn } from "@/lib/cn";
 import { Whiteboard } from "@/components/board/whiteboard";
 
 /**
@@ -18,6 +19,7 @@ export function BoardStage(props: { code: string; userName: string; onClose: () 
   const [status, setStatus] = useState<SyncStatus>("connecting");
   const [ticket, setTicket] = useState<Extract<Ticket, { kind: "ok" }> | null>(null);
   const [saving, setSaving] = useState(false);
+  const [options, setOptions] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const handle = useRef<WhiteboardHandle | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -59,17 +61,34 @@ export function BoardStage(props: { code: string; userName: string; onClose: () 
       aria-label="Whiteboard"
       className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-white text-text"
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-subtle px-3 py-2 text-sm">
-        <h2 className="font-semibold">Whiteboard</h2>
-        <span className="text-muted" role="status" aria-live="polite">
+      <div className="relative flex items-center gap-3 border-b border-border-subtle px-3 py-1.5 text-sm">
+        <h2 className="shrink-0 font-semibold whitespace-nowrap">Whiteboard</h2>
+        <span className="min-w-0 truncate text-muted" role="status" aria-live="polite">
           {note ?? STATUS_TEXT[status]}
         </span>
-        <div className="ml-auto flex flex-wrap items-center gap-3">
+        {ticket && (ticket.isHost || !ticket.readOnly) ? (
+          <button
+            type="button"
+            aria-expanded={options}
+            onClick={() => setOptions((o) => !o)}
+            className="ml-auto hidden h-11 shrink-0 rounded-md px-3 font-medium hover:bg-surface cramped:block"
+          >
+            Options
+          </button>
+        ) : null}
+        <div
+          className={cn(
+            "ml-auto flex items-center gap-3",
+            // One row on a small screen: what is drawn needs the space.
+            "cramped:absolute cramped:top-full cramped:right-2 cramped:z-20 cramped:flex-col cramped:items-stretch cramped:rounded-lg cramped:border cramped:border-border cramped:bg-raised cramped:p-3 cramped:shadow-[0_8px_28px_rgba(20,23,28,0.2)]",
+            options ? null : "cramped:hidden",
+          )}
+        >
           {ticket?.isHost ? (
-            <label className="flex items-center gap-2">
+            <label className="flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
-                className="size-4"
+                className="size-5"
                 checked={ticket.attendeesCanDraw ?? true}
                 disabled={saving}
                 onChange={(e) => void setEveryoneDraws(e.target.checked)}
@@ -94,21 +113,25 @@ export function BoardStage(props: { code: string; userName: string; onClose: () 
               />
               <button
                 type="button"
-                onClick={() => fileInput.current?.click()}
-                className="rounded-md border border-border-strong px-3 py-1 hover:bg-surface"
+                onClick={() => {
+                  setOptions(false);
+                  fileInput.current?.click();
+                }}
+                className="h-11 rounded-md border border-border-strong px-3 hover:bg-surface"
               >
                 Import PDF or image
               </button>
             </>
           ) : null}
-          <button
-            type="button"
-            onClick={props.onClose}
-            className="rounded-md px-3 py-1 hover:bg-surface"
-          >
-            Close whiteboard
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={props.onClose}
+          aria-label="Close whiteboard"
+          className="h-11 shrink-0 rounded-md px-3 hover:bg-surface"
+        >
+          Close<span className="cramped:hidden"> whiteboard</span>
+        </button>
       </div>
       <div className="relative min-h-0 flex-1">
         <Whiteboard

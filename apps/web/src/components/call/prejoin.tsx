@@ -164,16 +164,16 @@ export function PreJoin(props: {
     if (!props.busy && nameOk) props.onJoin({ micOn, camOn, micId, camId, name: name.trim() });
   };
   return (
-    <div className="mx-auto grid w-full max-w-[62.5rem] gap-x-10 gap-y-5 px-5 py-6 md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-[1fr_1fr] md:py-10">
+    <div className="mx-auto grid w-full max-w-[62.5rem] gap-x-10 gap-y-5 px-5 py-6 md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-[1fr_1fr] md:py-10 flat:gap-y-2 flat:py-3">
       {/* One heading, first in reading order: above the picture on a phone, beside it on a computer. */}
       <div className="md:col-start-2 md:self-end">
-        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight wrap-anywhere">
+        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight wrap-anywhere flat:text-xl">
           {props.title}
         </h1>
         {props.hostName ? <p className="mt-1 text-text-2">With {props.hostName}</p> : null}
       </div>
       <div className="md:col-start-1 md:row-span-2 md:row-start-1 md:self-center">
-        <div className="grid aspect-video place-items-center overflow-hidden rounded-xl bg-surface">
+        <div className="mx-auto grid aspect-video place-items-center overflow-hidden rounded-xl bg-surface flat:h-[calc(100dvh-10.25rem)] flat:max-h-60 flat:max-w-full">
           {camOn ? (
             <video
               ref={videoRef}
@@ -183,7 +183,15 @@ export function PreJoin(props: {
               aria-label="Your camera preview"
             />
           ) : (
-            <Avatar id={props.userId ?? "guest"} name={name || "?"} size={112} />
+            <>
+              {name.trim() ? (
+                <Avatar id={props.userId ?? "guest"} name={name} size={112} />
+              ) : (
+                <span className="text-muted">
+                  <CallIcon name="camOff" size={56} />
+                </span>
+              )}
+            </>
           )}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -205,7 +213,7 @@ export function PreJoin(props: {
           />
           <details className="group ml-auto max-sm:w-full">
             <summary className="flex h-12 cursor-pointer list-none items-center rounded-md px-3 text-text-2 underline-offset-4 hover:underline max-sm:px-0 [&::-webkit-details-marker]:hidden">
-              Change microphone or camera
+              Change<span className="flat:sr-only">&nbsp;microphone or camera</span>
             </summary>
             <div className="grid gap-2 sm:absolute sm:z-10 sm:w-80 sm:rounded-xl sm:border sm:border-border sm:bg-raised sm:p-4 sm:shadow-[0_8px_28px_rgba(20,23,28,0.14)]">
               <DeviceSelect

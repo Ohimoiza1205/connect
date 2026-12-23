@@ -7,9 +7,12 @@ import {
   RoomEvent,
   Track,
   type LocalAudioTrack,
+  type LocalVideoTrack,
   type Participant,
 } from "livekit-client";
 import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
+import { firstName } from "@/lib/names";
+import { stayAwake } from "@/lib/stay-awake";
 import { dismissTip } from "@/server/actions/meetings";
 import { AlonePanel } from "./alone-panel";
 import { Calling, type Other } from "./calling";
@@ -195,6 +198,9 @@ export function InCall(props: {
   const [notice, setNotice] = useState<string | null>(
     () => props.arrival ?? (breakout.room ? `You are in Room ${breakout.room}.` : null),
   );
+  /** Someone drew attention to the chat while it was closed: their words, for a moment. */
+  const [said, setSaid] = useState<{ from: string; text: string } | null>(null);
+  const [drawing, setDrawing] = useState(false);
   const [layout, setLayout] = useState<"gallery" | "speaker">("gallery");
   // When each person started sharing, so the newest share takes the stage.
   const [shareStarted, setShareStarted] = useState<ReadonlyMap<string, number>>(new Map());
@@ -391,12 +397,20 @@ export function InCall(props: {
             setNotice(
               sm.action === "cohost"
                 ? "You are now a co-host. You can use host controls."
-                : "The host is letting you talk. Unmute when you are ready.",
+                : room.localParticipant.isMicrophoneEnabled
+                  ? "The host is letting you talk. Go ahead."
+                  : "The host is letting you talk. Unmute when you are ready.",
             );
           } else if (sm.t === "move") {
             const lp = room.localParticipant;
             onMove(
-              { ...props.choices, micOn: lp.isMicrophoneEnabled, camOn: lp.isCameraEnabled },
+              {
+                ...props.choices,
+                micOn: lp.isMicrophoneEnabled,
+                camOn: lp.isCameraEnabled,
+                micId: room.getActiveDevice("audioinput") ?? props.choices.micId,
+                camId: room.getActiveDevice("videoinput") ?? props.choices.camId,
+              },
               sm.closed ? "Breakout rooms have closed. You are back in the main room." : null,
             );
           }
@@ -458,7 +472,10 @@ export function InCall(props: {
               mine: false,
             },
           ]);
-          if (panelRef.current !== "chat") setUnread((n) => n + 1);
+          if (panelRef.current !== "chat") {
+            setUnread((n) => n + 1);
+            setSaid({ from: participant.name ?? "Someone", text: msg.text });
+          }
           setAnnounce(`Message from ${participant.name}: ${msg.text}`);
         }
       })
@@ -593,11 +610,18 @@ export function InCall(props: {
     );
   }, [cameraTrack, effect]);
 
-  // One tip per call, never in the first two minutes or while the person is talking (D-026).
+  // A phone does not go to sleep in the middle of a call.
+  useEffect(() => stayAwake(), []);
+
+  // One tip per call, never in the first two minutes or while the person is talking (D-026), and
+  // never in a lesson or over something that people are looking at.
+  const looking = useEffectEvent(
+    () => boardOpen || props.className !== null || props.direct !== null || sharingIds().length > 0,
+  );
   useEffect(() => {
     if (!props.tip) return;
     const timer = setInterval(() => {
-      if (!room.localParticipant.isSpeaking) {
+      if (!room.localParticipant.isSpeaking && !looking()) {
         setShowTip(true);
         clearInterval(timer);
       }
@@ -622,6 +646,12 @@ export function InCall(props: {
     const timer = setTimeout(() => setNotice(null), 6000);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    if (!said) return;
+    const timer = setTimeout(() => setSaid(null), 9000);
+    return () => clearTimeout(timer);
+  }, [said]);
 
   // The breakout timer counts down once a second.
   useEffect(() => {
@@ -679,14 +709,14 @@ export function InCall(props: {
     (id) => room.remoteParticipants.get(id) ?? [],
   );
   const shown: Participant[] = [...remotes, local];
-  const sharing = everyone
-    .filter((p) => p.getTrackPublication(Track.Source.ScreenShare))
-    .map((p) => p.identity);
+  const sharing = sharingIds();
   const presenterId = currentPresenter(sharing, shareStarted);
   const presenter = everyone.find((p) => p.identity === presenterId) ?? null;
   const shareSid = presenter?.getTrackPublication(Track.Source.ScreenShare)?.trackSid;
   const canShareHere = typeof window !== "undefined" && screenShareSupported(navigator);
   const sharingNow = local.isScreenShareEnabled;
+  /** We share our own screen and do not draw on it. */
+  const presenting = presenter?.isLocal === true && !drawing;
   const speaker =
     layout === "speaker" && everyone.length > 1
       ? (everyone.find((p) => p.identity === lastSpeaker && !p.isLocal) ??
@@ -694,6 +724,31 @@ export function InCall(props: {
         null)
       : null;
 
+  function sharingIds() {
+    return [room.localParticipant, ...room.remoteParticipants.values()]
+      .filter((p) => p.getTrackPublication(Track.Source.ScreenShare))
+      .map((p) => p.identity);
+  }
+  /** From the host's breakout room back to everyone. Our server then tells this page to move. */
+  async function backToMain() {
+    const res = await fetch(`/api/meetings/${props.code}/room`, { method: "DELETE" }).catch(
+      () => null,
+    );
+    if (!res?.ok) setNotice("That did not work. Check your connection and try again.");
+  }
+  /** The other side of the phone: to show what you see. */
+  async function turnCamera() {
+    const track = local.getTrackPublication(Track.Source.Camera)?.videoTrack as
+      LocalVideoTrack | undefined;
+    const now = track?.mediaStreamTrack.getSettings().facingMode;
+    await track
+      ?.restartTrack({
+        facingMode: now === "environment" ? "user" : "environment",
+        resolution: { width: 1280, height: 720 },
+      })
+      .catch(() => setNotice("The other camera could not start."));
+    refresh();
+  }
   async function post(path: "lobby" | "moderate" | "breakouts", body: object) {
     await fetch(`/api/meetings/${props.code}/${path}`, {
       method: "POST",
@@ -931,7 +986,7 @@ export function InCall(props: {
         noiseSuppression: on,
         echoCancellation: true,
         autoGainControl: true,
-        deviceId: props.choices.micId,
+        deviceId: room.getActiveDevice("audioinput") ?? props.choices.micId,
       })
       .catch(() => setNotice("Your microphone could not be restarted. Please try again."));
   }
@@ -955,12 +1010,16 @@ export function InCall(props: {
   function openChat() {
     setPanel((p) => (p === "chat" ? "none" : "chat"));
     setUnread(0);
+    setSaid(null);
   }
   function toggleNotes() {
     setPanel((p) => (p === "notes" ? "none" : "notes"));
     setNewNotes(false);
   }
   // Guests have no account to keep notes for, and a direct call is only a conversation.
+  const direct = props.direct !== null;
+  // Phones and tablets have a camera on each side.
+  const canTurn = camOn && typeof window !== "undefined" && matchMedia("(pointer: coarse)").matches;
   const keepsNotes = !props.direct && role !== "guest";
   /** Like putting down a phone: over for both. */
   async function hangUp() {
@@ -994,10 +1053,6 @@ export function InCall(props: {
       .filter((h) => !hands.has(h.id))
       .map((h) => (h.room === breakout.room ? { ...h, room: null } : h)),
   ];
-  // On a phone People is inside More, so the button shows that someone is waiting.
-  const narrowBadge =
-    isMod && typeof window !== "undefined" && window.innerWidth < 768 ? waiting.length : 0;
-
   // The two shortcuts people know from Meet, and Escape to close a panel.
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === "Escape" && panel !== "none" && !document.querySelector("[data-menu]")) {
@@ -1173,13 +1228,17 @@ export function InCall(props: {
             </div>
           ) : null}
           {presenter || boardOpen || speaker ? (
-            <div className="flex min-h-0 flex-1 gap-2 max-lg:flex-col-reverse">
+            <div
+              className={`flex min-h-0 flex-1 gap-2 ${presenting ? "flex-col" : "max-lg:flex-col-reverse"}`}
+            >
               {presenter ? (
                 <ShareStage
                   key={shareSid ?? presenter.identity}
                   room={room}
                   presenter={presenter}
                   isHost={isMod}
+                  drawing={drawing}
+                  onDrawing={setDrawing}
                   onStopOwn={() => void toggleShare()}
                   onStopTheirs={(trackSid) =>
                     void post("moderate", {
@@ -1200,20 +1259,32 @@ export function InCall(props: {
                   <Tile participant={speaker} hand={hands.has(speaker.identity)} />
                 </section>
               ) : null}
-              {/* Other video moves to a strip beside the stage, or above it on small screens. */}
-              <section
-                className="flex shrink-0 gap-2 max-lg:h-20 max-lg:overflow-x-auto lg:w-48 lg:flex-col lg:overflow-y-auto [@media(max-height:480px)]:hidden"
-                aria-label="Other video"
-              >
-                {shown
-                  .filter((p) => p !== speaker)
-                  .slice(0, 6)
-                  .map((p) => (
-                    <div key={p.identity} className="aspect-video shrink-0">
-                      <Tile participant={p} hand={hands.has(p.identity)} small />
-                    </div>
-                  ))}
-              </section>
+              {presenting ? (
+                // Your own screen needs no space here: the people do.
+                <Gallery
+                  remotes={remotes}
+                  local={local}
+                  hands={hands}
+                  onMore={() => setPanel("people")}
+                />
+              ) : (
+                // Other video moves to a strip beside the stage, or above it on small screens.
+                <section
+                  className="flex shrink-0 gap-2 max-lg:h-20 max-lg:overflow-x-auto lg:w-48 lg:flex-col lg:overflow-y-auto flat:hidden"
+                  aria-label="Other video"
+                >
+                  {shown
+                    .filter((p) => p !== speaker)
+                    .slice(0, 6)
+                    .map((p) => (
+                      <div key={p.identity} className="relative aspect-video shrink-0">
+                        <div className="absolute inset-0">
+                          <Tile participant={p} hand={hands.has(p.identity)} small />
+                        </div>
+                      </div>
+                    ))}
+                </section>
+              )}
             </div>
           ) : props.direct && remotes.length === 0 ? (
             <Calling {...props.direct} left={hadCompany}>
@@ -1241,20 +1312,52 @@ export function InCall(props: {
               ) : null}
             </div>
           )}
-          {ccOn && captions.length > 0 ? (
-            <div
-              className="pointer-events-none absolute inset-x-0 bottom-3 z-10 mx-auto w-fit max-w-3xl space-y-0.5 rounded-md bg-black/75 px-4 py-2 text-lg leading-snug"
-              aria-label="Captions"
-              role="region"
-            >
-              {captions.map((c) => (
-                <p key={c.id}>
-                  <span className="font-semibold text-[#bdc1c6]">{c.who}: </span>
-                  {c.text}
-                </p>
-              ))}
-            </div>
-          ) : null}
+          {/* What passes by lies over the picture, so the picture never jumps. */}
+          <div
+            className={`pointer-events-none absolute inset-x-2 z-10 flex flex-col items-center gap-2 ${
+              // Above your own small picture.
+              remotes.length === 1 && !presenter && !boardOpen
+                ? "bottom-3 max-sm:bottom-24"
+                : "bottom-3"
+            }`}
+          >
+            {said ? (
+              <button
+                type="button"
+                onClick={openChat}
+                className="pointer-events-auto max-w-lg rounded-lg bg-[#2d2f33] px-4 py-2.5 text-left shadow-[0_4px_20px_rgba(0,0,0,0.5)] hover:bg-[#3a3c41]"
+              >
+                <span className="font-semibold">{said.from}</span>
+                <span className="line-clamp-3 break-words">{said.text}</span>
+              </button>
+            ) : null}
+            {notice ? (
+              <p role="alert" className="rounded-md bg-[#2d2f33] px-4 py-2 shadow-lg">
+                {notice}
+              </p>
+            ) : null}
+            {heardBy && !notice ? (
+              <p role="status" className="rounded-md bg-black/70 px-4 py-2 font-medium">
+                {remotes.length > 1
+                  ? `${Math.min(heardBy.length, remotes.length)} of ${remotes.length} people can hear you`
+                  : `${firstName(heardBy[0]!)} can hear you`}
+              </p>
+            ) : null}
+            {ccOn && captions.length > 0 ? (
+              <div
+                className="w-fit max-w-3xl space-y-0.5 rounded-md bg-black/75 px-4 py-2 text-lg leading-snug"
+                aria-label="Captions"
+                role="region"
+              >
+                {captions.map((c) => (
+                  <p key={c.id}>
+                    <span className="font-semibold text-[#bdc1c6]">{c.who}: </span>
+                    {c.text}
+                  </p>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </main>
         {panel !== "none" ? (
           <aside
@@ -1303,6 +1406,7 @@ export function InCall(props: {
                 error={effectError}
                 cameraOn={camOn}
                 noise={noise}
+                room={room}
                 onNoise={(on) => void chooseNoise(on)}
                 onChoose={(id) => {
                   setEffectError(null);
@@ -1341,24 +1445,6 @@ export function InCall(props: {
           </aside>
         ) : null}
       </div>
-      {heardBy ? (
-        <p
-          role="status"
-          className="mx-auto mb-1 px-4 py-2 text-[0.9375rem] font-medium text-[#c6dafc]"
-        >
-          {remotes.length > 1
-            ? `Your sound is reaching ${Math.min(heardBy.length, remotes.length)} of ${remotes.length} people`
-            : `Your sound is reaching ${heardBy[0]}`}
-        </p>
-      ) : null}
-      {notice ? (
-        <p
-          role="alert"
-          className="mx-auto mb-1 rounded-md bg-[#2d2f33] px-4 py-2 text-sm shadow-lg"
-        >
-          {notice}
-        </p>
-      ) : null}
       {isMod ? (
         <HandsLine
           hands={waitingHands}
@@ -1411,197 +1497,235 @@ export function InCall(props: {
           </form>
         </aside>
       ) : null}
-      <div
-        className="flex shrink-0 items-center justify-center gap-1 px-2 pt-1 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:px-3"
-        role="toolbar"
-        aria-label="Call controls"
-      >
-        <p className="hidden min-w-0 flex-1 truncate pl-2 text-[0.9375rem] font-medium xl:block">
-          {props.title}
-        </p>
-        <div className="flex items-center gap-1 max-md:w-full max-md:max-w-md max-md:justify-between">
-          <ToolButton
-            icon={micOn ? "mic" : "micOff"}
-            label={micOn ? "Mute" : "Unmute"}
-            warn={!micOn}
-            pressed={!micOn}
-            keys="Control+D"
-            onClick={() => void toggleMic()}
-          />
-          <ToolButton
-            icon={camOn ? "cam" : "camOff"}
-            label={camOn ? "Stop video" : "Start video"}
-            warn={!camOn}
-            pressed={!camOn}
-            keys="Control+E"
-            onClick={() => void toggleCam()}
-          />
-          {canShareHere ? (
+      {/* The room for buttons is measured in the reader's own letters. */}
+      <div className="@container/bar shrink-0">
+        <div
+          className="flex items-center justify-center gap-1 px-2 pt-1 pb-[calc(0.5rem+env(safe-area-inset-bottom))] @3xl/bar:px-3"
+          role="toolbar"
+          aria-label="Call controls"
+        >
+          <p className="hidden min-w-0 flex-1 truncate pl-2 text-[0.9375rem] font-medium @7xl/bar:block">
+            {props.direct ? props.direct.other.name : props.title}
+          </p>
+          <div className="flex items-center gap-1 @max-3xl/bar:w-full @max-3xl/bar:max-w-lg @max-3xl/bar:justify-between">
             <ToolButton
-              icon="share"
-              label={sharingNow ? "Stop sharing" : "Share screen"}
-              pressed={sharingNow}
-              onClick={() => void toggleShare()}
-              className="max-md:hidden"
+              icon={micOn ? "mic" : "micOff"}
+              label={micOn ? "Mute" : "Unmute"}
+              warn={!micOn}
+              pressed={!micOn}
+              keys="Control+D"
+              onClick={() => void toggleMic()}
             />
-          ) : null}
-          {/* The meeting whiteboard belongs to the main room. */}
-          {!inBreakout ? (
             <ToolButton
-              icon="board"
-              label="Whiteboard"
-              pressed={boardOpen}
-              onClick={toggleBoard}
-              className="max-md:hidden"
+              icon={camOn ? "cam" : "camOff"}
+              label={camOn ? "Stop video" : "Start video"}
+              warn={!camOn}
+              pressed={!camOn}
+              keys="Control+E"
+              onClick={() => void toggleCam()}
             />
-          ) : null}
-          <ToolButton
-            icon="hand"
-            label={handUp ? "Lower hand" : "Raise hand"}
-            pressed={handUp}
-            onClick={() => void toggleHand()}
-            className="max-md:hidden"
-          />
-          <ToolButton
-            icon="chat"
-            label="Chat"
-            pressed={panel === "chat"}
-            badge={unread}
-            onClick={openChat}
-            className="md:hidden"
-          />
-          <ToolMenu icon="more" label="More" badge={narrowBadge}>
-            <MenuItem
-              icon="people"
-              label="People"
-              badge={isMod ? waiting.length : 0}
-              onClick={() => setPanel("people")}
-              className="md:hidden"
-            />
-            <MenuItem
-              icon="hand"
-              label={handUp ? "Lower hand" : "Raise hand"}
-              pressed={handUp}
-              onClick={() => void toggleHand()}
-              className="md:hidden"
-            />
-            {!inBreakout ? (
-              <MenuItem
-                icon="board"
-                label="Whiteboard"
-                pressed={boardOpen}
-                onClick={toggleBoard}
-                className="md:hidden"
-              />
-            ) : null}
-            {canShareHere ? (
-              <MenuItem
+            {canShareHere && !direct ? (
+              <ToolButton
                 icon="share"
                 label={sharingNow ? "Stop sharing" : "Share screen"}
                 pressed={sharingNow}
                 onClick={() => void toggleShare()}
-                className="md:hidden"
+                className="@max-3xl/bar:hidden"
               />
             ) : null}
-            {keepsNotes ? (
+            {/* The meeting whiteboard belongs to the main room. */}
+            {!inBreakout && !direct ? (
+              <ToolButton
+                icon="board"
+                label="Whiteboard"
+                pressed={boardOpen}
+                onClick={toggleBoard}
+                className="@max-3xl/bar:hidden"
+              />
+            ) : null}
+            {direct ? null : (
+              <ToolButton
+                icon="hand"
+                label={handUp ? "Lower hand" : "Raise hand"}
+                pressed={handUp}
+                onClick={() => void toggleHand()}
+                className="@max-3xl/bar:hidden"
+              />
+            )}
+            <ToolButton
+              icon="chat"
+              label="Chat"
+              pressed={panel === "chat"}
+              badge={unread}
+              onClick={openChat}
+              className={direct ? undefined : "@3xl/bar:hidden"}
+            />
+            <ToolMenu
+              icon="more"
+              label="More"
+              badge={isMod && !direct ? waiting.length : 0}
+              badgeClass="@3xl/bar:hidden"
+            >
+              {canTurn ? (
+                <MenuItem
+                  icon="turn"
+                  label="Turn camera around"
+                  onClick={() => void turnCamera()}
+                />
+              ) : null}
+              {direct ? null : (
+                <>
+                  <MenuItem
+                    icon="people"
+                    label="People"
+                    badge={isMod ? waiting.length : 0}
+                    onClick={() => setPanel("people")}
+                    className="@3xl/bar:hidden"
+                  />
+                  <MenuItem
+                    icon="hand"
+                    label={handUp ? "Lower hand" : "Raise hand"}
+                    pressed={handUp}
+                    onClick={() => void toggleHand()}
+                    className="@3xl/bar:hidden"
+                  />
+                </>
+              )}
+              {!inBreakout ? (
+                <MenuItem
+                  icon="board"
+                  label="Whiteboard"
+                  pressed={boardOpen}
+                  onClick={toggleBoard}
+                  className={direct ? undefined : "@3xl/bar:hidden"}
+                />
+              ) : null}
+              {canShareHere ? (
+                <MenuItem
+                  icon="share"
+                  label={sharingNow ? "Stop sharing" : "Share screen"}
+                  pressed={sharingNow}
+                  onClick={() => void toggleShare()}
+                  className={direct ? undefined : "@3xl/bar:hidden"}
+                />
+              ) : null}
+              {keepsNotes ? (
+                <MenuItem
+                  icon="notes"
+                  label="Notes"
+                  badge={newNotes ? 1 : 0}
+                  onClick={toggleNotes}
+                  className="@5xl/bar:hidden"
+                />
+              ) : null}
               <MenuItem
+                icon="cc"
+                label="Captions"
+                pressed={ccOn}
+                onClick={() => void toggleCaptions()}
+              />
+              <MenuItem
+                icon="effects"
+                label="Background and sound"
+                onClick={() => setPanel((p) => (p === "effects" ? "none" : "effects"))}
+              />
+              {direct ? null : (
+                <MenuItem
+                  icon="speaker"
+                  label="Speaker view"
+                  pressed={layout === "speaker"}
+                  onClick={() => setLayout((l) => (l === "speaker" ? "gallery" : "speaker"))}
+                />
+              )}
+              {isMod && recordingSupported(navigator) && !recording ? (
+                <MenuItem
+                  icon="rec"
+                  label="Record"
+                  detail="Saved on your computer. Everyone is told."
+                  onClick={() => void startRecording()}
+                />
+              ) : null}
+              {isMod && !direct ? (
+                <MenuItem
+                  icon="rooms"
+                  label="Breakout rooms"
+                  onClick={() => setPanel((p) => (p === "rooms" ? "none" : "rooms"))}
+                />
+              ) : null}
+            </ToolMenu>
+            {/* The host decides what leaving means while other people are still here. */}
+            {props.direct ? (
+              <ToolButton
+                icon="end"
+                label="End call"
+                onClick={() => void hangUp()}
+                className={LEAVE}
+              />
+            ) : inBreakout || (isHost && remotes.length > 0) ? (
+              <ToolMenu icon="end" label="Leave" className={LEAVE} align="end">
+                {inBreakout ? (
+                  <MenuItem
+                    icon="rooms"
+                    label="Back to the main room"
+                    onClick={() => void backToMain()}
+                  />
+                ) : null}
+                <MenuItem
+                  icon="end"
+                  label="Leave the meeting"
+                  detail={remotes.length > 0 ? "The others can carry on without you." : undefined}
+                  onClick={() => void room.disconnect()}
+                />
+                {isHost ? (
+                  <MenuItem
+                    icon="x"
+                    label="End meeting for everyone"
+                    danger
+                    onClick={() => void post("moderate", { action: "end" })}
+                  />
+                ) : null}
+              </ToolMenu>
+            ) : (
+              <ToolButton
+                icon="end"
+                label="Leave"
+                onClick={() => void room.disconnect()}
+                className={LEAVE}
+              />
+            )}
+          </div>
+          <div
+            className={`flex-1 items-center justify-end gap-1 @max-3xl/bar:hidden ${direct ? "hidden @7xl/bar:flex" : "flex"}`}
+          >
+            {keepsNotes ? (
+              <ToolButton
                 icon="notes"
                 label="Notes"
+                pressed={panel === "notes"}
                 badge={newNotes ? 1 : 0}
                 onClick={toggleNotes}
-                className="lg:hidden"
+                className="@max-5xl/bar:hidden"
               />
             ) : null}
-            <MenuItem
-              icon="cc"
-              label="Captions"
-              pressed={ccOn}
-              onClick={() => void toggleCaptions()}
-            />
-            <MenuItem
-              icon="effects"
-              label="Background and sound"
-              onClick={() => setPanel((p) => (p === "effects" ? "none" : "effects"))}
-            />
-            <MenuItem
-              icon="speaker"
-              label="Speaker view"
-              pressed={layout === "speaker"}
-              onClick={() => setLayout((l) => (l === "speaker" ? "gallery" : "speaker"))}
-            />
-            {isMod && recordingSupported(navigator) && !recording ? (
-              <MenuItem
-                icon="rec"
-                label="Record"
-                detail="Saved on your computer. Everyone is told."
-                onClick={() => void startRecording()}
-              />
-            ) : null}
-            {isMod ? (
-              <MenuItem
-                icon="rooms"
-                label="Breakout rooms"
-                onClick={() => setPanel((p) => (p === "rooms" ? "none" : "rooms"))}
-              />
-            ) : null}
-          </ToolMenu>
-          {/* The host decides what leaving means while other people are still here. */}
-          {props.direct ? (
-            <ToolButton
-              icon="end"
-              label="End call"
-              onClick={() => void hangUp()}
-              className={LEAVE}
-            />
-          ) : isHost && remotes.length > 0 ? (
-            <ToolMenu icon="end" label="Leave" className={LEAVE} align="end">
-              <MenuItem
-                icon="end"
-                label="Leave the meeting"
-                detail="The others can carry on without you."
-                onClick={() => void room.disconnect()}
-              />
-              <MenuItem
-                icon="x"
-                label="End meeting for everyone"
-                danger
-                onClick={() => void post("moderate", { action: "end" })}
-              />
-            </ToolMenu>
-          ) : (
-            <ToolButton
-              icon="end"
-              label="Leave"
-              onClick={() => void room.disconnect()}
-              className={LEAVE}
-            />
-          )}
-        </div>
-        <div className="flex flex-1 items-center justify-end gap-1 max-md:hidden">
-          {keepsNotes ? (
-            <ToolButton
-              icon="notes"
-              label="Notes"
-              pressed={panel === "notes"}
-              badge={newNotes ? 1 : 0}
-              onClick={toggleNotes}
-              className="max-lg:hidden"
-            />
-          ) : null}
-          <ToolButton
-            icon="chat"
-            label="Chat"
-            pressed={panel === "chat"}
-            badge={unread}
-            onClick={openChat}
-          />
-          <ToolButton
-            icon="people"
-            label="People"
-            pressed={panel === "people"}
-            badge={isMod ? waiting.length : 0}
-            onClick={() => setPanel((p) => (p === "people" ? "none" : "people"))}
-          />
+            {direct ? null : (
+              <>
+                <ToolButton
+                  icon="chat"
+                  label="Chat"
+                  pressed={panel === "chat"}
+                  badge={unread}
+                  onClick={openChat}
+                />
+                <ToolButton
+                  icon="people"
+                  label="People"
+                  pressed={panel === "people"}
+                  badge={isMod ? waiting.length : 0}
+                  onClick={() => setPanel((p) => (p === "people" ? "none" : "people"))}
+                />
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -1616,7 +1740,7 @@ const endDirectCall = (meeting: string) =>
     body: JSON.stringify({ meeting }),
   }).catch(() => undefined);
 
-const LEAVE = "!bg-[#d93025] text-white hover:!bg-[#b3261e] md:ml-3";
+const LEAVE = "!bg-[#d93025] text-white hover:!bg-[#b3261e] @3xl/bar:ml-3";
 
 /** Plays everyone else's microphone. Hidden: sound has no visual. */
 function AudioRenderer({ room }: { room: Room }) {

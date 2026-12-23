@@ -92,7 +92,7 @@ export function PeoplePanel(props: {
           return (
             <li key={p.identity} className="py-1.5">
               <div className="flex items-center gap-2">
-                <CallAvatar participant={p} size={40} />
+                <CallAvatar participant={p} size="2.5rem" />
                 <span className="min-w-0 flex-1 truncate">
                   {p.isLocal ? `${p.name} (You)` : p.name}
                   <span className="block text-sm text-[#bdc1c6]">
@@ -101,7 +101,7 @@ export function PeoplePanel(props: {
                         ? "Host"
                         : r === "cohost"
                           ? "Co-host"
-                          : r === "guest"
+                          : r === "guest" && !p.name?.endsWith("(Guest)")
                             ? "Guest"
                             : "",
                       props.hands.has(p.identity) ? "Hand raised" : "",

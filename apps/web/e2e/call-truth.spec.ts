@@ -95,4 +95,27 @@ test("hands, the board, the chat and the camera in a call with breakout rooms", 
   // What was written before the rooms opened is still there.
   await mia.getByRole("button", { name: /^Chat/ }).click();
   await expect(mia.getByRole("log").getByText("Homework is on page 12")).toBeVisible();
+
+  // She can go back to everyone by herself, without leaving the meeting.
+  await mia.getByRole("button", { name: "Close panel" }).click();
+  await mia.getByRole("button", { name: "Leave", exact: true }).click();
+  await mia.getByRole("button", { name: "Back to the main room" }).click();
+  await expect(mia.getByRole("button", { name: "Whiteboard" }).first()).toBeAttached({
+    timeout: 20_000,
+  });
+  await expect(host.getByText("Mia Moss (Guest)", { exact: true })).toHaveCount(0, {
+    timeout: 15_000,
+  });
+
+  // What she writes is read by a host who has the chat closed.
+  await callMenu(host, "Breakout rooms");
+  await host.getByRole("button", { name: "Close all rooms" }).click();
+  await expect(host.getByText("Mia Moss (Guest)", { exact: true })).toBeVisible({
+    timeout: 20_000,
+  });
+  await mia.getByRole("button", { name: /^Chat/ }).click();
+  await mia.getByLabel("Message everyone").fill("Why is it minus two?");
+  await mia.keyboard.press("Enter");
+  await host.getByRole("button", { name: /Why is it minus two\?/ }).click();
+  await expect(host.getByRole("log")).toContainText("Why is it minus two?");
 });

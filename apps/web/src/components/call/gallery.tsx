@@ -1,11 +1,11 @@
 "use client";
-import type { Participant } from "livekit-client";
+import { Track, type Participant } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
-import { GAP, bestFit } from "./stage-layout";
+import { GAP, bestFit, shapeFor } from "./stage-layout";
 import { Tile } from "./tile";
 
 /** How many people are shown at once. The rest are one tap away, in People. */
-export const ROOM_FOR = { wide: 25, narrow: 6 };
+export const ROOM_FOR = { wide: 25, narrow: 8 };
 
 /**
  * Everyone's video. Two people: the other one fills the screen and you are in the corner, as on
@@ -42,7 +42,15 @@ export function Gallery({
   const cap = narrow ? ROOM_FOR.narrow : ROOM_FOR.wide;
   const people = [...remotes.slice(0, cap - 1), local];
   const more = remotes.length + 1 - people.length;
-  const fit = bestFit(people.length, size.width, size.height);
+  const fit = bestFit(
+    people.length,
+    size.width,
+    size.height,
+    shapeFor(people.length, size.width, size.height),
+  );
+  // Your own small picture has the shape of your camera, so it is not mostly grey.
+  const own = local.getTrackPublication(Track.Source.Camera)?.dimensions;
+  const upright = own ? own.height > own.width : false;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -53,7 +61,7 @@ export function Gallery({
           <>
             <div className="absolute inset-0">{tile(remotes[0]!)}</div>
             <div
-              className={`absolute right-3 bottom-3 rounded-lg shadow-[0_2px_12px_rgba(0,0,0,0.45)] ${narrow ? "h-32 w-24" : "h-[8.5rem] w-60"}`}
+              className={`absolute right-3 bottom-3 rounded-lg shadow-[0_2px_12px_rgba(0,0,0,0.45)] ${upright ? (narrow ? "h-32 w-24" : "h-40 w-[7.5rem]") : narrow ? "h-18 w-32" : "h-[8.5rem] w-60 flat:h-20 flat:w-36"}`}
             >
               {tile(local, true)}
             </div>

@@ -50,6 +50,8 @@ export function Calling({
   const ringing = ring === "ringing" && !left;
   useEffect(() => (ringing ? startRinging("out") : undefined), [ringing]);
 
+  const unanswered = caller && !left && (ring === "declined" || ring === "missed");
+
   const text = left
     ? `${first} left the call`
     : {
@@ -60,18 +62,28 @@ export function Calling({
         cancelled: "This call has ended",
       }[ring];
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-5 text-center">
-      <Avatar id={other.id} name={other.name} size={144} />
-      <div>
+    <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-5 overflow-y-auto px-5 text-center flat:flex-row flat:gap-10">
+      <div className="flat:max-w-80">
+        <Avatar id={other.id} name={other.name} size={144} className="mx-auto mb-5 flat:hidden" />
+        <Avatar
+          id={other.id}
+          name={other.name}
+          size={72}
+          className="mx-auto mb-3 hidden flat:grid"
+        />
         <h2 className="text-[1.75rem] leading-tight font-semibold wrap-anywhere">{other.name}</h2>
         <p role="status" className="mt-2 text-xl text-[#bdc1c6]">
           {text}
         </p>
       </div>
-      {caller && !left && (ring === "declined" || ring === "missed") ? (
+      {unanswered ? (
+        // Nobody is coming, so your own picture makes room for the note.
         <LeaveNote meetingId={meetingId} name={other.name} />
-      ) : null}
-      <div className="absolute right-0 bottom-0 h-32 w-24 sm:h-[8.5rem] sm:w-60">{children}</div>
+      ) : (
+        <div className="absolute right-0 bottom-0 h-18 w-32 sm:h-[8.5rem] sm:w-60 flat:h-20 flat:w-36">
+          {children}
+        </div>
+      )}
     </div>
   );
 }
