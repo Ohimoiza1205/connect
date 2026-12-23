@@ -662,6 +662,10 @@ export async function classMeeting(c: Classroom) {
     const m = await prisma.meeting.findUnique({ where: { id: c.meetingId } });
     if (m && m.status === "scheduled") return m;
   }
+  const owner = await prisma.user.findUnique({
+    where: { id: c.ownerId },
+    select: { timeZone: true },
+  });
   for (let attempt = 0; ; attempt++) {
     try {
       const m = await prisma.meeting.create({
@@ -672,6 +676,7 @@ export async function classMeeting(c: Classroom) {
           title: c.name,
           kind: "class",
           durationMin: 60,
+          timeZone: owner?.timeZone ?? "UTC",
           allowGuests: false,
         },
       });

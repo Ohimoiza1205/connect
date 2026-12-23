@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Assignment, Submission } from "@/generated/prisma/client";
 import { closeBoardConnections } from "../boards/collab";
 import { db } from "../db";
+import { stampOf } from "../stamp";
 import { isLate, mayTurnIn, mayUnsubmit, type SubmissionState } from "./rules";
 
 /** An assignment in a class, or null when it is not in that class. */
@@ -190,6 +191,27 @@ export async function saveWorkText(assignmentId: string, studentId: string, text
   return done.count === 1;
 }
 
+/** Autosave of an answer: only from what is stored, and only until it is turned in. */
+export async function autosaveWorkText(
+  assignmentId: string,
+  studentId: string,
+  text: string,
+  stamp: string,
+): Promise<"ok" | "turned_in" | { value: { text: string } }> {
+  const s = await ensureSubmission(assignmentId, studentId);
+  if (!editable(s)) return "turned_in";
+  const now = { text: s.text ?? "" };
+  if (stampOf(now) !== stamp) return { value: now };
+  const done = await db().submission.updateMany({
+    where: { id: s.id, state: "draft", text: s.text },
+    data: { text },
+  });
+  if (done.count === 1) return "ok";
+  // Something else was saved in the same moment: answer from what is there now.
+  const after = await submissionFor(assignmentId, studentId);
+  return editable(after) ? { value: { text: after?.text ?? "" } } : "turned_in";
+}
+
 export type TurnInResult = "ok" | "closed" | "empty" | "already";
 
 export async function turnIn(
@@ -267,6 +289,36 @@ export async function saveGrade(
         : {}),
     },
   });
+}
+
+export type GradeDraft = { grade: string; feedback: string };
+export const gradeDraft = (
+  s: { grade: number | null; feedback: string | null } | null | undefined,
+): GradeDraft => ({
+  grade: s?.grade === null || s?.grade === undefined ? "" : String(s.grade),
+  feedback: s?.feedback ?? "",
+});
+
+/**
+ * Autosave of a grade and feedback. A grade that is not a number yet keeps the stored one, so
+ * the feedback next to it is still saved.
+ */
+export async function autosaveGrade(
+  assignmentId: string,
+  studentId: string,
+  next: { grade: number | null | undefined; feedback: string },
+  stamp: string,
+): Promise<{ saved: boolean; value: GradeDraft }> {
+  const s = await ensureSubmission(assignmentId, studentId);
+  if (stampOf(gradeDraft(s)) !== stamp) return { saved: false, value: gradeDraft(s) };
+  const data = { grade: next.grade === undefined ? s.grade : next.grade, feedback: next.feedback };
+  const done = await db().submission.updateMany({
+    where: { id: s.id, grade: s.grade, feedback: s.feedback },
+    data,
+  });
+  if (done.count === 1) return { saved: true, value: gradeDraft(data) };
+  const after = await db().submission.findUnique({ where: { id: s.id } });
+  return { saved: false, value: gradeDraft(after) };
 }
 
 export async function addPrivateComment(

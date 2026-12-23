@@ -5,6 +5,7 @@ import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { db } from "../db";
 import { hasPass } from "../meetings/pass";
 import { joinRoute, type JoinRoute, type LobbySetting } from "../policy";
+import { notesDay } from "../meetings/notebook-rules";
 import { consume } from "../rate";
 import { closeMeeting, disconnectAttendee } from "./live";
 import { notify } from "../notify/service";
@@ -193,14 +194,6 @@ export async function enterMeeting(opts: {
   if (attendee.state === "removed" || attendee.state === "denied") {
     return { response: { kind: "refused", reason: attendee.state } };
   }
-  // Coming back to a link that never ended counts as being there again: notes and retention both
-  // go by when someone was last in the meeting.
-  if (existing?.state === "admitted" && Date.now() - existing.updatedAt.getTime() > 600_000) {
-    await prisma.meetingAttendee.updateMany({
-      where: { id: attendee.id, state: "admitted" },
-      data: { updatedAt: new Date() },
-    });
-  }
 
   if (attendee.state !== "admitted") {
     const { hostSide } = await whoIsHere(m);
@@ -218,6 +211,7 @@ export async function enterMeeting(opts: {
     }
   }
   const role = effectiveRole(m, attendee);
+  if (viewer) await rememberVisit(m, viewer.id);
   const breakout = currentBreakout(m, attendee);
   const media = await mediaToken({
     room: roomName(m.id, breakout),
@@ -245,6 +239,18 @@ export async function enterMeeting(opts: {
     },
     newGuestKey,
   };
+}
+
+/** Keeps the day someone was here, which is what lets them read its notes later (D-047). */
+export async function rememberVisit(
+  m: Pick<Meeting, "id" | "kind" | "startsAt" | "durationMin" | "recurrence" | "timeZone">,
+  userId: string,
+) {
+  if (m.kind === "call") return;
+  await db().meetingVisit.createMany({
+    data: [{ meetingId: m.id, userId, day: notesDay(m, new Date()) }],
+    skipDuplicates: true,
+  });
 }
 
 /**

@@ -1,11 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { meetingByCode, type MeetingWithInvites } from "../calls/attendees";
+import { meetingByCode, rememberVisit, type MeetingWithInvites } from "../calls/attendees";
 import { effectiveRole, isModerator, meetingIsOpen } from "../calls/rules";
 import { normaliseEmail } from "../crypto";
 import { db } from "../db";
 import { mayContact } from "../messages/rules";
-import { notesDay, planDay, readableDays } from "./notebook-rules";
+import { stampOf } from "../stamp";
+import { meetingForViewer } from "./access";
+import { mayReadDay, notesDay, planDay, readableDays, type Readable } from "./notebook-rules";
 import { utcToZoned } from "./time";
 
 /**
@@ -59,7 +61,7 @@ export type Access = {
   me: Viewer;
   isMod: boolean;
   mayWrite: boolean;
-  range: { from: string; to: string };
+  readable: Readable;
   day: string;
   planDay: string;
 };
@@ -74,9 +76,13 @@ export async function notebookAccess(
   if (!m || m.kind === "call") return null;
   const prisma = db();
   const email = normaliseEmail(me.email);
-  const [place, invite, member] = await Promise.all([
+  const [place, visits, invite, member] = await Promise.all([
     prisma.meetingAttendee.findUnique({
       where: { meetingId_userId: { meetingId: m.id, userId: me.id } },
+    }),
+    prisma.meetingVisit.findMany({
+      where: { meetingId: m.id, userId: me.id },
+      select: { day: true },
     }),
     m.invites.some((i) => i.userId === me.id || i.email === email)
       ? prisma.meetingInvite.findFirst({
@@ -102,25 +108,29 @@ export async function notebookAccess(
       effectiveRole(m, { userId: me.id, role: came?.state === "admitted" ? came.role : "" }),
     );
   const since = m.classroom ? member?.createdAt : invite?.createdAt;
-  const range = readableDays(
-    {
-      isHost,
-      memberSince: since ?? null,
-      cameFrom: m.classroom ? null : (came?.createdAt ?? null),
-      cameTo: m.classroom ? null : (came?.updatedAt ?? null),
-    },
-    m.timeZone,
-  );
-  if (!range) return null;
   const day = notesDay(m, now);
   const open = meetingIsOpen(m);
-  const inCall = place?.state === "admitted" && open && day >= range.from && day <= range.to;
+  const there = m.classroom || !came ? [] : visits.map((v) => v.day);
+  // A long call can cross into the next day while someone is still in it.
+  if (
+    came?.state === "admitted" &&
+    open &&
+    there.length > 0 &&
+    !there.includes(day) &&
+    now.getTime() - came.updatedAt.getTime() < 12 * 3_600_000
+  ) {
+    await rememberVisit(m, me.id);
+    there.push(day);
+  }
+  const readable = readableDays({ isHost, memberSince: since ?? null, there }, m.timeZone);
+  if (!readable) return null;
+  const inCall = place?.state === "admitted" && open && mayReadDay(readable, day);
   return {
     meeting: m,
     me,
     isMod: mod,
-    mayWrite: mod || (inCall && m.chatAllowed),
-    range,
+    mayWrite: m.status !== "cancelled" && (mod || (inCall && m.chatAllowed)),
+    readable,
     day,
     planDay: planDay(m, now),
   };
@@ -130,7 +140,10 @@ export async function notebookAccess(
 export async function readNotebook(a: Access): Promise<NotebookData> {
   const prisma = db();
   const days = await prisma.meetingDay.findMany({
-    where: { meetingId: a.meeting.id, day: { gte: a.range.from, lte: a.range.to } },
+    where: {
+      meetingId: a.meeting.id,
+      day: "from" in a.readable ? { gte: a.readable.from } : { in: a.readable.only },
+    },
     orderBy: { day: "desc" },
     take: DAYS_SHOWN,
     include: {
@@ -260,14 +273,46 @@ async function openDay(meetingId: string, day: string) {
 
 export type Written = "ok" | "forbidden" | "full" | "not_theirs";
 
-export async function savePlan(a: Access, day: string, plan: string): Promise<Written> {
-  if (!a.isMod || (day !== a.day && day !== a.planDay)) return "forbidden";
-  await db().meetingDay.upsert({
+/** The plan of one day as it is stored, with its stamp (see lib/draft.ts). */
+export async function readPlan(a: Access, day: string) {
+  const row = await db().meetingDay.findUnique({
     where: { meetingId_day: { meetingId: a.meeting.id, day } },
-    create: { id: randomUUID(), meetingId: a.meeting.id, day, plan },
-    update: { plan },
+    select: { plan: true },
   });
-  return "ok";
+  const value = { plan: row?.plan ?? "", day };
+  return { value, stamp: stampOf(value) };
+}
+
+export async function savePlan(
+  a: Access,
+  day: string,
+  plan: string,
+  stamp: string,
+): Promise<"ok" | "forbidden" | "stale"> {
+  if (!a.isMod || !a.mayWrite || (day !== a.day && day !== a.planDay)) return "forbidden";
+  const now = await readPlan(a, day);
+  if (now.stamp !== stamp) return "stale";
+  const { id } = await openDay(a.meeting.id, day);
+  const { count } = await db().meetingDay.updateMany({
+    where: { id, plan: now.value.plan },
+    data: { plan },
+  });
+  return count === 1 ? "ok" : "stale";
+}
+
+/**
+ * A meeting moved to another time: a plan written for the old day goes with it, as long as
+ * nothing was noted on that day and the new one has no plan yet.
+ */
+export async function moveDay(meetingId: string, from: string, to: string) {
+  if (from === to) return;
+  const prisma = db();
+  if (await prisma.meetingDay.findUnique({ where: { meetingId_day: { meetingId, day: to } } }))
+    return;
+  await prisma.meetingDay.updateMany({
+    where: { meetingId, day: from, notes: { none: {} }, todos: { none: {} } },
+    data: { day: to },
+  });
 }
 
 export async function addNote(a: Access, text: string): Promise<Written> {
@@ -326,9 +371,9 @@ export async function removeEntry(a: Access, kind: "note" | "todo", id: string):
  * My own list. These work without the meeting: someone who was removed from it, or left the
  * class, can still finish or refuse what is on their list.
  */
-export async function openTodosFor(userId: string, take = 10) {
-  return db().meetingTodo.findMany({
-    where: { ownerId: userId, doneAt: null, declinedAt: null },
+export async function openTodosFor(me: { id: string; email: string }, take = 10) {
+  const todos = await db().meetingTodo.findMany({
+    where: { ownerId: me.id, doneAt: null, declinedAt: null },
     orderBy: [{ dueOn: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
     take,
     select: {
@@ -338,6 +383,14 @@ export async function openTodosFor(userId: string, take = 10) {
       day: { select: { meeting: { select: { id: true, title: true } } } },
     },
   });
+  // Only a link that opens something is shown as one.
+  const ids = [...new Set(todos.map((t) => t.day.meeting.id))];
+  const open = new Set(
+    (
+      await Promise.all(ids.map(async (id) => ((await meetingForViewer(id, me)) ? id : null)))
+    ).filter((id) => id !== null),
+  );
+  return todos.map((t) => ({ ...t, mayOpen: open.has(t.day.meeting.id) }));
 }
 
 export async function finishMyTodo(userId: string, id: string, done: boolean): Promise<boolean> {

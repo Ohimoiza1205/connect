@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notesDay, planDay, readableDays } from "./notebook-rules";
+import { mayReadDay, notesDay, planDay, readableDays } from "./notebook-rules";
 
 const daily = {
   startsAt: new Date("2026-12-01T14:00:00Z"), // 9:00 in New York
@@ -25,6 +25,9 @@ describe("notesDay", () => {
   it("uses today for a meeting with no set time, in the meeting's own zone", () => {
     const open = { ...daily, startsAt: null, recurrence: "none" };
     expect(notesDay(open, new Date("2026-12-11T03:00:00Z"))).toBe("2026-12-10");
+    // Half past midnight in New York: still the evening it began.
+    expect(notesDay(open, new Date("2026-12-11T05:30:00Z"))).toBe("2026-12-10");
+    expect(notesDay(open, new Date("2026-12-11T15:00:00Z"))).toBe("2026-12-11");
   });
 });
 
@@ -36,18 +39,25 @@ describe("planDay", () => {
 });
 
 describe("readableDays", () => {
-  const nobody = { isHost: false, memberSince: null, cameFrom: null, cameTo: null };
+  const nobody = { isHost: false, memberSince: null, there: [] };
   const d = (s: string) => new Date(`${s}T15:00:00Z`);
+  const reads = (who: Parameters<typeof readableDays>[0], day: string) => {
+    const r = readableDays(who, "UTC");
+    return r !== null && mayReadDay(r, day);
+  };
   it("gives nothing to someone with no place in the meeting", () => {
     expect(readableDays(nobody, "UTC")).toBeNull();
   });
   it("starts for a member on the day they joined", () => {
-    expect(readableDays({ ...nobody, memberSince: d("2026-10-05") }, "UTC")?.from).toBe(
-      "2026-10-05",
-    );
+    const m = { ...nobody, memberSince: d("2026-10-05") };
+    expect(reads(m, "2026-10-04")).toBe(false);
+    expect(reads(m, "2026-10-05")).toBe(true);
+    expect(reads(m, "2026-12-01")).toBe(true);
   });
-  it("keeps someone who only came once to that time", () => {
-    const r = { ...nobody, cameFrom: d("2026-10-05"), cameTo: d("2026-10-06") };
-    expect(readableDays(r, "UTC")).toEqual({ from: "2026-10-05", to: "2026-10-06" });
+  it("keeps someone who came now and then to those days only", () => {
+    const m = { ...nobody, there: ["2026-10-05", "2026-10-19"] };
+    expect(reads(m, "2026-10-05")).toBe(true);
+    expect(reads(m, "2026-10-12")).toBe(false);
+    expect(reads(m, "2026-10-19")).toBe(true);
   });
 });

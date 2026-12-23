@@ -123,7 +123,7 @@ export default async function MeetingPage({
         ) : null}
       </div>
 
-      {notebook && !cancelled ? <PageNotebook code={m.code} initial={notebook} /> : null}
+      {notebook ? <PageNotebook code={m.code} initial={notebook} /> : null}
 
       {m.board?.editedAt && (isHost || mayKeep) ? (
         <section aria-labelledby="b-h">

@@ -1,4 +1,6 @@
 import "server-only";
+import { moveDay } from "./notebook";
+import { planDay } from "./notebook-rules";
 import { notify } from "../notify/service";
 import { randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
@@ -48,7 +50,11 @@ export async function withUniqueCode<T>(create: (code: string) => Promise<T>): P
   }
 }
 
-export async function createInstantMeeting(host: { id: string; name: string }): Promise<Meeting> {
+export async function createInstantMeeting(host: {
+  id: string;
+  name: string;
+  timeZone?: string | null;
+}): Promise<Meeting> {
   return withUniqueCode((code) =>
     db().meeting.create({
       data: {
@@ -58,6 +64,8 @@ export async function createInstantMeeting(host: { id: string; name: string }): 
         title: `${host.name}'s meeting`,
         kind: "instant",
         durationMin: 60,
+        // Notes belong to a day, and a day is the host's day.
+        timeZone: host.timeZone ?? "UTC",
       },
     }),
   );
@@ -182,6 +190,8 @@ export async function saveScheduledMeeting(
       where: { id: existingId },
       data: { ...data, icsSequence: { increment: 1 } },
     });
+    const now = new Date();
+    await moveDay(meeting.id, planDay(current, now), planDay(meeting, now));
     await prisma.meetingInvite.deleteMany({
       where: { meetingId: meeting.id, email: { in: removed } },
     });
@@ -266,7 +276,11 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
   if (!meeting) return false;
   const updated = await prisma.meeting.update({
     where: { id },
-    data: { status: "cancelled", icsSequence: { increment: 1 } },
+    // A link that was used is a meeting that is over, with its notes and board to look back at.
+    data: {
+      status: meeting.kind === "instant" && (await wasUsed(id, host.id)) ? "ended" : "cancelled",
+      icsSequence: { increment: 1 },
+    },
   });
   await closeMeeting(updated);
   if (meeting.kind === "scheduled") {
@@ -291,6 +305,14 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
     );
   }
   return true;
+}
+
+async function wasUsed(meetingId: string, hostId: string): Promise<boolean> {
+  const [others, days] = await Promise.all([
+    db().meetingVisit.count({ where: { meetingId, userId: { not: hostId } } }),
+    db().meetingDay.count({ where: { meetingId } }),
+  ]);
+  return others + days > 0;
 }
 
 /** The .ics file a host or invitee can download. */

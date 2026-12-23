@@ -89,6 +89,10 @@ export async function runRetention(now = new Date()) {
     where: { day: { lt: cutoff(now, RETENTION.meetingDays).toISOString().slice(0, 10) } },
   });
 
+  await prisma.meetingVisit.deleteMany({
+    where: { day: { lt: cutoff(now, RETENTION.meetingDays).toISOString().slice(0, 10) } },
+  });
+
   const errors = await prisma.errorCount.deleteMany({
     where: { hour: { lt: cutoff(now, RETENTION.errorCountDays) } },
   });

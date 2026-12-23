@@ -18,6 +18,8 @@ const READ = 40;
 export async function searchFor(
   me: { id: string; email: string; isMinor?: boolean | null; timeZone?: string | null },
   q: string,
+  /** The name in it, when more was written than a name. */
+  person = q,
 ): Promise<Hit[]> {
   const prisma = db();
   const has = { contains: escapeLike(q), mode: "insensitive" as const };
@@ -98,14 +100,16 @@ export async function searchFor(
       },
     }),
   ]);
-  const s = q.toLowerCase();
-  const named = <T extends { title: string }>(rows: T[]) =>
+  const named = <T extends { title: string }>(rows: T[], words = q) =>
     best(
-      rows.filter((r) => r.title.toLowerCase().includes(s)),
-      q,
+      rows.filter((r) => r.title.toLowerCase().includes(words.toLowerCase())),
+      words,
     );
   return [
-    ...named(people.map((p) => ({ id: p.id, title: p.name }))).map((p): Hit => ({
+    ...named(
+      people.map((p) => ({ id: p.id, title: p.name })),
+      person,
+    ).map((p): Hit => ({
       kind: "person",
       id: p.id,
       title: p.title,

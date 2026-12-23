@@ -28,6 +28,23 @@ function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** "12/25" is Christmas, and so is "25/12": the number that cannot be a month is the day. */
+function slashDate(
+  take: (re: RegExp) => RegExpExecArray | null,
+  timed: boolean,
+): [string, string, string] | null {
+  // "3/4" alone is more often a fraction or a page.
+  const m = take(
+    timed
+      ? /(?<![\d/])(?:\bon )?(\d{1,2})\/(\d{1,2})(?![\d/])/i
+      : /(?<![\d/])(?:\bon )?(\d{1,2}\/(?:1[3-9]|[23]\d)|(?:1[3-9]|[23]\d)\/\d{1,2})(?![\d/])/i,
+  );
+  if (!m) return null;
+  const [a, b] = m[0].match(/\d+/g)!.map(Number) as [number, number];
+  const [month, day] = a > 12 ? [b, a] : [a, b];
+  return MONTHS[month - 1] ? [m[0], MONTHS[month - 1]!, String(day)] : null;
+}
+
 export function planFrom(line: string, now: { date: string; time: string }): Plan | null {
   let rest = ` ${line.trim()} `;
   /** Takes the first match out of the line. */
@@ -40,23 +57,46 @@ export function planFrom(line: string, now: { date: string; time: string }): Pla
   let durationMin = 30;
   const length =
     take(
-      /\bfor (?:(half an hour)|(an hour)|(\d{1,3}) ?(m(?:in(?:ute)?s?)?|h(?:(?:ou)?rs?)?))\b/i,
+      /\bfor (?:(half an hour)|(an hour)|(\d{1,3}(?:[.,]\d)?) ?(m(?:in(?:ute)?s?)?|h(?:(?:ou)?rs?)?))\b/i,
     ) ?? null;
   if (length) {
     durationMin = length[1]
       ? 30
       : length[2]
         ? 60
-        : Number(length[3]) * (length[4]!.toLowerCase().startsWith("h") ? 60 : 1);
+        : Math.round(
+            Number(length[3]!.replace(",", ".")) *
+              (length[4]!.toLowerCase().startsWith("h") ? 60 : 1),
+          );
     if (durationMin < 5 || durationMin > 24 * 60) durationMin = 30;
   }
 
   let time: string | null = null;
-  const clock =
-    take(/\b(?:at )?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm|a\.m\.|p\.m\.)(?=\W)/i) ??
-    take(/\b(?:at )?(\d{1,2}):(\d{2})\b/i) ??
-    take(/\bat (\d{1,2})\b(?![:.\d])/i);
-  if (clock) {
+  // "4-5pm" and "from 9:30 to 11 am" say when it ends too.
+  const span = take(
+    /\b(?:from |at )?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm)? ?(?:-|\u2013|to|until|till) ?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm)\b/i,
+  );
+  if (span) {
+    const [, h1, m1, a1, h2, m2, a2] = span;
+    const minutes = (h: string, m: string | undefined, half: string) =>
+      ((Number(h) % 12) + (half.toLowerCase() === "pm" ? 12 : 0)) * 60 + Number(m ?? 0);
+    if ([h1, h2].some((h) => Number(h) < 1 || Number(h) > 12)) return null;
+    if ([m1, m2].some((m) => Number(m ?? 0) > 59)) return null;
+    const end = minutes(h2!, m2, a2!);
+    let start = minutes(h1!, m1, a1 ?? a2!);
+    // "11-1pm" starts in the morning.
+    if (!a1 && start >= end) start = (start + 720) % 1440;
+    time = `${pad(Math.floor(start / 60))}:${pad(start % 60)}`;
+    if (!length) durationMin = (end - start + 1440) % 1440 || 30;
+  }
+  const clock = span
+    ? null
+    : (take(/\b(?:at )?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm|a\.m\.|p\.m\.)(?=\W)/i) ??
+      take(/\b(?:at )?(\d{1,2}):(\d{2})\b/i) ??
+      take(/\bat (\d{1,2})\b(?![:.\d])/i));
+  if (span) {
+    // Already read.
+  } else if (clock) {
     let hour = Number(clock[1]);
     const half = clock[3]?.toLowerCase()[0];
     if (half && (hour < 1 || hour > 12)) return null;
@@ -77,6 +117,7 @@ export function planFrom(line: string, now: { date: string; time: string }): Pla
   }
   if (!date) {
     const m =
+      slashDate(take, time !== null) ??
       take(new RegExp(`\\b(?:on )?${MONTH}\\.? (\\d{1,2})(?:st|nd|rd|th)?\\b`, "i")) ??
       take(new RegExp(`\\b(?:on )?(\\d{1,2})(?:st|nd|rd|th)? (?:of )?${MONTH}\\b`, "i"));
     if (m) {

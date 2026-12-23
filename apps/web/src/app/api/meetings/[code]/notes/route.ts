@@ -9,6 +9,7 @@ import {
   notebookAccess,
   plausibleDue,
   readNotebook,
+  readPlan,
   removeEntry,
   savePlan,
   tickTodo,
@@ -19,6 +20,8 @@ import { getActiveSession } from "@/server/session";
 
 type Ctx = { params: Promise<{ code: string }> };
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 /** Everyone who may not read a meeting gets the same answer as for one that does not exist. */
 async function load(req: Request, ctx: Ctx) {
   // Browsers send no Origin when a page reads from its own site.
@@ -26,7 +29,8 @@ async function load(req: Request, ctx: Ctx) {
     return { error: json({ error: "bad_origin" }, 403) };
   const { code } = await ctx.params;
   const session = await getActiveSession();
-  const access = session && isMeetingCode(code) ? await notebookAccess(code, session.user) : null;
+  if (!session) return { error: json({ error: "signed_out" }, 401) };
+  const access = isMeetingCode(code) ? await notebookAccess(code, session.user) : null;
   return access ? { access } : { error: json({ error: "not_found" }, 404) };
 }
 
@@ -44,7 +48,13 @@ const tooMany = async (userId: string) => !(await consume(`notebook:${userId}`, 
 
 export async function GET(req: Request, ctx: Ctx) {
   const r = await load(req, ctx);
-  return "error" in r ? r.error : json(await readNotebook(r.access));
+  if ("error" in r) return r.error;
+  // One day's plan with its stamp, for the box the host is about to write in.
+  const day = new URL(req.url).searchParams.get("plan");
+  if (day === null) return json(await readNotebook(r.access));
+  return r.access.isMod && DAY.test(day)
+    ? json(await readPlan(r.access, day))
+    : json({ error: "forbidden" }, 403);
 }
 
 const add = z.discriminatedUnion("kind", [
@@ -53,10 +63,7 @@ const add = z.discriminatedUnion("kind", [
     kind: z.literal("todo"),
     text: z.string().trim().min(1).max(LIMITS.todo),
     ownerId: z.string().max(64),
-    dueOn: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .nullable(),
+    dueOn: z.string().regex(DAY).nullable(),
   }),
 ]);
 
@@ -84,7 +91,8 @@ export async function POST(req: Request, ctx: Ctx) {
 const change = z.union([
   z.object({
     plan: z.string().max(LIMITS.plan),
-    day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    day: z.string().regex(DAY),
+    stamp: z.string().max(40),
   }),
   z.object({ todo: z.uuid(), done: z.boolean() }),
 ]);
@@ -97,8 +105,11 @@ export async function PATCH(req: Request, ctx: Ctx) {
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   if (await tooMany(r.access.me.id)) return json({ error: "too_many" }, 429);
   if ("plan" in parsed.data) {
-    const done = await savePlan(r.access, parsed.data.day, parsed.data.plan);
-    return done === "ok" ? json({ ok: true }) : json({ error: done }, STATUS[done]);
+    const { day, plan, stamp } = parsed.data;
+    const done = await savePlan(r.access, day, plan, stamp);
+    if (done === "forbidden") return json({ error: done }, 403);
+    const now = await readPlan(r.access, day);
+    return done === "ok" ? json({ stamp: now.stamp }) : json({ error: "stale", ...now }, 409);
   }
   const done = await tickTodo(r.access, parsed.data.todo, parsed.data.done);
   return done === "ok"
