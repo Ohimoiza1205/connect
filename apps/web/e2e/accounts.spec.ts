@@ -31,6 +31,50 @@ test("a new adult signs up with an email code and lands on Home", async ({ page 
   await expect(page.getByRole("link", { name: "Privacy Policy" })).toBeVisible();
 });
 
+test("the website leads to a sign-up screen, linked both ways with sign in (D-043)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("banner").getByRole("link", { name: "Start free" }).click();
+  await expect(page).toHaveURL(/\/sign-up$/);
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await page.getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByRole("heading", { name: "Sign in to Connect" })).toBeVisible();
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await expect(page).toHaveURL(/\/sign-up$/);
+});
+
+test("a new person signs up and lands on the page they came for", async ({ page }) => {
+  const email = testEmail("signup");
+  await page.goto("/settings/privacy");
+  await expect(page).toHaveURL(/\/sign-in\?next=/);
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await expect(page).toHaveURL(/\/sign-up\?next=/);
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.getByLabel("Digit 1").pressSequentially(await latestCode(email));
+  await finishWelcome(page, "Nia New", 4, 1991);
+  await expect(page).toHaveURL(/\/settings\/privacy$/);
+});
+
+test("signing up with an email that already has an account signs in", async ({ page, context }) => {
+  const email = testEmail("existing");
+  await signIn(page, email);
+  await finishWelcome(page, "Eli Existing", 2, 1980);
+  await expect(page).toHaveURL(/\/home$/);
+  await context.clearCookies();
+  await forgetCodeEmails(email);
+  await page.goto("/sign-up");
+  await page.getByLabel("Email").fill(email);
+  const started = Date.now() - 1000;
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Digit 1").pressSequentially(await latestCode(email, started));
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Eli");
+});
+
 test("a returning person goes straight to Home", async ({ page, context }) => {
   const email = testEmail("returning");
   await signIn(page, email);

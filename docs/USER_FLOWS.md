@@ -4,12 +4,12 @@
 
 Each flow lists the steps, the success outcome and key edge cases. Target click counts are design goals, not hard rules.
 
-## F1. Sign up and sign in (one flow, D-016)
+## F1. Sign up and sign in (two screens, one flow, D-016, D-043)
 
 Prototype: `design/prototype/signup.html`.
 
-1. Visitor clicks **Get started** or **Sign in** on the website (both open the same screen).
-2. **Welcome to Connect:** Continue with Google, or type an email and press Continue.
+1. Visitor clicks **Start free** (opens **Create your account**, `/sign-up`) or **Sign in** (opens **Sign in to Connect**, `/sign-in`). Each screen links to the other.
+2. Continue with Google, or type an email and press **Create account** or **Continue**. Both screens send the same code, so picking the wrong one still works: a known email signs in, a new email goes on to step 7.
 3. **Check your email:** a 6-digit code arrives. Typing moves box to box by itself; pasting fills all six. The code is checked automatically when the last digit is entered.
 4. **Checking your code:** the Connect logo turns while the code is checked (about one second).
 5. Wrong code: the boxes shake gently, turn red and clear, with "That code isn't right." Resend becomes available after 30 seconds.
@@ -22,10 +22,10 @@ Edge cases: email already registered (do not reveal whether an account exists on
 
 ## F2. Sign in extras and recovery
 
-Sign in is the same flow as F1. Extras:
+Sign in uses the same steps as F1. Extras:
 1. People who added a passkey can use it instead of a code (one tap on supported devices).
 2. If MFA is enabled, the passkey or authenticator step comes after the code.
-3. People land on the page they were trying to reach, or Home.
+3. People land on the page they were trying to reach, or Home. New people land there too, after the welcome step.
 
 Recovery: there is no password to forget by default. If someone loses access to their email, they contact support (identity checks defined in Phase 05).
 Edge cases: rate limiting after repeated failures, locked account, suspended account (show reason and appeal route).

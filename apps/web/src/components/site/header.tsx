@@ -31,7 +31,7 @@ export function SiteHeader() {
             Sign in
           </Link>
           <Link
-            href="/sign-in"
+            href="/sign-up"
             className="rounded-md bg-accent px-4 py-2 text-[15px] font-medium text-on-accent hover:bg-accent-hover"
           >
             Start free
@@ -59,6 +59,11 @@ export function SiteHeader() {
                 <li className="mt-1 border-t border-border-subtle pt-1">
                   <Link href="/sign-in" className="block rounded-md px-3 py-2.5 hover:bg-surface">
                     Sign in
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/sign-up" className="block rounded-md px-3 py-2.5 hover:bg-surface">
+                    Create an account
                   </Link>
                 </li>
               </ul>

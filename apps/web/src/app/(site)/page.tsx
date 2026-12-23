@@ -59,7 +59,7 @@ function Hero() {
         </p>
         <div className="mx-auto mt-9 flex max-w-xl flex-col items-stretch gap-3 sm:flex-row sm:items-start">
           <Link
-            href="/sign-in"
+            href="/sign-up"
             className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-6 font-medium text-on-accent transition-transform hover:bg-accent-hover active:scale-[0.98]"
           >
             <CallIcon name="cam" size={20} />
@@ -303,7 +303,7 @@ function ClosingCall() {
           <p className="mt-4 text-lg text-text-2">Free for everyone. No time limits.</p>
           <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
-              href="/sign-in"
+              href="/sign-up"
               className="inline-flex h-12 items-center justify-center rounded-lg bg-accent px-6 font-medium text-on-accent hover:bg-accent-hover"
             >
               Start free

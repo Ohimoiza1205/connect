@@ -34,7 +34,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
   const user = session?.user ?? null;
   const jar = await cookies();
   const route = routeFor(m, user, jar.get(passCookieName(m.id))?.value);
-  const signInHref = `/sign-in?next=${encodeURIComponent(`/m/${code}`)}`;
+  const backHere = `?next=${encodeURIComponent(`/m/${code}`)}`;
   // Uninvited people see only the title and host's name, never the invite list or settings.
   const heading = (
     <div className="mb-6 space-y-1">
@@ -94,9 +94,15 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
       ) : route === "sign_in" ? (
         <>
           <p className="text-text-2">This meeting is only for people with a Connect account.</p>
-          <Link href={signInHref} className={`${buttonVariants()} mt-6 self-start`}>
+          <Link href={`/sign-in${backHere}`} className={`${buttonVariants()} mt-6 self-start`}>
             Sign in to join
           </Link>
+          <p className="mt-4 text-text-2">
+            New to Connect?{" "}
+            <Link href={`/sign-up${backHere}`} className="font-medium text-accent underline">
+              Create an account
+            </Link>
+          </p>
         </>
       ) : (
         <p className="text-text-2">

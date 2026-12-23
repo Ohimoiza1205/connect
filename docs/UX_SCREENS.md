@@ -38,7 +38,7 @@
 See the clickable prototype `design/prototype/signup.html` and screenshots in `design/prototype/png/`.
 - **Desktop:** split screen. Left: calm brand area (logo, one line, large faint ring). Right: the step, max 380 px wide.
 - **Phone:** brand area at the top third, and the step sits in a sheet that rises from the bottom when the app opens.
-- **Steps:** Welcome (Google or email), Check your email (6 boxes), Checking your code (logo loader), About you (new accounts only: name and date of birth), Parent request (age 12), Setting up (logo loader, ring closes with a check), then Home fades in with a personal greeting.
+- **Steps:** Create your account or Sign in to Connect (separate screens that link to each other, D-043; Google or email), Check your email (6 boxes), Checking your code (logo loader), About you (new accounts only: name and date of birth), Parent request (age 12), Setting up (logo loader, ring closes with a check), then Home fades in with a personal greeting.
 - Every step slides in from the right (Back slides from the left). Focus moves to the first field of each step. A screen reader hears each status ("Code sent", "Checking your code", "Signed in").
 - Do not reveal whether an email already has an account.
 

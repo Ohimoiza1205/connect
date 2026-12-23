@@ -421,6 +421,12 @@ Architecture and product decision records. Newest decisions take precedence over
   5. The drawn product pictures keep their layout, with the drawn faces replaced by the same real clips (Features page included).
 - **Dependencies:** none added.
 
+### D-043 Separate sign-up and sign-in screens
+
+- **Date:** 2026-12-23. **Status:** accepted (owner: "I don't see a sign up screen, just sign in").
+- **Context:** D-016 used one screen for both, and people looking for a way to create an account did not find one.
+- **Decision:** `/sign-up` ("Create your account") and `/sign-in` ("Sign in to Connect") are separate screens that link to each other. The website's "Start free" and "Start a meeting" open sign-up. Underneath, the emailed code flow from D-016 is unchanged: either screen works for any email, and neither says whether an email already has an account. New people now also return to the page they came for after the welcome step.
+- **Dependencies:** none added.
 
 ## Open decisions (owner input needed)
 

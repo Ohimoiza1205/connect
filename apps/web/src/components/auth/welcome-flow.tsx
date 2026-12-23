@@ -25,7 +25,7 @@ const MONTHS = [
 ];
 
 /** New account: name and date of birth on one screen, then the age rules (F1 steps 7 and 8). */
-export function WelcomeFlow({ defaultName }: { defaultName: string }) {
+export function WelcomeFlow({ defaultName, next }: { defaultName: string; next: string }) {
   const [step, setStep] = useState<Step>("about");
   const [name, setName] = useState(defaultName);
   const [month, setMonth] = useState("");
@@ -52,8 +52,7 @@ export function WelcomeFlow({ defaultName }: { defaultName: string }) {
     if (result.next === "home") {
       setStep("setting_up");
       // A full page load on purpose: the server reads the new session cookie and redirects.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      setTimeout(() => window.location.assign("/home"), 700);
+      setTimeout(() => window.location.assign(next), 700);
     } else {
       setStep(result.next);
     }
