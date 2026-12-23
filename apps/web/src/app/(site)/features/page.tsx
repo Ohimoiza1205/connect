@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { CaptionsDemo, MarkingDemo, PadDemo, RoomsDemo } from "@/components/site/feature-demos";
 import { PageIntro } from "@/components/site/page";
@@ -27,24 +26,8 @@ export default function FeaturesPage() {
     <>
       <PageIntro
         title="Everything in it, and a few things to try."
-        lead="All of this works in our test version today. The samples on this page work too."
-      >
-        <nav aria-label="On this page" className="mt-8">
-          <ul className="flex flex-wrap gap-x-6 gap-y-1">
-            {[
-              ...productAreas.filter((a) => demos[a.id]).map((a) => ({ id: a.id, name: a.name })),
-              { id: "everything", name: "The whole list" },
-              { id: "fair-use", name: "Limits" },
-            ].map((a) => (
-              <li key={a.id}>
-                <Link href={`#${a.id}`} className="site-link inline-block py-1.5">
-                  {a.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </PageIntro>
+        lead="All of it works in our test version today, and so do the samples here."
+      />
 
       {productAreas
         .filter((a) => demos[a.id])
@@ -77,14 +60,11 @@ export default function FeaturesPage() {
         <h2 id="everything-title" className="site-h2">
           The whole list.
         </h2>
-        <div className="mt-10">
+        <div className="mt-10 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
           {productAreas.map((area) => (
-            <div
-              key={area.id}
-              className="grid gap-x-8 gap-y-3 border-t border-border py-7 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
-            >
+            <div key={area.id} className="border-t border-border pt-5">
               <h3 className="text-xl font-semibold tracking-tight">{area.name}</h3>
-              <ul className="text-[1.0625rem] text-text-2">
+              <ul className="mt-3 text-[1.0625rem] text-text-2">
                 {area.items.map((item) => (
                   <li key={item} className="py-1.5">
                     {item}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { JoinForm } from "@/components/site/join-form";
 import { PageIntro } from "@/components/site/page";
-import { Sketch } from "@/components/site/sketch";
+import { PracticeCall } from "@/components/site/practice-call";
 
 export const metadata: Metadata = {
   title: "Help Center",
@@ -17,7 +17,7 @@ const groups: { name: string; faqs: { q: string; a: ReactNode }[] }[] = [
     faqs: [
       {
         q: "Someone sent me a link. What do I do?",
-        a: "Open it. Check your camera, type your name and choose Ask to join. The person who invited you lets you in. You usually do not need an account, unless they chose to require one.",
+        a: "Open it. Check your camera, type your name and choose Ask to join. Someone in the call lets you in. Some calls also ask for a passcode, or for an account, if the host chose that.",
       },
       {
         q: "Do I need to install anything?",
@@ -25,7 +25,7 @@ const groups: { name: string; faqs: { q: string; a: ReactNode }[] }[] = [
       },
       {
         q: "Nobody can see or hear me. Why?",
-        a: "Your browser asks once whether Connect may use the camera and microphone. If you chose Block, open the settings beside the web address, allow both, and load the page again.",
+        a: "Your browser asks whether Connect may use the camera and microphone. If you chose Block, open the settings beside the web address, allow both, and load the page again.",
       },
     ],
   },
@@ -65,8 +65,8 @@ const groups: { name: string; faqs: { q: string; a: ReactNode }[] }[] = [
         q: "What happens to my data?",
         a: (
           <>
-            You can download all of it or delete your account at any time. What Connect collects is
-            described in the draft{" "}
+            You can download it at any time. You can delete your account too: you have 30 days to
+            change your mind, then it is erased. What Connect collects is described in the draft{" "}
             <Link href="/legal/privacy" className="site-link">
               Privacy Policy
             </Link>
@@ -78,7 +78,7 @@ const groups: { name: string; faqs: { q: string; a: ReactNode }[] }[] = [
         q: "Does it work with a keyboard and screen reader?",
         a: (
           <>
-            It should. See the{" "}
+            It is built to, and tested automatically. See the{" "}
             <Link href="/accessibility" className="site-link">
               accessibility statement
             </Link>{" "}
@@ -96,27 +96,35 @@ export default function HelpPage() {
       <PageIntro
         title="How can we help?"
         lead="Mostly: open the link, type your name, wait to be let in."
-        mark={<Sketch of="help" />}
-      />
-      <div className="mx-auto grid w-full max-w-7xl gap-x-20 gap-y-14 grid-cols-[minmax(0,1fr)] px-5 pb-28 lg:grid-cols-[minmax(0,1fr)_23rem] lg:px-8">
-        <aside
-          aria-label="Join a call"
-          className="h-fit rounded-2xl border border-border-subtle bg-surface p-6 lg:sticky lg:top-24 lg:order-2"
-        >
+        mark={
+          <div className="w-[23rem]">
+            <JoinForm />
+          </div>
+        }
+      >
+        <div className="mt-7 max-w-md lg:hidden">
           <JoinForm />
-        </aside>
-        <div className="space-y-14">
+        </div>
+      </PageIntro>
+      <section
+        id="practice"
+        aria-labelledby="practice-title"
+        className="practice-section scroll-mt-20 mx-auto w-full max-w-7xl px-5 pb-20 lg:px-8"
+      >
+        <h2 id="practice-title" className="site-h2-stop mb-6">
+          Practise joining a call
+        </h2>
+        <PracticeCall />
+      </section>
+      <div className="mx-auto w-full max-w-7xl px-5 pb-28 lg:px-8">
+        <div className="grid gap-x-16 gap-y-14 grid-cols-[minmax(0,1fr)] lg:grid-cols-3">
           {groups.map((g, i) => (
             <section key={g.name} aria-labelledby={`help-${i}`}>
               <h2 id={`help-${i}`} className="site-h2-stop mb-3">
                 {g.name}
               </h2>
-              {g.faqs.map((f, k) => (
-                <details
-                  key={f.q}
-                  open={i === 0 && k === 0}
-                  className="group border-b border-border-subtle"
-                >
+              {g.faqs.map((f) => (
+                <details key={f.q} className="group border-b border-border-subtle">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md py-5 text-[1.0625rem] font-medium hover:text-accent [&::-webkit-details-marker]:hidden">
                     {f.q}
                     <svg
@@ -141,13 +149,13 @@ export default function HelpPage() {
               ))}
             </section>
           ))}
-          <p className="text-[1.0625rem] text-text-2">
-            Not here?{" "}
-            <Link href="/contact" className="site-link">
-              Write to us
-            </Link>
-          </p>
         </div>
+        <p className="mt-14 text-[1.0625rem] text-text-2">
+          Not here?{" "}
+          <Link href="/contact" className="site-link">
+            Write to us
+          </Link>
+        </p>
       </div>
     </>
   );

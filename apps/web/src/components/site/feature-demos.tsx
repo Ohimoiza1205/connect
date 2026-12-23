@@ -75,8 +75,8 @@ export function CaptionsDemo() {
         <PauseButton />
       </div>
       <figcaption>
-        Captions are made on the speaker&apos;s own device, so their voice is not sent anywhere for
-        it. The speaker needs a browser that can do that; everyone else just reads.
+        Captions are made on the speaker&apos;s own device, if their browser can. Everyone else just
+        reads.
       </figcaption>
     </figure>
   );
@@ -119,8 +119,7 @@ export function RoomsDemo() {
         </button>
       </div>
       <figcaption>
-        Split a call into up to 50 rooms, move people between them, message every room, and bring
-        everyone back together.
+        Up to 50 rooms. Move people, message every room, and bring everyone back.
       </figcaption>
       <p className="sr-only" aria-live="polite">
         {split ? "Six people are now in three rooms." : ""}
@@ -245,8 +244,8 @@ export function PadDemo() {
         </div>
       </div>
       <figcaption>
-        This pad is only a taste. The real board adds shapes, text, sticky notes, worksheets to
-        write on, and other people. What you draw here stays on this page.
+        This pad is only a taste. The real board adds shapes, text, worksheets to write on, and
+        other people. What you draw here stays on this page.
       </figcaption>
     </figure>
   );

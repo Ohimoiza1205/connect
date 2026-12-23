@@ -89,6 +89,27 @@ Two fresh reviewers, a design critic and a tester, went over rounds 1 to 4. What
 
 **Checked.** Unit tests, lint, types and build pass. Landing and kept-drawing: 52 passed. Website, accessibility and access control: 101 passed, 2 failed, both for one cause in the new meeting join screen (its heading is in the page twice), handed to the app work. Performance: home page at or under its budget.
 
+### Round 6 (2026-12-23): show, do not tell, on the inner pages
+
+**The proposal.** Features, Security and Help had become rows of text. The idea was to give each one thing to do: see what our staff see, practise joining a call, and a search field for features.
+
+**The debate.** A product designer and a sceptic with a security background read the pages and the code separately.
+
+- Both found the same mistake in the plan. It said staff see "no names", but the Admin table shows the host's name. The page now shows the real row, column for column. A test names the columns.
+- The sceptic asked for the limits to stand beside it, in normal type: calls are not end-to-end encrypted, and whoever runs the servers could technically reach them.
+- Both rejected the search field: with so few items every miss reads as "no". The list is now four short columns.
+- The designer cut the practice from eight steps to five screens. The sceptic listed the real words and order, so it teaches what a guest really meets.
+
+**Built.**
+
+- Security: switch one sample call between "What you see" and "What our staff see". The faces, title and board go, and only the host's name travels into the row.
+- Help: practise joining a call, from the link to leaving. It never touches the camera and sends nothing. Home links to it.
+- Features: samples sit higher, and the list is less than half as long.
+
+**Claims corrected** after checking them against the code: "sticky notes" (the board has no such tool), "everything staff do goes into a log" (looking at lists does not), "report a message" (you report a person), and "keyboard and screen reader support throughout" (no manual screen reader pass yet). The privacy draft (0.15) now lists what staff see about a call and an account.
+
+**Passed on to the security work.** The Admin table shows full join codes, a test there would miss an added title, and opening lists is not logged.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23

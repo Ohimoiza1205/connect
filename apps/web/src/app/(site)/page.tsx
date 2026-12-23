@@ -32,8 +32,9 @@ export default function HomePage() {
         </div>
         <TwoSidesOfTheDoor />
         <p className="mt-8 text-[1.0625rem]">
-          <Link href="/features" className="site-link">
-            See everything a call can do
+          First call?{" "}
+          <Link href="/help#practice" className="site-link">
+            Practise joining one
           </Link>
         </p>
       </section>

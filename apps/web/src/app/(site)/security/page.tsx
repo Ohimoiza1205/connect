@@ -2,19 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactAddress } from "@/components/site/contact-address";
 import { Badge, PageIntro, Prose, Section } from "@/components/site/page";
-import { Sketch } from "@/components/site/sketch";
+import { TwoViews } from "@/components/site/two-views";
 
 export const metadata: Metadata = {
   title: "Security",
-  description: "The security measures in place today and how to report a weakness.",
+  description:
+    "What our staff can see, how Connect is protected today, and how to report a weakness.",
 };
 
 /** Only measures that exist in the code today. Update as phases add more (docs/SECURITY.md). */
 const promises = [
-  {
-    title: "Our staff console cannot open your content.",
-    text: "It has no way into calls, messages, boards or files, and an automatic test fails if anyone adds one. If you report something, staff see what you chose to include.",
-  },
   {
     title: "Nobody is watching you read this.",
     text: "No third-party scripts, analytics, trackers or ads. Even the fonts and videos come from Connect itself.",
@@ -26,34 +23,14 @@ const promises = [
 ];
 
 const inPlace = [
-  {
-    title: "Every request is checked",
-    text: "Access rules run on the server, refuse unless something allows them, and are covered by tests.",
-  },
-  {
-    title: "Short-lived keys",
-    text: "Joining a call or opening a board uses a key for that one room or board. It expires within 10 minutes.",
-  },
-  {
-    title: "Your devices",
-    text: "See where you are signed in and sign out any device. Deleting your account needs a recent sign-in.",
-  },
-  {
-    title: "Locked-down pages",
-    text: "Pages refuse scripts we did not send and cannot be hidden inside other sites. Only Connect's own pages can ask for your camera.",
-  },
-  {
-    title: "Care with younger people",
-    text: "Anyone under 18 can only be messaged by people in their classes. Anyone can block a person or report a message.",
-  },
-  {
-    title: "Two steps for staff",
-    text: "Staff need an email code and an authenticator app, and everything they do goes into a log.",
-  },
-  {
-    title: "Checked on every change",
-    text: "Each change to the code is scanned for vulnerable packages and for keys committed by mistake.",
-  },
+  "Our server checks every request, and refuses unless a rule allows it.",
+  "The key to a call or a board runs out within 10 minutes.",
+  "You can sign out any of your devices from any other.",
+  "Only Connect's own pages can ask for your camera.",
+  "Under 18, only people in your classes can message you.",
+  "You can block or report anyone.",
+  "Staff sign in with two steps, and what they change is logged.",
+  "Every change to our code is scanned for known weaknesses.",
 ];
 
 const planned = [
@@ -67,10 +44,28 @@ export default function SecurityPage() {
     <>
       <PageIntro
         title="Private, and built to stay that way."
-        lead="Everything on this page is in place in our test version today, unless it says planned."
-        mark={<Sketch of="security" />}
+        lead="Here is one call, seen from two places."
       />
-      <Section className="pt-0">
+      <Section className="pt-0 pb-6">
+        <TwoViews />
+        <div className="mt-8 grid gap-x-12 gap-y-4 text-[1.0625rem] leading-relaxed text-text-2 md:grid-cols-2">
+          <p>
+            <strong className="font-semibold text-text">What this does not promise.</strong> Calls
+            are encrypted on their way to and from our server, not end to end. Whoever runs our
+            servers could technically reach what is on them. Our staff console cannot.
+          </p>
+          <details className="views-more">
+            <summary>What can staff see about my account?</summary>
+            <p>
+              Your name, email, when you joined and last signed in, how you sign in, your devices,
+              time zone, whether you are under 18, the policies you accepted, and recent account
+              events. If someone reports you, also the reason and any messages they choose to
+              include.
+            </p>
+          </details>
+        </div>
+      </Section>
+      <Section className="pt-10">
         <ul>
           {promises.map((p) => (
             <li key={p.title} className="print-row">
@@ -80,15 +75,11 @@ export default function SecurityPage() {
           ))}
         </ul>
       </Section>
-      <Section title="How it is protected" className="pt-16">
-        <ul className="border-b border-border-subtle">
+      <Section title="Working today" className="pt-16">
+        <ul className="grid gap-x-12 text-[1.0625rem] md:grid-cols-2">
           {inPlace.map((item) => (
-            <li
-              key={item.title}
-              className="grid gap-x-8 gap-y-1 border-t border-border-subtle py-5 sm:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
-            >
-              <h3 className="text-[1.0625rem] font-semibold">{item.title}</h3>
-              <p className="max-w-2xl text-text-2">{item.text}</p>
+            <li key={item} className="border-t border-border-subtle py-4">
+              {item}
             </li>
           ))}
         </ul>
@@ -104,8 +95,7 @@ export default function SecurityPage() {
         </ul>
         <p className="mt-6 max-w-3xl text-sm text-muted">
           Connect holds no security certifications. We will not claim any until an independent
-          auditor has granted them. Calls are encrypted on their way to and from our server, not end
-          to end.
+          auditor has granted them.
         </p>
       </Section>
       <Section id="report" className="scroll-mt-16 pt-16 pb-28">

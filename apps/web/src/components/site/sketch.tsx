@@ -1,18 +1,6 @@
 /** Small pen drawings beside page titles, in the same hand as the home page drawing (D-044).
     Black is the page's pen and blue is "you", as everywhere on the website. */
 const sketches = {
-  /** Two speech bubbles: a question and its answer. */
-  help: {
-    black: [
-      "M22 30C48 18 104 17 126 28C139 36 139 82 126 92C112 100 78 101 62 99C54 108 44 116 32 120C37 112 39 104 38 97C20 94 13 84 12 62C11 46 13 35 22 30",
-      "M62 47C64 35 86 34 87 48C88 58 75 59 75 70",
-      "M75 82l0.6 1.2",
-    ],
-    blue: [
-      "M140 74C166 70 200 74 208 86C214 98 213 126 204 134C201 137 199 138 196 139C196 147 199 154 204 160C194 157 184 151 178 143C158 145 128 145 116 137C108 130 108 118 109 110",
-      "M140 112L154 125L183 96",
-    ],
-  },
   /** A letter with a line of handwriting. */
   contact: {
     black: [
@@ -21,18 +9,6 @@ const sketches = {
     ],
     blue: [
       "M62 124C70 112 76 113 75 122C75 130 86 112 92 114C97 117 90 127 98 125C108 121 110 114 116 116C121 119 116 127 124 124C132 121 140 118 158 119",
-    ],
-  },
-  /** A key, and the door it fits. */
-  security: {
-    black: [
-      "M118 158C117 112 117 66 119 22C146 19 176 19 203 22C206 66 206 112 204 158",
-      "M104 159C138 156 184 157 216 158",
-      "M184 88C188 83 194 88 190 93C187 97 181 93 184 88",
-    ],
-    blue: [
-      "M30 92C30 74 58 72 59 91C60 110 31 111 30 92",
-      "M59 91C76 89 88 90 104 91M88 91L88 103M99 91L99 101",
     ],
   },
   /** A steady line. */

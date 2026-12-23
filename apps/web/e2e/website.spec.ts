@@ -181,3 +181,64 @@ test("no page scrolls sideways, down to 320 px", async ({ page, isMobile }) => {
     expect(over, path).toBeLessThanOrEqual(0);
   }
 });
+
+test("Security shows one call as its people see it and as staff see it", async ({ page }) => {
+  await page.goto("/security");
+  const views = page.locator(".views");
+  await expect(views.getByText("Fractions with Daniel")).toBeVisible();
+  await expect(views.getByRole("term")).toHaveCount(0);
+  await views.getByRole("button", { name: "What our staff see" }).click();
+  await expect(views.getByText("Fractions with Daniel")).toBeHidden();
+  // The columns of the live meetings table in Admin. Change both together.
+  await expect(views.getByRole("term")).toHaveText([
+    "Host",
+    "Meeting",
+    "People",
+    "Rooms",
+    "Started",
+    "Recording",
+  ]);
+  await expect(views.getByText("Staff can end a call in an emergency")).toBeVisible();
+  await views.getByRole("button", { name: "What you see" }).click();
+  await expect(views.getByText("Fractions with Daniel")).toBeVisible();
+});
+
+test("a nervous guest can practise joining a call with the keyboard alone", async ({ page }) => {
+  // It must never ask for a camera or send the name anywhere.
+  const sent: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET") sent.push(r.url());
+  });
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => {
+      document.title = "CAMERA";
+      return Promise.reject(new Error("no"));
+    };
+  });
+  await page.goto("/help");
+  const practice = page.locator(".practice");
+  await practice.getByRole("button", { name: /sun-dayc-all/ }).press("Enter");
+  await expect(practice.getByRole("heading", { name: "Sunday call" })).toBeFocused();
+  await practice.getByRole("button", { name: "Ask to join" }).press("Enter");
+  const name = practice.getByLabel("Your name");
+  await expect(name).toBeFocused();
+  await expect(practice.getByText("Type your name first.")).toBeVisible();
+  await name.fill("Joe");
+  await name.press("Enter");
+  await expect(
+    practice.getByRole("heading", { name: "Sam can see that you are here" }),
+  ).toBeFocused();
+  await expect(practice.getByRole("heading", { name: "You are in. Try Mute." })).toBeFocused({
+    timeout: 8000,
+  });
+  await expect(practice.getByText("Joe", { exact: true })).toBeVisible();
+  await practice.getByRole("button", { name: "Mute", exact: true }).press("Enter");
+  await expect(practice.getByRole("heading", { name: "Now nobody hears you." })).toBeVisible();
+  await practice.getByRole("button", { name: "Unmute" }).press("Enter");
+  await practice.getByRole("button", { name: "Leave" }).press("Enter");
+  await expect(practice.getByRole("heading", { name: "You left Sunday call" })).toBeFocused();
+  const axe = await new AxeBuilder({ page }).include(".practice").analyze();
+  expect(axe.violations).toEqual([]);
+  expect(sent).toEqual([]);
+  expect(await page.title()).not.toBe("CAMERA");
+});
