@@ -31,7 +31,7 @@ async function pageRefused(page: Page, path: string, secret: string) {
 
 async function apiRefused(
   page: Page,
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   path: string,
   data?: unknown,
 ): Promise<void> {
@@ -120,6 +120,9 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await x.page.goto("/home");
   await apiRefused(x.page, "GET", fileHref);
   await apiRefused(x.page, "GET", `/api/classes/${classId}/grades`);
+  await apiRefused(x.page, "GET", `/api/classes/${classId}/lesson`);
+  await apiRefused(x.page, "POST", `/api/classes/${classId}/lesson`);
+  await apiRefused(x.page, "DELETE", `/api/classes/${classId}/lesson`);
   await apiRefused(x.page, "POST", `/api/classes/${classId}/files`);
   await apiRefused(x.page, "POST", `/api/classes/${classId}/assignments/${assignmentId}/work`);
   await apiRefused(
@@ -144,6 +147,7 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/lobby`);
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/breakouts`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/breakouts`, { count: 2 });
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/hand`, { up: true });
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/notes`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/notes`, {
     kind: "note",
@@ -162,6 +166,9 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await pageRefused(s.page, `${classPath}/settings`, "Delete class");
   await pageRefused(s.page, `${assignmentPath}/edit`, "Save changes");
   await apiRefused(s.page, "GET", `/api/classes/${classId}/grades`);
+  await apiRefused(s.page, "GET", `/api/classes/${classId}/lesson`);
+  await apiRefused(s.page, "POST", `/api/classes/${classId}/lesson`);
+  await apiRefused(s.page, "DELETE", `/api/classes/${classId}/lesson`);
   await apiRefused(
     s.page,
     "POST",

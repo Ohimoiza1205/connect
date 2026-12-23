@@ -1,5 +1,6 @@
 import "server-only";
 import { normaliseEmail } from "../crypto";
+import { isKeptOut } from "../calls/steps";
 import { db } from "../db";
 
 /**
@@ -18,7 +19,7 @@ export async function meetingForViewer(id: string, viewer: { id: string; email: 
         },
       },
       invites: { orderBy: { createdAt: "asc" } },
-      attendees: { where: { userId: viewer.id }, select: { state: true } },
+      attendees: { where: { userId: viewer.id }, select: { state: true, askFirst: true } },
       visits: { where: { userId: viewer.id }, select: { day: true }, take: 1 },
       board: { select: { id: true, editedAt: true } },
     },
@@ -29,8 +30,7 @@ export async function meetingForViewer(id: string, viewer: { id: string; email: 
   const invited = m.invites.some((i) => i.userId === viewer.id || i.email === email);
   const inClass = Boolean(m.classroom?.members.length);
   // A host's decision outlives an invitation.
-  if (!isHost && m.attendees.some((a) => a.state === "removed" || a.state === "denied"))
-    return null;
+  if (!isHost && m.attendees.some(isKeptOut)) return null;
   // Someone who was let into the call may look back at it. A class meeting belongs to the class:
   // people who left it see nothing of it.
   const wasThere = !m.classroom && m.visits.length > 0;

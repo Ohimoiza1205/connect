@@ -354,6 +354,42 @@ A fresh reviewer, who had not seen the site or its code, played four first-time 
 
 **Left out, on purpose.** A photo of your own on a profile needs its own debate about children and moderation.
 
+### Round 5, 2026-12-23: calls that tell the truth, large text, and the lesson for whoever was away
+
+**How it started.** Three fresh reviewers used the running app: one held calls with two to four people and pulled the network out, one used only a keyboard, a screen reader's view and 24 px text at 320 and 390 px, one was a designer comparing every page with the best of its kind. I also ran the app in Safari's engine (WebKit) for the first time: everything but calls works there in this container, which has no WebRTC in that engine, so calls in Safari still need a real device.
+
+**What the reviewers found, and what was done**
+
+| Found | Done |
+| --- | --- |
+| A hand raised in a breakout room reached nobody | The server tells the hosts, wherever they are, with one press to go there |
+| Turning off your own camera said that the host did it | The call knows who did what |
+| A lost connection looked like a frozen meeting | It says so, comes back, and the chat notes that you were away |
+| The whiteboard closed for a host who came back, and the chat was lost between rooms | Both survive |
+| The switches before a call looked on when the camera was blocked or in use | They show what is really happening, and how to fix it |
+| At 24 px text the pupil's page and grading ran off a phone's screen, buttons cut their words | Sizes follow the reader's letters everywhere. A new `tight:` variant measures the width in letters, not pixels |
+| Removing or deleting something threw a keyboard user to the top of the page | `KeepPlace` keeps the focus in the part of the page they were in |
+| One press deleted a post or a message for everyone | It asks first |
+| Nothing told a screen reader about a new message or someone waiting in the lobby | Both are spoken |
+| The pupil's assignment page put the work in a narrow box at the side | The work is the page, with three buttons to add to it |
+| A class page was a list of notices | What is due next comes first, writing is one quiet line until needed |
+
+**Debate: "Share this lesson"**
+
+The idea: after a class meeting, one button gives the class what was drawn. A sceptic (also asked to think as a teacher) and a security engineer each read the code and argued separately.
+
+| Question | Views | Decided |
+| --- | --- | --- |
+| Is it needed at all? | Sceptic: only for pupils who were away. "Keep a copy" works only for people who were in the call. A teacher can do it today in five steps, which nobody does with the next class at the door | Build it, small |
+| A frozen copy of the board? | Security: no. A copy keeps photos that were deleted from the board, the owner can still draw on it, and removing it from the class leaves it behind. It needs a new kind of board | Neither copy nor board: **a picture**. It is made in the teacher's browser from what is on the screen, so the class gets exactly what the teacher saw. It goes in as an ordinary file: no erased strokes, nobody can draw on it, it counts towards the space, and Remove removes it |
+| Where? | Sceptic: the screen after the call misses the teacher who closes the tab | There, and on Classwork until it is shared, put away, or 18 hours old |
+| Old drawings from earlier lessons | Both: a class has one board for ever | Offered only after a new change, the picture shows everything, and the text says so |
+| Two teachers, two presses, a change in between | Security: the database must decide | One row is marked with the exact change that was shared. Anyone late gets "The whiteboard has changed. Look at it again" |
+
+Turned down: letting absent pupils copy the board themselves (a teacher should look first), a title box, a choice of pupils, a post in the stream as well, a reminder.
+
+**Not done, on purpose:** a pupil who later deletes their account stays in a picture that a teacher shared, as with a photo of a real whiteboard. The policy does not say that yet and a lawyer should see the wording.
+
 ## Security and admin
 
 ### Round 1, 2026-12-23: closing the holes

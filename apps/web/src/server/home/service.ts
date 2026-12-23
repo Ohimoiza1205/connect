@@ -126,7 +126,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
       // A child rings a teacher from the class or a conversation, not with one press on Home.
       me.isMinor ? [] : peopleFor(me),
       prisma.board.findMany({
-        where: { ownerId: me.id },
+        where: { ownerId: me.id, OR: [{ meetingId: null }, { editedAt: { not: null } }] },
         orderBy: { updatedAt: "desc" },
         take: 3,
         select: { id: true, title: true, editedAt: true, createdAt: true, sizeBytes: true },

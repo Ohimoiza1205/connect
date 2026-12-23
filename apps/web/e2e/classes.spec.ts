@@ -122,6 +122,8 @@ test("a teacher runs a class and students join, read, comment and download", asy
   await tab(t.page, "People").click();
   await t.page.getByRole("button", { name: "Approve Olu Outsider" }).click();
   await expect(t.page.getByText("Students (2)")).toBeVisible();
+  await o.page.goto("/notifications");
+  await expect(o.page.getByText("You are now in Biology 101")).toBeVisible();
   await o.page.goto(classUrl);
   await expect(o.page.getByRole("heading", { level: 1, name: "Biology 101" })).toBeVisible();
 

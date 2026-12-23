@@ -90,8 +90,10 @@ function arrowHead(e: DrawnElement, width: number): string {
 export function boardPicture(
   elements: readonly DrawnElement[],
   files: Record<string, { dataURL?: string }> = {},
+  /** Everything, in full detail: for a picture that is given to people, not a small one. */
+  full = false,
 ): string | null {
-  const drawn = elements.filter((e) => !e.isDeleted).slice(-MAX_ELEMENTS);
+  const drawn = elements.filter((e) => !e.isDeleted).slice(full ? 0 : -MAX_ELEMENTS);
   if (drawn.length === 0) return null;
   const all = drawn.map(boundsOf);
   let [x0, y0] = [least(all.map((b) => b[0])), least(all.map((b) => b[1]))];
@@ -110,7 +112,10 @@ export function boardPicture(
   for (const e of drawn) {
     const [x, y, ew, eh] = [num(e.x), num(e.y), num(e.width), num(e.height)];
     // Thin lines would vanish at this size.
-    const line = Math.max(num(e.strokeWidth) * (e.type === "freedraw" ? 2.2 : 1), width / 330);
+    const line = Math.max(
+      num(e.strokeWidth) * (e.type === "freedraw" ? 2.2 : 1),
+      width / (full ? 900 : 330),
+    );
     const stroke = colour(e.strokeColor);
     const fill = colour(e.backgroundColor);
     const paint =
@@ -129,7 +134,7 @@ export function boardPicture(
     else if (e.type === "diamond")
       shape = `<path d="M${r(ew / 2)} 0L${r(ew)} ${r(eh / 2)}L${r(ew / 2)} ${r(eh)}L0 ${r(eh / 2)}Z" ${paint}/>`;
     else if (e.type === "line" || e.type === "arrow" || e.type === "freedraw") {
-      shape = `<path d="${pathOf(e, width * DETAIL)}" ${paint}/>`;
+      shape = `<path d="${pathOf(e, width * (full ? DETAIL / 6 : DETAIL))}" ${paint}/>`;
       if (e.type === "arrow" && e.endArrowhead !== null)
         shape += `<path d="${arrowHead(e, num(e.strokeWidth))}" fill="none" stroke="${stroke}" stroke-width="${r(line)}"/>`;
     } else if (e.type === "text") {
@@ -153,8 +158,7 @@ export function boardPicture(
       const data = (e.fileId && files[e.fileId]?.dataURL) || "";
       const ok =
         /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(data) &&
-        data.length < MAX_IMAGE &&
-        imageBytes + data.length < MAX_IMAGES;
+        (full || (data.length < MAX_IMAGE && imageBytes + data.length < MAX_IMAGES));
       if (ok) imageBytes += data.length;
       shape = ok
         ? `<image width="${r(ew)}" height="${r(eh)}" preserveAspectRatio="none" href="${data}"/>`

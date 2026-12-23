@@ -340,3 +340,12 @@ The owner chose to see a hosting plan before anything goes live.
 
 - Text sizes and layout widths on the website follow the visitor's own text size. No migration, no new dependency.
 - Test: `e2e/large-text.spec.ts`.
+
+## 2026-12-23: App, round 5 (D-055)
+
+- Calls: hands from breakout rooms, honest camera and connection states, whiteboard and chat that survive leaving and changing rooms.
+- Whiteboards open on the pen, in Connect's own look, and connect again by themselves.
+- Every signed-in page holds at 24 px text on a 320 px phone. Focus, announcements and contrast themes improved.
+- Redrawn: the pupil's assignment page, the class page, the first Home, a meeting's page.
+- New: "Share with <class>" gives a class a picture of the lesson's whiteboard. Migration `20261223180000_board_shared`.
+- Open: calls in Safari on a real device; a policy line about drawings in shared pictures (lawyer).

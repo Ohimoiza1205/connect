@@ -95,7 +95,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           decision.ok ? (
             <CallButton
               personId={other.id}
-              className={cn(buttonVariants({ variant: "secondary" }), "h-11 max-sm:px-3")}
+              className={cn(buttonVariants({ variant: "secondary" }), "min-h-11 max-sm:px-3")}
             >
               <AppIcon name="phone" size={20} />
               {/* On a phone the name needs the room. */}

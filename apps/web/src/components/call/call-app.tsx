@@ -9,7 +9,9 @@ import { clearCallIntent, peekCallIntent } from "@/lib/call-intent";
 import { CallOver } from "./call-over";
 import type { Other } from "./calling";
 import { Button, buttonVariants } from "@/components/ui/button";
+import type { ChatLine } from "./chat-panel";
 import { InCall, type Admitted } from "./in-call";
+import { ShareLesson } from "@/components/classes/share-lesson";
 import { PreJoin, type JoinChoices } from "./prejoin";
 
 type Phase =
@@ -27,7 +29,7 @@ type EnterReply =
   | { error: string };
 
 const REFUSED: Record<string, string> = {
-  denied: "The host did not let you in.",
+  denied: "The host did not let you in. You can ask again in a few minutes.",
   removed: "The host removed you from this meeting.",
   locked: "The host has locked this meeting, so nobody new can join right now.",
   cancelled: "The host cancelled this meeting.",
@@ -70,7 +72,8 @@ export function CallApp(props: {
   /** Where a signed-in person can look back at this meeting. */
   meetingId: string;
   /** For a class meeting: the class, to go back to. */
-  classroom: { id: string; name: string } | null;
+  /** The class this meeting belongs to, for someone who is in it. */
+  classroom: { id: string; name: string; teacher: boolean } | null;
   /** A call to one person: the other of the two. */
   other: Other | null;
   invited: number;
@@ -79,6 +82,7 @@ export function CallApp(props: {
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
   const [busy, setBusy] = useState(false);
+  const [chat, setChat] = useState<ChatLine[]>([]);
   const [error, setError] = useState<string | null>(null);
   // Pressed Call or Answer a moment ago: no second press on this page.
   const [intent] = useState(() => (props.other ? peekCallIntent() : null));
@@ -164,6 +168,8 @@ export function CallApp(props: {
             ? { meetingId: props.meetingId, other: props.other, caller: props.isHost }
             : null
         }
+        chat={chat}
+        setChat={setChat}
         invited={props.invited}
         className={props.classroom?.name ?? null}
         onMove={(choices, arrival) => void enter(choices, arrival)}
@@ -234,6 +240,14 @@ export function CallApp(props: {
               </Link>
             )}
           </div>
+          {props.classroom?.teacher && phase.inside ? (
+            <ShareLesson
+              classId={props.classroom.id}
+              className={props.classroom.name}
+              fresh
+              style="mt-10 border-t border-border-subtle pt-7"
+            />
+          ) : null}
           {props.isGuest ? (
             <div className="mt-8 border-t border-border-subtle pt-6">
               <p className="text-text-2">

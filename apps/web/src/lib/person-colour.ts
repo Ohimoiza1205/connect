@@ -17,3 +17,9 @@ export function initialsOf(name: string): string {
   const last = words.length > 1 ? ([...(words.at(-1) ?? "")][0] ?? "") : "";
   return (first + last).toUpperCase();
 }
+
+/** "Algebra II" becomes "Alg". Initials would make it "AI", and "Physics 101" a "P1". */
+export function classLetters(name: string): string {
+  const letters = [...(name.trim().split(/\s+/)[0] ?? "")].filter((c) => /[\p{L}\p{N}]/u.test(c));
+  return (letters[0] ?? "?").toUpperCase() + letters.slice(1, 3).join("").toLowerCase();
+}

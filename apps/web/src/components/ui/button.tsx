@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-[background-color,transform] duration-100 ease-standard active:scale-[0.985] disabled:pointer-events-none disabled:opacity-45",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-center font-medium forced-colors:border tight:whitespace-normal transition-[background-color,transform] duration-100 ease-standard active:scale-[0.985] disabled:pointer-events-none disabled:opacity-45",
   {
     variants: {
       variant: {
@@ -13,9 +13,9 @@ export const buttonVariants = cva(
         danger: "bg-[#c8302a] text-white hover:bg-[#a8251f]",
       },
       size: {
-        sm: "h-8 px-3 text-sm",
-        md: "h-10 px-4",
-        lg: "h-12 px-5",
+        sm: "min-h-8 px-3 py-1 text-sm",
+        md: "min-h-10 px-4 py-1.5",
+        lg: "min-h-12 px-5 py-2",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },

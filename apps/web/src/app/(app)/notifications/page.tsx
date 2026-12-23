@@ -20,6 +20,7 @@ const ICON: Record<NotificationType, AppIconName> = {
   class_live: "meetings",
   class_post: "classes",
   class_request: "person",
+  class_place: "classes",
   assignment_new: "work",
   deadline_reminder: "calendar",
   work_returned: "check",
@@ -71,7 +72,7 @@ export default async function NotificationsPage() {
                 <li key={n.id}>
                   <a
                     href={`/notifications/${n.id}`}
-                    className="-mx-3 flex min-h-16 items-center gap-4 rounded-md px-3 py-2.5 hover:bg-surface"
+                    className="-mx-3 flex min-h-16 items-center gap-4 rounded-md px-3 py-2.5 hover:bg-surface tight:flex-wrap"
                   >
                     <AppIcon
                       name={ICON[n.type as NotificationType] ?? "bell"}
@@ -84,12 +85,12 @@ export default async function NotificationsPage() {
                         {n.title}
                       </span>
                       {n.body ? (
-                        <span className="block truncate text-sm text-text-2">{n.body}</span>
+                        <span className="line-clamp-2 text-sm text-text-2">{n.body}</span>
                       ) : null}
                     </span>
                     <time
                       dateTime={n.createdAt.toISOString()}
-                      className="shrink-0 text-sm text-text-2"
+                      className="shrink-0 text-sm text-text-2 tight:order-last tight:-mt-2 tight:basis-full tight:pl-9.5"
                     >
                       {clock(n.createdAt, timeZone)}
                     </time>

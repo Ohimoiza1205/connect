@@ -66,7 +66,7 @@ export default async function StudentWorkPage({
         Back to {a.title}
       </Link>
       {people.length > 1 ? <GradingStack people={people} current={sid} base={base} /> : null}
-      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_21.25rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-8 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_21.25rem]">
         <section aria-labelledby="sw-h" className="min-w-0 space-y-4">
           <div>
             <h2 id="sw-h" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
@@ -84,7 +84,7 @@ export default async function StudentWorkPage({
               {s.text ? (
                 <p
                   aria-label="Answer"
-                  className="max-w-[70ch] text-[17px] leading-relaxed whitespace-pre-wrap"
+                  className="max-w-[70ch] text-[1.0625rem] leading-relaxed whitespace-pre-wrap"
                 >
                   {s.text}
                 </p>

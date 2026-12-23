@@ -1,0 +1,1 @@
+ALTER TABLE "board" ADD COLUMN "sharedAt" TIMESTAMP(3);

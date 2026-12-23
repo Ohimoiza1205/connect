@@ -9,9 +9,10 @@ import { Notice } from "@/components/site/page";
 import { buttonVariants } from "@/components/ui/button";
 import { mediaEnv, serverEnv } from "@/lib/env";
 import { linkPreview } from "@/lib/link-preview";
-import { meetingByCode, routeFor } from "@/server/calls/attendees";
+import { meetingByCode, routeForPage } from "@/server/calls/attendees";
 import { whoIsHere } from "@/server/calls/presence";
 import { db } from "@/server/db";
+import { guestCookieName } from "@/server/calls/http";
 import { isMeetingCode } from "@/server/meetings/code";
 import { passCookieName } from "@/server/meetings/pass";
 import { destinationFor, getSession } from "@/server/session";
@@ -40,12 +41,19 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
     const elsewhere = destinationFor(session.user);
     if (elsewhere) redirect(elsewhere);
   }
-  const m = await meetingByCode(code);
-  if (!m) notFound();
+  const found = await meetingByCode(code);
+  if (!found) notFound();
+  const user = session?.user ?? null;
+  const jar = await cookies();
+  const { meeting: m, route } = await routeForPage(
+    found,
+    user,
+    jar.get(passCookieName(found.id))?.value,
+    jar.get(guestCookieName(found.id))?.value,
+  );
   const host = await db().user.findUnique({ where: { id: m.hostId }, select: { name: true } });
   const hostName = host?.name ?? "the host";
 
-  const user = session?.user ?? null;
   // A call between two people is named after the other one.
   const callee = m.kind === "call" ? m.invites[0]?.userId : null;
   const otherId = callee && user ? (user.id === m.hostId ? callee : m.hostId) : null;
@@ -53,12 +61,11 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
     ? await db().user.findUnique({ where: { id: otherId }, select: { id: true, name: true } })
     : null;
   const c = m.classroom;
+  const inClass = c?.members.find((x) => x.userId === user?.id);
   const myClass =
-    c?.id && c.name && c.members.some((x) => x.userId === user?.id)
-      ? { id: c.id, name: c.name }
+    c?.id && c.name && inClass
+      ? { id: c.id, name: c.name, teacher: inClass.role !== "student" }
       : null;
-  const jar = await cookies();
-  const route = routeFor(m, user, jar.get(passCookieName(m.id))?.value);
   const backHere = `?next=${encodeURIComponent(`/m/${code}`)}`;
   // Uninvited people see only the title and host's name, never the invite list or settings.
   const heading = (

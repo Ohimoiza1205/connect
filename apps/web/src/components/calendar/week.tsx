@@ -88,7 +88,11 @@ export function WeekGrid({
         <div className={cn(cols, "shrink-0 border-t border-border-subtle py-1.5 pr-3")}>
           <span className="pt-1 pr-2 text-right text-xs font-medium text-muted">Due</span>
           {days.map((d) => (
-            <ul key={d.date} className="min-w-0 space-y-1 px-0.5">
+            <ul
+              key={d.date}
+              aria-label={`Due ${d.weekday} ${d.number}`}
+              className="min-w-0 space-y-1 px-0.5"
+            >
               {d.due.map((a) => (
                 <li key={a.key}>
                   <Link
@@ -102,7 +106,9 @@ export function WeekGrid({
                     )}
                   >
                     {a.title}
-                    <span className="sr-only">. {a.detail}</span>
+                    <span className="sr-only">
+                      . {d.weekday} {d.number}. {a.detail}
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -178,7 +184,9 @@ export function WeekGrid({
                     <span className="block shrink-0 truncate">
                       {height < 40 || m.columns > 1 ? m.time.split(" to ")[0] : m.time}
                     </span>
-                    <span className="sr-only">. {m.detail}</span>
+                    <span className="sr-only">
+                      . {d.weekday} {d.number}. {m.detail}
+                    </span>
                   </Link>
                 );
               })}

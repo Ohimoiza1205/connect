@@ -194,8 +194,11 @@ test("profile changes are saved", async ({ page }) => {
   await page.getByLabel("Name", { exact: true }).fill("New Name");
   await page.getByLabel("Time zone").selectOption("Africa/Lagos");
   await page.getByRole("button", { name: "Save" }).first().click();
-  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  await page.getByLabel(/^Show short tips/).uncheck();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
+  await expect(page.getByLabel(/^Show short tips/)).not.toBeChecked();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("New Name");
   await expect(page.getByLabel("Time zone")).toHaveValue("Africa/Lagos");
 });
@@ -237,6 +240,9 @@ test("deleting an account signs out and can be undone by signing in", async ({ p
 
   await context.clearCookies();
   await signIn(page, email);
+  await expect(page).toHaveURL(/\/home$/);
+  // They may come back through a link and never see Home.
+  await page.goto("/messages");
   await expect(page.getByText("Your account is scheduled for deletion")).toBeVisible();
   await page.getByRole("button", { name: "Keep my account" }).click();
   await expect(page.getByText("Your account is scheduled for deletion")).toHaveCount(0);

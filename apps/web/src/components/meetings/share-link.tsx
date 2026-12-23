@@ -13,7 +13,7 @@ export function ShareLink({ link, title }: { link: string; title: string }) {
     () => false,
   );
   const words = `Join me on Connect: ${title}\n${link}`;
-  const look = buttonVariants({ variant: "secondary", className: "h-11" });
+  const look = buttonVariants({ variant: "secondary", className: "min-h-11" });
   return (
     <div className="flex flex-wrap gap-2">
       <CopyButton text={link} className="h-11" />

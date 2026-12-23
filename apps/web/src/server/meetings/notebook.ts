@@ -4,6 +4,7 @@ import { meetingByCode, rememberVisit, type MeetingWithInvites } from "../calls/
 import { isConnected } from "../calls/live";
 import { effectiveRole, isModerator, meetingIsOpen } from "../calls/rules";
 import { normaliseEmail } from "../crypto";
+import { isKeptOut } from "../calls/steps";
 import { db } from "../db";
 import { mayContact } from "../messages/rules";
 import { stampOf } from "../stamp";
@@ -101,7 +102,7 @@ export async function notebookAccess(
   const isHost = m.hostId === me.id;
   // The same line as meetingForViewer: a host's decision outlives an invitation, and a class
   // meeting belongs to the class.
-  if (!isHost && (place?.state === "removed" || place?.state === "denied")) return null;
+  if (!isHost && isKeptOut(place)) return null;
   const came = place?.state === "admitted" || place?.state === "ended" ? place : null;
   const mod =
     isHost ||

@@ -18,8 +18,8 @@ export default async function GuardianPage({ params }: PageProps<"/guardian/[tok
     return (
       <div className="space-y-4">
         <StepHeading title="This link no longer works">
-          It may have expired after 7 days, or a decision was already made. Your child can send a
-          new request from Connect.
+          If you already answered, there is nothing more to do. If not, the link expired after 7
+          days: your child can send a new one from Connect.
         </StepHeading>
       </div>
     );

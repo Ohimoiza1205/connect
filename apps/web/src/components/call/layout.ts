@@ -1,6 +1,8 @@
 export type CallMessage =
   | { t: "chat"; id: string; text: string }
   | { t: "hand"; up: boolean }
+  /** A host puts this person's hand down (sent to that person only). */
+  | { t: "lower" }
   /** The host opened or closed the whiteboard for everyone (Phase 09). */
   | { t: "board"; open: boolean }
   /** Part of an annotation stroke over a shared screen (Phase 10). */
@@ -37,6 +39,7 @@ export function parseCallMessage(bytes: Uint8Array): CallMessage | null {
       return text ? { t: "chat", id: v.id.slice(0, 40), text } : null;
     }
     if (v.t === "notes") return { t: "notes" };
+    if (v.t === "lower") return { t: "lower" };
     if (v.t === "hand" && typeof v.up === "boolean") return { t: "hand", up: v.up };
     if (v.t === "board" && typeof v.open === "boolean") return { t: "board", open: v.open };
     if (v.t === "ann") return parseStroke(v);
@@ -82,6 +85,8 @@ export type ServerMessage =
   | { t: "notice"; from: string; text: string }
   /** The host let you talk, or made you a co-host. */
   | { t: "you"; action: "allow_talk" | "cohost" }
+  /** For hosts: a hand went up or down in a breakout room they are not in. */
+  | { t: "hand"; id: string; name: string; room: number; up: boolean }
   /** Someone started or stopped recording (REC-03). */
   | { t: "rec"; on: boolean; by: string };
 
@@ -103,12 +108,30 @@ export function parseServerMessage(bytes: Uint8Array): ServerMessage | null {
     if (v.t === "rec" && typeof v.on === "boolean") {
       return { t: "rec", on: v.on, by: typeof v.by === "string" ? v.by.slice(0, 100) : "" };
     }
+    if (
+      v.t === "hand" &&
+      typeof v.id === "string" &&
+      typeof v.name === "string" &&
+      typeof v.room === "number" &&
+      typeof v.up === "boolean"
+    ) {
+      return { t: "hand", id: v.id, name: v.name.slice(0, 100), room: v.room, up: v.up };
+    }
     if (v.t === "you" && (v.action === "allow_talk" || v.action === "cohost")) {
       return { t: "you", action: v.action };
     }
     return null;
   } catch {
     return null;
+  }
+}
+
+/** Whether the media room says that its whiteboard is open. Only Connect's server writes it. */
+export function boardIsOpen(metadata: string | undefined): boolean {
+  try {
+    return (JSON.parse(metadata || "{}") as { board?: unknown } | null)?.board === true;
+  } catch {
+    return false;
   }
 }
 

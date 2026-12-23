@@ -41,7 +41,7 @@ export function ToolButton(props: Tool & { className?: string }) {
 
 function Badge({ n }: { n: number }) {
   return (
-    <span className="absolute top-1 left-1/2 ml-1.5 min-w-4.5 rounded-full bg-[#8ab4f8] px-1 text-center text-[11px] leading-4.5 font-semibold text-[#10243f]">
+    <span className="absolute top-1 left-1/2 ml-1.5 min-w-4.5 rounded-full bg-[#8ab4f8] px-1 text-center text-[0.6875rem] leading-4.5 font-semibold text-[#10243f]">
       {n}
       <span className="sr-only"> new</span>
     </span>
@@ -134,7 +134,7 @@ export function MenuItem(props: Tool & { detail?: string; danger?: boolean; clas
       type="button"
       aria-pressed={props.pressed}
       onClick={props.onClick}
-      className={`flex min-h-12 w-full items-center gap-3.5 rounded-lg px-3 py-2 text-left text-[15px] hover:bg-white/10 ${props.danger ? "text-[#f6aea9]" : ""} ${props.className ?? ""}`}
+      className={`flex min-h-12 w-full items-center gap-3.5 rounded-lg px-3 py-2 text-left text-[0.9375rem] hover:bg-white/10 ${props.danger ? "text-[#f6aea9]" : ""} ${props.className ?? ""}`}
     >
       <CallIcon name={props.icon} size={22} />
       <span className="min-w-0 flex-1">

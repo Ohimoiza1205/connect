@@ -73,7 +73,11 @@ export default async function AssignmentPage({
         </h2>
         <p className="mt-1 text-text-2">
           {dueText(a.dueAt, timeZone)}. {a.points ? `${a.points} points.` : "Not graded."}{" "}
-          {a.dueAt ? (a.allowLate ? "Late work accepted." : "No late work.") : ""}
+          {a.dueAt && (teacher || !a.allowLate)
+            ? a.allowLate
+              ? "Late work accepted."
+              : "No late work."
+            : ""}
         </p>
         {teacher && !archived ? (
           <Link
@@ -265,11 +269,11 @@ async function StudentView({
   // What the teacher said stays in view while the student improves the work.
   const answered = s?.returnedAt || s?.returnedFeedback ? s : back ? s : null;
   return (
-    <div className="grid items-start gap-x-12 gap-y-8 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[auto_1fr]">
       <div className="min-w-0">{intro}</div>
       <section
         aria-labelledby="yw-h"
-        className="space-y-5 rounded-xl border border-border-subtle bg-raised p-5 lg:sticky lg:top-6 lg:row-span-2"
+        className="space-y-5 border-t border-border-subtle pt-6 lg:col-start-1"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 id="yw-h" className="text-lg font-semibold tracking-tight">
@@ -325,11 +329,7 @@ async function StudentView({
                 boards={boards}
               />
             </AnswerForm>
-            {canTurnIn ? (
-              <p className="text-sm text-text-2">
-                Your teacher sees your work when you turn it in, not before.
-              </p>
-            ) : (
+            {canTurnIn ? null : (
               <p className="text-sm text-danger">
                 The due time has passed and this assignment does not take late work.
               </p>
@@ -344,7 +344,7 @@ async function StudentView({
         ) : null}
         {canUnsubmit ? (
           <form action={unsubmitAction.bind(null, classId, a.id)}>
-            <Button type="submit" variant="secondary" className="w-full">
+            <Button type="submit" variant="secondary" size="lg">
               {back ? "Improve it and turn it in again" : "Take back to change"}
             </Button>
             <p className="mt-2 text-sm text-text-2">
@@ -355,7 +355,7 @@ async function StudentView({
           </form>
         ) : null}
       </section>
-      <div className="min-w-0">
+      <div className="min-w-0 max-lg:border-t max-lg:border-border-subtle max-lg:pt-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-2">
         <PrivateComments comments={s?.comments ?? []} timeZone={timeZone}>
           {archived ? null : (
             <PrivateCommentForm action={privateCommentAction.bind(null, classId, a.id, userId)} />

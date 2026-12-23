@@ -119,6 +119,8 @@ test("scheduling sends calendar invites and the lobby rules apply (D-025)", asyn
   await host.page.getByRole("button", { name: "Cancel meeting", exact: true }).click();
   await expect(host.page.getByText("Cancelled", { exact: true })).toBeVisible();
   await latestEmail(invitee.email, /^Cancelled: Planning review/, before);
+  await invitee.page.goto("/notifications");
+  await expect(invitee.page.getByText("Planning review was cancelled").first()).toBeVisible();
   await guestPage.goto(`/m/${code}`);
   await expect(guestPage.getByText(/The host cancelled this meeting/)).toBeVisible();
 
@@ -182,6 +184,12 @@ test("join box accepts links and codes and explains bad input", async ({ browser
 
 test("tips can be closed, and turned off for good (D-026)", async ({ browser }) => {
   const p = await person(browser, "tips", "Tia Tips");
+  // A brand new Home only welcomes. Tips come once there is something on it.
+  await expect(p.page.getByText(/^Tip: /)).toHaveCount(0);
+  await p.page.goto("/boards");
+  await p.page.getByRole("button", { name: "New whiteboard" }).click();
+  await expect(p.page).toHaveURL(/\/boards\/[0-9a-f-]{36}$/);
+  await p.page.goto("/home");
   await expect(p.page.getByText("Tip: Join with a code")).toBeVisible();
   await p.page.getByRole("button", { name: "OK" }).click();
   await expect(p.page.getByText("Tip: Invites go straight to calendars")).toBeVisible();

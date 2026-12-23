@@ -60,6 +60,7 @@
 | Classrooms | Class roles | CLS-03 | P0 | 11 | Built (owner teacher, co-teacher, student; remove, leave, transfer ownership) |
 | Classrooms | Announcements | CLS-04 | P0 | 11 | Built (stream; students can post if allowed; teachers can turn comments off) |
 | Classrooms | Materials | CLS-05 | P0 | 11 | Built (files, links, whiteboards; recordings come with Phase 15) |
+| Classrooms | A picture of the lesson's whiteboard for the class, after the teacher looked at it (D-055) | CLS-05 | P2 | 11 | Built |
 | Classrooms | Class meeting | CLS-06 | P0 | 11 | Built (standing class meeting; members skip the lobby; live indicator; co-teachers join as participants until co-hosts in Phase 14) |
 | Classrooms | Archive | CLS-07 | P1 | 11 | Built (archive is read-only for everyone; restore and delete by the owner) |
 | Assignments | Create assignment | ASG-01 | P0 | 12 | Built (D-032) |

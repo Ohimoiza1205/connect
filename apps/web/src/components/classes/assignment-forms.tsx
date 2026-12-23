@@ -117,7 +117,7 @@ export function PrivateCommentForm({ action }: { action: Action }) {
       <Field label="Add a private comment" htmlFor="private-comment">
         <textarea id="private-comment" name="body" rows={2} maxLength={2000} className={area} />
       </Field>
-      <Button type="submit" variant="secondary" size="sm">
+      <Button type="submit" variant="secondary" className="min-h-11">
         Send
       </Button>
     </ActionForm>

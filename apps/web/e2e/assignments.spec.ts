@@ -84,7 +84,7 @@ test("students hand in work and teachers grade and return it", async ({ browser 
   await s.page.getByRole("link", { name: "Lab report" }).click();
   await expect(s.page.getByRole("link", { name: /Lab sheet/ })).toBeVisible();
   await expect(s.page.getByRole("button", { name: "Remove Lab sheet" })).toHaveCount(0);
-  await s.page.getByRole("button", { name: "A link" }).click();
+  await s.page.getByRole("button", { name: "Link", exact: true }).click();
   await s.page.getByLabel("Web address").fill("example.org/my-lab");
   await s.page.getByRole("button", { name: "Add link" }).click();
   await expect(s.page.getByRole("link", { name: /example\.org/ })).toBeVisible();

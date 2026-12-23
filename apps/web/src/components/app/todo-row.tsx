@@ -42,7 +42,7 @@ export function TodoRow({
   }
   return (
     <div className="-mx-3 flex min-h-15 items-center rounded-md pr-3 hover:bg-surface">
-      <label className="grid size-12 shrink-0 cursor-pointer place-items-center">
+      <label className="grid h-12 w-[3.125rem] shrink-0 cursor-pointer place-items-center">
         <input
           type="checkbox"
           checked={done}

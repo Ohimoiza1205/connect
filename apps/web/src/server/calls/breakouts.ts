@@ -169,3 +169,41 @@ export async function closeExpiredBreakouts(now = new Date()) {
   for (const m of due) await closeBreakouts(m);
   return due.length;
 }
+
+/** Tells every host and co-host, in whichever room they are, about a hand in a breakout room. */
+export async function handFromRoom(
+  meeting: MeetingForRoles,
+  attendee: {
+    id: string;
+    displayName: string;
+    userId: string | null;
+    role: string;
+    breakout: number | null;
+  },
+  up: boolean,
+) {
+  const rooms = roomService();
+  const from = currentBreakout(meeting, attendee);
+  if (!rooms || from === null) return false;
+  const name = attendee.displayName + (attendee.userId ? "" : " (Guest)");
+  const hosts = (
+    await db().meetingAttendee.findMany({
+      where: {
+        meetingId: meeting.id,
+        state: "admitted",
+        OR: [{ role: { in: ["host", "cohost"] } }, { userId: { not: null } }],
+      },
+      select: { id: true, userId: true, role: true, breakout: true },
+    })
+  ).filter((a) => isModerator(effectiveRole(meeting, a)));
+  await Promise.all(
+    allRooms(meeting.id, meeting.breakoutCount).map((room, i) => {
+      const there = hosts.filter((h) => (currentBreakout(meeting, h) ?? 0) === i).map((h) => h.id);
+      // Whoever is in the same room already sees the hand.
+      if (there.length === 0 || i === from) return null;
+      const message = { t: "hand", id: attendee.id, name, room: from, up };
+      return serverMessage(rooms, room, message, there);
+    }),
+  );
+  return true;
+}

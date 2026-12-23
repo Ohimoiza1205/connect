@@ -47,7 +47,7 @@ export default async function SecuritySettingsPage() {
                   <Button
                     type="submit"
                     variant="secondary"
-                    size="sm"
+                    className="min-h-11"
                     aria-label={`Sign out ${deviceName(s.userAgent)}`}
                   >
                     Sign out

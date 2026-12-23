@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { buttonVariants } from "@/components/ui/button";
 
 /** The class code with Copy and a full-screen view for projecting in a classroom. */
 export function ClassCode({ code, link }: { code: string; link: string }) {
   const [copied, setCopied] = useState<string | null>(null);
-  const [big, setBig] = useState(false);
+  const big = useRef<HTMLDialogElement>(null);
   async function copy(value: string, what: string) {
     try {
       await navigator.clipboard.writeText(value);
@@ -38,7 +39,7 @@ export function ClassCode({ code, link }: { code: string; link: string }) {
       </button>
       <button
         type="button"
-        onClick={() => setBig(true)}
+        onClick={() => big.current?.showModal()}
         className="min-h-11 font-medium text-accent hover:underline"
       >
         Show big
@@ -46,35 +47,31 @@ export function ClassCode({ code, link }: { code: string; link: string }) {
       <span role="status" className="text-muted">
         {copied}
       </span>
-      {big ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Class code"
-          className="fixed inset-0 z-50 grid place-items-center bg-bg p-6"
-          onKeyDown={(e) => e.key === "Escape" && setBig(false)}
-        >
-          <div className="text-center">
-            <p className="text-[min(5vw,2.25rem)] leading-snug font-medium">
-              Go to {link.replace(/^https?:\/\//, "")}
-            </p>
-            <p className="mt-2 text-[min(4vw,1.5rem)] text-text-2">
-              or type this code in the Join box on Home
-            </p>
-            <p className="mt-4 font-mono text-[min(18vw,10rem)] leading-none font-semibold tracking-widest">
-              {code}
-            </p>
-            <button
-              type="button"
-              autoFocus
-              onClick={() => setBig(false)}
-              className="mt-8 rounded-md border border-border-strong px-4 py-2"
-            >
-              Close
-            </button>
-          </div>
+      <dialog
+        ref={big}
+        aria-label="Class code"
+        className="dialog m-0 h-dvh max-h-none w-screen max-w-none bg-bg p-6 text-text open:grid open:place-items-center"
+      >
+        <div className="text-center">
+          <p className="text-[min(5vw,2.25rem)] leading-snug font-medium wrap-anywhere">
+            Go to {link.replace(/^https?:\/\//, "")}
+          </p>
+          <p className="mt-2 text-[min(4vw,1.5rem)] text-text-2">
+            or type this code in the Join box on Home
+          </p>
+          <p className="mt-4 font-mono text-[min(16vw,10rem)] leading-none font-semibold tracking-wider">
+            {code}
+          </p>
+          <button
+            type="button"
+            autoFocus
+            onClick={() => big.current?.close()}
+            className={buttonVariants({ variant: "secondary", size: "lg", className: "mt-8" })}
+          >
+            Close
+          </button>
         </div>
-      ) : null}
+      </dialog>
     </div>
   );
 }

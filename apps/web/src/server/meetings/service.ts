@@ -178,6 +178,7 @@ export async function saveScheduledMeeting(
   let before: string[] = [];
   /** The time people were told before, when it is another one now. */
   let oldWhen: string | null = null;
+  let previous: Meeting | null = null;
   const byName = new Set([...picked].filter((e) => !typed.has(e)));
   if (existingId) {
     const current = await prisma.meeting.findFirst({
@@ -185,6 +186,7 @@ export async function saveScheduledMeeting(
       include: { invites: true },
     });
     if (!current) throw new Error("not_found");
+    previous = current;
     before = current.invites.map((i) => i.email);
     for (const i of current.invites) if (i.byName) byName.add(i.email);
     removed = before.filter((e) => !invitees.includes(e));
@@ -239,6 +241,7 @@ export async function saveScheduledMeeting(
           link: meetingLink(meeting.code),
           code: meeting.code,
           oldWhen: before.includes(to) ? oldWhen : null,
+          passcode: meeting.passcodeHash !== null,
           // Each person's file names only them: guests do not get each other's addresses.
           ics: buildIcs(icsFor(meeting, host, [to], byName.has(to)), "REQUEST"),
         }),
@@ -265,6 +268,8 @@ export async function saveScheduledMeeting(
     href: `/m/${meeting.code}`,
     actorId: host.id,
   });
+  // For people taken off the list: the time they knew, which may just have changed.
+  const theirs = { ...(previous ?? meeting), icsSequence: meeting.icsSequence };
   await queueEmails(
     removed
       .filter((e) => !silent.has(e))
@@ -272,10 +277,10 @@ export async function saveScheduledMeeting(
         kind: "meeting_cancelled" as const,
         about: `meeting:${meeting.id}`,
         email: meetingCancelledEmail(to, {
-          title: meeting.title,
+          title: theirs.title,
           host: host.name,
-          when,
-          ics: buildIcs(icsFor(meeting, host, [to], byName.has(to)), "CANCEL"),
+          when: whenOf(theirs),
+          ics: buildIcs(icsFor(theirs, host, [to], byName.has(to)), "CANCEL"),
         }),
       })),
   );

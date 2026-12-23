@@ -104,7 +104,7 @@ export default async function GradesPage({ params }: { params: Promise<{ id: str
         {book.assignments.length > 0 && book.students.length > 0 ? (
           <a
             href={`/api/classes/${id}/grades`}
-            className={buttonVariants({ variant: "secondary", size: "sm" })}
+            className={buttonVariants({ variant: "secondary", className: "min-h-11" })}
           >
             Download CSV
           </a>

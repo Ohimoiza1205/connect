@@ -100,11 +100,17 @@ export default async function PrivacySettingsPage() {
         <h2 id="delete-h" className="text-xl font-semibold">
           Delete your account
         </h2>
-        <p className="text-text-2">
-          Your account will be signed out everywhere and deleted after {DELETION_GRACE_DAYS} days.
-          If you change your mind, sign in again before then and choose to keep it.
-        </p>
-        <DeleteAccountForm />
+        {user.deletionRequestedAt ? (
+          <p className="text-text-2">You already asked for this. See the top of this page.</p>
+        ) : (
+          <>
+            <p className="text-text-2">
+              Your account will be signed out everywhere and deleted after {DELETION_GRACE_DAYS}{" "}
+              days. If you change your mind, sign in again before then and choose to keep it.
+            </p>
+            <DeleteAccountForm />
+          </>
+        )}
       </section>
     </div>
   );

@@ -39,7 +39,7 @@ export function JoinClassForm({ action }: { action: Action }) {
           <TextInput id="code" name="code" required autoComplete="off" placeholder="k7mq2zp" />
         </Field>
       </div>
-      <Button type="submit" variant="secondary" className="h-12">
+      <Button type="submit" variant="secondary" size="lg">
         Join class
       </Button>
     </ActionForm>
@@ -66,6 +66,9 @@ export function SingleButtonForm({
 
 export function PostForm({ action, unsentKey }: { action: Action; unsentKey: string }) {
   const [text, setText] = useUnsent(unsentKey);
+  const [on, setOn] = useState(false);
+  // One quiet line until someone wants to write.
+  const open = on || text !== "";
   return (
     <ActionForm action={action} className="space-y-2" onDone={() => setText("")}>
       <label htmlFor="post-body" className="sr-only">
@@ -74,15 +77,17 @@ export function PostForm({ action, unsentKey }: { action: Action; unsentKey: str
       <textarea
         id="post-body"
         name="body"
-        rows={3}
+        rows={open ? 3 : 1}
         maxLength={5000}
         value={text}
+        onFocus={() => setOn(true)}
+        onBlur={() => setOn(false)}
         onChange={(e) => setText(e.target.value)}
         required
-        placeholder="Share something with your class"
-        className={area}
+        placeholder="Write to your class"
+        className={`${area} field-sizing-content max-h-80 ${open ? "min-h-24" : "min-h-12"}`}
       />
-      <Button type="submit">Post</Button>
+      {open ? <Button type="submit">Post</Button> : null}
     </ActionForm>
   );
 }
@@ -95,7 +100,7 @@ export function CommentForm({ action, postId }: { action: Action; postId: string
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="-ml-2 mt-2 h-11 rounded-md px-2 font-medium text-accent hover:bg-surface"
+        className="mt-1 -ml-2 min-h-11 rounded-md px-2 text-text-2 hover:bg-surface hover:text-text"
       >
         Add a comment
       </button>
@@ -115,7 +120,7 @@ export function CommentForm({ action, postId }: { action: Action; postId: string
         placeholder="Everyone in the class can read it"
         className="h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-raised px-3 outline-none focus:border-accent focus:ring-3 focus:ring-accent/20"
       />
-      <Button type="submit" variant="secondary" className="h-11">
+      <Button type="submit" variant="secondary" className="min-h-11">
         Comment
       </Button>
     </ActionForm>

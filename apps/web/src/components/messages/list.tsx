@@ -33,7 +33,7 @@ export function MessagesFrame({
         aria-labelledby="conv-h"
         className={cn("min-h-0 lg:block lg:overflow-y-auto lg:pb-6", open && "hidden")}
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {/* On a phone the list is the page itself. */}
           <Title id="conv-h" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
             Messages
@@ -41,7 +41,7 @@ export function MessagesFrame({
           {rows.length > 0 ? (
             <Link
               href="/messages/new"
-              className={cn(buttonVariants({ variant: "secondary" }), "h-11 px-3.5")}
+              className={cn(buttonVariants({ variant: "secondary" }), "min-h-11 px-3.5")}
             >
               <AppIcon name="plus" size={18} />
               New message

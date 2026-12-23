@@ -75,7 +75,7 @@ export function TabBar({ signOut }: { signOut: ReactNode }) {
   const { messages } = usePulse();
   const moreOn = [...MORE, { href: "/settings" }].some((p) => active(p.href));
   const item =
-    "relative flex h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium";
+    "relative flex h-16 w-full flex-col items-center justify-center gap-1 text-[min(0.75rem,3.4vw)] font-medium";
   return (
     <nav
       aria-label="Main"
@@ -94,7 +94,7 @@ export function TabBar({ signOut }: { signOut: ReactNode }) {
                 <AppIcon name={p.icon} size={24} />
                 {p.label}
                 {p === MESSAGES && messages > 0 ? (
-                  <span className="absolute top-2 left-1/2 ml-2 min-w-4.5 rounded-full bg-accent px-1 text-center text-[11px] leading-4.5 font-semibold text-on-accent">
+                  <span className="absolute top-2 left-1/2 ml-2 min-w-4.5 rounded-full bg-accent px-1 text-center text-[0.6875rem] leading-4.5 font-semibold text-on-accent">
                     {countText(messages)}
                     <span className="sr-only"> new</span>
                   </span>
@@ -266,7 +266,14 @@ export function Menu({
   }, [open]);
 
   return (
-    <div ref={root} className="relative">
+    <div
+      ref={root}
+      className="relative"
+      // Tabbing out of the list closes it, so it never covers what comes next.
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         ref={trigger}
         type="button"

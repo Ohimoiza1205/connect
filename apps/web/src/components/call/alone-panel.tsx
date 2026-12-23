@@ -10,6 +10,7 @@ export function AlonePanel({
   othersLeft,
   invited,
   ofClass,
+  onRooms,
 }: {
   title: string;
   isHost: boolean;
@@ -18,9 +19,25 @@ export function AlonePanel({
   invited: number;
   /** A class meeting: the class sees it on its own, so there is nothing to send. */
   ofClass: string | null;
+  /** For hosts while breakout rooms are open: shows them. */
+  onRooms: (() => void) | null;
 }) {
   const [said, setSaid] = useState("");
   const link = `${window.location.origin}${window.location.pathname}`;
+  if (onRooms) {
+    return (
+      <div className="rounded-lg bg-[#25272b] px-5 py-4">
+        <p className="text-base font-medium">Everyone is in breakout rooms</p>
+        <button
+          type="button"
+          onClick={onRooms}
+          className="mt-3 h-12 w-full rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
+        >
+          See rooms
+        </button>
+      </div>
+    );
+  }
   if (othersLeft || !isHost) {
     return (
       <p className="rounded-lg bg-[#25272b] px-5 py-4 text-base font-medium">
@@ -32,7 +49,7 @@ export function AlonePanel({
     return (
       <div className="rounded-lg bg-[#25272b] px-5 py-4">
         <p className="text-base font-medium">Waiting for your class</p>
-        <p className="mt-1 text-[15px] text-[#bdc1c6]">
+        <p className="mt-1 text-[0.9375rem] text-[#bdc1c6]">
           Everyone in {ofClass} sees this meeting on their Home page and can join from there.
         </p>
       </div>
@@ -43,7 +60,7 @@ export function AlonePanel({
       <h2 id="alone-h" className="text-lg font-semibold">
         You are the only one here
       </h2>
-      <p className="mt-1 text-[15px] text-[#bdc1c6]">
+      <p className="mt-1 text-[0.9375rem] text-[#bdc1c6]">
         {invited > 0
           ? `${invited === 1 ? "1 person is" : `${invited} people are`} invited. Anyone else needs this link.`
           : "Send this link to the people you want to talk to."}

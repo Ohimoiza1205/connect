@@ -4,7 +4,7 @@
  * D-029). Loaded only on board pages and when a board is opened in a call, because Excalidraw is
  * large. Fonts load from our own site (/vendor/excalidraw), never a CDN.
  */
-import { CaptureUpdateAction, Excalidraw, MainMenu, WelcomeScreen } from "@excalidraw/excalidraw";
+import { CaptureUpdateAction, Excalidraw, MainMenu } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawImperativeAPI, BinaryFileData } from "@excalidraw/excalidraw/types";
 import { HocuspocusProvider, WebSocketStatus } from "@hocuspocus/provider";
@@ -13,6 +13,7 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
+import { allInView } from "./view";
 
 /** Pointer colours for other people, from the design system's data colours. */
 const COLORS = ["#1d5bd6", "#0f7b5f", "#b4540a", "#8a3ffc", "#c8302a", "#00708a", "#6b6b00"];
@@ -96,6 +97,8 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           requestAnimationFrame(() => {
             const drawn = api.getSceneElements();
             if (drawn.length > 0) api.scrollToContent(drawn, { fitToContent: true });
+            // An empty board waits for the first stroke, so the pen is ready.
+            else if (!readOnly) api.setActiveTool({ type: "freedraw" });
           });
         }
       },
@@ -111,6 +114,27 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
       color,
       colorLight: `${color}33`,
     });
+
+    // Someone who only watches follows the drawing: when a stroke lands outside their screen, it
+    // comes into view. The first touch, scroll or stroke of their own hands them the view.
+    const box = wrap.current;
+    let own = false;
+    const takeOver = () => {
+      own = true;
+    };
+    box.addEventListener("pointerdown", takeOver, true);
+    box.addEventListener("wheel", takeOver, { capture: true, passive: true });
+    let follow: ReturnType<typeof setTimeout> | undefined;
+    const onRemote = (_: unknown, tr: Y.Transaction) => {
+      if (own || tr.local || !fitted) return;
+      clearTimeout(follow);
+      follow = setTimeout(() => {
+        const drawn = api.getSceneElements();
+        if (own || drawn.length === 0 || allInView(drawn, api.getAppState())) return;
+        api.scrollToContent(drawn, { fitToContent: true, animate: false });
+      }, 250);
+    };
+    yElements.observeDeep(onRemote);
 
     const undoManager = new Y.UndoManager(yElements);
     const b = new ExcalidrawBinding(yElements, yAssets, api, provider.awareness ?? undefined, {
@@ -134,6 +158,10 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     });
 
     return () => {
+      clearTimeout(follow);
+      yElements.unobserveDeep(onRemote);
+      box.removeEventListener("pointerdown", takeOver, true);
+      box.removeEventListener("wheel", takeOver, true);
       b.destroy();
       binding.current = null;
       undoManager.destroy();
@@ -184,11 +212,6 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           <MainMenu.DefaultItems.ToggleTheme />
           {readOnly ? null : <MainMenu.DefaultItems.ChangeCanvasBackground />}
         </MainMenu>
-        <WelcomeScreen>
-          <WelcomeScreen.Hints.ToolbarHint />
-          <WelcomeScreen.Hints.MenuHint />
-          <WelcomeScreen.Hints.HelpHint />
-        </WelcomeScreen>
       </Excalidraw>
     </div>
   );

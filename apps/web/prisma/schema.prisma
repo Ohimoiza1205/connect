@@ -351,6 +351,9 @@ model Meeting {
   recordingBy    String?
   /// Calendar SEQUENCE, increased on every change so calendars update the event.
   icsSequence    Int       @default(0)
+  /// When someone was last known to be in the call. A longer gap with nobody there starts a new
+  /// session (D-056): lock, removals and admissions of the last one no longer count.
+  seenLiveAt     DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -486,6 +489,8 @@ model MeetingAttendee {
   breakout    Int?
   /// The host let this person talk while unmuting is turned off for participants.
   talkAllowed Boolean  @default(false)
+  /// Was removed from an earlier session (D-056): waits for the host, whatever the settings say.
+  askFirst    Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -515,6 +520,8 @@ model Board {
   sizeBytes        Int       @default(0)
   /// Last time the sync server saved a change.
   editedAt         DateTime?
+  /// A class board: the change the teacher last shared with the class, or chose not to (D-055).
+  sharedAt         DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 

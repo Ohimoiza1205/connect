@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { AccountMenu, Bell, MenuSubmit, Sidebar, TabBar } from "@/components/app/nav";
+import { KeepPlace } from "@/components/app/keep-place";
+import { DeletionNotice } from "@/components/app/deletion-notice";
 import { Search } from "@/components/app/search";
 import { PulseProvider } from "@/components/app/pulse";
 import { SignOutForm } from "@/components/auth/sign-out-form";
@@ -54,12 +56,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             id="main"
             className="mx-auto w-full max-w-[70rem] flex-1 px-5 pt-3 pb-28 lg:px-10 lg:pb-16"
           >
+            <DeletionNotice user={user} />
             {children}
           </main>
         </div>
       </div>
       <TabBar signOut={<SignOut />} />
       <IncomingCall />
+      <KeepPlace />
     </PulseProvider>
   );
 }

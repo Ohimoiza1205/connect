@@ -36,10 +36,7 @@ export function WorkItems({
     return empty ? <p className="text-text-2">{empty}</p> : null;
   }
   return (
-    <ul
-      aria-label={label}
-      className="divide-y divide-border-subtle rounded-md border border-border-subtle"
-    >
+    <ul aria-label={label} className="divide-y divide-border-subtle border-y border-border-subtle">
       {items.map((m) => (
         <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
           <div className="min-w-0">
@@ -76,7 +73,7 @@ export function WorkItems({
           </div>
           {remove ? (
             <form action={remove(m.id)}>
-              <button type="submit" className="text-sm text-text-2 hover:text-danger">
+              <button type="submit" className="min-h-11 text-text-2 hover:text-danger">
                 Remove<span className="sr-only"> {m.title}</span>
               </button>
             </form>
@@ -107,7 +104,7 @@ export function PrivateComments({
   });
   return (
     <section aria-labelledby="pc-h" className="space-y-3">
-      <h3 id="pc-h" className="text-sm font-semibold">
+      <h3 id="pc-h" className="font-semibold">
         Private comments
       </h3>
       <p className="text-sm text-text-2">{note}</p>
