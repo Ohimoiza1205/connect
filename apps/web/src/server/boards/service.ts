@@ -3,8 +3,20 @@ import { randomUUID } from "node:crypto";
 import * as Y from "yjs";
 import type { Board } from "@/generated/prisma/client";
 import { db } from "../db";
-import { boardRoleFor, meetingBoardRoleFor, type BoardRole, type LinkAccess } from "../policy";
+import { effectiveRole } from "../calls/rules";
+import {
+  boardRoleFor,
+  canOnBoard,
+  meetingBoardRoleFor,
+  type BoardRole,
+  type LinkAccess,
+} from "../policy";
 import { closeBoardConnections } from "./collab";
+
+const MEMBER_ROLES = {
+  where: { state: "active" },
+  select: { userId: true, role: true },
+} as const;
 
 export const MAX_TITLE = 120;
 /** Biggest board accepted for a saved version (images and PDF pages make boards large). */
@@ -15,6 +27,9 @@ export function cleanTitle(raw: string): string {
   const t = raw.replace(/\s+/g, " ").trim().slice(0, MAX_TITLE);
   return t || "Untitled board";
 }
+
+/** A board without its drawing, which can be tens of megabytes. */
+export type BoardInfo = Omit<Board, "state">;
 
 export type BoardListItem = {
   id: string;
@@ -33,6 +48,7 @@ export async function listBoards(userId: string): Promise<BoardListItem[]> {
       where: { ownerId: userId },
       orderBy: { updatedAt: "desc" },
       take: 200,
+      omit: { state: true },
       include: { meeting: { select: { title: true } }, owner: { select: { name: true } } },
     }),
     prisma.boardMember.findMany({
@@ -46,6 +62,7 @@ export async function listBoards(userId: string): Promise<BoardListItem[]> {
       take: 200,
       include: {
         board: {
+          omit: { state: true },
           include: { meeting: { select: { title: true } }, owner: { select: { name: true } } },
         },
       },
@@ -75,7 +92,7 @@ export async function createBoard(ownerId: string, title?: string): Promise<Boar
 }
 
 function roleOf(
-  board: Board,
+  board: Pick<Board, "meetingId" | "ownerId" | "linkAccess">,
   userId: string,
   memberRole: string | null,
   classRole: "teacher" | "student" | "reviewer" | null = null,
@@ -135,11 +152,13 @@ async function classRoleForBoard(
 export async function openBoard(
   boardId: string,
   user: { id: string },
-): Promise<{ board: Board; role: BoardRole } | null> {
+): Promise<{ board: BoardInfo; role: BoardRole } | null> {
   const prisma = db();
-  const board = await prisma.board.findUnique({ where: { id: boardId } });
+  const board = await prisma.board.findUnique({ where: { id: boardId }, omit: { state: true } });
   if (!board) return null;
-  if (board.ownerId === user.id) return { board, role: "owner" };
+  if (board.ownerId === user.id) {
+    return { board, role: (await handedIn(boardId, user.id)) ? "viewer" : "owner" };
+  }
   if (board.meetingId) return null;
   const member = await prisma.boardMember.findUnique({
     where: { boardId_userId: { boardId, userId: user.id } },
@@ -160,6 +179,66 @@ export async function openBoard(
     });
   }
   return { board, role };
+}
+
+/**
+ * A board a student turned in as homework is theirs to look at, not to change or delete, until
+ * they take the work back. Otherwise the teacher could be grading something that keeps changing.
+ */
+async function handedIn(boardId: string, ownerId: string): Promise<boolean> {
+  const item = await db().submissionItem.findFirst({
+    where: { boardId, submission: { studentId: ownerId, state: { not: "draft" } } },
+    select: { id: true },
+  });
+  return item !== null;
+}
+
+/**
+ * What someone with a whiteboard open may do on it at this moment, for the sync server's check of
+ * open connections. The same rules as opening it, without recording a visit.
+ */
+export async function boardAccessNow(
+  boardId: string,
+  subject: string,
+): Promise<"edit" | "view" | "none"> {
+  const prisma = db();
+  const board = await prisma.board.findUnique({
+    where: { id: boardId },
+    omit: { state: true },
+    include: { meeting: { include: { classroom: { select: { members: MEMBER_ROLES } } } } },
+  });
+  if (!board) return "none";
+  const guest = subject.startsWith("guest:") ? subject.slice(6) : null;
+  if (!guest) {
+    const user = await prisma.user.findUnique({
+      where: { id: subject },
+      select: { status: true, onboardedAt: true },
+    });
+    if (user?.status !== "active" || !user.onboardedAt) return "none";
+    if (board.ownerId === subject) return (await handedIn(boardId, subject)) ? "view" : "edit";
+  }
+  let role: BoardRole | null;
+  if (board.meeting) {
+    if (board.meeting.status !== "scheduled") return "none";
+    const attendee = await prisma.meetingAttendee.findFirst({
+      where: {
+        meetingId: board.meeting.id,
+        state: "admitted",
+        ...(guest ? { id: guest, userId: null } : { userId: subject }),
+      },
+      select: { userId: true, role: true },
+    });
+    role = attendee ? meetingBoardRole(board, effectiveRole(board.meeting, attendee)) : null;
+  } else {
+    if (guest) return "none";
+    const member = await prisma.boardMember.findUnique({
+      where: { boardId_userId: { boardId, userId: subject } },
+      select: { role: true },
+    });
+    role = roleOf(board, subject, member?.role ?? null, await classRoleForBoard(boardId, subject));
+  }
+  if (!role) return "none";
+  return canOnBoard({ role, viewersCanExport: true }, "draw").allowed ? "edit" : "view";
 }
 
 /** Only the owner may change these; callers check with canOnBoard first. */
@@ -198,7 +277,9 @@ export async function boardMembers(boardId: string) {
   return db().boardMember.findMany({
     where: { boardId },
     orderBy: { createdAt: "asc" },
-    include: { user: { select: { name: true, email: true } } },
+    // Names only: opening someone's link must not hand them your email address, least of all a
+    // child's.
+    include: { user: { select: { name: true } } },
   });
 }
 
@@ -292,7 +373,7 @@ export async function meetingBoard(meeting: { id: string; hostId: string; title:
 }
 
 export function meetingBoardRole(
-  board: Board,
+  board: Pick<Board, "attendeesCanDraw">,
   attendeeRole: "host" | "cohost" | "participant" | "guest" | null,
 ): BoardRole | null {
   return meetingBoardRoleFor({ attendeeRole, attendeesCanDraw: board.attendeesCanDraw });

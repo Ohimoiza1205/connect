@@ -1,7 +1,7 @@
 import { json } from "@/server/calls/http";
 import { contentDisposition, showsInline } from "@/server/classes/files";
 import { fileForMember } from "@/server/classes/service";
-import { destinationFor, getSession } from "@/server/session";
+import { getActiveSession } from "@/server/session";
 
 /**
  * Download a class file. Only active members of its class get it; everyone else gets "not
@@ -9,8 +9,8 @@ import { destinationFor, getSession } from "@/server/session";
  * and with a policy that stops anything in them from running.
  */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const session = await getSession();
-  if (!session || destinationFor(session.user)) return json({ error: "not_found" }, 404);
+  const session = await getActiveSession();
+  if (!session) return json({ error: "not_found" }, 404);
   const { id } = await ctx.params;
   const file = await fileForMember(id, session.user.id);
   if (!file?.blob) return json({ error: "not_found" }, 404);

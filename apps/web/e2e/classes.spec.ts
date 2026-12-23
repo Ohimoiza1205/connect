@@ -68,6 +68,8 @@ test("a teacher runs a class and students join, read, comment and download", asy
   await expect(s.page.getByLabel("Share something with your class")).toHaveCount(0);
   await s.page.getByLabel("Add a class comment").fill("Thanks, see you Monday");
   await s.page.getByRole("button", { name: "Comment" }).click();
+  // Saved, not only sent: the teacher reloads right after.
+  await expect(s.page.getByText("Comment added.")).toBeVisible();
   await t.page.reload();
   await expect(t.page.getByText("Thanks, see you Monday")).toBeVisible();
   await tab(t.page, "Settings").click();

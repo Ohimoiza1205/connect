@@ -15,9 +15,23 @@ export function truncateIp(ip: string | null | undefined): string | null {
   return null;
 }
 
-/** The client IP from standard proxy headers, first hop only. */
-export function clientIp(headers: Headers): string | null {
-  const forwarded = headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]?.trim() ?? null;
-  return headers.get("x-real-ip");
+/** How many proxies of our own stand in front of the app. The shipped setup has one (Caddy). */
+export function trustedProxies(): number {
+  const n = Number(process.env.TRUSTED_PROXY_COUNT ?? 1);
+  return Number.isInteger(n) && n >= 1 ? n : 1;
+}
+
+/**
+ * The visitor's address from X-Forwarded-For. Each proxy adds the address it saw at the end, so
+ * only the last `proxies` entries were written by our own servers. Anything before them was typed
+ * by the visitor and is ignored: otherwise a made-up header would get round every limit and the
+ * Admin address list.
+ */
+export function clientIp(headers: Headers, proxies = trustedProxies()): string | null {
+  const chain = (headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (chain.length === 0) return headers.get("x-real-ip");
+  return chain[Math.max(0, chain.length - proxies)] ?? null;
 }

@@ -10,10 +10,12 @@ describe("IP truncation (PRIV-12)", () => {
     expect(truncateIp(undefined)).toBeNull();
     expect(truncateIp("not-an-ip")).toBeNull();
   });
-  it("reads the first forwarded address", () => {
-    expect(clientIp(new Headers({ "x-forwarded-for": "198.51.100.7, 10.0.0.1" }))).toBe(
-      "198.51.100.7",
-    );
+  it("trusts only the address our own proxy wrote, not what the visitor typed", () => {
+    const spoofed = new Headers({ "x-forwarded-for": "203.0.113.9, 198.51.100.7" });
+    expect(clientIp(spoofed, 1)).toBe("198.51.100.7");
+    const two = new Headers({ "x-forwarded-for": "203.0.113.9, 198.51.100.7, 10.0.0.1" });
+    expect(clientIp(two, 2)).toBe("198.51.100.7");
+    expect(clientIp(new Headers({ "x-forwarded-for": "198.51.100.7" }), 3)).toBe("198.51.100.7");
     expect(clientIp(new Headers())).toBeNull();
   });
 });

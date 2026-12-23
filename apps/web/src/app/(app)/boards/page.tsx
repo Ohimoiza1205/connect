@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { newBoard } from "@/server/actions/boards";
 import { listBoards, type BoardListItem } from "@/server/boards/service";
+import { SLOW_DOWN } from "@/server/limits";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Boards" };
@@ -36,7 +37,8 @@ function BoardRows({ items, timeZone }: { items: BoardListItem[]; timeZone: stri
   );
 }
 
-export default async function BoardsPage() {
+export default async function BoardsPage({ searchParams }: PageProps<"/boards">) {
+  const { slow } = await searchParams;
   const { user } = await requireActiveUser();
   const boards = await listBoards(user.id);
   const mine = boards.filter((b) => b.role === "owner");
@@ -50,6 +52,7 @@ export default async function BoardsPage() {
           <Button type="submit">New board</Button>
         </form>
       </div>
+      {slow ? <p role="alert">{SLOW_DOWN}</p> : null}
       <section aria-labelledby="mine-h">
         <h2 id="mine-h" className="text-base font-semibold">
           Your boards

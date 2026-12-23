@@ -163,8 +163,8 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
 
 test("the usage report and operations need a staff role", async ({ page }) => {
   expect((await page.request.get("/admin/operations/usage-report")).url()).toMatch(
-    /\/admin\/sign-in$/,
+    /\/admin\/sign-in\?next=%2Fadmin%2F/,
   );
   await page.goto("/admin/operations");
-  await expect(page).toHaveURL(/\/admin\/sign-in$/);
+  await expect(page).toHaveURL(/\/admin\/sign-in\?next=%2Fadmin%2Foperations$/);
 });

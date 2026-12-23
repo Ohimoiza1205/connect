@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { meetingForViewer } from "@/server/meetings/access";
 import { meetingIcs } from "@/server/meetings/service";
-import { getSession } from "@/server/session";
+import { getActiveSession } from "@/server/session";
 
 /** Download the meeting as a calendar file. Host and invitees only. */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const session = await getSession();
+  const session = await getActiveSession();
   if (!session) return new Response("Sign in to download this invite.", { status: 401 });
   const { id } = await ctx.params;
   const found = await meetingForViewer(id, session.user);

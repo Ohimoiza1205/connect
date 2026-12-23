@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { serverEnv } from "@/lib/env";
 import { json } from "@/server/calls/http";
+import { reconcileRooms } from "@/server/calls/live";
 import { db } from "@/server/db";
 import { once, runReminders } from "@/server/jobs/reminders";
 import { runAlerts } from "@/server/ops/alerts";
@@ -28,7 +29,8 @@ export async function POST(req: Request) {
   const tick = await recordJob("tick", async () => {
     const reminders = await runReminders(now);
     const erased = await eraseDueAccounts(now);
-    return { ...reminders, erased };
+    const disconnected = await reconcileRooms();
+    return { ...reminders, erased, disconnected };
   });
   const slot = Math.floor(now.getUTCMinutes() / 5);
   const alerts = (await once(`alerts:${iso.slice(0, 13)}:${slot}`))

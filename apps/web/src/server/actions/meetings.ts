@@ -13,6 +13,8 @@ import {
   createInstantMeeting,
   saveScheduledMeeting,
 } from "@/server/meetings/service";
+import { INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
+import { consume } from "@/server/rate";
 import { requireActiveUser } from "@/server/session";
 import { isTipId } from "@/server/tips";
 
@@ -21,6 +23,9 @@ export type MeetingFormState = { error?: string; field?: string };
 /** New meeting: start one now and go straight to it (F3, two clicks). */
 export async function startInstantMeeting() {
   const { user } = await requireActiveUser();
+  if (!(await consume(`new-meeting:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) {
+    redirect("/meetings?slow=1");
+  }
   const meeting = await createInstantMeeting(user);
   await audit("meeting_created", {
     actorId: user.id,
@@ -125,6 +130,18 @@ export async function saveMeeting(
     passcode,
     invitees: v.invitees,
   };
+  if (!(await consume(`save-meeting:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) {
+    return { error: SLOW_DOWN };
+  }
+  // Every save emails every invited person, so all of them count.
+  const cost = v.invitees.length;
+  if (cost > 0 && !(await consume(`invites:${user.id}`, INVITES_PER_DAY, 86_400, cost))) {
+    return {
+      error:
+        "You have sent a lot of invitations today. Please try again tomorrow, or share the meeting link yourself.",
+      field: "invitees",
+    };
+  }
   let id: string;
   try {
     const meeting = await saveScheduledMeeting(user, input, v.id || undefined);

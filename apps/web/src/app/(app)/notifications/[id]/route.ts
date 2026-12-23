@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { safeNext } from "@/lib/safe-next";
 import { db } from "@/server/db";
-import { getSession } from "@/server/session";
+import { getActiveSession } from "@/server/session";
 
 /** Opens a notification: marks it read and goes to its page (paths inside Connect only). */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const session = await getSession();
+  const session = await getActiveSession();
   const { id } = await ctx.params;
   const home = new URL("/notifications", req.url);
   if (!session || !/^[0-9a-f-]{36}$/.test(id)) return NextResponse.redirect(home);

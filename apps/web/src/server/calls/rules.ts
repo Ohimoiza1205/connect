@@ -10,6 +10,23 @@ export function isModerator(role: string): boolean {
   return role === "host" || role === "cohost";
 }
 
+/**
+ * What a person is in this meeting right now. The host and a class's teachers follow from the
+ * meeting and the class every time, never from what was stored when they first joined, so handing
+ * a class over or removing a teacher takes effect at once. Only a co-host the host picked by hand
+ * is stored ("cohost" on the attendee).
+ */
+export function effectiveRole(
+  m: { hostId: string; classroom?: { members: { userId: string; role: string }[] } | null },
+  a: { userId: string | null; role: string },
+): CallRole {
+  if (!a.userId) return "guest";
+  if (a.userId === m.hostId) return "host";
+  const inClass = m.classroom?.members.find((c) => c.userId === a.userId)?.role;
+  if (inClass === "owner" || inClass === "coteacher") return "cohost";
+  return a.role === "cohost" ? "cohost" : "participant";
+}
+
 export type MeetingPermissions = {
   screenShare: string;
   chatAllowed: boolean;

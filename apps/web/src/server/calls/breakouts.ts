@@ -8,6 +8,7 @@ import {
   allRooms,
   assignRooms,
   currentBreakout,
+  effectiveRole,
   isModerator,
   roomName,
 } from "./rules";
@@ -19,12 +20,16 @@ import {
  * who join while rooms are open start in the main room, and the host can move them.
  */
 
+type MeetingForRoles = Meeting & {
+  classroom?: { members: { userId: string; role: string }[] } | null;
+};
+
 /** What the host's Breakout rooms panel shows. Only the call's own metadata. */
-export async function breakoutStatus(meeting: Meeting) {
+export async function breakoutStatus(meeting: MeetingForRoles) {
   const people = await db().meetingAttendee.findMany({
     where: { meetingId: meeting.id, state: "admitted" },
     orderBy: { createdAt: "asc" },
-    select: { id: true, displayName: true, role: true, breakout: true },
+    select: { id: true, displayName: true, role: true, userId: true, breakout: true },
   });
   const rooms = roomService();
   // Only people actually connected to some room count as "in the call".
@@ -44,8 +49,8 @@ export async function breakoutStatus(meeting: Meeting) {
       .filter((p) => online.has(p.id))
       .map((p) => ({
         id: p.id,
-        name: p.displayName + (p.role === "guest" ? " (Guest)" : ""),
-        role: p.role,
+        name: p.displayName + (p.userId ? "" : " (Guest)"),
+        role: effectiveRole(meeting, p) as string,
         room: currentBreakout(meeting, p),
       })),
   };
@@ -69,7 +74,7 @@ async function tellToMove(meeting: Meeting, moves: { id: string; from: number | 
  * evenly over them; with "manual", everyone stays until the host moves them.
  */
 export async function openBreakouts(
-  meeting: Meeting,
+  meeting: MeetingForRoles,
   opts: { count: number; minutes: number | null; assign: "auto" | "manual" },
 ) {
   const count = Math.min(Math.max(1, Math.floor(opts.count)), MAX_BREAKOUTS);
@@ -77,13 +82,14 @@ export async function openBreakouts(
     ? Math.min(Math.max(1, Math.floor(opts.minutes)), MAX_BREAKOUT_MINUTES)
     : null;
   const prisma = db();
-  const updated = await prisma.meeting.update({
+  const saved = await prisma.meeting.update({
     where: { id: meeting.id },
     data: {
       breakoutCount: count,
       breakoutEndsAt: minutes ? new Date(Date.now() + minutes * 60_000) : null,
     },
   });
+  const updated = { ...saved, classroom: meeting.classroom };
   if (opts.assign === "manual") return updated;
   const status = await breakoutStatus(updated);
   const movable = status.people.filter((p) => !isModerator(p.role) && p.room === null);
@@ -120,7 +126,7 @@ export async function moveToRoom(meeting: Meeting, attendeeId: string, to: numbe
 }
 
 /** Close every room: everyone goes back to the main room. */
-export async function closeBreakouts(meeting: Meeting) {
+export async function closeBreakouts(meeting: MeetingForRoles) {
   if (meeting.breakoutCount <= 0) return;
   const prisma = db();
   await prisma.meeting.update({

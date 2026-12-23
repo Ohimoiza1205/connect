@@ -24,8 +24,10 @@ export async function contactDecision(meId: string, otherId: string): Promise<Co
         ],
       },
     }),
+    // Classes in use now: one that was archived years ago is no reason to reach a child.
     prisma.classroom.count({
       where: {
+        archivedAt: null,
         members: { some: { userId: meId, state: "active" } },
         AND: { members: { some: { userId: otherId, state: "active" } } },
       },
@@ -198,6 +200,17 @@ export async function deleteMessage(conversationId: string, authorId: string, me
     data: { body: null, fileId: null, deletedAt: new Date() },
   });
   if (m.fileId) await prisma.storedFile.delete({ where: { id: m.fileId } });
+  // The other person's notification quoted the text; removing the message removes it there too.
+  if (m.body) {
+    await prisma.notification.updateMany({
+      where: {
+        type: "message",
+        href: `/messages/${conversationId}`,
+        body: { startsWith: m.body.slice(0, 80) },
+      },
+      data: { body: null },
+    });
+  }
 }
 
 export async function isBlocked(blockerId: string, blockedId: string) {

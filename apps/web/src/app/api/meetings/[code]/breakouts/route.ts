@@ -9,16 +9,17 @@ import {
   moveToRoom,
   openBreakouts,
 } from "@/server/calls/breakouts";
+import { readJson } from "@/server/body";
 import { json, sameOrigin } from "@/server/calls/http";
 import { MAX_BREAKOUTS, MAX_BREAKOUT_MINUTES } from "@/server/calls/rules";
 import { db } from "@/server/db";
 import { isMeetingCode } from "@/server/meetings/code";
-import { getSession } from "@/server/session";
+import { getActiveSession } from "@/server/session";
 
 /** Hosts and co-hosts only (HOST-06). */
 async function load(code: string) {
   if (!isMeetingCode(code)) return null;
-  const session = await getSession();
+  const session = await getActiveSession();
   if (!session) return null;
   const meeting = await meetingByCode(code);
   if (!meeting || meeting.status !== "scheduled") return null;
@@ -57,7 +58,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
   const r = await load((await ctx.params).code);
   if (!r) return json({ error: "forbidden" }, 403);
-  const parsed = body.safeParse(await req.json().catch(() => null));
+  const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   const b = parsed.data;
   const { meeting, session } = r;

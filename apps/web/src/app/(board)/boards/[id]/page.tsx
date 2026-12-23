@@ -44,7 +44,6 @@ export default async function BoardRoute({ params }: { params: Promise<{ id: str
               members: members.map((m) => ({
                 id: m.id,
                 name: m.user.name,
-                email: m.user.email,
                 role: m.role,
               })),
             }

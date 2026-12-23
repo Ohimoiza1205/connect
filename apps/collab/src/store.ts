@@ -15,7 +15,17 @@ export const AUTO_VERSION_EVERY_MS = 10 * 60 * 1000;
 export const AUTO_VERSIONS_KEPT = 30;
 
 export function postgresStore(databaseUrl: string): BoardStore {
-  const pool = new pg.Pool({ connectionString: databaseUrl, max: 5 });
+  const pool = new pg.Pool({
+    connectionString: databaseUrl,
+    max: 5,
+    connectionTimeoutMillis: 10_000,
+    statement_timeout: 30_000,
+    query_timeout: 35_000,
+  });
+  // Without a listener, Postgres restarting would end this process and everyone's open boards.
+  pool.on("error", (e) => {
+    console.error(JSON.stringify({ level: "warn", event: "db_connection_lost", error: e.message }));
+  });
   return {
     async load(boardId) {
       const r = await pool.query<{ state: Buffer | null }>(
@@ -28,6 +38,7 @@ export function postgresStore(databaseUrl: string): BoardStore {
     async save(boardId, state) {
       const bytes = Buffer.from(state);
       const client = await pool.connect();
+      let broken: Error | undefined;
       try {
         await client.query("BEGIN");
         await client.query(
@@ -58,10 +69,11 @@ export function postgresStore(databaseUrl: string): BoardStore {
         }
         await client.query("COMMIT");
       } catch (e) {
-        await client.query("ROLLBACK");
+        // If the connection itself failed, this fails too: throw the first error, drop the client.
+        await client.query("ROLLBACK").catch((r: Error) => (broken = r));
         throw e;
       } finally {
-        client.release();
+        client.release(broken);
       }
     },
     close: () => pool.end(),

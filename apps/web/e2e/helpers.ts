@@ -83,6 +83,6 @@ export async function forgetCodeEmails(email: string) {
   const client = new Client({ connectionString: databaseUrl() });
   await client.connect();
   const hash = createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
-  await client.query('DELETE FROM "email_send_log" WHERE "emailHash" = $1', [hash]);
+  await client.query('DELETE FROM "rate_bucket" WHERE "key" LIKE $1', [`code:${hash}:%`]);
   await client.end();
 }

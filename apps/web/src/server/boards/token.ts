@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * Short-lived tickets for the whiteboard sync server (D-029). The web app checks who may open a
@@ -54,4 +54,31 @@ export function signInternal(path: string, boardId: string, secret: string, nowS
   const ts = String(nowSeconds);
   const mac = createHmac("sha256", secret).update(`${path}\n${boardId}\n${ts}`).digest("hex");
   return { ts, mac };
+}
+
+function bodyMac(path: string, body: string, ts: string, secret: string): Buffer {
+  const digest = createHash("sha256").update(body).digest("hex");
+  return createHmac("sha256", secret).update(`${path}\n${digest}\n${ts}`).digest();
+}
+
+/** Checks a request from the sync server, signed over the path, body and time (60 seconds). */
+export function verifyInternalBody(
+  path: string,
+  body: string,
+  ts: string,
+  mac: string,
+  secret: string,
+  nowSeconds: number,
+): boolean {
+  const t = Number(ts);
+  if (!Number.isInteger(t) || Math.abs(nowSeconds - t) > 60) return false;
+  const given = Buffer.from(mac, "hex");
+  const want = bodyMac(path, body, ts, secret);
+  return given.length === want.length && timingSafeEqual(given, want);
+}
+
+/** The sync server signs its requests this way (implemented again in apps/collab). */
+export function signInternalBody(path: string, body: string, secret: string, nowSeconds: number) {
+  const ts = String(nowSeconds);
+  return { ts, mac: bodyMac(path, body, ts, secret).toString("hex") };
 }

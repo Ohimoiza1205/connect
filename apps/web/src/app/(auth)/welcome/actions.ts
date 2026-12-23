@@ -8,6 +8,8 @@ import { ADULT_AGE, ageFromMonthYear, ageOutcome, todayUtc } from "@/server/age"
 import { audit } from "@/server/audit";
 import { recordSignupConsent } from "@/server/consent";
 import { normaliseEmail, randomToken, sha256 } from "@/server/crypto";
+import { cleanName } from "@/server/auth";
+import { codeKeyPrefix } from "@/server/sign-in-limits";
 import { db } from "@/server/db";
 import { guardianRequestEmail, sendEmail } from "@/server/mail";
 import { getSession } from "@/server/session";
@@ -16,7 +18,12 @@ export type OnboardingResult =
   { ok: true; next: "home" | "guardian" } | { ok: false; error: string };
 
 const aboutSchema = z.object({
-  name: z.string().trim().min(1, "Please enter your name.").max(80, "That name is too long."),
+  name: z
+    .string()
+    .trim()
+    .max(80, "That name is too long.")
+    .transform(cleanName)
+    .pipe(z.string().min(1, "Please enter your name.")),
   month: z.coerce.number().int().min(1).max(12),
   year: z.coerce.number().int().min(1900),
   timeZone: z.string().max(64).optional(),
@@ -37,7 +44,7 @@ async function eraseUnderAge(userId: string, email: string) {
   const prisma = db();
   await prisma.$transaction([
     prisma.verification.deleteMany({ where: { identifier: { contains: normaliseEmail(email) } } }),
-    prisma.emailSendLog.deleteMany({ where: { emailHash: sha256(normaliseEmail(email)) } }),
+    prisma.rateBucket.deleteMany({ where: { key: { startsWith: codeKeyPrefix(email) } } }),
     prisma.auditEvent.deleteMany({ where: { OR: [{ actorId: userId }, { targetId: userId }] } }),
     prisma.user.delete({ where: { id: userId } }), // sessions, accounts and consents cascade
   ]);
@@ -56,6 +63,10 @@ export async function completeOnboarding(input: {
   const session = await getSession();
   if (!session) return { ok: false, error: "Your sign-in has expired. Please sign in again." };
   if (session.user.onboardedAt) return { ok: true, next: "home" };
+  // Paused by staff before finishing sign-up: finishing it must not switch the account back on.
+  if (session.user.status !== "active") {
+    return { ok: false, error: "This account is paused, so it cannot be set up right now." };
+  }
 
   const parsed = aboutSchema.safeParse(input);
   if (!parsed.success) {
@@ -76,8 +87,9 @@ export async function completeOnboarding(input: {
     redirect("/too-young");
   }
 
-  await db().user.update({
-    where: { id: session.user.id },
+  // Only from the untouched state: a second submit, or a pause that lands meanwhile, wins.
+  const saved = await db().user.updateMany({
+    where: { id: session.user.id, onboardedAt: null, status: "active" },
     data: {
       name,
       // Only month and year are asked; day 1 is stored as a placeholder (see age.ts).
@@ -88,6 +100,12 @@ export async function completeOnboarding(input: {
       onboardedAt: new Date(),
     },
   });
+  if (saved.count !== 1) {
+    return {
+      ok: false,
+      error: "Something changed while you were signing up. Please sign in again.",
+    };
+  }
   await recordSignupConsent(session.user.id);
   await audit("onboarding_completed", { actorId: session.user.id, headers: await headers() });
   // Not awaited: staff notification emails must not slow down sign-up.

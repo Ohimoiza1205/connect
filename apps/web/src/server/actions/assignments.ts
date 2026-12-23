@@ -27,7 +27,8 @@ import { audit } from "@/server/audit";
 import { createBoard } from "@/server/boards/service";
 import { classFor, clip } from "@/server/classes/service";
 import { db } from "@/server/db";
-import { tooMany } from "@/server/limit";
+import { NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
+import { consume } from "@/server/rate";
 import { isTimeZone, zonedToUtc } from "@/server/meetings/time";
 import type { ClassAction } from "@/server/policy";
 import { requireActiveUser } from "@/server/session";
@@ -91,6 +92,9 @@ export async function createAssignmentAction(
   const { user, view } = await authorise(classId, null, "create_assignment");
   const input = readAssignment(fd, zoneOf(user.timeZone));
   if ("error" in input) return input;
+  if (!(await consume(`new-assignment:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) {
+    return { error: SLOW_DOWN };
+  }
   const a = await createAssignment(classId, user.id, input);
   await notify(await classPeople(classId, "students"), {
     type: "assignment_new",
@@ -333,7 +337,7 @@ export async function privateCommentAction(
   }
   const body = clip(text(fd, "body"), 2000);
   if (!body) return { error: "Write a comment first." };
-  if (tooMany(`private-comment:${user.id}`, 60, 10 * 60_000)) {
+  if (!(await consume(`private-comment:${user.id}`, 60, 600))) {
     return { error: "You are commenting very fast. Please wait a few minutes." };
   }
   await addPrivateComment(assignmentId, studentId, user.id, body);

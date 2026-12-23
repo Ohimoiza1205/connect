@@ -21,6 +21,16 @@ export function destinationFor(
 }
 
 /**
+ * For API routes: the session of someone who may use Connect right now, or null. Paused people,
+ * children waiting for a parent and unfinished sign-ups can hold a session, so a plain
+ * getSession() is never enough to act on something (SEC-10).
+ */
+export async function getActiveSession(): Promise<Session | null> {
+  const session = await getSession();
+  return session && !destinationFor(session.user) ? session : null;
+}
+
+/**
  * Guard for app pages: signed in, onboarded and active. Server-side, so hidden UI is never the
  * only protection (SEC-10).
  */

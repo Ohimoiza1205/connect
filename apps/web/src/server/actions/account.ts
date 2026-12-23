@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { cutConnections } from "@/server/account-state";
 import { audit } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
@@ -75,21 +76,27 @@ export async function requestDeletion(
   }
   const h = await headers();
   const prisma = db();
-  await prisma.user.update({
-    where: { id: session.user.id },
+  await prisma.user.updateMany({
+    where: { id: session.user.id, deletionRequestedAt: null },
     data: { deletionRequestedAt: new Date() },
   });
   await audit("deletion_requested", { actorId: session.user.id, headers: h });
   // Sign out everywhere: every session of this account is removed.
   await prisma.session.deleteMany({ where: { userId: session.user.id } });
+  await cutConnections(session.user.id);
   redirect("/goodbye");
 }
 
 export async function cancelDeletion() {
   const session = await getSession();
   if (!session) redirect("/sign-in");
-  await db().user.update({ where: { id: session.user.id }, data: { deletionRequestedAt: null } });
-  await audit("deletion_cancelled", { actorId: session.user.id, headers: await headers() });
+  // A deletion that staff started is not the person's to cancel; they can write to us about it.
+  const kept = await db().user.updateMany({
+    where: { id: session.user.id, deletionByStaff: false, status: { not: "suspended" } },
+    data: { deletionRequestedAt: null },
+  });
+  if (kept.count === 1)
+    await audit("deletion_cancelled", { actorId: session.user.id, headers: await headers() });
   revalidatePath("/home");
 }
 

@@ -4,11 +4,13 @@ import { MeetingList } from "@/components/meetings/meeting-list";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/server/db";
 import { upcomingFor } from "@/server/meetings/service";
+import { SLOW_DOWN } from "@/server/limits";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Meetings" };
 
-export default async function MeetingsPage() {
+export default async function MeetingsPage({ searchParams }: PageProps<"/meetings">) {
+  const { slow } = await searchParams;
   const { user } = await requireActiveUser();
   const timeZone = user.timeZone ?? "UTC";
   const [upcoming, cancelled] = await Promise.all([
@@ -28,6 +30,7 @@ export default async function MeetingsPage() {
           Schedule a meeting
         </Link>
       </div>
+      {slow ? <p role="alert">{SLOW_DOWN}</p> : null}
       <section aria-labelledby="up-h">
         <h2 id="up-h" className="text-base font-semibold">
           Upcoming

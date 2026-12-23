@@ -3,13 +3,13 @@ import { audit } from "@/server/audit";
 import { json, sameOrigin } from "@/server/calls/http";
 import { addFileMaterial, classFor } from "@/server/classes/service";
 import { readUpload } from "@/server/classes/upload";
-import { destinationFor, getSession } from "@/server/session";
+import { getActiveSession } from "@/server/session";
 
 /** Upload a file as classwork (CLS-05, FILE-02). Teachers only, checked on the server. */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
-  const session = await getSession();
-  if (!session || destinationFor(session.user)) return json({ error: "forbidden" }, 403);
+  const session = await getActiveSession();
+  if (!session) return json({ error: "forbidden" }, 403);
   const { id } = await ctx.params;
   const view = await classFor(id, session.user.id, "add_material");
   if (!view) return json({ error: "Not found." }, 404);

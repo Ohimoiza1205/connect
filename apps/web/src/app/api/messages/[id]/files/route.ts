@@ -4,19 +4,19 @@ import { json, sameOrigin } from "@/server/calls/http";
 import { storeFile } from "@/server/classes/service";
 import { readUpload } from "@/server/classes/upload";
 import { db } from "@/server/db";
-import { tooMany } from "@/server/limit";
+import { consume } from "@/server/rate";
 import { conversationFor, sendMessage } from "@/server/messages/service";
-import { destinationFor, getSession } from "@/server/session";
+import { getActiveSession } from "@/server/session";
 
 /** Send a file in a direct message (COM-04), with the same checks as class uploads. */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
-  const session = await getSession();
-  if (!session || destinationFor(session.user)) return json({ error: "forbidden" }, 403);
+  const session = await getActiveSession();
+  if (!session) return json({ error: "forbidden" }, 403);
   const { id } = await ctx.params;
   const found = await conversationFor(id, session.user.id);
   if (!found) return json({ error: "Not found." }, 404);
-  if (tooMany(`dm-file:${session.user.id}`, 30, 60 * 60_000)) {
+  if (!(await consume(`dm-file:${session.user.id}`, 30, 3600))) {
     return json({ error: "You are sending many files. Please wait a while." }, 429);
   }
   const up = await readUpload(req, session.user.id, id);

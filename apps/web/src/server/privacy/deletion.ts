@@ -64,7 +64,21 @@ async function handOverClasses(userId: string) {
 /** Erase one account and everything that belongs only to it (database cascades do the rest). */
 export async function eraseAccount(userId: string, reason: "requested" | "unapproved_minor") {
   await handOverClasses(userId);
-  await db().user.delete({ where: { id: userId } });
+  const prisma = db();
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (!user) return;
+  // Rows that name the person without a link the database could follow (PRIV-04). Other people's
+  // meetings keep their history, only without this person's name and address.
+  await prisma.$transaction([
+    prisma.meetingAttendee.deleteMany({ where: { userId } }),
+    prisma.meetingInvite.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } }),
+    prisma.classInvite.deleteMany({ where: { email: user.email } }),
+    prisma.meetingRecording.updateMany({
+      where: { userId },
+      data: { userId: null, name: "Deleted account" },
+    }),
+    prisma.user.delete({ where: { id: userId } }),
+  ]);
   // The audit entry keeps only the id, which no longer points to anyone.
   await audit("account_erased", { actorKind: "system", targetId: userId, meta: { reason } });
 }
@@ -80,10 +94,17 @@ export async function eraseDueAccounts(now = new Date(), limit = 20) {
     select: { id: true },
     take: limit,
   });
+  const waitedSince = new Date(now.getTime() - UNAPPROVED_MINOR_DAYS * DAY);
+  const unpaused = await prisma.auditEvent.findMany({
+    where: { action: "admin_reactivated_user", createdAt: { gt: waitedSince } },
+    select: { targetId: true },
+  });
   const unapproved = await prisma.user.findMany({
     where: {
       status: "pending_guardian",
-      createdAt: { lte: new Date(now.getTime() - UNAPPROVED_MINOR_DAYS * DAY) },
+      createdAt: { lte: waitedSince },
+      // A child staff un-paused lately gets the full time again for a parent to answer.
+      id: { notIn: unpaused.map((e) => e.targetId).filter((x): x is string => Boolean(x)) },
     },
     select: { id: true },
     take: limit,

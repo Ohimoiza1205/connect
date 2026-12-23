@@ -36,6 +36,7 @@ You act as founding CTO, principal architect, senior product designer, security 
 - Phase 17 (monitoring, analytics, IT operations): **complete** (D-038). Code in `apps/web/src/server/ops`, Admin page `admin/(console)/operations`, readiness at `/api/health/ready`, runbooks in `docs/RUNBOOKS.md`.
 - Phase 18 (testing, performance, accessibility): **complete** (D-039). Suites `e2e/a11y.spec.ts`, `authz.spec.ts`, `perf.spec.ts`; report in `docs/QUALITY_REPORT.md`. Add new pages to the a11y sweep and new data routes to the access suite.
 - Phase 19 prep (owner chose "Prepare a hosting plan first", D-040): `docs/HOSTING_PLAN.md`, `docs/GO_LIVE.md`, `Dockerfile`, `deploy/` (compose, Caddy, backups, env template), `npm run preflight -w @connect/web`. Nothing deployed, no accounts made.
+- Security hardening (owner request, 2026-12-23, D-046): limits in `apps/web/src/server/rate.ts`, live access in `src/server/calls/live.ts`, account states in `src/server/account-state.ts`, attacks replayed in `e2e/hardening.spec.ts`. Overnight work is logged in `AUTONOMOUS_LOG.md`.
 - The owner has asked for continuous building ("Build it all"): continue phase by phase without waiting for approval between phases, but still stop for anything only the owner can do (accounts, payments, deployment, legal). Phase 19 (production deployment and private beta) now waits for the owner to approve the hosting plan and do the account steps in `docs/GO_LIVE.md`.
 
 Commands (from the repo root): `npm run dev`, `npm run collab`, `npm run worker -w @connect/web`, `npm run check` (format, lint, typecheck, unit tests), `npm run build`, `npm run test:e2e`, `npm run services:up`, `npm run db:migrate -w @connect/web`. Setup steps are in `docs/DEVELOPMENT.md`. Read `apps/web/AGENTS.md` before writing Next.js code: Next.js 16 differs from older versions, and its docs ship in `node_modules/next/dist/docs`.
@@ -90,6 +91,7 @@ Then append an entry to `docs/DEVELOPMENT_LOG.md`, record any decisions in `docs
 | File | Purpose |
 | --- | --- |
 | `README.md` | Project entry point |
+| `AUTONOMOUS_LOG.md` | Debates, findings and decisions from work done without the owner present |
 | `docs/COMPANY_OVERVIEW.md` | Mission, audience, positioning, principles |
 | `docs/PRODUCT_REQUIREMENTS.md` | Scope, requirements, acceptance criteria |
 | `docs/FEATURE_MATRIX.md` | Every feature, its phase, priority and status |

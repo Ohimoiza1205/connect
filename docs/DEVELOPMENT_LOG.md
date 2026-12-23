@@ -247,3 +247,11 @@ The owner chose to see a hosting plan before anything goes live.
 - The page someone came for is kept through sign-up and the welcome step.
 - `safeNext` now refuses control characters, which browsers drop and which could have turned a path into another site's address.
 - Tests: three new account tests, and `/sign-up` added to the accessibility and performance suites.
+
+## 2026-12-23: Security hardening, round 1 (D-046)
+
+- Owner asked for an overnight hardening of the whole app. Findings, debate and results: `AUTONOMOUS_LOG.md`.
+- Migration `20261223083000_security_limits`: adds `rate_bucket`, drops `email_send_log`, adds `user.deletionByStaff`, `staff_login_code.browserHash` and indexes, and resets stored class co-host roles.
+- New settings, both optional: `TRUSTED_PROXY_COUNT` (web) and `WEB_INTERNAL_URL` (whiteboard server).
+- Optional at launch: in LiveKit Cloud, add a webhook to `https://<app>/api/livekit/webhook`.
+- Tests: `e2e/hardening.spec.ts`, plus unit tests for roles, account states, addresses, bodies and the whiteboard server.

@@ -1,0 +1,11 @@
+/**
+ * How much one person may create or send. Far above real use, low enough that a script or a
+ * stolen session cannot fill the database or turn Connect's mailbox into a spam sender (SEC-03).
+ */
+
+/** People one account may invite by email in a day, to meetings and classes together. */
+export const INVITES_PER_DAY = 400;
+/** New boards, classes, or meetings (each counted apart) in an hour. */
+export const NEW_ITEMS_PER_HOUR = 60;
+
+export const SLOW_DOWN = "You are doing this very often. Please wait a while and try again.";

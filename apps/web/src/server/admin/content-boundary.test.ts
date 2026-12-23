@@ -17,7 +17,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   PolicyAcceptance: "metadata",
   GuardianRequest: "metadata",
   AuditEvent: "metadata",
-  EmailSendLog: "metadata",
+  RateBucket: "metadata",
   StaffMember: "metadata",
   StaffSession: "metadata",
   StaffLoginCode: "secret",
