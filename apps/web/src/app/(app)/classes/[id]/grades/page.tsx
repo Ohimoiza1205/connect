@@ -128,7 +128,9 @@ export default async function GradesPage({ params }: { params: Promise<{ id: str
                 c ? { ...c, state: c.state as SubmissionState } : null,
                 now,
               );
-              const kind = groupOf(status);
+              // Work without points is never "missing" from the grades.
+              const undone = status === "missing" && a.points === null;
+              const kind = undone ? "waiting" : groupOf(status);
               const late = status === "turned_in_late" ? "Late" : null;
               if (c && c.grade !== null) {
                 return {
@@ -137,7 +139,11 @@ export default async function GradesPage({ params }: { params: Promise<{ id: str
                   note: isDraftGrade(c) ? "draft" : late,
                 };
               }
-              const words = { to_grade: "To grade", missing: "Missing", waiting: "Not yet" };
+              const words = {
+                to_grade: "To grade",
+                missing: "Missing",
+                waiting: undone ? "Not done" : "Not yet",
+              };
               return { kind, text: kind === "returned" ? "Returned" : words[kind], note: late };
             }),
           }))}

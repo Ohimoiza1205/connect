@@ -352,31 +352,43 @@ export async function upcomingFor(
 ): Promise<UpcomingMeeting[]> {
   const email = normaliseEmail(user.email);
   const dayAgo = new Date(now.getTime() - 24 * 3_600_000);
-  const rows = await db().meeting.findMany({
+  const prisma = db();
+  // Only what can still be on: repeats, meetings that began within a day (the longest a meeting
+  // lasts) or later, and instant meetings from the last 8 hours.
+  const open = {
+    status: "scheduled",
+    OR: [
+      { kind: "scheduled", recurrence: { not: "none" } },
+      { kind: "scheduled", startsAt: { gte: dayAgo } },
+      { kind: "instant", createdAt: { gte: new Date(now.getTime() - 8 * 3_600_000) } },
+    ],
+  };
+  // Two small questions, each answered from an index. Asked as one, the database reads every
+  // meeting and every invitation there is.
+  const invited = await prisma.meetingInvite.findMany({
     where: {
-      status: "scheduled",
-      OR: [
-        { hostId: user.id },
-        {
-          invites: { some: { OR: [{ userId: user.id }, { email }] } },
-          // Someone the person blocked cannot put things on their Home.
-          host: { blockedBy: { none: { blockerId: user.id } } },
-        },
-      ],
-      // Only what can still be on: repeats, meetings that began within a day (the longest a
-      // meeting lasts) or later, and instant meetings from the last 8 hours.
-      AND: {
-        OR: [
-          { kind: "scheduled", recurrence: { not: "none" } },
-          { kind: "scheduled", startsAt: { gte: dayAgo } },
-          { kind: "instant", createdAt: { gte: new Date(now.getTime() - 8 * 3_600_000) } },
-        ],
-      },
+      OR: [{ userId: user.id }, { email }],
+      // Someone the person blocked cannot put things on their Home.
+      meeting: { ...open, host: { blockedBy: { none: { blockerId: user.id } } } },
     },
-    include: { host: { select: { name: true } }, _count: { select: { invites: true } } },
+    select: { meetingId: true },
+    orderBy: { createdAt: "desc" },
+    take: 500,
+  });
+  const rows = await prisma.meeting.findMany({
+    where: {
+      AND: [open, { OR: [{ hostId: user.id }, { id: { in: invited.map((i) => i.meetingId) } }] }],
+    },
+    include: { host: { select: { name: true } } },
     take: 500,
     orderBy: [{ recurrence: "asc" }, { startsAt: "asc" }],
   });
+  const counts = await prisma.meetingInvite.groupBy({
+    by: ["meetingId"],
+    where: { meetingId: { in: rows.map((m) => m.id) } },
+    _count: true,
+  });
+  const invites = new Map(counts.map((c) => [c.meetingId, c._count]));
   const out: UpcomingMeeting[] = [];
   for (const m of rows) {
     let start: Date | null;
@@ -402,7 +414,7 @@ export async function upcomingFor(
       isHost: m.hostId === user.id,
       hostId: m.hostId,
       hostName: m.host.name,
-      inviteCount: m._count.invites,
+      inviteCount: invites.get(m.id) ?? 0,
     });
   }
   return out.sort((a, b) => a.start.getTime() - b.start.getTime());

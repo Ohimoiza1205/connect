@@ -171,7 +171,7 @@ test("a board you have no access to is not found", async ({ browser }) => {
 test("boards list is accessible and opens on a phone", async ({ browser }) => {
   const p = await person(browser, "boardlist", "Lia List");
   await p.page.goto("/boards");
-  await expect(p.page.getByText(/Draw, write and teach on one page/)).toBeVisible();
+  await expect(p.page.getByRole("button", { name: "New whiteboard" })).toBeVisible();
   const { default: AxeBuilder } = await import("@axe-core/playwright");
   const results = await new AxeBuilder({ page: p.page }).analyze();
   expect(results.violations).toEqual([]);

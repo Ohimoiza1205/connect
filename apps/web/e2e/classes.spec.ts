@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { finishWelcome, latestEmail, randomIp, signIn, testEmail } from "./helpers";
+import { Client } from "pg";
+import { databaseUrl, finishWelcome, latestEmail, randomIp, signIn, testEmail } from "./helpers";
 
 // Classrooms (Phase 11): create, join by code and link, approval, email invites, stream,
 // classwork with safe uploads, roles, removal, archive and the class meeting.
@@ -209,4 +211,37 @@ test("classes work on a phone", async ({ browser }, testInfo) => {
   );
   expect(overflow).toBe(false);
   await t.ctx.close();
+});
+
+test("a long stream comes in pages, and new comments always show", async ({ browser }) => {
+  const t = await person(browser, "stream", "Tess Teacher");
+  await t.page.goto("/classes/new");
+  await t.page.getByLabel("Class name").fill("Long year");
+  await t.page.getByRole("button", { name: "Create class" }).click();
+  await expect(t.page.getByRole("heading", { level: 1, name: "Long year" })).toBeVisible();
+  const classId = new URL(t.page.url()).pathname.split("/")[2]!;
+  const client = new Client({ connectionString: databaseUrl() });
+  await client.connect();
+  await client.query(
+    `INSERT INTO class_post (id, "classId", "authorId", body, "createdAt")
+     SELECT $1 || i, $2, (SELECT "ownerId" FROM classroom WHERE id = $2), 'Post ' || i || '.',
+       now() AT TIME ZONE 'UTC' - i * interval '1 hour' FROM generate_series(1, 30) i`,
+    [randomUUID(), classId],
+  );
+  await client.query(
+    `INSERT INTO class_comment (id, "postId", "authorId", body, "createdAt")
+     SELECT p.id || c, p.id, p."authorId", 'Comment ' || c || '.', now() AT TIME ZONE 'UTC' + c * interval '1 second'
+     FROM class_post p, generate_series(1, 201) c WHERE p."classId" = $1 AND p.body = 'Post 1.'`,
+    [classId],
+  );
+  await client.end();
+  await t.page.goto(`/classes/${classId}`);
+  await expect(t.page.getByRole("article")).toHaveCount(25);
+  await expect(t.page.getByText("Comment 201.")).toBeVisible();
+  await t.page.getByRole("link", { name: "Older posts" }).click();
+  await expect(t.page.getByText("Post 26.")).toBeVisible();
+  await expect(t.page.getByRole("article")).toHaveCount(5);
+  await expect(t.page.getByRole("link", { name: "Older posts" })).toHaveCount(0);
+  await t.page.getByRole("link", { name: "Newest posts" }).click();
+  await expect(t.page.getByText("Post 1.", { exact: true })).toBeVisible();
 });

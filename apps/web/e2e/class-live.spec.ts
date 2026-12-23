@@ -1,5 +1,13 @@
 import { expect, test, type Browser } from "@playwright/test";
-import { databaseUrl, endForEveryone, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import {
+  callMenu,
+  databaseUrl,
+  endForEveryone,
+  finishWelcome,
+  randomIp,
+  signIn,
+  testEmail,
+} from "./helpers";
 
 databaseUrl(); // loads .env.local, where LIVEKIT_URL is set for local runs
 test.skip(!process.env.LIVEKIT_URL, "needs a LiveKit server (LIVEKIT_URL)");
@@ -18,7 +26,7 @@ async function person(browser: Browser, name: string, year: number) {
 
 test("a class that starts meeting says so to its students, and keeps its notes on the class page", async ({
   browser,
-}) => {
+}, info) => {
   test.setTimeout(90_000);
   const [teacher, student] = await Promise.all([
     person(browser, "Tara Teacher", 1980),
@@ -35,6 +43,7 @@ test("a class that starts meeting says so to its students, and keeps its notes o
   await student.getByLabel("Meeting or class code, or link").fill(code);
   await student.getByRole("button", { name: "Join", exact: true }).click();
   await student.getByRole("button", { name: "Join class" }).click();
+  await expect(student).toHaveURL(/\/classes\/[0-9a-f-]{36}$/); // The join page has the same heading.
   await expect(student.getByRole("heading", { level: 1, name: "Chemistry" })).toBeVisible();
 
   await student.goto("/home");
@@ -55,7 +64,8 @@ test("a class that starts meeting says so to its students, and keeps its notes o
   await student.getByRole("button", { name: "Join now" }).click();
   await expect(student.getByRole("toolbar", { name: "Call controls" })).toBeVisible();
 
-  await teacher.getByRole("button", { name: /^Notes/ }).click();
+  if (info.project.name === "phone") await callMenu(teacher, /^Notes/);
+  else await teacher.getByRole("button", { name: /^Notes/ }).click();
   await teacher.getByRole("textbox", { name: /Write a note/ }).fill("Bring goggles");
   await teacher.getByRole("button", { name: "Add", exact: true }).click();
   await expect(teacher.getByText("Bring goggles")).toBeVisible();

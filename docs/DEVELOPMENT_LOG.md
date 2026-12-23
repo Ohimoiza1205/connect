@@ -293,3 +293,12 @@ The owner chose to see a hosting plan before anything goes live.
 - Uploads sent together can no longer exceed a person's space. The data download no longer loads a whole account into memory. The zero character no longer breaks saving.
 - New reports are emailed to the owner, without any detail.
 - Tests: `e2e/report-email.spec.ts`, one more in `e2e/hardening.spec.ts`, unit tests for `clean.ts` and the ZIP writer.
+
+## 2026-12-23: App, round 3 (D-049)
+
+- Written words: versions on every save, a choice when two differ, unsent messages kept in the tab.
+- Direct calls: one press to call, Voice only, clear endings, hanging up reaches the other side at once.
+- Classes: "is meeting now" on Home and in Classes, a class code works in the join box, a list sorted by news, stream in pages, classwork as Coming up and Past.
+- Whiteboards: tiles with a picture of the drawing. Messages, Grades and the meeting page are simpler.
+- Migration: `20261223150000_meeting_visit`.
+- Tests: `e2e/drafts.spec.ts`, `e2e/direct-call.spec.ts`, `e2e/class-live.spec.ts`, and unit tests for drafts, call endings, board pictures and time zone names.

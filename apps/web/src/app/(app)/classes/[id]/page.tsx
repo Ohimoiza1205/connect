@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/app/avatar";
 import { AppIcon } from "@/components/app/icons";
 import { CommentForm, PostForm } from "@/components/classes/forms";
+import { buttonVariants } from "@/components/ui/button";
 import { clock, dayWord } from "@/lib/relative-time";
 import {
   commentAction,
@@ -17,7 +19,13 @@ import { requireActiveUser } from "@/server/session";
 export const metadata: Metadata = { title: "Class stream" };
 
 /** Stream (CLS-04, COM-02): announcements and class comments. */
-export default async function StreamPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function StreamPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ before?: string | string[] }>;
+}) {
   const { user } = await requireActiveUser();
   const { id } = await params;
   const view = await classForMember(id, user.id);
@@ -30,7 +38,11 @@ export default async function StreamPage({ params }: { params: Promise<{ id: str
   };
   const canPost = canInClass(ctx, "post_announcement").allowed;
   const canComment = canInClass(ctx, "comment").allowed;
-  const posts = await stream(c.id);
+  const { before } = await searchParams;
+  const { posts, older, first } = await stream(
+    c.id,
+    typeof before === "string" ? before : undefined,
+  );
   const timeZone = user.timeZone ?? "UTC";
   const now = new Date();
   const when = (d: Date) => {
@@ -41,7 +53,7 @@ export default async function StreamPage({ params }: { params: Promise<{ id: str
     !ctx.archived && (authorId === user.id || role !== "student");
   return (
     <div className="max-w-3xl space-y-8">
-      {canPost ? <PostForm action={postAction.bind(null, c.id)} /> : null}
+      {canPost && first ? <PostForm action={postAction.bind(null, c.id)} /> : null}
       {posts.length === 0 ? (
         <p className="text-text-2">
           Nothing here yet. Announcements from teachers{c.studentsCanPost ? " and students" : ""}{" "}
@@ -108,6 +120,23 @@ export default async function StreamPage({ params }: { params: Promise<{ id: str
           </li>
         ))}
       </ul>
+      {older || !first ? (
+        <nav aria-label="More posts" className="flex flex-wrap gap-2.5">
+          {!first ? (
+            <Link href={`/classes/${c.id}`} className={buttonVariants({ variant: "secondary" })}>
+              Newest posts
+            </Link>
+          ) : null}
+          {older ? (
+            <Link
+              href={`/classes/${c.id}?before=${older}`}
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              Older posts
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
     </div>
   );
 }

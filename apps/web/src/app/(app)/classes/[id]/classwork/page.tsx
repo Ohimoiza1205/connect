@@ -102,10 +102,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
                     a.points !== null,
                   );
                   return (
-                    <li
-                      key={a.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3"
-                    >
+                    <li key={a.id} className="flex items-center justify-between gap-3 py-3">
                       <div className="min-w-0">
                         <Link
                           href={`/classes/${c.id}/assignments/${a.id}`}
@@ -123,7 +120,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
                           {handedIn} of {studentCount} turned in
                         </span>
                       ) : (
-                        <span className={`text-sm font-medium ${status.className}`}>
+                        <span className={`shrink-0 text-sm font-medium ${status.className}`}>
                           {status.text}
                         </span>
                       )}
