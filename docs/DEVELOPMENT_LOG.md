@@ -440,3 +440,13 @@ The owner chose to see a hosting plan before anything goes live.
 - Migrations `20261223240000_one_date`, `20261223241000_news_time`.
 - Tests: `src/server/meetings/series.test.ts`, more in `e2e/meetings.spec.ts`, `e2e/search.spec.ts`, `e2e/call-truth.spec.ts`.
 - Open: answering an invitation, more kinds of repeat.
+
+## 2026-12-23: Parents of 12-year-olds, round 12 (D-066)
+
+- `src/server/guardian.ts`, `src/server/parent-access.ts`, page `/parent`, a new question page for parents, a waiting page that moves on by itself.
+- Permission can be taken back (a week to undo). Staff can close the parent page or ask for another parent.
+- `src/server/lock-user.ts`: decisions of parents, staff and the clean-up about one account take turns.
+- Migration `20261223240000_parent_page`. `deploy/restore.sh` carries withdrawals and finished sign-ups over.
+- Privacy policy 0.17 and terms 0.2 (drafts).
+- Tests: `e2e/parent.spec.ts`, more in `accounts`, `restore`, `a11y`.
+- Open: D-OPEN-21.

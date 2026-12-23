@@ -4,9 +4,9 @@ export const termsOfService: LegalDoc = {
   slug: "terms",
   title: "Terms of Service",
   summary: "The agreement between you and Connect when you use the service.",
-  version: "0.1 (draft)",
+  version: "0.2 (draft)",
   effective: null,
-  updated: "2026-12-20",
+  updated: "2026-12-23",
   reviewed: false,
   sections: [
     { id: "who", heading: "Who we are", blocks: [WHO_WE_ARE] },
@@ -21,7 +21,7 @@ export const termsOfService: LegalDoc = {
       id: "eligibility",
       heading: "Who can use Connect",
       blocks: [
-        "You must be at least 12 years old. If you are 12, a parent or guardian must set up or approve your account and agrees to these terms for you. If you are under 18, please read these terms with a parent or guardian.",
+        "You must be at least 12 years old. If you are 12, a parent or guardian must approve your account and agrees to these terms for you. They can take that back until you turn 13, and your account is then closed and deleted. If you are under 18, please read these terms with a parent or guardian.",
         "You may not use Connect if the law forbids you from doing so, or if we have closed your account for breaking these terms.",
       ],
     },

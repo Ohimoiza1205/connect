@@ -75,7 +75,15 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
       accounts: { select: { providerId: true, createdAt: true } },
       policyAcceptances: { select: { policy: true, version: true, acceptedAt: true } },
       guardianRequests: {
-        select: { guardianEmail: true, createdAt: true, decision: true, decidedAt: true },
+        select: {
+          guardianEmail: true,
+          createdAt: true,
+          decision: true,
+          decidedAt: true,
+          agreedTo: true,
+          seenAt: true,
+          closedAt: true,
+        },
       },
       tipDismissals: { select: { tipId: true, at: true } },
       notificationPrefs: { select: { type: true, email: true } },

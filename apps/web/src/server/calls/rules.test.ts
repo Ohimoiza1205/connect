@@ -137,6 +137,8 @@ describe("meetingIsOpen", () => {
   });
   it("closes with its host's account, but a class meeting belongs to the class", () => {
     expect(meetingIsOpen({ closedUntil: null, status: "scheduled", host: paused })).toBe(false);
+    const withdrawn = { status: "pending_guardian" };
+    expect(meetingIsOpen({ closedUntil: null, status: "scheduled", host: withdrawn })).toBe(false);
     expect(
       meetingIsOpen({
         closedUntil: null,

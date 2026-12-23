@@ -705,6 +705,27 @@ Architecture and product decision records. Newest decisions take precedence over
 
 **Rejected.** A copy of the meeting for the changed date (two links for one meeting, and notes apart). Free times of other people.
 
+### D-066: A parent's permission can be seen and taken back
+
+**Status:** accepted, 2026-12-23 (round 12, decided without the owner present; the log is in `AUTONOMOUS_LOG.md`)
+
+**Context.** A 12-year-old needs a parent's yes (D-012). That yes was one press on a link, and then nothing: no way to see what it led to, none to take it back, and "No" deleted the account even when the address was a typing mistake.
+
+**Decision.**
+
+1. `/parent` controls the permission and does not watch. It shows the child's name and address, whether the account is on, and the names of classes and teachers. Not messages, calls, meetings, grades, contacts, blocks or reports. The page says so, and the child reads the same list in Settings, with the day the parent last looked.
+2. No account for parents. A link goes to the address that said yes, works once within 30 minutes, and opens the page for 30 minutes. The answer to "email me a link" is the same for every address.
+3. Taking permission back closes the account at once (devices, calls and boards too) and erases it after 7 days. The parent can undo it until then. "This is not my child" closes it and asks for the right parent.
+4. "No" asks one more thing: my child, or not my child. An account that was in use before is never erased at one press by an address that may be wrong.
+5. Staff can close the page for a parent a child is afraid of, or put a parent aside and ask for another. The second also stops a deletion. Both need a reason and are in the audit log.
+6. Every decision about one account (parent, staff, clean-up) waits for the others behind a lock on it (`src/server/lock-user.ts`) and looks again.
+7. Emails to parents have a fixed subject. A name typed by a child cannot hold a link or a phone number there.
+8. It ends when the child turns 13. Somebody who turns 13 while waiting is let in.
+
+**Rejected.** A list of the people a child writes to, or of their activity (a child who asks for help must not be seen doing it). A download of the child's data for the parent on the page (it holds the same things; a person answers such requests). A parent password. Asking for an identity card or a bank card (a decision for the owner and a lawyer, D-OPEN-21).
+
+**Known limits.** An email address does not prove who somebody is: a child with a second mailbox can say yes to themselves. That is why D-OPEN-21 is open. Strangers can still get up to 10 such emails a day in one mailbox.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |
@@ -719,6 +740,7 @@ Architecture and product decision records. Newest decisions take precedence over
 | D-OPEN-18 | Keep the words of a deleted message for 30 days, hidden from everyone, only for a report? | Yes before children use Connect, after legal review and a line in the privacy policy. Not built: today the words are gone at once |
 | D-OPEN-19 | Should new classes ask a teacher to approve everyone who joins? | Consider it for classes with people under 18. Today the teacher can turn it on; it is off for a new class |
 | D-OPEN-20 | Who looks at urgent reports when the owner is asleep or away? | Name a second person before the beta, or state plainly how long an answer can take |
+| D-OPEN-21 | Admit 12-year-olds before a lawyer has approved how a parent proves who they are? | No: start with 13 and over. US rules (COPPA, 16 CFR 312.5) ask for more than an email when others can see what a child writes, as teachers and classmates do. Options later: the school consents, a card check, or a short video call. Also ask what happens to a child who turns 13 after a parent took permission back (today: still erased) |
 | D-OPEN-14 | Whether and how a Pro plan exists | Defer until after private beta; if added, only for costly extra capacity or voluntary support |
 
 Resolved: D-OPEN-05 and D-OPEN-10 (D-023), D-OPEN-01 (D-010), D-OPEN-04 (D-017), D-OPEN-02 and D-OPEN-09 (D-011), D-OPEN-06 (D-012), D-OPEN-13 (D-013).

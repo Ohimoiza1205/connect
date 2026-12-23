@@ -40,7 +40,9 @@ export function meetingIsOpen(m: {
 }): boolean {
   if (m.status !== "scheduled") return false;
   if (m.closedUntil && m.closedUntil > new Date()) return false;
-  return m.classroom ? m.classroom.archivedAt === null : m.host?.status !== "suspended";
+  if (m.classroom) return m.classroom.archivedAt === null;
+  // Paused by staff, or a child whose parent took back permission.
+  return m.host?.status !== "suspended" && m.host?.status !== "pending_guardian";
 }
 
 export type MeetingPermissions = {

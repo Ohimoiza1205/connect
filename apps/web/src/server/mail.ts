@@ -4,6 +4,7 @@ import path from "node:path";
 import nodemailer, { type Transporter } from "nodemailer";
 import type SMTPPool from "nodemailer/lib/smtp-pool";
 import { serverEnv } from "@/lib/env";
+import { plainName } from "@/lib/plain-name";
 
 export type Email = {
   to: string;
@@ -107,19 +108,140 @@ export function signInCodeEmail(to: string, code: string): Email {
   };
 }
 
-export function guardianRequestEmail(to: string, childName: string, link: string): Email {
+function linkedEmail(to: string, subject: string, lines: string[], link: string, label: string) {
   return {
     to,
-    subject: `${childName} would like to use Connect`,
-    text: `${childName} has asked to use Connect, an app for video calls, classes and shared whiteboards. Because they are 12, they need a parent or guardian to approve.\n\nReview and decide here (the link works for 7 days):\n${link}\n\nIf you do not know this person, you can ignore this email and the account will not be activated.`,
-    html: `${layout([
-      `${childName} has asked to use Connect, an app for video calls, classes and shared whiteboards. Because they are 12, they need a parent or guardian to approve.`,
-      "If you do not know this person, you can ignore this email and the account will not be activated.",
-    ]).replace(
-      "</body>",
-      `<p><a href="${escapeHtml(link)}" style="color:#1d5bd6">Review the request</a> (works for 7 days)</p></body>`,
-    )}`,
+    subject,
+    text: [...lines, `${label}:\n${link}`].join("\n\n"),
+    html: withLink(layout(lines), link, label),
   };
+}
+
+const longDay = (d: Date) =>
+  new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(d);
+
+/** Asks a parent for permission. The page behind the link has the full explanation. */
+export function guardianRequestEmail(
+  to: string,
+  child: { name: string; email: string },
+  link: string,
+  contact: string,
+): Email {
+  return linkedEmail(
+    to,
+    "Your permission is needed on Connect",
+    [
+      "A child wants to use Connect, an app for video calls, classes and shared whiteboards, and gave us your address as their parent or guardian. They are 12, so they cannot use it without your permission.",
+      `Their name, as they typed it: ${plainName(child.name)}. Their email address: ${child.email}`,
+      "The link below explains what Connect would keep about them, who would see it, and how you can take permission back later. It works for 7 days.",
+      "Until you say yes, the account stays closed. If nobody does, it is deleted.",
+      `If you do not know this child, open the link and say so, or ignore this email. Questions: ${contact}`,
+    ],
+    link,
+    "Read and decide",
+  );
+}
+
+/** Proof for the parent that they said yes, with the way back. Holds nothing that can act. */
+export function guardianConfirmedEmail(
+  to: string,
+  childName: string,
+  parentPage: string,
+  contact: string,
+): Email {
+  return linkedEmail(
+    to,
+    "You gave permission on Connect",
+    [
+      `Someone with this email address gave permission for ${plainName(childName)} to use Connect, as their parent or guardian.`,
+      "On the parent page you can see that the account is on and which classes it is in, and you can take your permission back. You do not need an account: we email you a link when you ask for one.",
+      `If this was not you, take permission back there or write to ${contact}.`,
+    ],
+    parentPage,
+    "Open the parent page",
+  );
+}
+
+export function guardianApprovedEmail(to: string, link: string): Email {
+  return linkedEmail(
+    to,
+    "Your parent or guardian said yes",
+    [
+      "You can use Connect now.",
+      "In Settings, under Privacy, you can see what your parent or guardian can see: that your account is on, your classes and your teachers. Not your messages, your calls or your grades.",
+    ],
+    link,
+    "Open Connect",
+  );
+}
+
+export function parentLinkEmail(to: string, link: string): Email {
+  return linkedEmail(
+    to,
+    "Your link to the parent page on Connect",
+    [
+      "Someone asked for a link to the parent page with this address. It works once, in the next 30 minutes.",
+      "If it was not you, you can ignore this email.",
+    ],
+    link,
+    "Open the parent page",
+  );
+}
+
+/** To the parent when childName is given, otherwise to the child. */
+export function permissionWithdrawnEmail(
+  to: string,
+  childName: string | null,
+  erased: Date,
+  app: string,
+): Email {
+  const day = longDay(erased);
+  if (childName) {
+    return linkedEmail(
+      to,
+      "You took back permission on Connect",
+      [
+        `${plainName(childName)} cannot use Connect any more and was signed out everywhere.`,
+        `On ${day} the account and what belongs to it are deleted. Until then you can give permission again on the parent page.`,
+      ],
+      `${app}/parent`,
+      "Open the parent page",
+    );
+  }
+  return linkedEmail(
+    to,
+    "Your Connect account is closed for now",
+    [
+      "Your parent or guardian took back their permission, so you cannot use Connect at the moment.",
+      `On ${day} your account will be deleted, unless they change their mind. Until then you can sign in to download what is yours.`,
+    ],
+    `${app}/sign-in`,
+    "Sign in",
+  );
+}
+
+/** The person who said yes turned out not to be the parent, or staff put them aside. */
+export function askAgainEmail(to: string, erased: Date, app: string): Email {
+  return linkedEmail(
+    to,
+    "We need to ask a parent again",
+    [
+      "The permission for your Connect account does not count any more, so the account is closed until another parent or guardian says yes.",
+      `Sign in and give us their email address. If nobody has said yes by ${longDay(erased)}, the account is deleted.`,
+    ],
+    `${app}/sign-in`,
+    "Sign in",
+  );
+}
+
+export function permissionRestoredEmail(to: string, link: string): Email {
+  return linkedEmail(
+    to,
+    "You can use Connect again",
+    ["Your parent or guardian gave permission again. Everything is as it was."],
+    link,
+    "Open Connect",
+  );
 }
 
 export function withLink(html: string, link: string, label: string): string {

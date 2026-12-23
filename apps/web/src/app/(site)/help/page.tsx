@@ -86,7 +86,16 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
       },
       {
         q: "How old do I need to be?",
-        a: "At least 12 to have an account. At 12, a parent or guardian approves it first.",
+        a: (
+          <>
+            At least 12 to have an account. At 12, a parent or guardian approves it first. Parents
+            can see the classes, or take permission back, on the{" "}
+            <Link href="/parent" className="site-link">
+              page for parents
+            </Link>
+            .
+          </>
+        ),
       },
       {
         q: "Will it cost anything?",

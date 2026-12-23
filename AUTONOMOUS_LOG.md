@@ -883,3 +883,17 @@ The other half was about people, and older than this round. Pages that refresh b
 **Attacked again (14 findings, all shown on the running app).** The worst were ways that the first version had not thought of as private: the child's own weekly meeting, where the blocked adult still walked in and left a note, and titles and names, which can be changed after the block and turn up in lists. One finding was the opposite: a pupil who blocks a teacher silently stopped hearing about homework. And the new page itself had a trap: Enter in the search field sent a report about whoever was chosen. What stays open is said in D-063: in a shared class, a careful person can work out that they are blocked.
 
 **Found while testing.** A form that had just pointed out a mistake ignored the next press if it came quickly. That was in every form in the app.
+
+### Round 12: what does a parent get after saying yes?
+
+**Question.** Connect lets 12-year-olds in with a parent's yes. What happens after that? Nothing did: one press, no way to look, no way back, and pressing "No" on a question that reached the wrong mailbox deleted a stranger's child's account.
+
+**Read first.** The US children's privacy rule (16 CFR 312.4 to 312.6): what a parent must be told, that they can refuse and have data deleted, and that a yes by email alone is meant for services that do not show a child's words to others. Discord's Family Center: parents see names, never contents, and the teenager is told what is shared.
+
+**Argued.** The children's safety lead wanted the names of people a child writes to. The privacy analyst: a child who writes to a teacher about trouble at home would be seen doing it by the person at home. The security engineer: whatever the page shows, whoever gets into the parent's mailbox sees too. Settled: the page controls the permission and does not watch, and the child reads the same list. The analyst also said that 12-year-olds should wait for a lawyer; that changes a decision of the owner's (D-012), so it is a question (D-OPEN-21) and a line in the go-live list.
+
+**Attacked.** 15 findings, most done for real on a running copy. Nobody got in as another parent and nobody stayed in after a withdrawal. But a feared parent could press "take back" and nobody could stop the erasure; two answers in two tabs left an account that nobody could save; staff ending a pause could half cancel a withdrawal; a mistyped address could erase months of work at once; turning 13 while waiting helped nobody; and a friend of the same age could say yes. All of these are closed, with a test for each that can be played in a browser.
+
+**Found by our own tests.** The first version of the waiting page never said that it was waiting: "not replaced" in the database leaves out what is empty.
+
+**Left.** A child with a second mailbox can still be their own parent. No email can rule that out.

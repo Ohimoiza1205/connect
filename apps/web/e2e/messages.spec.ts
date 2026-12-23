@@ -57,7 +57,8 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
   const code = (await t.page.getByTestId("class-code").textContent())!.trim();
   await s.page.goto(`/classes/join/${code}`);
   await s.page.getByRole("button", { name: "Join class" }).click();
-  await expect(s.page.getByRole("heading", { level: 1, name: "History" })).toBeVisible();
+  // The page before has the same heading.
+  await expect(s.page).not.toHaveURL(/\/join\//);
 
   // Sam turns on emails for announcements.
   await s.page.goto("/settings/notifications");

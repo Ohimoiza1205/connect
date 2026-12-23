@@ -81,6 +81,8 @@ export async function runRetention(now = new Date()) {
       prisma.staffLoginCode.deleteMany({ where: { expiresAt: { lt: cutoff(now, 1) } } }),
     ]);
 
+  await prisma.parentAccess.deleteMany({ where: { expiresAt: { lt: now } } });
+
   // Who left a class by themselves: only kept so that they can still report someone from it.
   await prisma.classRemoval.deleteMany({
     where: { left: true, removedAt: { lt: cutoff(now, RETENTION.leftClassDays) } },

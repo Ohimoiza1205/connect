@@ -4,7 +4,7 @@ export const privacyPolicy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
   summary: "What we collect, why, how long we keep it, and your rights.",
-  version: "0.18 (draft)",
+  version: "0.19 (draft)",
   reacceptFrom: "0.18",
   changes: [
     "You can choose to be alerted on a device when someone calls you and Connect is closed. The alert travels through the company that makes your browser (Google, Apple, Mozilla or Microsoft). It is off until you turn it on.",
@@ -51,7 +51,7 @@ export const privacyPolicy: LegalDoc = {
           list: [
             "Account details: your name, email address, birth month and year (to apply the age rules), time zone, language, and a profile picture if you add one. Used to run your account.",
             "Sign-in and security information: sessions, browser and device type, IP address, and sign-in codes (stored scrambled). Security logs keep only a shortened IP address. Used to keep your account safe.",
-            "For users aged 12: a parent or guardian's email address and their decision. Used only to ask for and record their permission.",
+            "For users aged 12: a parent or guardian's email address, their decision, the policy versions they agreed to and when they last opened the parent page. Used only to ask for and record their permission, and to let them take it back. Links and visits to the parent page are kept, scrambled, for 30 minutes.",
             "Records of which policy versions you accepted and when. Kept because the law requires it.",
             "Meeting details: title, times, repeat and security settings, who hosted, who was invited (email addresses), who joined or waited in the lobby (including the name a guest types) and whether the host let them in, who is a co-host, which breakout room each person is in while rooms are open, and what the host lets participants do (chat, unmute, video, screen sharing). A passcode, if the host sets one, is stored scrambled. Used to run meetings, send invitations and calendar updates, and show your history.",
             "Meeting audio, video and screen shares: passed through our media servers in real time and not stored, unless someone records the meeting. Recording is always visible to everyone in the meeting. Background blur, backgrounds and noise reduction are applied on your own device.",
@@ -116,7 +116,7 @@ export const privacyPolicy: LegalDoc = {
       blocks: [
         {
           list: [
-            "Account details: while your account is open. After you ask to delete your account there is a 30-day grace period in which you can change your mind by signing in; then the account and what belongs only to it are erased. Classes you own pass to a co-teacher if there is one. Accounts of 12-year-olds whose parent or guardian never approves them are erased after 30 days.",
+            "Account details: while your account is open. After you ask to delete your account there is a 30-day grace period in which you can change your mind by signing in; then the account and what belongs only to it are erased. Classes you own pass to a co-teacher if there is one. Accounts of 12-year-olds whose parent or guardian never approves them are erased after 30 days, or up to 45 days when a new request is still open. If a parent says no, the account is erased at once; if they take their permission back later, it is closed at once and erased after 7 days.",
             "Sessions: up to 90 days. Security logs: up to 12 months.",
             "Meeting details: 12 months after the meeting was last changed or used.",
             "Meeting notes, plans and to-dos: 12 months after the day they belong to, or until the writer or the host deletes them. The days you were in a meeting: 12 months.",
@@ -142,7 +142,7 @@ export const privacyPolicy: LegalDoc = {
       id: "children",
       heading: "Children",
       blocks: [
-        "You must be at least 12 to use Connect. People aged 12 can join only with a parent or guardian who sets up or approves the account. People under 18 get more private settings by default. We do not knowingly collect data from children under 12, and we delete it if we learn we have.",
+        "You must be at least 12 to use Connect. People aged 12 can join only with a parent or guardian who approves the account. Until the child turns 13, that parent can open the parent page with a link we email them. It shows the child's name and email address, whether the account is on, and the names of their classes and teachers, and they can take their permission back there. It does not show messages, calls, meetings, grades, contacts, blocks or reports. The child can see in Settings what the parent sees and when they last looked. If the page puts a child at risk, our staff can close it. People under 18 get more private settings by default. We do not knowingly collect data from children under 12, and we delete it if we learn we have.",
         "Before Connect is used by schools, we will add the agreements and protections schools need.",
       ],
     },
