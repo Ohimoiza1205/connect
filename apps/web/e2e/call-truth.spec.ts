@@ -113,6 +113,9 @@ test("hands, the board, the chat and the camera in a call with breakout rooms", 
   await expect(host.getByText("Mia Moss (Guest)", { exact: true })).toBeVisible({
     timeout: 20_000,
   });
+  await expect(mia.getByText("Hana Host", { exact: true })).toBeVisible({ timeout: 20_000 });
+  // The media server passes words on only once the line for them is open, just after the picture.
+  await mia.waitForTimeout(1500);
   await mia.getByRole("button", { name: /^Chat/ }).click();
   await mia.getByLabel("Message everyone").fill("Why is it minus two?");
   await mia.keyboard.press("Enter");
