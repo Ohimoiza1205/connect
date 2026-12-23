@@ -106,7 +106,8 @@
 | Admin | Security view | ADM 3.10 | P0 | 06 | Built (staff events; alerts for failed sign-ins and new networks, D-038) |
 | Admin | Account actions: pause, reactivate, sign out everywhere, mark for deletion | ADM 3.11 | P0 | 06 | Built (password reset not applicable: no passwords) |
 | Admin | Audit log, append-only, CSV export for Owner and Auditor | ADM 3.13 | P0 | 06 | Built |
-| Admin | Feature flags with percentage, named accounts and history | ADM 3.14 | P0 | 06 | Built |
+| Admin | Feature flags with percentage, named accounts and history (logic only: the page was removed until a feature uses one, D-050) | ADM 3.14 | P0 | 06 | In progress |
+| Admin | Pause new accounts or guests for everyone | D-050 | P0 | 18 | Built |
 | Admin | Legal compliance view | ADM 3.16 | P0 | 06 | Built (read-only; publishing policy versions from Admin comes in Phase 16) |
 | Admin | Operations: services, job history, alerts, live meetings with emergency end, class counts, use, storage | ADM 3.5 to 3.9 | P0 / P1 | 17 | Built (D-038). CPU, memory and bandwidth need the hosting provider |
 | Admin | Usage report download (CSV, daily counts) | ADM 3.18 | P1 | 17 | Built |

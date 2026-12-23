@@ -46,8 +46,8 @@ export async function latestCode(email: string, after = 0): Promise<string> {
 }
 
 /** Email step plus code step. Leaves the page wherever the app sends the person next. */
-export async function signIn(page: Page, email: string) {
-  await forgetCodeEmails(email);
+export async function signIn(page: Page, email: string, database = databaseUrl()) {
+  await forgetCodeEmails(email, database);
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   const started = Date.now() - 1000;
@@ -79,8 +79,8 @@ export function databaseUrl(): string {
  * Forget the code emails sent to an address, so a test can sign in again at once instead of
  * waiting out the 30-second resend gap (SEC-07). Test setup only.
  */
-export async function forgetCodeEmails(email: string) {
-  const client = new Client({ connectionString: databaseUrl() });
+export async function forgetCodeEmails(email: string, database = databaseUrl()) {
+  const client = new Client({ connectionString: database });
   await client.connect();
   const hash = createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
   await client.query('DELETE FROM "rate_bucket" WHERE "key" LIKE $1', [`code:${hash}:%`]);

@@ -264,3 +264,9 @@ The owner chose to see a hosting plan before anything goes live.
 - New alerts: email not going out, failed pages, late backups, failed test restore.
 - `deploy/`: backups that check themselves and are restored weekly, memory and log limits, health checks for every service, internal addresses closed to the internet. Built and started in Docker.
 - Migrations: `20261223100000_email_outbox`, `20261223110000_error_count`, `20261223120000_email_topic`.
+
+## 2026-12-23: Admin, round 3 (D-050)
+
+- New first page "Today", reports as cases, "Pause features", Live calls, Usage, one menu for computer and phone, tables that stack on a phone, times in the reader's own time zone.
+- Migrations: `20261223140000_admin_rework` (`brake`, report outcome, reports outlive accounts), `20261223141000_meeting_closed_until`.
+- Tests: `e2e/admin-cases.spec.ts`, `e2e/pause-features.spec.ts` (own copy of the app, `e2e/own-app.ts`), and unit tests for the 24-hour lines, handled alerts and which fields operations code may read.

@@ -15,6 +15,9 @@ const empty = () => Array.from({ length: CODE_LENGTH }, () => "");
 function messageFor(error: { status?: number; code?: string } | null | undefined): string {
   if (!error) return "Something went wrong. Please try again.";
   if (error.status === 429) return "Too many tries. Please wait a minute and try again.";
+  if (error.code === "SIGNUPS_PAUSED") {
+    return "New accounts are paused for now, and there is no account with this email yet. Please try again later.";
+  }
   if (error.code === "OTP_EXPIRED") return "That code has expired. Ask for a new one.";
   if (error.code === "TOO_MANY_ATTEMPTS") return "Too many wrong tries. Ask for a new code.";
   if (error.code === "INVALID_OTP") return "That code isn't right.";
@@ -51,16 +54,25 @@ export function SignInFlow({
   mode,
   googleEnabled,
   next,
+  problem,
 }: {
   mode: keyof typeof COPY;
   googleEnabled: boolean;
   next: string;
+  /** The code of a Google sign-in that did not work, from the address. */
+  problem?: string;
 }) {
   const copy = COPY[mode];
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [digits, setDigits] = useState<string[]>(empty);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    problem
+      ? problem === "SIGNUPS_PAUSED"
+        ? messageFor({ code: problem })
+        : "Signing in with Google did not work. Try again, or use your email."
+      : null,
+  );
   const [shake, setShake] = useState(0);
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
@@ -178,6 +190,7 @@ export function SignInFlow({
               void authClient.signIn.social({
                 provider: "google",
                 callbackURL: continueUrl,
+                errorCallbackURL: `/${mode}${nextQuery}`,
                 newUserCallbackURL: `/welcome${nextQuery}`,
               })
             }

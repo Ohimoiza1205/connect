@@ -26,6 +26,8 @@ const REFUSED: Record<string, string> = {
   cancelled: "The host cancelled this meeting.",
   ended: "This meeting has ended.",
   passcode: "This meeting needs a passcode. Reload the page to enter it.",
+  guests_paused:
+    "Joining without an account is paused on Connect for now. Sign in, then open the link again.",
   sign_in: "Please enter your name to join.",
 };
 

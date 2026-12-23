@@ -2,11 +2,12 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
+import { brakeOn } from "../brakes";
 import { db } from "../db";
 import { hasPass } from "../meetings/pass";
 import { joinRoute, type JoinRoute, type LobbySetting } from "../policy";
 import { consume } from "../rate";
-import { closeMeeting, disconnectAttendee } from "./live";
+import { closeMeeting, disconnectAttendee, isConnected } from "./live";
 import { mediaToken, publishSources, roomService, serverMessage } from "./media";
 import {
   allRooms,
@@ -28,6 +29,8 @@ export type MeetingWithInvites = Meeting & {
   /** For a class meeting (Phase 11): the class's active members count as invited. */
   classroom?: { archivedAt: Date | null; members: { userId: string; role: string }[] } | null;
   host?: { status: string };
+  /** Guests are off because of the owner's brake, not the host's own setting. */
+  guestsPaused?: boolean;
 };
 
 /** Enough of a meeting to work out roles (effectiveRole). */
@@ -37,7 +40,7 @@ type MeetingForRoles = Meeting & Pick<MeetingWithInvites, "classroom">;
 const MAX_NEW_GUESTS_PER_HOUR = 1000;
 
 export async function meetingByCode(code: string): Promise<MeetingWithInvites | null> {
-  return db().meeting.findUnique({
+  const meeting = await db().meeting.findUnique({
     where: { code },
     include: {
       invites: { select: { email: true, userId: true } },
@@ -50,6 +53,11 @@ export async function meetingByCode(code: string): Promise<MeetingWithInvites | 
       },
     },
   });
+  // The owner's brake counts as "no guests" in every meeting, wherever that is asked.
+  if (meeting?.allowGuests && (await brakeOn("guests"))) {
+    return { ...meeting, allowGuests: false, guestsPaused: true };
+  }
+  return meeting;
 }
 
 /** Apply the join rules (D-025) for this viewer and browser. */
@@ -108,7 +116,7 @@ export async function enterMeeting(opts: {
 }): Promise<{ response: EnterResponse; newGuestKey?: string }> {
   const { meeting: m, viewer } = opts;
   const prisma = db();
-  const route = routeFor(m, viewer, opts.passCookie);
+  let route = routeFor(m, viewer, opts.passCookie);
   const isHost = viewer?.id === m.hostId;
   const existing = viewer
     ? await prisma.meetingAttendee.findUnique({
@@ -120,8 +128,21 @@ export async function enterMeeting(opts: {
         })
       : null;
 
+  // The brake keeps guests out. Only one who is in the call at this moment may change rooms.
+  if (
+    m.guestsPaused &&
+    !viewer &&
+    existing?.state === "admitted" &&
+    (await isConnected(m, existing.id))
+  ) {
+    route = routeFor({ ...m, allowGuests: true }, viewer, opts.passCookie);
+  }
+
   const step = enterStep(route, (existing?.state as AttendeeState | undefined) ?? null);
-  if (step.kind === "refused") return { response: step };
+  if (step.kind === "refused") {
+    const paused = m.guestsPaused && step.reason === "sign_in";
+    return { response: paused ? { kind: "refused", reason: "guests_paused" } : step };
+  }
 
   let attendee = existing;
   let newGuestKey: string | undefined;

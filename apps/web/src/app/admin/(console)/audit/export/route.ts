@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { listAudit } from "@/server/admin/queries";
 import { requireStaff } from "@/server/admin/staff-auth";
-import { audit } from "@/server/audit";
+import { auditFirst } from "@/server/audit";
 
 /** CSV export of the audit log, for the Owner and the Auditor only (ADM 3.13). Logged. */
 export async function GET(request: Request) {
@@ -12,8 +12,8 @@ export async function GET(request: Request) {
     actorKind: url.searchParams.get("who") ?? "",
     target: url.searchParams.get("target") ?? "",
   };
-  const rows = await listAudit(filter, 10_000);
-  await audit("admin_exported_audit", {
+  const { rows } = await listAudit(filter, 1, 10_000);
+  await auditFirst("admin_exported_audit", {
     actorKind: "staff",
     actorId: staff.id,
     headers: await headers(),

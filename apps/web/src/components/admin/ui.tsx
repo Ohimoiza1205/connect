@@ -1,4 +1,8 @@
-import type { ReactNode } from "react";
+import Link from "next/link";
+import { Children, cloneElement, isValidElement, type ReactNode } from "react";
+import type { AuditAction } from "@/server/audit";
+
+export { When } from "./when";
 
 export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -9,26 +13,45 @@ export function PageTitle({ title, children }: { title: string; children?: React
   );
 }
 
-export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
+export function Section({
+  title,
+  id,
+  children,
+}: {
+  title: string;
+  id?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="border-t border-border-subtle pt-3">
-      <p className="text-sm text-text-2">{label}</p>
-      <p className="mt-1 text-3xl font-semibold tabular-nums">{value}</p>
-      {note ? <p className="mt-1 text-sm text-muted">{note}</p> : null}
-    </div>
-  );
-}
-
-export function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mt-10">
+    <section id={id} className="mt-10 scroll-mt-6">
       <h2 className="mb-3 text-lg font-semibold">{title}</h2>
       {children}
     </section>
   );
 }
 
-/** A table that scrolls sideways on small screens instead of widening the page. */
+type CellProps = { children?: ReactNode; className?: string; "data-label"?: string; role?: string };
+
+/** Give each cell the name of its column, which a phone shows in front of it. */
+function labelRows(rows: ReactNode, head: string[]): ReactNode {
+  return Children.map(rows, (row) => {
+    if (!isValidElement<{ children?: ReactNode; role?: string }>(row)) return row;
+    let i = -1;
+    return cloneElement(row, {
+      role: "row",
+      children: Children.map(row.props.children, (cell) => {
+        if (!isValidElement<CellProps>(cell)) return cell;
+        i++;
+        return cloneElement(cell, { role: "cell", "data-label": head[i] ?? "" });
+      }),
+    });
+  });
+}
+
+/**
+ * A table on wide screens. On a phone each row becomes a block with its column names in front, so
+ * nothing has to be scrolled sideways. The roles keep it a table for screen readers either way.
+ */
 export function Table({
   head,
   children,
@@ -38,40 +61,27 @@ export function Table({
   children: ReactNode;
   label?: string;
 }) {
-  // Focusable so keyboard users can scroll it sideways (WCAG 2.1.1).
   return (
-    <div className="overflow-x-auto rounded-sm" tabIndex={0} role="region" aria-label={label}>
-      <table className="w-full min-w-[36rem] text-left text-sm">
-        <thead>
-          <tr className="border-b border-border text-text-2">
-            {head.map((h) => (
-              <th key={h} scope="col" className="py-2 pr-4 font-medium">
-                {h}
+    <div role="region" aria-label={label}>
+      <table role="table" className="w-full text-left text-sm max-md:block">
+        <thead role="rowgroup" className="max-md:sr-only">
+          <tr role="row" className="border-b border-border text-text-2">
+            {head.map((h, i) => (
+              <th key={i} role="columnheader" scope="col" className="py-2 pr-4 font-medium">
+                {h || <span className="sr-only">Action</span>}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="[&_td]:py-2 [&_td]:pr-4 [&_td]:align-top [&_tr]:border-b [&_tr]:border-border-subtle">
-          {children}
+        <tbody
+          role="rowgroup"
+          className="max-md:block max-md:border-t max-md:border-border-subtle [&>tr]:border-b [&>tr]:border-border-subtle max-md:[&>tr]:block max-md:[&>tr]:py-3 [&>tr>td]:pr-4 [&>tr>td]:align-top md:[&>tr>td]:py-2.5 max-md:[&>tr>td]:block max-md:[&>tr>td]:py-0.5 max-md:[&>tr>td]:pr-0 max-md:[&>tr>td:empty]:hidden max-md:[&>tr>td:first-child]:text-base max-md:[&>tr>td:not(:first-child)]:before:mr-2 max-md:[&>tr>td:not(:first-child)]:before:text-muted max-md:[&>tr>td:not(:first-child)]:before:content-[attr(data-label)]"
+        >
+          {labelRows(children, head)}
         </tbody>
       </table>
     </div>
   );
-}
-
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-});
-
-/** Times in Admin are shown in UTC, labelled, so staff in different places read the same thing. */
-export function When({ date }: { date: Date | null | undefined }) {
-  if (!date) return <span className="text-muted">Never</span>;
-  return <time dateTime={date.toISOString()}>{dateFormat.format(date)} UTC</time>;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -85,8 +95,11 @@ export function statusLabel(status: string, deletionRequestedAt?: Date | null) {
   return STATUS_LABEL[status] ?? status;
 }
 
-/** Plain-language names for audit actions. Unknown actions show their code. */
-export const ACTION_LABEL: Record<string, string> = {
+/**
+ * Plain-language names for audit actions, written to follow a name: "Ana paused an account". The
+ * type makes a new action without a name a build error.
+ */
+const LABELS: Record<AuditAction, string> = {
   account_created: "Account created",
   signed_in: "Signed in",
   signed_out: "Signed out",
@@ -128,7 +141,35 @@ export const ACTION_LABEL: Record<string, string> = {
   user_reported: "Reported someone",
   admin_closed_report: "Closed a report",
   calendar_feed_reset: "Made a calendar address",
+  admin_viewed_people: "Looked at the list of people",
+  admin_viewed_reports: "Read the reports",
+  admin_viewed_live: "Looked at live calls",
+  admin_brake_on: "Paused a feature",
+  admin_brake_off: "Resumed a feature",
+  admin_decided_reports: "Decided reports",
+  admin_reopened_reports: "Opened reports again",
+  meeting_created: "Made a meeting",
+  meeting_updated: "Changed a meeting",
+  meeting_cancelled: "Cancelled a meeting",
+  meeting_passcode_failed: "Wrong meeting passcode",
+  meeting_moderated: "Used host controls in a meeting",
+  board_created: "Made a whiteboard",
+  board_deleted: "Deleted a whiteboard",
+  board_sharing_changed: "Changed who can open a whiteboard",
+  board_version_restored: "Restored a whiteboard version",
+  class_created: "Made a class",
+  class_deleted: "Deleted a class",
+  class_archived: "Archived a class",
+  class_restored: "Restored a class",
+  class_member_removed: "Removed someone from a class",
+  class_ownership_transferred: "Handed a class to someone else",
+  class_invites_sent: "Sent class invitations",
+  file_uploaded: "Uploaded a file",
+  file_rejected: "File refused",
+  assignment_deleted: "Deleted an assignment",
+  grades_exported: "Downloaded grades",
 };
+export const ACTION_LABEL: Record<string, string> = LABELS;
 
 /** Sizes in binary units, one decimal under 10. */
 export function formatBytes(bytes: number): string {
@@ -141,4 +182,34 @@ export function formatBytes(bytes: number): string {
     i++;
   }
   return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
+}
+
+export function Pages({
+  page,
+  pages,
+  link,
+}: {
+  page: number;
+  pages: number;
+  link: (page: number) => string;
+}) {
+  if (pages <= 1) return null;
+  const step = "inline-flex h-10 items-center rounded-md border border-border-strong px-4";
+  return (
+    <nav aria-label="Pages" className="mt-6 flex items-center gap-4 text-sm">
+      {page > 1 ? (
+        <Link href={link(page - 1)} className={step}>
+          Newer
+        </Link>
+      ) : null}
+      <span className="text-text-2 tabular-nums">
+        Page {page} of {pages}
+      </span>
+      {page < pages ? (
+        <Link href={link(page + 1)} className={step}>
+          Older
+        </Link>
+      ) : null}
+    </nav>
+  );
 }

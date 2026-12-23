@@ -1,0 +1,51 @@
+/** What to do about each kind of alert, in one sentence, and where. Longer steps: docs/RUNBOOKS.md. */
+export const ALERT_ADVICE: Record<
+  string,
+  { advice: string; link: { href: string; label: string } }
+> = {
+  staff_sign_in_failures: {
+    advice:
+      "If this was not you, someone is trying your Admin sign-in. They cannot get in without your authenticator app.",
+    link: { href: "/admin/security", label: "See who tried" },
+  },
+  staff_new_network: {
+    advice:
+      "Fine if you are travelling or changed provider. If not, sign the other devices out now.",
+    link: { href: "/admin/security", label: "Check devices" },
+  },
+  mass_export: {
+    advice: "Each download needed a fresh sign-in. Look for one account doing it again and again.",
+    link: { href: "/admin/audit?action=data_exported", label: "See the downloads" },
+  },
+  signup_spike: {
+    advice:
+      "May be a class joining together, or a script. People shows the newest ones. You can pause new accounts while you look.",
+    link: { href: "/admin/brakes", label: "Pause new accounts" },
+  },
+  job_failures: {
+    advice: "Reminders, clean-up or email may be late. The page shows which job and why.",
+    link: { href: "/admin/operations", label: "Open Operations" },
+  },
+  service_down: {
+    advice: "People notice this right now. It clears by itself when the service answers again.",
+    link: { href: "/admin/operations", label: "Open Operations" },
+  },
+  email_failing: {
+    advice:
+      "People may not be able to sign in. Check the mail account's password and its daily limit.",
+    link: { href: "/admin/operations", label: "Open Operations" },
+  },
+  server_errors: {
+    advice: "People saw an error page. The list shows where, with the code from their screen.",
+    link: { href: "/admin/operations", label: "Open Operations" },
+  },
+  backup_late: {
+    advice:
+      "If the server is lost today, the newest work is lost with it. Usually the disk is full.",
+    link: { href: "/admin/operations", label: "Open Operations" },
+  },
+  restore_failed: {
+    advice: "The backups may not be usable. Make a new one and test it before you need it.",
+    link: { href: "/admin/operations", label: "Open Operations" },
+  },
+};

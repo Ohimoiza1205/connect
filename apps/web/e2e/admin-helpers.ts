@@ -8,9 +8,13 @@ import { databaseUrl, latestEmail } from "./helpers";
  * An invitation straight in the database, as scripts/invite-owner.mjs does. Other roles can only
  * be created this way while Admin is owner-only (D-024); tests use them to prove roles still work.
  */
-export async function ownerInvitePath(email: string, role = "owner"): Promise<string> {
+export async function ownerInvitePath(
+  email: string,
+  role = "owner",
+  database = databaseUrl(),
+): Promise<string> {
   const token = randomBytes(32).toString("base64url");
-  const client = new Client({ connectionString: databaseUrl() });
+  const client = new Client({ connectionString: database });
   await client.connect();
   await client.query(
     `INSERT INTO "staff_invite" (id, email, role, "tokenHash", "expiresAt")

@@ -18,6 +18,21 @@ type AttendeeRef = { id: string; userId: string | null };
 
 const subjectOf = (a: AttendeeRef) => a.userId ?? `guest:${a.id}`;
 
+/** Whether this person is in one of the meeting's rooms right now. "No" when nobody can tell. */
+export async function isConnected(
+  meeting: { id: string; breakoutCount: number },
+  attendeeId: string,
+): Promise<boolean> {
+  const rooms = roomService();
+  if (!rooms) return false;
+  const people = await Promise.all(
+    allRooms(meeting.id, meeting.breakoutCount).map((r) =>
+      rooms.listParticipants(r).catch(() => []),
+    ),
+  );
+  return people.flat().some((p) => p.identity === attendeeId);
+}
+
 /** Drop one person from every room of a meeting and from its whiteboard. */
 export async function disconnectAttendee(
   meeting: { id: string; breakoutCount: number },
@@ -176,6 +191,7 @@ export async function reconcileRoom(room: string): Promise<number> {
     where: { id: meetingId },
     select: {
       status: true,
+      closedUntil: true,
       host: { select: { status: true } },
       classroom: { select: { archivedAt: true } },
     },

@@ -28,16 +28,18 @@ export function effectiveRole(
 }
 
 /**
- * Whether anyone may be in this meeting now: it is not over, its class is not archived, and its
- * host is not paused (a class meeting belongs to the class, so a paused teacher does not close it).
+ * Whether anyone may be in this meeting now: it is not over, staff did not close it, its
+ * class is not archived, and its host is not paused (a class meeting belongs to the class, so a paused teacher does not close it).
  * Used for joining, for whiteboards and for the check of live connections, so they cannot differ.
  */
 export function meetingIsOpen(m: {
   status: string;
+  closedUntil: Date | null;
   classroom?: { archivedAt: Date | null } | null;
   host?: { status: string };
 }): boolean {
   if (m.status !== "scheduled") return false;
+  if (m.closedUntil && m.closedUntil > new Date()) return false;
   return m.classroom ? m.classroom.archivedAt === null : m.host?.status !== "suspended";
 }
 

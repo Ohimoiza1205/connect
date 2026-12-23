@@ -1,10 +1,17 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { dbCount, joinFromInvite, ownerInvitePath, staffSignIn } from "./admin-helpers";
 import { finishWelcome, randomIp, signIn, testEmail } from "./helpers";
 
 // Staff flows wait for authenticator time steps, so give them room.
 test.describe.configure({ timeout: 120_000 });
+
+/** Signing out is in the header on a computer and in the menu on a phone. */
+async function signOut(page: Page) {
+  const menu = page.getByRole("button", { name: "Menu" });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("button", { name: "Sign out" }).filter({ visible: true }).click();
+}
 
 test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
@@ -23,8 +30,8 @@ test("Admin needs a staff account; a product account does not open it", async ({
 test("staff sign-in needs the emailed code and the authenticator code", async ({ page }) => {
   const email = testEmail("owner");
   const auth = await joinFromInvite(page, await ownerInvitePath(email), "Olu Owner");
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: /need(s)? you\.$/ })).toBeVisible();
+  await signOut(page);
   await expect(page).toHaveURL(/\/admin\/sign-in$/);
 
   // A wrong authenticator code is refused and logged.
@@ -49,16 +56,12 @@ test("an invitation works once", async ({ page, browser }) => {
   await expect(other.getByRole("heading", { name: "This invitation has expired" })).toBeVisible();
 });
 
-test("overview counts match the database", async ({ page }) => {
+test("Today says how many accounts there really are", async ({ page }) => {
   await joinFromInvite(page, await ownerInvitePath(testEmail("counts")), "Count Owner");
   const before = await dbCount(`SELECT count(*)::int AS n FROM "user"`);
   await page.reload();
-  const shown = Number(
-    await page
-      .getByText("People with an account")
-      .locator("xpath=following-sibling::p[1]")
-      .textContent(),
-  );
+  const link = await page.getByRole("link", { name: /^\d+ accounts?$/ }).textContent();
+  const shown = Number(/^\d+/.exec(link!)![0]);
   const after = await dbCount(`SELECT count(*)::int AS n FROM "user"`);
   expect(shown).toBeGreaterThanOrEqual(before);
   expect(shown).toBeLessThanOrEqual(after);
@@ -134,28 +137,15 @@ test("pausing an account signs the person out; reactivating lets them back in", 
   await expect(page.getByRole("cell", { name: reason })).toBeVisible();
 });
 
-test("feature flags can be created and changed, with history", async ({ page }) => {
-  await joinFromInvite(page, await ownerInvitePath(testEmail("flags")), "Flo Owner");
-  const key = `test.flag${Date.now()}`;
-  await page.goto("/admin/flags");
-  await page.locator("#new-key").fill(key);
-  await page.locator("#new-description").fill("A flag made by the end-to-end tests");
-  await page.getByRole("button", { name: "Create flag" }).click();
-  await expect(page.getByText("Flag created.")).toBeVisible();
-  await page.reload();
-  const section = page.getByRole("region", { name: key });
-  await expect(section.getByText("Off", { exact: true })).toBeVisible();
-  await section.getByLabel("Enabled").check();
-  await section.getByLabel("Share of people (percent)").fill("25");
-  await section.getByRole("button", { name: "Save flag" }).click();
-  await expect(section.getByText("Flag saved.")).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole("region", { name: key }).getByText("On for 25%")).toBeVisible();
-});
-
 test("admin pages have no accessibility violations", async ({ page }) => {
   await joinFromInvite(page, await ownerInvitePath(testEmail("a11y")), "Ali Owner");
-  for (const path of ["/admin", "/admin/users", "/admin/signups", "/admin/audit", "/admin/staff"]) {
+  for (const path of [
+    "/admin",
+    "/admin/users",
+    "/admin/signups",
+    "/admin/audit",
+    "/admin/brakes",
+  ]) {
     await page.goto(path);
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

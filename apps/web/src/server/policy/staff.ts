@@ -31,7 +31,8 @@ export type StaffAction =
   | "view_security"
   | "view_audit"
   | "export_audit"
-  | "manage_flags"
+  /** Stop new accounts or guests for everyone (D-050). */
+  | "pull_brakes"
   | "view_legal"
   | "manage_staff"
   /** Read and close reports people send about others (COM-05). */
@@ -61,7 +62,7 @@ const MATRIX: Record<StaffRole, readonly StaffAction[]> = {
     "view_security",
     "view_audit",
     "export_audit",
-    "manage_flags",
+    "pull_brakes",
     "view_legal",
     "manage_staff",
     "handle_reports",
@@ -80,7 +81,7 @@ const MATRIX: Record<StaffRole, readonly StaffAction[]> = {
     "mark_for_deletion",
     "view_security",
     "view_audit",
-    "manage_flags",
+    "pull_brakes",
     "view_legal",
     "handle_reports",
     "view_operations",
