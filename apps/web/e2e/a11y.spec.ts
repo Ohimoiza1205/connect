@@ -174,7 +174,14 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
   expect(problems).toEqual([]);
 });
 
-test("every Admin page passes WCAG 2.2 AA checks in light and dark", async ({ page }) => {
+test("every Admin page passes WCAG 2.2 AA checks in light and dark", async ({ browser, page }) => {
+  // Admin needs somebody to show, also when this is the first test on an empty database.
+  const someone = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
+  const visitor = await someone.newPage();
+  await signIn(visitor, testEmail("a11yuser"));
+  await finishWelcome(visitor, "Uma User", 3, 1988);
+  await expect(visitor).toHaveURL(/\/home$/);
+  await someone.close();
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
   await joinFromInvite(page, await ownerInvitePath(testEmail("a11yowner")), "Ada Admin");
   const problems: string[] = [];
