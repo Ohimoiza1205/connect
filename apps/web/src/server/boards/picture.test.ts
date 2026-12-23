@@ -92,3 +92,19 @@ test("on a wide board the small picture shows what was drawn last", () => {
   const whole = /viewBox="([^"]+)"/.exec(boardPicture(elements, {}, true)!)![1]!.split(" ");
   expect(Number(whole[2])).toBeGreaterThan(9000);
 });
+
+test("a pile of pages to be read is as wide as a page, and a small picture of it stays small", () => {
+  const pages = [0, 2000, 4000].map((y) => ({ type: "image", x: 0, y, width: 1400, height: 1960 }));
+  const size = (full: boolean) =>
+    /viewBox="([^"]+)"/
+      .exec(boardPicture(pages, {}, full)!)![1]!
+      .split(" ")
+      .map(Number);
+  const [x, y, width, height] = size(true);
+  expect(width).toBeLessThan(1500);
+  expect(x).toBeLessThan(0);
+  expect(y).toBeLessThan(0);
+  expect(x! + width!).toBeGreaterThan(1400);
+  expect(y! + height!).toBeGreaterThan(5960);
+  expect(size(false)[2]! / size(false)[3]!).toBeCloseTo(4 / 3);
+});

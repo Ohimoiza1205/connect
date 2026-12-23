@@ -119,14 +119,27 @@ test("owner draws, shares a link, a second person draws live, and access can be 
   await owner.page.getByRole("button", { name: "Earlier versions" }).click();
   await owner.page.getByRole("button", { name: "Save a version now" }).click();
   await expect(owner.page.getByText("Version saved.")).toBeVisible();
-  await expect(owner.page.getByRole("button", { name: "Restore" }).first()).toBeVisible();
+  const version = owner.page.getByRole("button", { name: /Saved version$/ }).first();
+  await expect(version).toBeVisible();
 
   // Draw once more, then restore the saved version: the new rectangle goes, for everyone.
   await drawRectangle(owner.page, 450, 450);
   await expect.poll(() => count(owner.page)).toBe("4");
   await expect.poll(() => count(guest.page)).toBe("4");
-  owner.page.once("dialog", (d) => void d.accept());
-  await owner.page.getByRole("button", { name: "Restore" }).first().click();
+  // Looking at it changes nothing.
+  await version.click();
+  await expect(owner.page.getByRole("img", { name: /^What was on the whiteboard/ })).toBeVisible();
+  await owner.page.keyboard.press("Escape");
+  await expect(version).toBeFocused();
+  expect(await count(owner.page)).toBe("4");
+  // When the board as it is now cannot be kept, nothing is replaced.
+  await owner.page.route("**/versions?kind=before_restore", (r) => r.abort());
+  await version.click();
+  await owner.page.getByRole("button", { name: "Restore this version" }).click();
+  await expect(owner.page.getByText("The version could not be restored.")).toBeVisible();
+  expect(await count(owner.page)).toBe("4");
+  await owner.page.unroute("**/versions?kind=before_restore");
+  await owner.page.getByRole("button", { name: "Restore this version" }).click();
   await expect(owner.page.getByText("Version restored.")).toBeVisible();
   await expect.poll(() => count(owner.page)).toBe("3");
   await expect.poll(() => count(guest.page)).toBe("3");

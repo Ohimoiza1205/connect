@@ -146,8 +146,10 @@ export function boardPicture(
   // Four by three, with some air, and a small sketch stays small.
   const w = Math.max(x1 - x0, 480) * 1.12;
   const h = Math.max(y1 - y0, 360) * 1.12;
-  const width = Math.max(w, (h * 4) / 3);
-  const height = (width * 3) / 4;
+  // A pile of pages would be a strip in the middle: to be read, it keeps its own shape.
+  const pile = full && h > w * 1.5;
+  const width = pile ? w * 0.95 : Math.max(w, (h * 4) / 3);
+  const height = pile ? h / 1.12 + w * 0.05 : (width * 3) / 4;
   x0 = (x0 + x1) / 2 - width / 2;
   y0 = (y0 + y1) / 2 - height / 2;
 

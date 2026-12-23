@@ -1,4 +1,5 @@
 "use client";
+import { VersionView } from "./version-view";
 import { leftBoard } from "./fresh-pictures";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -48,10 +49,11 @@ export interface BoardPageProps {
     /** People who can be given the board with one press. */
     people: { id: string; name: string }[];
   } | null;
-  versions: { id: string; kind: string; label: string | null; createdAt: string }[] | null;
+  versions: Version[] | null;
   timeZone: string;
 }
 
+type Version = { id: string; kind: string; label: string | null; createdAt: string };
 type Panel = "share" | "versions" | null;
 
 export function BoardPage(props: BoardPageProps) {
@@ -65,6 +67,8 @@ export function BoardPage(props: BoardPageProps) {
     elements: readonly ExcalidrawElement[];
     files: BinaryFiles;
   } | null>(null);
+  /** An earlier version that is looked at, before anything changes. */
+  const [looking, setLooking] = useState<Version | null>(null);
   const [hasSteps, setHasSteps] = useState(false);
   const handle = useRef<WhiteboardHandle | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -140,19 +144,28 @@ export function BoardPage(props: BoardPageProps) {
   async function onRestore(versionId: string) {
     const h = handle.current;
     if (!h) return;
-    if (
-      !window.confirm("Restore this version? The board as it is now is saved as a version first.")
-    ) {
-      return;
-    }
     setBusy(true);
-    const res = await fetch(`/api/boards/${props.boardId}/versions/${versionId}`);
-    if (!res.ok || typeof (await saveVersion("before_restore")) !== "object") {
+    // Nothing is replaced before what is there now is safe.
+    let state: Uint8Array | null = null;
+    let kept: Awaited<ReturnType<typeof saveVersion>> = null;
+    try {
+      const res = await fetch(`/api/boards/${props.boardId}/versions/${versionId}`);
+      if (res.ok) state = new Uint8Array(await res.arrayBuffer());
+      if (state) kept = await saveVersion("before_restore");
+    } catch {
+      // No connection: the same as no answer.
+    }
+    if (!state || !kept || kept === "full") {
       setBusy(false);
-      setNotice("The version could not be restored. Try again.");
+      setNotice(
+        kept === "full"
+          ? "Not restored: there is no space to keep the whiteboard as it is now."
+          : "The version could not be restored. Try again.",
+      );
       return;
     }
-    const { elements, files } = h.elementsOf(new Uint8Array(await res.arrayBuffer()));
+    setLooking(null);
+    const { elements, files } = h.elementsOf(state);
     h.api.addFiles(Object.values(files));
     // Bump versions so everyone's board takes the restored elements.
     const now = Date.now();
@@ -315,7 +328,7 @@ export function BoardPage(props: BoardPageProps) {
       ) : null}
       <div className="relative flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
-          <div className="h-full" inert={steps !== null}>
+          <div className="h-full" inert={steps !== null || looking !== null}>
             <Whiteboard
               ticketEndpoint={`/api/boards/${props.boardId}/ticket`}
               boardId={props.boardId}
@@ -328,6 +341,16 @@ export function BoardPage(props: BoardPageProps) {
             />
           </div>
           {steps ? <StepsView {...steps} onClose={() => setSteps(null)} /> : null}
+          {looking ? (
+            <VersionView
+              key={looking.id}
+              src={`/api/boards/${props.boardId}/versions/${looking.id}?picture`}
+              date={versionDate(looking, props.timeZone)}
+              busy={busy}
+              onRestore={() => onRestore(looking.id)}
+              onClose={() => setLooking(null)}
+            />
+          ) : null}
         </div>
         {panel === "share" && props.sharing ? (
           <SharePanel
@@ -342,9 +365,13 @@ export function BoardPage(props: BoardPageProps) {
             versions={props.versions}
             timeZone={props.timeZone}
             busy={busy}
+            looking={looking?.id ?? null}
             onSave={onSaveVersion}
-            onRestore={onRestore}
-            onClose={() => setPanel(null)}
+            onLook={setLooking}
+            onClose={() => {
+              setLooking(null);
+              setPanel(null);
+            }}
           />
         ) : null}
       </div>
@@ -390,16 +417,19 @@ function Title({
 function PanelFrame({
   title,
   onClose,
+  aside = false,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** Out of the way on a phone, where it would cover what it is about. */
+  aside?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <aside
       aria-label={title}
-      className="absolute inset-0 z-20 flex flex-col overflow-y-auto border-l border-border-subtle bg-raised sm:static sm:w-80"
+      className={`absolute inset-0 z-20 flex flex-col overflow-y-auto border-l border-border-subtle bg-raised sm:static sm:w-80 ${aside ? "max-sm:hidden" : ""}`}
     >
       <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
         <h2 className="text-base font-semibold">{title}</h2>
@@ -568,27 +598,33 @@ const KIND_TEXT: Record<string, string> = {
   before_restore: "Before a restore",
 };
 
+const versionDate = (v: Version, timeZone: string) =>
+  new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone }).format(
+    new Date(v.createdAt),
+  );
+
 function VersionsPanel({
   versions,
   timeZone,
   busy,
+  looking,
   onSave,
-  onRestore,
+  onLook,
   onClose,
 }: {
   versions: NonNullable<BoardPageProps["versions"]>;
   timeZone: string;
   busy: boolean;
   onSave: () => void;
-  onRestore: (id: string) => void;
+  looking: string | null;
+  onLook: (v: Version) => void;
   onClose: () => void;
 }) {
-  const fmt = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone });
   return (
-    <PanelFrame title="Versions" onClose={onClose}>
+    <PanelFrame title="Earlier versions" onClose={onClose} aside={looking !== null}>
       <p className="text-text-2">
-        Connect keeps a version every 10 minutes while people draw. Restoring one changes the board
-        for everyone, and saves the current board first.
+        Connect keeps a version every 10 minutes while people draw. Choose one to see it. Nothing
+        changes until you restore it.
       </p>
       <Button variant="secondary" disabled={busy} onClick={onSave} className="w-full">
         Save a version now
@@ -598,14 +634,21 @@ function VersionsPanel({
       ) : (
         <ul className="divide-y divide-border-subtle">
           {versions.map((v) => (
-            <li key={v.id} className="flex items-center justify-between gap-2 py-2">
-              <div>
-                <p>{fmt.format(new Date(v.createdAt))}</p>
-                <p className="text-muted">{v.label ?? KIND_TEXT[v.kind] ?? v.kind}</p>
-              </div>
-              <Button size="sm" variant="secondary" disabled={busy} onClick={() => onRestore(v.id)}>
-                Restore
-              </Button>
+            <li key={v.id}>
+              <button
+                type="button"
+                data-version={v.id}
+                aria-current={looking === v.id}
+                disabled={busy}
+                onClick={() => onLook(v)}
+                className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center justify-between gap-2 rounded-md px-2 text-left hover:bg-surface aria-[current=true]:bg-accent-subtle"
+              >
+                <span>
+                  <span className="block">{versionDate(v, timeZone)}</span>
+                  <span className="block text-muted">{v.label ?? KIND_TEXT[v.kind] ?? v.kind}</span>
+                </span>
+                <AppIcon name="chevronRight" size={18} className="text-muted" />
+              </button>
             </li>
           ))}
         </ul>

@@ -181,7 +181,7 @@ export function ShareLesson({
         <img
           src={shown.url}
           alt="The whiteboard. Press to see it large in a new tab."
-          className="aspect-[4/3] w-full"
+          className="aspect-[4/3] w-full object-contain"
         />
       </a>
       <p role="status" className="mt-2 text-sm text-text-2 empty:hidden">
