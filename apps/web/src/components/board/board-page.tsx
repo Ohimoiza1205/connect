@@ -82,20 +82,26 @@ export function BoardPage(props: BoardPageProps) {
 
   async function saveVersion(kind: "manual" | "before_restore") {
     const h = handle.current;
-    if (!h) return false;
+    if (!h) return null;
     const res = await fetch(`/api/boards/${props.boardId}/versions?kind=${kind}`, {
       method: "POST",
       headers: { "Content-Type": "application/octet-stream" },
       body: new Blob([h.encodeState() as Uint8Array<ArrayBuffer>]),
     });
-    return res.ok;
+    return res.ok ? "saved" : res.status === 409 ? "full" : null;
   }
 
   async function onSaveVersion() {
     setBusy(true);
-    const ok = await saveVersion("manual");
+    const done = await saveVersion("manual");
     setBusy(false);
-    setNotice(ok ? "Version saved." : "The version could not be saved. Try again.");
+    setNotice(
+      done === "saved"
+        ? "Version saved."
+        : done === "full"
+          ? "The saved versions of its owner's whiteboards take up all their space. Delete a whiteboard that is not needed any more, then try again."
+          : "The version could not be saved. Try again.",
+    );
     router.refresh();
   }
 

@@ -6,6 +6,7 @@ import { blockersOf } from "../messages/service";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { db } from "../db";
 import { notify } from "../notify/service";
+import { tellIfClassEnds } from "./leaving";
 import { liveClassesFor } from "./live";
 import { queueEmails } from "../email/outbox";
 import { classInviteEmail } from "../mail";
@@ -379,6 +380,7 @@ export async function acceptInvite(
     });
   }
   await prisma.classInvite.delete({ where: { id: invite.id } });
+  if (invite.role === "coteacher") await tellIfClassEnds(invite.classId);
   return { kind: "joined", classId: invite.classId };
 }
 
@@ -467,6 +469,8 @@ export async function removeMember(classId: string, userId: string, how: "remove
     }),
   ]);
   if (removed.count === 0) return;
+  // The last other teacher, while the owner is going: now the class ends.
+  await tellIfClassEnds(classId);
   // Whiteboards they gave to the class: the class keeps the drawing, they keep their own.
   if (c) await keepBoardsOf(classId, userId, c.ownerId);
   // An unused invitation would let them straight back in, past the teacher.
@@ -553,6 +557,7 @@ export async function transferOwnership(c: Classroom, toUserId: string): Promise
     return true;
   });
   if (done && c.meetingId) await closeMeetingBoards(c.meetingId);
+  if (done) await tellIfClassEnds(c.id);
   return done;
 }
 

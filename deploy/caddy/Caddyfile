@@ -19,8 +19,14 @@
 	respond @internal 404
 
 	# The app has its own smaller limits. This one stops the rest before it reaches the app.
-	request_body {
+	@files not path /api/boards/*/versions
+	request_body @files {
 		max_size 25MB
+	}
+	# A saved whiteboard holds its pictures: up to 50 MB, as in the app.
+	@boards path /api/boards/*/versions
+	request_body @boards {
+		max_size 51MB
 	}
 	reverse_proxy web:3000 {
 		# While the app restarts for an update, wait for it instead of showing an error.

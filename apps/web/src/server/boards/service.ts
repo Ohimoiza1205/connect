@@ -26,6 +26,23 @@ export const MAX_TITLE = 120;
 /** Biggest board accepted for a saved version (images and PDF pages make boards large). */
 export const MAX_BOARD_BYTES = 50 * 1024 * 1024;
 export const MAX_MANUAL_VERSIONS = 50;
+/** Together, for the owner's and for everyone else's: photos make a version tens of megabytes. */
+export const MAX_MANUAL_BYTES = 100 * 1024 * 1024;
+/** All versions of all of one person's whiteboards. */
+export const MAX_VERSIONS_PER_OWNER = 1024 * 1024 * 1024;
+
+/** Whether the owner of this board has kept so many versions that no more fit. */
+export async function versionsFull(boardId: string): Promise<boolean> {
+  const { ownerId } = await db().board.findUniqueOrThrow({
+    where: { id: boardId },
+    select: { ownerId: true },
+  });
+  const all = await db().boardVersion.aggregate({
+    where: { board: { ownerId } },
+    _sum: { sizeBytes: true },
+  });
+  return (all._sum.sizeBytes ?? 0) >= MAX_VERSIONS_PER_OWNER;
+}
 
 export function cleanTitle(raw: string): string {
   const t = raw.replace(/\s+/g, " ").trim().slice(0, MAX_TITLE);
@@ -602,7 +619,7 @@ export async function saveVersion(opts: {
     where: { id: opts.boardId },
     select: { ownerId: true },
   });
-  const old = await prisma.boardVersion.findMany({
+  const kept = await prisma.boardVersion.findMany({
     where: {
       boardId: opts.boardId,
       kind: { not: "auto" },
@@ -611,8 +628,12 @@ export async function saveVersion(opts: {
         : { OR: [{ createdById: null }, { createdById: { not: ownerId } }] }),
     },
     orderBy: { createdAt: "desc" },
-    skip: MAX_MANUAL_VERSIONS,
-    select: { id: true },
+    select: { id: true, sizeBytes: true },
+  });
+  let bytes = 0;
+  const old = kept.filter((v, i) => {
+    bytes += v.sizeBytes;
+    return i > 0 && (i >= MAX_MANUAL_VERSIONS || bytes > MAX_MANUAL_BYTES);
   });
   if (old.length > 0) {
     await prisma.boardVersion.deleteMany({ where: { id: { in: old.map((v) => v.id) } } });

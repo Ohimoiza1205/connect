@@ -70,6 +70,27 @@ describe("productionProblems", () => {
     expect(p[0]).not.toContain("secret");
   });
 
+  it("catches the slips of someone who fills it in for the first time", () => {
+    const first = (more: Record<string, string>) => productionProblems({ ...good, ...more });
+    expect(first({ APP_DOMAIN: "203-0-113-7.sslip.io", COLLAB_DOMAIN: "collab.example" })).toEqual(
+      [],
+    );
+    expect(
+      first({ APP_DOMAIN: "https://a.sslip.io", APP_URL: "https://https://a.sslip.io" }),
+    ).toHaveLength(2);
+    expect(first({ COLLAB_URL: good.APP_URL.replace("https", "wss") })[0]).toContain(
+      "two different",
+    );
+    expect(first({ SMTP_URL: "smtps://a%40b.c:APPPASSWORD@smtp.gmail.com:465" })[0]).toContain(
+      "example",
+    );
+    expect(first({ PUSH_PUBLIC_KEY: "BAD", PUSH_PRIVATE_KEY: "BAD" })[0]).toContain("copied whole");
+    expect(first({ PUSH_PUBLIC_KEY: "B".repeat(87) })[0]).toContain("together");
+    expect(first({ PUSH_PUBLIC_KEY: "B".repeat(87), PUSH_PRIVATE_KEY: "p".repeat(43) })).toEqual(
+      [],
+    );
+  });
+
   it("asks for a daily limit with Gmail, and a real mail server", () => {
     expect(productionProblems({ ...good, EMAIL_DAILY_LIMIT: undefined })[0]).toContain("Gmail");
     expect(productionProblems({ ...good, SMTP_URL: "smtp://localhost:1025" })).toEqual([

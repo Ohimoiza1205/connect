@@ -64,6 +64,29 @@ works() {
   return 1
 }
 
+# "Online" above means that the app runs. Whether others can reach it shows in the certificates:
+# those are only given out when ports 80 and 443 are open from outside.
+reachable() {
+  for name in APP_DOMAIN COLLAB_DOMAIN; do
+    host=$(sed -n "s/^$name=//p" deploy/.env | tail -n 1 | tr -d "\"' \r")
+    path=/api/health
+    [ "$name" = APP_DOMAIN ] || path=/health
+    tries=0
+    until curl -fsS -m 5 -o /dev/null --resolve "$host:443:127.0.0.1" "https://$host$path" 2>/dev/null; do
+      tries=$((tries + 1))
+      if [ "$tries" -ge "${REACH_TRIES:-24}" ]; then
+        say "WARNING: https://$host has no working certificate yet, so nobody can open it."
+        say "Look at: docker compose -f deploy/compose.yml --env-file deploy/.env logs --tail 50 caddy"
+        say "Usually port 80 or 443 is closed (docs/GO_LIVE.md, step 2) or the name is wrong (step 6)."
+        return 0
+      fi
+      [ "$tries" -ne 1 ] || say "waiting for the certificate of $host"
+      sleep 5
+    done
+  done
+  say "both addresses open with a certificate."
+}
+
 # Puts version $1 online. --no-deps: the database, whiteboards and HTTPS stay up.
 switch() {
   docker tag "connect:$1" connect:latest
@@ -98,6 +121,7 @@ case "${1:-}" in
     dc up -d --no-build --no-deps web collab worker caddy
     works "$old" || stop "Connect does not answer. See docs/RUNBOOKS.md, section 1."
     say "the settings are in use."
+    reachable
     exit 0
     ;;
   "") ;;
@@ -135,7 +159,7 @@ if [ -n "$old" ]; then
 fi
 
 say "building version $new. The version in use keeps running."
-CONNECT_TAG=$new CONNECT_COMMIT=$new dc build web || stop "it could not be built. Nothing was changed."
+CONNECT_TAG=$new CONNECT_COMMIT=$new dc build --pull web || stop "it could not be built. Nothing was changed."
 CONNECT_TAG=$new dc run --rm --no-deps web npm run preflight -w @connect/web ||
   stop "deploy/.env needs a change for this version. Nothing was changed."
 
@@ -144,6 +168,7 @@ if [ -z "$old" ]; then
   dc up -d --no-build || true
   works "$new" || stop "Connect did not start. Look at: docker compose -f deploy/compose.yml --env-file deploy/.env logs web migrate"
   say "version $new is online."
+  reachable
   exit 0
 fi
 
@@ -176,10 +201,14 @@ changed() { ! git diff --quiet "$old" "$new" -- "$@" 2>/dev/null; }
 if changed apps/collab packages/whiteboard-sync package-lock.json deploy/compose.yml; then
   dc up -d --no-build --no-deps collab
 fi
+# Starts it when it is not running, and leaves it alone when it is.
+dc up -d --no-build --no-deps --no-recreate collab
 dc up -d --no-build --no-deps worker
 if changed deploy/backup.sh deploy/restore.sh; then
   dc up -d --no-build --no-deps --force-recreate backup
 fi
+# Newer HTTPS software, with its security fixes. Without an answer the one here stays.
+dc pull -q caddy >/dev/null 2>&1 || true
 dc up -d --no-build --no-deps caddy
 # Does nothing when the settings are the same.
 dc exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 ||
@@ -191,4 +220,5 @@ docker image ls connect --format '{{.Tag}}' | grep -vxF -e latest -e "$new" -e "
   while read -r tag; do docker image rm "connect:$tag" >/dev/null 2>&1 || true; done
 docker image prune -f >/dev/null
 docker builder prune -f --filter until=336h >/dev/null 2>&1 || true
+reachable
 say "version $new is online. If something is wrong: sh deploy/update.sh back"

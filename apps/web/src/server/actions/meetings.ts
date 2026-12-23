@@ -22,14 +22,10 @@ import {
   saveScheduledMeeting,
   type Told,
 } from "@/server/meetings/service";
-import {
-  CHANGES_PER_DAY,
-  INVITES_PER_DAY,
-  MEETING_MAIL_PER_DAY,
-  NEW_ITEMS_PER_HOUR,
-  SLOW_DOWN,
-} from "@/server/limits";
-import { charge, consume, hasLeft, reserve } from "@/server/rate";
+import { CHANGES_PER_DAY, INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
+import { mailKey, mayMail, takeMail } from "@/server/email/allowance";
+import { askedTooOften } from "@/server/email/per-address";
+import { charge, consume, reserve } from "@/server/rate";
 import { contactDecision, isBlocked } from "@/server/messages/service";
 import { requireActiveUser } from "@/server/session";
 import { closeTip } from "@/server/close-tip";
@@ -199,16 +195,25 @@ export async function saveMeeting(
         })
       ).map((i) => i.email)
     : [];
-  const added = new Set(
-    [...v.invitees, ...input.people.map((p) => p.email)]
-      .map(normaliseEmail)
-      .filter((e) => !already.includes(e)),
-  ).size;
-  if (v.id && !(await hasLeft(mailKey(user.id), MEETING_MAIL_PER_DAY))) return { error: MAILED };
+  const added = [
+    ...new Set(
+      [...v.invitees, ...input.people.map((p) => p.email)]
+        .map(normaliseEmail)
+        .filter((e) => !already.includes(e)),
+    ),
+  ];
+  if (v.id && !(await mayMail(user.id))) return { error: MAILED };
   if (v.id && !(await consume(`change-meeting:${user.id}:${v.id}`, CHANGES_PER_DAY, 86_400))) {
     return { error: "This meeting was changed very often today. Please try again tomorrow." };
   }
-  if (!(await reserve(`invites:${user.id}`, INVITES_PER_DAY, 86_400, added))) {
+  const often = await askedTooOften(user.id, added);
+  if (often) {
+    return { error: `You have invited ${often} very often today.`, field: "invitees" };
+  }
+  if (
+    !(await takeMail(user.id, added.length)) ||
+    !(await reserve(`invites:${user.id}`, INVITES_PER_DAY, 86_400, added.length))
+  ) {
     return {
       error:
         "You have sent a lot of invitations today. Please try again tomorrow, or share the meeting link yourself.",
@@ -251,7 +256,6 @@ const oneDateSchema = z.object({
     .max(24 * 60),
 });
 
-const mailKey = (userId: string) => `meeting-mail:${userId}`;
 const MAILED =
   "The people in your meetings have had a lot of emails from you today. Please try again tomorrow.";
 
@@ -263,7 +267,7 @@ async function oneDate(
   day: string,
   to: { startsAt: Date; durationMin: number } | null,
 ): Promise<MeetingFormState | { told: number }> {
-  if (!(await hasLeft(mailKey(user.id), MEETING_MAIL_PER_DAY))) return { error: MAILED };
+  if (!(await mayMail(user.id))) return { error: MAILED };
   if (!(await consume(`change-meeting:${user.id}:${id}`, CHANGES_PER_DAY, 86_400))) {
     return { error: "This meeting was changed very often today. Please try again tomorrow." };
   }

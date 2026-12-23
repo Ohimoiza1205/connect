@@ -7,12 +7,10 @@
 export const INVITES_PER_DAY = 400;
 /** Times one meeting may be changed in a day: every change emails everyone invited. */
 export const CHANGES_PER_DAY = 20;
-/**
- * Emails about meetings that people were already asked to: changes, moved dates, "we are waiting".
- * Counted per person who gets one, over all meetings. Without it, one account with two big meetings
- * could use up the day's email of everybody on Connect.
- */
-export const MEETING_MAIL_PER_DAY = 600;
+/** Times one person may invite the same address in a day, over all their meetings and classes. */
+export const INVITES_PER_ADDRESS = 20;
+/** New guests from one network in one meeting in an hour: a full classroom behind one connection. */
+export const GUESTS_PER_NETWORK = 40;
 /** New boards, classes, or meetings (each counted apart) in an hour. */
 export const NEW_ITEMS_PER_HOUR = 60;
 

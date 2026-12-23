@@ -7,7 +7,15 @@ import { db } from "../db";
 import { sendEmail, type Email } from "../mail";
 import { errorText, log } from "../ops/log";
 import { seal, unseal } from "../seal";
-import { classifyFailure, expiryOf, queueLimit, retryAt, type EmailKind } from "./rules";
+import {
+  NEEDED_KINDS,
+  classifyFailure,
+  expiryOf,
+  neededLimit,
+  queueLimit,
+  retryAt,
+  type EmailKind,
+} from "./rules";
 
 const PURPOSE = "email-outbox";
 const DAY = 86_400;
@@ -101,7 +109,7 @@ export async function sendNow(kind: "sign_in_code" | "staff_code", email: Email)
 type Claimed = { id: string; kind: string; payload: string | null; attempts: number };
 
 /** Take the next few that are due. SKIP LOCKED: two senders never take the same one. */
-async function claim(): Promise<Claimed[]> {
+async function claim(onlyNeeded: boolean): Promise<Claimed[]> {
   return db().$queryRaw<Claimed[]>(Prisma.sql`
     UPDATE "email_job" SET
       "attempts" = "attempts" + 1,
@@ -111,6 +119,7 @@ async function claim(): Promise<Claimed[]> {
       WHERE "state" = 'queued'
         AND "nextAt" <= now() AT TIME ZONE 'UTC'
         AND "expiresAt" > now() AT TIME ZONE 'UTC'
+        ${onlyNeeded ? Prisma.sql`AND "kind" IN (${Prisma.join([...NEEDED_KINDS])})` : Prisma.empty}
       ORDER BY
         CASE WHEN "kind" IN ('ops_alert', 'guardian', 'meeting_reminder') THEN 0 ELSE 1 END,
         "nextAt"
@@ -137,12 +146,14 @@ export async function drainEmails(): Promise<{ sent: number; failed: number; wai
 
   while (!blocked && Date.now() < stopAt) {
     // Checked before taking any: at the limit, email waits untouched and without using up a try.
-    if (daily && (await sentToday()) + BATCH > queueLimit(daily)) {
+    const after = daily ? (await sentToday()) + BATCH : 0;
+    const onlyNeeded = daily !== undefined && after > queueLimit(daily);
+    const batch = daily && after > neededLimit(daily) ? [] : await claim(onlyNeeded);
+    if (batch.length === 0 && onlyNeeded) {
       const held = await prisma.emailJob.count({ where: { state: "queued" } });
       if (held > 0) log("warn", "email_daily_limit", { waiting: held });
       break;
     }
-    const batch = await claim();
     if (batch.length === 0) break;
     await Promise.all(
       batch.map(async (job) => {

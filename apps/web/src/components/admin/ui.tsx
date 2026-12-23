@@ -178,6 +178,7 @@ const LABELS: Record<AuditAction, string> = {
   board_deleted: "Deleted a whiteboard",
   board_sharing_changed: "Changed who can open a whiteboard",
   board_version_restored: "Restored a whiteboard version",
+  feedback_withdrawn: "Took back words of an earlier grade",
   class_created: "Made a class",
   class_deleted: "Deleted a class",
   class_archived: "Archived a class",

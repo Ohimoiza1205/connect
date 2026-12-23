@@ -11,6 +11,7 @@ import { hasPass } from "../meetings/pass";
 import { joinRoute, type JoinRoute, type LobbySetting } from "../policy";
 import type { DateChange, Series } from "../meetings/series";
 import { notesDay } from "../meetings/notebook-rules";
+import { GUESTS_PER_NETWORK } from "../limits";
 import { consume } from "../rate";
 import { closeMeeting, disconnectAttendee, isConnected } from "./live";
 import { notify } from "../notify/service";
@@ -185,6 +186,8 @@ export async function enterMeeting(opts: {
   viewer: Viewer;
   guestKey: string | undefined;
   guestName: string | null;
+  /** Where the browser is, as a keyed hash: one machine cannot be a hundred guests. */
+  network: string;
   passCookie: string | undefined;
   /** The sign-in used, so that signing out that device ends the call on it. */
   sessionId?: string;
@@ -237,7 +240,11 @@ export async function enterMeeting(opts: {
       });
       if (waiting >= MAX_WAITING) return { response: { kind: "full" } };
     }
-    if (!viewer && !(await consume(`guests:${m.id}`, MAX_NEW_GUESTS_PER_HOUR, 3600))) {
+    if (
+      !viewer &&
+      (!(await consume(`guests-net:${m.id}:${opts.network}`, GUESTS_PER_NETWORK, 3600)) ||
+        !(await consume(`guests:${m.id}`, MAX_NEW_GUESTS_PER_HOUR, 3600)))
+    ) {
       return { response: { kind: "full" } };
     }
     newGuestKey = viewer ? undefined : randomToken();

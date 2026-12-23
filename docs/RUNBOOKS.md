@@ -68,9 +68,9 @@ Where to look first, for every incident: **Admin, Today** (`/admin`) lists what 
 | Email is not going out, or many emails waiting | People may not be able to sign in. Look for `email_failed` in the web logs. `EAUTH`: the app password was revoked, make a new one and set `SMTP_URL`. `5.4.5`: the provider's daily limit, wait and lower `EMAIL_DAILY_LIMIT`. `ECONNECTION`: the mail server is unreachable. Nothing is lost: waiting email goes out by itself. |
 | Pages or requests failed | Look for `request_failed` in the web logs: it has the route and the code people see on the error page. If it started with an update, go back to the version before. |
 | Browsers reported the same problem | Our server saw nothing wrong, so look at "Reported by browsers" in Operations: where, what, which browser. Open that kind of page in that browser. If it started with an update, go back to the version before. "A call did not connect" from many places: section 2. "A whiteboard did not connect": section 4. Anyone can send such a report, so a problem nobody can repeat may be made up. |
-| The last good backup is old, or could not be restored | `docker compose logs backup`. Usually a full disk. Make one now with `docker compose -f deploy/compose.yml --env-file deploy/.env exec backup /bin/sh /backup.sh once`. |
+| The last good backup is old, or could not be restored | `docker compose -f deploy/compose.yml --env-file deploy/.env logs --tail 50 backup`. Usually a full disk. Make one now with `docker compose -f deploy/compose.yml --env-file deploy/.env exec backup /bin/sh /backup.sh once`. |
 | The disk is filling up | On the server: `df -h`, then `docker system df` and `du -sh deploy/backups`. `docker builder prune -f` empties what builds left. Backups thin themselves to three when less than a quarter of the disk is free. If the database itself has grown (Operations, Storage), make the disk bigger: Oracle's free plan allows 200 GB. |
-| Whiteboards cannot be saved | Do not restart `collab` or put out an update: it holds the drawings in memory and tries again every 5 seconds. Look at the disk first, then `docker compose logs collab postgres`. The alert clears when all are saved. |
+| Whiteboards cannot be saved | Do not restart `collab` or put out an update: it holds the drawings in memory and tries again every 5 seconds. Look at the disk first, then `docker compose -f deploy/compose.yml --env-file deploy/.env logs --tail 50 collab postgres`. The alert clears when all are saved. |
 | Free video minutes are running out | The number in Operations is our own count; the LiveKit dashboard has the exact one. Before they are gone, either move to our own LiveKit server (`docs/HOSTING_PLAN.md`, option C) or pay for a plan and set `LIVEKIT_MONTHLY_MINUTES`. |
 | Service not answering | Sections 2 and 4. Clears by itself when the service answers again. |
 
@@ -80,6 +80,14 @@ Mark each alert as handled in Operations once dealt with.
 
 1. Rotate the leaked secret at its source (provider console), then update the environment variable and redeploy.
 2. `BETTER_AUTH_SECRET` signs sessions and seals authenticator secrets: rotating it signs everyone out and requires staff to set up their authenticator again. Do it only for a real compromise.
+   `POSTGRES_PASSWORD` is different: the database keeps the first one, so changing only `deploy/.env` takes Connect offline. Change it in the database first, then put the same in `deploy/.env`, then start everything again:
+
+   ```sh
+   NEW=$(openssl rand -hex 32)
+   docker compose -f deploy/compose.yml --env-file deploy/.env exec postgres psql -U connect -d connect -c "ALTER USER connect PASSWORD '$NEW'"
+   sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$NEW/" deploy/.env
+   docker compose -f deploy/compose.yml --env-file deploy/.env up -d --no-build
+   ```
 3. Record what happened and when in a private incident note. Personal data breaches may need reporting to a regulator within 72 hours (GDPR): ask counsel.
 
 ## 8. Abuse in a live meeting
