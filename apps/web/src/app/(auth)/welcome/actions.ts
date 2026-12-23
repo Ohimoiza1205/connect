@@ -88,13 +88,15 @@ export async function completeOnboarding(input: {
   if (outcome === "too_young" || jar.has(TRY_LATER)) {
     // Without this, the answer to "you are too young" is another birthday. It holds no date and no
     // name, and stops only new accounts (D-063).
-    jar.set(TRY_LATER, "1", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/welcome",
-      maxAge: 86_400,
-    });
+    // Not renewed: a parent who tries as well does not wait longer for it.
+    if (!jar.has(TRY_LATER))
+      jar.set(TRY_LATER, "1", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/welcome",
+        maxAge: 86_400,
+      });
     await eraseUnderAge(session.user.id, session.user.email);
     // A server redirect, not a client step: clearing the cookies makes Next re-render this
     // route, and without a session the welcome page would send them to sign in instead.

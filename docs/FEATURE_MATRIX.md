@@ -51,7 +51,7 @@
 | Whiteboards | Stylus support | WB-02 | P0 | 09 | Built (Excalidraw pen with pressure); owner stylus test still pending (D-017) |
 | Whiteboards | Real-time collaboration | WB-03 | P0 | 09 | Built (live sync, pointers with names, under 1 s locally) |
 | Whiteboards | Autosave and versions | WB-04 | P0 | 09 | Built (saved as you draw, automatic version every 10 minutes, Save version, restore) |
-| Whiteboards | In-meeting whiteboard | WB-05 | P0 | 09 | Built (host opens it for everyone, can let only themselves draw) |
+| Whiteboards | In-meeting whiteboard | WB-05 | P0 | 09 | Built (host opens it for everyone, can let only themselves draw, or give one person the pen, D-064) |
 | Whiteboards | PDF and image import | WB-06 | P1 | 09 | Built (PDF pages, up to 30, and images, turned into pictures in the browser) |
 | Whiteboards | Export | WB-07 | P1 | 09 | Built (PNG and SVG) |
 | Whiteboards | Board permissions | WB-08 | P0 | 09 | Built (owner, link sharing off, view or draw, per-person changes and removal) |
@@ -64,10 +64,10 @@
 | Classrooms | A picture of the lesson's whiteboard for the class, after the teacher looked at it (D-055) | CLS-05 | P2 | 11 | Built |
 | Classrooms | Class meeting | CLS-06 | P0 | 11 | Built (standing class meeting; members skip the lobby; live indicator; co-teachers join as participants until co-hosts in Phase 14) |
 | Classrooms | Archive | CLS-07 | P1 | 11 | Built (archive is read-only for everyone; restore and delete by the owner) |
-| Assignments | Create assignment | ASG-01 | P0 | 12 | Built (D-032) |
+| Assignments | Create assignment | ASG-01 | P0 | 12 | Built (D-032); files first, then Assign or Save for later (D-064) |
 | Assignments | Submissions | ASG-02 | P0 | 12 | Built (D-032); answers save themselves and stay private until turned in (D-047) |
 | Assignments | Deadlines and late work | ASG-03 | P0 | 12 | Built (D-032); reminders in Phase 13 |
-| Assignments | Grading and feedback | ASG-04 | P0 | 12 | Built (D-032) |
+| Assignments | Grading and feedback | ASG-04 | P0 | 12 | Built (D-032); comments, ticks and pen on the page itself (D-064) |
 | Assignments | Private comments | ASG-05 | P1 | 12 | Built (D-032) |
 | Assignments | Gradebook and export | ASG-06 | P1 | 12 | Built (D-032), CSV export |
 | Assignments | Rubrics | ASG-07 | P2 | 20 | Deferred (D-032) |
@@ -80,7 +80,7 @@
 | Host controls | Mute, stop video, remove | HOST-02 | P0 | 08 / 14 | Built (mute, mute all, stop video, remove) |
 | Host controls | Lock meeting | HOST-03 | P0 | 08 | Built (plus end for everyone) |
 | Host controls | Co-hosts | HOST-04 | P0 | 14 | Built (host picks co-hosts; class teachers are co-hosts in class meetings) |
-| Host controls | Participant permissions | HOST-05 | P0 | 14 | Built (chat, unmute, video, screen share; Allow to talk per person) |
+| Host controls | Participant permissions | HOST-05 | P0 | 14 | Built (chat, unmute, video, screen share; Allow to talk and Let draw per person) |
 | Host controls | Breakout rooms | HOST-06 | P1 | 14 | Built (up to 50 rooms, auto or manual, move, join, message all, timer) |
 | Recording | Local recording | REC-01 | P1 | 15 | Built (hosts and co-hosts; call tab plus everyone's sound, saved on their computer) |
 | Recording | Cloud recording | REC-02 | P1 | 15 / 20 | Not started: needs object storage and LiveKit Egress chosen at launch (owner) |

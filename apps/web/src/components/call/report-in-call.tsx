@@ -21,7 +21,9 @@ export function ReportInCall({
   canBlock: boolean;
   onClose: () => void;
 }) {
-  const [state, setState] = useState<"open" | "sending" | "sent" | "failed" | "slow">("open");
+  const [state, setState] = useState<"open" | "sending" | "sent" | "failed" | "slow" | "out">(
+    "open",
+  );
   const [missing, setMissing] = useState(false);
   if (state === "sent") {
     return (
@@ -62,7 +64,9 @@ export function ReportInCall({
             block: fd.get("block") === "on",
           }),
         }).catch(() => null);
-        setState(res?.ok ? "sent" : res?.status === 429 ? "slow" : "failed");
+        setState(
+          res?.ok ? "sent" : res?.status === 429 ? "slow" : res?.status === 403 ? "out" : "failed",
+        );
       }}
     >
       <h3 className="text-base font-semibold wrap-anywhere">Report {name}</h3>
@@ -100,13 +104,15 @@ export function ReportInCall({
           </span>
         </label>
       ) : null}
-      {missing || state === "failed" || state === "slow" ? (
+      {missing || state === "failed" || state === "slow" || state === "out" ? (
         <p role="alert" className="mt-2 text-[#f6aea9]">
           {missing
             ? "Choose what is wrong."
             : state === "slow"
               ? "Many reports were sent from here. Please try again in an hour."
-              : "This could not be sent. Check your connection and try again."}
+              : state === "out"
+                ? "You are not in this call any more, or not signed in. Copy what you wrote and send it to us from the Contact page."
+                : "This could not be sent. Check your connection and try again."}
         </p>
       ) : null}
       <div className="mt-4 flex gap-2">

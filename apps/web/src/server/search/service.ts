@@ -51,6 +51,7 @@ export async function searchFor(
           {
             classroom: { is: null },
             visits: { some: { userId: me.id } },
+            host: { blockedBy: { none: { blockerId: me.id } } },
           },
         ],
       },

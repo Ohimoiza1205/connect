@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import { serverEnv } from "@/lib/env";
 import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail } from "../crypto";
+import { notFromBlocked } from "./access";
 import { closeMeeting, revokeMeetingAccess } from "../calls/live";
 import { db } from "../db";
 import { queueEmails } from "../email/outbox";
@@ -471,7 +472,11 @@ export async function pastFor(user: { id: string }, now = new Date()): Promise<P
       where: {
         userId: user.id,
         state: { in: ["admitted", "ended"] },
-        meeting: { kind: { not: "call" }, status: { not: "cancelled" } },
+        meeting: {
+          kind: { not: "call" },
+          status: { not: "cancelled" },
+          ...notFromBlocked(user.id),
+        },
       },
       orderBy: { updatedAt: "desc" },
       take: 50,

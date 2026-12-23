@@ -170,6 +170,24 @@ function mayCopy(
   return canOnBoard({ role, viewersCanExport: b.viewersCanExport }, "export").allowed;
 }
 
+/** A copy of a class's whiteboard for the class's owner, when the person who made it goes. */
+export async function copyForClass(boardId: string, ownerId: string): Promise<string | null> {
+  const from = await db().board.findUnique({ where: { id: boardId } });
+  if (!from) return null;
+  const state = from.state ? Buffer.from(withoutErased(from.state)) : null;
+  const copy = await db().board.create({
+    data: {
+      id: randomUUID(),
+      ownerId,
+      title: from.title,
+      ...(state ? { state, sizeBytes: state.length, editedAt: from.editedAt } : {}),
+      viewersCanExport: from.viewersCanExport,
+    },
+    select: { id: true },
+  });
+  return copy.id;
+}
+
 /** A separate board with the same drawing, owned by the person. Null when they may not. */
 export async function copyBoard(boardId: string, userId: string, title?: string) {
   const prisma = db();
@@ -384,9 +402,11 @@ export async function boardAccessNow(
         state: "admitted",
         ...(guest ? { id: guest, userId: null } : { userId: subject }),
       },
-      select: { userId: true, role: true },
+      select: { userId: true, role: true, drawAllowed: true },
     });
-    role = attendee ? meetingBoardRole(board, effectiveRole(board.meeting, attendee)) : null;
+    role = attendee
+      ? meetingBoardRole(board, effectiveRole(board.meeting, attendee), attendee.drawAllowed)
+      : null;
   } else {
     if (guest) return "none";
     const member = await prisma.boardMember.findUnique({
@@ -617,8 +637,13 @@ export async function meetingBoard(meeting: { id: string; hostId: string; title:
 export function meetingBoardRole(
   board: Pick<Board, "attendeesCanDraw">,
   attendeeRole: "host" | "cohost" | "participant" | "guest" | null,
+  drawAllowed = false,
 ): BoardRole | null {
-  return meetingBoardRoleFor({ attendeeRole, attendeesCanDraw: board.attendeesCanDraw });
+  return meetingBoardRoleFor({
+    attendeeRole,
+    attendeesCanDraw: board.attendeesCanDraw,
+    drawAllowed,
+  });
 }
 
 /** Drawings bigger than this (many photos or PDF pages) have no picture. */

@@ -1,10 +1,11 @@
 import "server-only";
-import { contactDecision } from "../messages/service";
+import { contactDecision, isBlocked } from "../messages/service";
 import { randomUUID } from "node:crypto";
 import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { brakeOn } from "../brakes";
 import { db } from "../db";
+import { closeSubjectConnections } from "../boards/collab";
 import { tellClass } from "../classes/live";
 import { hasPass } from "../meetings/pass";
 import { joinRoute, type JoinRoute, type LobbySetting } from "../policy";
@@ -211,6 +212,16 @@ export async function enterMeeting(opts: {
     return { response: paused ? { kind: "refused", reason: "guests_paused" } : step };
   }
 
+  // Someone the host blocked can knock, and nobody hears it. Not said, because a block never is.
+  if (
+    viewer &&
+    !m.classroom &&
+    existing?.state !== "admitted" &&
+    (await isBlocked(m.hostId, viewer.id))
+  ) {
+    return { response: { kind: "waiting", hostHere: false } };
+  }
+
   let attendee = existing;
   let newGuestKey: string | undefined;
   const wanted = step.kind === "admitted" ? "admitted" : "waiting";
@@ -315,6 +326,7 @@ export async function enterMeeting(opts: {
     role,
     colourOf: attendee.userId ?? attendee.id,
     sources: allowedSources(m, { ...attendee, role }),
+    draw: attendee.drawAllowed,
   });
   if (!media) return { response: { kind: "not_configured" }, newGuestKey };
   return {
@@ -423,6 +435,8 @@ export const MODERATE_ACTIONS = [
   "camera_off",
   "allow_talk",
   "revoke_talk",
+  "allow_draw",
+  "revoke_draw",
   "cohost",
   "uncohost",
 ] as const;
@@ -454,7 +468,7 @@ export async function syncPermissions(meeting: MeetingForRoles) {
     (
       await db().meetingAttendee.findMany({
         where: { meetingId: meeting.id, state: "admitted" },
-        select: { id: true, role: true, userId: true, talkAllowed: true },
+        select: { id: true, role: true, userId: true, talkAllowed: true, drawAllowed: true },
       })
     ).map((a) => [a.id, { ...a, role: effectiveRole(meeting, a) }]),
   );
@@ -467,7 +481,7 @@ export async function syncPermissions(meeting: MeetingForRoles) {
           if (!a) return null;
           return rooms
             .updateParticipant(room, p.identity, {
-              attributes: { role: a.role },
+              attributes: { role: a.role, draw: a.drawAllowed ? "1" : "" },
               permission: {
                 canSubscribe: true,
                 canPublish: true,
@@ -481,6 +495,15 @@ export async function syncPermissions(meeting: MeetingForRoles) {
       await serverMessage(rooms, room, { t: "perm", ...publicPermissions(meeting) });
     }),
   );
+}
+
+/** Nobody but the hosts keeps a pen that was given to one person. */
+export async function takePensBack(meeting: MeetingForRoles) {
+  const { count } = await db().meetingAttendee.updateMany({
+    where: { meetingId: meeting.id, drawAllowed: true },
+    data: { drawAllowed: false },
+  });
+  if (count > 0) await syncPermissions(meeting);
 }
 
 /** The call is over for everyone in it. */
@@ -552,6 +575,21 @@ export async function moderate(
       });
       await disconnectAttendee(meeting, attendee);
       return true;
+    case "allow_draw":
+    case "revoke_draw": {
+      const draw = action === "allow_draw";
+      await prisma.meetingAttendee.update({
+        where: { id: attendee.id },
+        data: { drawAllowed: draw },
+      });
+      // The board opens again for this person alone, with or without the pen.
+      await closeSubjectConnections(attendee.userId ?? `guest:${attendee.id}`);
+      await rooms
+        ?.updateParticipant(room, attendee.id, { attributes: { draw: draw ? "1" : "" } })
+        .catch(() => undefined);
+      if (rooms && draw) await serverMessage(rooms, room, { t: "you", action }, [attendee.id]);
+      return true;
+    }
     case "allow_talk":
     case "revoke_talk":
     case "cohost":
@@ -592,7 +630,14 @@ export async function admittedAttendee(
   meeting: MeetingWithInvites,
   viewer: Viewer,
   guestKey?: string,
+  lately = false,
 ) {
   const a = await placeOf(meeting.id, viewer, guestKey);
-  return a && a.state === "admitted" ? { ...a, role: effectiveRole(meeting, a) } : null;
+  if (!a) return null;
+  // "ask" is how a removal is kept once the session is over (closeSession).
+  const was =
+    lately &&
+    ["removed", "ended", "ask"].includes(a.state) &&
+    Date.now() - a.updatedAt.getTime() < 3_600_000;
+  return a.state === "admitted" || was ? { ...a, role: effectiveRole(meeting, a) } : null;
 }

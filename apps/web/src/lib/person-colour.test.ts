@@ -13,6 +13,11 @@ describe("person colours and initials", () => {
     expect(classLetters("Algebra II")).toBe("Alg");
     expect(classLetters("  physics 101")).toBe("Phy");
     expect(classLetters("7B")).toBe("7b");
+    expect(classLetters("Year 10 Maths")).toBe("10M");
+    expect(classLetters("Year 9 science")).toBe("9S");
+    expect(classLetters("Grade 5")).toBe("G5");
+    expect(classLetters("Year 7B")).toBe("Y7");
+    expect(classLetters("Class of 2027")).toBe("Cla");
     expect(classLetters("")).toBe("?");
   });
   it("makes initials from first and last words", () => {

@@ -127,7 +127,7 @@ export default async function StudentWorkPage({
         </section>
         <section
           aria-labelledby="g-h"
-          className="space-y-4 rounded-xl border border-border-subtle bg-raised p-5 lg:sticky lg:top-6 lg:row-span-2"
+          className="space-y-4 rounded-xl border border-border-subtle bg-raised p-5 lg:sticky lg:top-20 lg:row-span-2"
         >
           <h2 id="g-h" className="sr-only">
             Grade

@@ -64,9 +64,11 @@ export function pickTip(
   place: TipPlace,
   dismissed: ReadonlySet<string>,
   tipsOff: boolean,
+  /** What the person has plainly done already: nobody is told how to do that. */
+  known: ReadonlySet<string> = new Set(),
 ): Tip | null {
   if (tipsOff) return null;
-  return TIPS.find((t) => t.place === place && !dismissed.has(t.id)) ?? null;
+  return TIPS.find((t) => t.place === place && !dismissed.has(t.id) && !known.has(t.id)) ?? null;
 }
 
 export function isTipId(id: string): boolean {

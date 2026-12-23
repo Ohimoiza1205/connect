@@ -11,7 +11,8 @@ import { queueEmails } from "../email/outbox";
 import { classInviteEmail } from "../mail";
 import { newMeetingCode } from "../meetings/code";
 import { canInClass, type ClassAction, type ClassRole } from "../policy";
-import { closeSubjectConnections } from "../boards/collab";
+import { closeBoardConnections, closeSubjectConnections } from "../boards/collab";
+import { copyForClass } from "../boards/service";
 import {
   closeMeeting,
   closeMeetingBoards,
@@ -262,7 +263,8 @@ export async function joinByCode(userId: string, code: string): Promise<JoinResu
     return { kind: existing.state === "active" ? "already" : "pending", classId: c.id };
   }
   const removal = { classId_userId: { classId: c.id, userId } };
-  const wasRemoved = await prisma.classRemoval.findUnique({ where: removal });
+  const removed = () => prisma.classRemoval.findUnique({ where: { ...removal, left: false } });
+  const wasRemoved = await removed();
   // Someone a teacher removed knows the code. They can ask, whatever the class's setting (D-063).
   const state = c.joinApproval || wasRemoved ? "pending" : "active";
   // Two taps at once: the second finds the first one's row instead of failing.
@@ -271,7 +273,7 @@ export async function joinByCode(userId: string, code: string): Promise<JoinResu
     skipDuplicates: true,
   });
   // Removed while this ran: whoever removes writes that down first and clears the place after.
-  if (state === "active" && (await prisma.classRemoval.findUnique({ where: removal }))) {
+  if (state === "active" && (await removed())) {
     await prisma.classMember.deleteMany({ where: { classId: c.id, userId, role: "student" } });
     return { kind: "not_found" };
   }
@@ -357,7 +359,7 @@ export async function acceptInvite(
   }
   const place = { classId_userId: { classId: invite.classId, userId: user.id } };
   // Invited before a teacher removed them: that invitation is over.
-  const removal = await prisma.classRemoval.findUnique({ where: place });
+  const removal = await prisma.classRemoval.findUnique({ where: { ...place, left: false } });
   if (removal && removal.removedAt >= invite.createdAt) return { kind: "invalid" };
   await prisma.classRemoval.deleteMany({ where: { classId: invite.classId, userId: user.id } });
   const existing = await prisma.classMember.findUnique({ where: place });
@@ -395,14 +397,23 @@ export async function people(classId: string) {
       take: 500,
     }),
     prisma.classRemoval.findMany({
-      where: { classId, user: { classMemberships: { some: { classId, state: "pending" } } } },
+      where: {
+        classId,
+        left: false,
+        user: { classMemberships: { some: { classId, state: "pending" } } },
+      },
       select: { userId: true, removedAt: true },
     }),
   ]);
   return { members, invites, removedAt: new Map(removals.map((r) => [r.userId, r.removedAt])) };
 }
 
-export async function approveMember(classId: string, userId: string, approve: boolean) {
+export async function approveMember(
+  classId: string,
+  userId: string,
+  approve: boolean,
+  deciderId: string,
+) {
   const prisma = db();
   const where = { classId, userId, state: "pending" };
   const answered = approve
@@ -418,6 +429,7 @@ export async function approveMember(classId: string, userId: string, approve: bo
     title: approve ? `You are now in ${c.name}` : `You were not added to ${c.name}`,
     body: approve ? undefined : "If you think this is a mistake, ask your teacher.",
     href: approve ? `/classes/${classId}` : "/classes",
+    actorId: deciderId,
   });
 }
 
@@ -427,19 +439,36 @@ export async function approveMember(classId: string, userId: string, approve: bo
  */
 export async function removeMember(classId: string, userId: string, how: "removed" | "left") {
   const prisma = db();
+  // Written down first. For someone who leaves it only means that they can still block or report
+  // the people they were with; it does not stop them from coming back.
   if (how === "removed") {
     await prisma.classRemoval.upsert({
       where: { classId_userId: { classId, userId } },
       create: { classId, userId },
-      update: { removedAt: new Date() },
+      update: { removedAt: new Date(), left: false },
+    });
+  } else {
+    // Never over a removal: asking to come back and leaving again would wipe it out.
+    await prisma.classRemoval.createMany({
+      data: [{ classId, userId, left: true }],
+      skipDuplicates: true,
+    });
+    await prisma.classRemoval.updateMany({
+      where: { classId, userId, left: true },
+      data: { removedAt: new Date() },
     });
   }
   const [removed, user, c] = await Promise.all([
     prisma.classMember.deleteMany({ where: { classId, userId, role: { not: "owner" } } }),
     prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
-    prisma.classroom.findUnique({ where: { id: classId }, select: { meetingId: true } }),
+    prisma.classroom.findUnique({
+      where: { id: classId },
+      select: { meetingId: true, ownerId: true },
+    }),
   ]);
   if (removed.count === 0) return;
+  // Whiteboards they gave to the class: the class keeps the drawing, they keep their own.
+  if (c) await keepBoardsOf(classId, userId, c.ownerId);
   // An unused invitation would let them straight back in, past the teacher.
   if (user) {
     // Neither may one that a removed teacher sent, perhaps to a second address of their own.
@@ -458,6 +487,36 @@ export async function removeMember(classId: string, userId: string, how: "remove
     // Class boards they have open; anything they may still see reconnects by itself.
     closeSubjectConnections(userId),
   ]);
+}
+
+/**
+ * The owner of a whiteboard can always draw on it. When a co-teacher goes, the class gets a copy
+ * that belongs to the class's owner, so nobody outside the class draws in front of it.
+ */
+async function keepBoardsOf(classId: string, userId: string, ownerId: string) {
+  const prisma = db();
+  const theirs = { boardId: { not: null }, board: { ownerId: userId } } as const;
+  const [materials, attached] = await Promise.all([
+    prisma.classMaterial.findMany({ where: { classId, ...theirs }, select: { boardId: true } }),
+    prisma.assignmentAttachment.findMany({
+      where: { assignment: { classId }, ...theirs },
+      select: { boardId: true },
+    }),
+  ]);
+  for (const boardId of new Set([...materials, ...attached].map((m) => m.boardId!))) {
+    const copy = await copyForClass(boardId, ownerId);
+    if (!copy) continue;
+    await prisma.classMaterial.updateMany({
+      where: { classId, boardId },
+      data: { boardId: copy },
+    });
+    await prisma.assignmentAttachment.updateMany({
+      where: { assignment: { classId }, boardId },
+      data: { boardId: copy },
+    });
+    // Everyone who has it open looks again, and pupils no longer have a way to the old one.
+    await closeBoardConnections(boardId);
+  }
 }
 
 export async function cancelInvite(classId: string, inviteId: string) {

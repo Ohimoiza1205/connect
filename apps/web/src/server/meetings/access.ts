@@ -2,6 +2,14 @@ import "server-only";
 import { normaliseEmail } from "../crypto";
 import { isKeptOut } from "../calls/steps";
 import { db } from "../db";
+import { blockBetween } from "../messages/service";
+
+/** Not a meeting of someone this person blocked. A class's meeting belongs to the class (D-063). */
+export function notFromBlocked(userId: string) {
+  return {
+    OR: [{ classroom: { isNot: null } }, { host: { blockedBy: { none: { blockerId: userId } } } }],
+  };
+}
 
 /**
  * Load a meeting for its host, an invitee, a member of the class it belongs to or someone who was
@@ -34,6 +42,7 @@ export async function meetingForViewer(id: string, viewer: { id: string; email: 
   // Someone who was let into the call may look back at it. A class meeting belongs to the class:
   // people who left it see nothing of it.
   const wasThere = !m.classroom && m.visits.length > 0;
+  if (!isHost && !m.classroom && (await blockBetween(m.hostId, viewer.id))) return null;
   if (!isHost && !invited && !inClass && !wasThere) return null;
   return { meeting: m, isHost };
 }

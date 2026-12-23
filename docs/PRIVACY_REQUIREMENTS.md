@@ -41,7 +41,8 @@
 | Files | Uploaded files | Storage | Contract | Until deleted |
 | Support | Tickets, emails | Support | Legitimate interest | 24 months |
 | Abuse reports | Reported content (last 30 messages if the reporter agrees), where the two met, the name a guest used, decisions (D-063) | Safety | Legitimate interest | 24 months |
-| Removals from a class | Class, account, date (D-063) | A removed person can only ask to come back | Legitimate interest | Until the class or account is deleted, or a teacher lets them back in |
+| Removals from a class | Class, account, date, whether they left by themselves (D-063) | A removed person can only ask to come back; both can still report someone from the class | Legitimate interest | Removed: until the class or account is deleted, or a teacher lets them back in. Left by themselves: 90 days |
+| Blocks | Who blocked whom, when, and the name at that moment (D-063) | Safety | Legitimate interest | Until taken back, or an account is deleted |
 | Analytics | Aggregated usage, signup source | Improve service, operate | Legitimate interest (or consent if cookies used) | Aggregates indefinitely; raw events 13 months |
 | Problem reports from browsers | Kind of page, type of error, line in our code, browser name and main version; no account, address or text (D-061) | Find and repair faults | Legitimate interest | Counts 30 days; hashed network address for limits, a few hours |
 | Email events | Delivery status | Deliverability | Legitimate interest | 12 months |

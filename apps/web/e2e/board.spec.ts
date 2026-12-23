@@ -224,6 +224,18 @@ test("the host opens the meeting whiteboard for everyone and can stop others dra
   await host.getByLabel("Everyone can draw").uncheck();
   await expect(guest.getByText("View only")).toBeVisible({ timeout: 15_000 });
 
+  // A hand goes up, and this one person gets the pen until the host takes it back (D-064).
+  await guest.getByRole("button", { name: "Raise hand" }).click();
+  await host.getByRole("button", { name: "Let them draw" }).click();
+  await expect(guest.getByText("You can draw on the whiteboard now.")).toBeVisible();
+  await expect(guest.getByText("All changes saved")).toBeVisible({ timeout: 15_000 });
+  await expect(guest.getByTestId("toolbar-freedraw")).toBeChecked();
+  await drawRectangle(guest, 500, 400);
+  await expect.poll(() => count(host)).toBe("2");
+  await host.getByRole("button", { name: /^Stop Gabi Guest/ }).click();
+  await expect(guest.getByText("View only")).toBeVisible({ timeout: 15_000 });
+  await expect(host.getByText(/can draw$/).filter({ hasText: "Gabi" })).toHaveCount(0);
+
   // After the call the board is in the host's Boards list.
   await host.goto("/boards");
   await expect(host.getByText(/from .*meeting/i)).toBeVisible();

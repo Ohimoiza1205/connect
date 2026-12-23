@@ -24,7 +24,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
       </p>
       <BlockOrReport
         action={blockOrReportAction}
-        people={await peopleMet(user)}
+        people={(await peopleMet(user)).map(({ key, name, where }) => ({ key, name, where }))}
         chosen={typeof who === "string" ? `u:${who}` : null}
         reasons={REPORT_REASONS}
       />

@@ -494,6 +494,8 @@ model MeetingAttendee {
   handAt      DateTime?
   /// The host let this person talk while unmuting is turned off for participants.
   talkAllowed Boolean   @default(false)
+  /// The host let this person draw while only the hosts draw on the meeting's whiteboard.
+  drawAllowed Boolean   @default(false)
   /// Was removed from an earlier session (D-056): waits for the host, whatever the settings say.
   askFirst    Boolean   @default(false)
   /// The sign-in used to enter. When that device is signed out, it leaves the call (D-063).
@@ -637,6 +639,8 @@ model ClassRemoval {
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   removedAt DateTime  @default(now())
+  /// They left by themselves: kept 90 days so they can still block or report, and stops nobody.
+  left      Boolean   @default(false)
 
   @@id([classId, userId])
   @@index([userId])
@@ -966,6 +970,8 @@ model UserBlock {
   blockedId String
   blocked   User     @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+  /// Their name at that moment: a new name would be a way to write to the blocker (D-063).
+  name      String?
 
   @@id([blockerId, blockedId])
   @@index([blockedId])

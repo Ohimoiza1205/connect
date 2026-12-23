@@ -7,7 +7,7 @@ import { db } from "@/server/db";
 import { REPORT_REASONS } from "@/server/messages/rules";
 import { consume } from "@/server/rate";
 import { blockPerson } from "@/server/safety/block";
-import { fileReport } from "@/server/safety/report";
+import { fileReport, TITLED_BY_REPORTER } from "@/server/safety/report";
 
 const body = z.object({
   /** The person's place in this meeting. */
@@ -19,7 +19,7 @@ const body = z.object({
 
 /** Report someone from inside a call, with or without an account (COM-05, D-063). */
 export async function POST(req: Request, ctx: { params: Promise<{ code: string }> }) {
-  const r = await callerInMeeting(req, (await ctx.params).code);
+  const r = await callerInMeeting(req, (await ctx.params).code, { lately: true });
   if ("error" in r) return r.error;
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
@@ -29,7 +29,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     where: {
       id: who,
       meetingId: r.meeting.id,
-      state: { in: ["admitted", "ended", "removed"] },
+      state: { in: ["admitted", "ended", "removed", "ask"] },
       NOT: { id: r.attendee.id },
     },
     select: { userId: true, displayName: true },
@@ -38,13 +38,21 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   const me = r.attendee.userId;
   if (!(await consume(`report:${me ?? r.attendee.id}`, 10, 3600)))
     return json({ error: "slow_down" }, 429);
-  // Guests can come back under a new name, so a meeting has a limit of its own for them.
-  if (!me && !(await consume(`report-guests:${r.meeting.id}`, 20, 3600)))
+  // Guests can come back under a new name, so a meeting has a limit of its own for them. It never
+  // stops a guest's first report: two people sending many would silence everyone else.
+  if (
+    !me &&
+    !(await consume(`report-first:${r.attendee.id}`, 1, 3600)) &&
+    !(await consume(`report-guests:${r.meeting.id}`, 20, 3600))
+  )
     return json({ error: "slow_down" }, 429);
   await fileReport({
     reporter: me ? { userId: me } : { guest: r.attendee.displayName },
     target: target.userId ? { userId: target.userId } : { guest: target.displayName },
-    place: r.meeting.kind === "call" ? "A call" : `Meeting: ${r.meeting.title}`,
+    place:
+      r.meeting.kind === "call"
+        ? "A call"
+        : `Meeting: ${r.meeting.title}${me === r.meeting.hostId ? TITLED_BY_REPORTER : ""}`,
     reason,
     details: details || null,
     includeMessages: false,

@@ -561,6 +561,19 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequences:** the draft privacy policy (0.16) names the push services, and everyone is asked to agree again. Counsel has to say whether they are sub-processors. Under-18s stay out until the DPIA covers it.
 - **Dependencies:** none added.
 
+### D-064 App round 7: the call on every screen, work given out when it is ready, marks on the page
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. An assignment exists before the class sees it: `Assignment.publishedAt` is null until "Assign". Every list, search, reminder and notice for students asks for it.
+  2. Teachers write on handed-in files and whiteboards in a layer of its own (`WorkMark`, `src/lib/marks.ts`, `src/server/assignments/marks.ts`). `draft` is the teachers' and is never selected for a student or an export. "Return" copies it to `returned` in the same step as the grade. Marks on a whiteboard belong to the version they were made on.
+  3. PDFs are drawn in the browser by the pdf.js that is already here, in a worker of its own, with limits on pages, pixels and time.
+  4. A whiteboard is shared with one person by name (`BoardMember.direct`), with a message in the conversation.
+  5. While only the hosts draw in a meeting, one person can be given the pen (`MeetingAttendee.drawAllowed`). It ends with the session, and with any change of "Everyone can draw".
+- **Rejected:** changing the student's file, red ink, a grade counted from ticks, seeing marks before they are returned.
+- **Consequences:** migrations `20261223220000_assign_later_and_marks` and `20261223221000_draw_allowed`, both only add. The version before gives an assignment out at once, as it always did.
+- **Dependencies:** none added.
+
 ### D-056 What a host decides counts for one session of a meeting
 - **Date:** 2026-12-23
 - **Status:** Accepted
@@ -630,9 +643,17 @@ Architecture and product decision records. Newest decisions take precedence over
 6. **Signing out a device means it:** the call and the whiteboard on it end too.
 7. **Under 12:** the answer to "too young" is no longer another birthday. A cookie without a name or date stops new accounts in that browser for a day. A parent's address that leads to the child's own mailbox (`name+mum@`, dots in Gmail) is refused.
 
+**Changed after a second attack (14 findings).**
+
+8. A block also shuts the blocker's own meetings: the other person can knock, and nobody hears it. Meetings, to-dos, search hits and notes of someone blocked leave the blocker's lists. In lists they keep the name they had when they were blocked, because a new name is a way to write.
+9. School goes on through a block. If one of the two teaches a class they share, homework, returned work and lessons are still announced, without the other's words.
+10. Who left a class or was removed can still block or report the people they were with, for 90 days. In meetings the list holds people who were there on the same day, not everyone who ever used the link.
+11. A co-teacher who goes leaves the class a copy of their whiteboards. As owner of the originals they could otherwise go on drawing in front of the class.
+12. Staff see when the reporter chose the title of the place themselves.
+
 **Rejected.** Telling people that they are blocked (retaliation). A block that takes both out of shared classes (a pupil could remove another from a lesson). Staff reading the conversation themselves (no undisclosed surveillance: only what a reporter sends). Automatic suspension after some number of reports (a class could do that to one child).
 
-**Known limits.** A second account with another address is a new person. A teacher who approves by hand sees a name, not an identity. Whether deleted messages may be kept for reports is D-OPEN-18.
+**Known limits.** Nobody is told about a block, but someone in the same class can work it out: the other is in the list of people and cannot be messaged. The only way around that would be to pretend that messages arrive. A guest leaves no trace once the session is over, so afterwards they can only be described in words. A second account with another address is a new person. A teacher who approves by hand sees a name, not an identity. Whether deleted messages may be kept for reports is D-OPEN-18.
 
 ## Open decisions (owner input needed)
 
