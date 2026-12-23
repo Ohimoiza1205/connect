@@ -234,7 +234,12 @@ async function classRoleForBoard(
       state: "active",
       role: { not: "student" },
       classroom: {
-        assignments: { some: { submissions: { some: { items: { some: { boardId } } } } } },
+        assignments: {
+          // Teachers see work once it is turned in, never while the student is still on it.
+          some: {
+            submissions: { some: { state: { not: "draft" }, items: { some: { boardId } } } },
+          },
+        },
       },
     },
   });

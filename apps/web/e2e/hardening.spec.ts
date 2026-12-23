@@ -252,7 +252,7 @@ test("handed-in boards, archived classes and new owners", async ({ browser }) =>
     [classId, ids!.s],
   );
   await s.page.goto("/boards");
-  await s.page.getByRole("button", { name: "New board" }).click();
+  await s.page.getByRole("button", { name: "New whiteboard" }).click();
   await expect(s.page).toHaveURL(/\/boards\/[0-9a-f-]{36}$/);
   const boardId = new URL(s.page.url()).pathname.split("/").at(-1)!;
   await sql(`UPDATE board SET "linkAccess" = 'edit' WHERE id = $1`, [boardId]);

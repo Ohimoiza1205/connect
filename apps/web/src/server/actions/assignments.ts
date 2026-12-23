@@ -6,19 +6,21 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { FormResult } from "@/components/classes/action-form";
-import { parsePoints, parseGrade } from "@/server/assignments/rules";
+import { mayTurnIn, parsePoints, parseGrade } from "@/server/assignments/rules";
 import {
   addAttachment,
   addPrivateComment,
   addWorkItem,
   assignmentInClass,
   createAssignment,
+  isStudentOf,
   deleteAssignment,
   removeAttachment,
   removeWorkItem,
   saveGrade,
   nextToGrade,
   saveWorkText,
+  studentsMissing,
   submissionsForTeacher,
   turnIn,
   unsubmit,
@@ -207,7 +209,7 @@ export async function addWorkLinkAction(
   const link = readLink(fd);
   if ("error" in link) return link;
   const ok = await addWorkItem(assignmentId, user.id, { kind: "link", ...link });
-  if (!ok) return { error: "Unsubmit first to change your work." };
+  if (!ok) return { error: "This work is turned in. Take it back first to change it." };
   refresh(classId, assignmentId);
   return { ok: "Link added.", at: Date.now() };
 }
@@ -253,29 +255,16 @@ export async function copyWorkBoardAction(
   });
   if (!ok) {
     await db().board.delete({ where: { id: board.id } });
-    return { error: "Unsubmit first to change your work." };
+    return { error: "This work is turned in. Take it back first to change it." };
   }
   refresh(classId, assignmentId);
-  return { ok: "A copy was added. Your teachers can view it.", at: Date.now() };
+  return { ok: "A copy was added.", at: Date.now() };
 }
 
 export async function removeWorkItemAction(classId: string, assignmentId: string, itemId: string) {
   const { user } = await authorise(classId, assignmentId, "submit_work");
   await removeWorkItem(assignmentId, user.id, itemId);
   refresh(classId, assignmentId);
-}
-
-export async function saveWorkTextAction(
-  classId: string,
-  assignmentId: string,
-  _prev: FormResult,
-  fd: FormData,
-): Promise<FormResult> {
-  const { user } = await authorise(classId, assignmentId, "submit_work");
-  const ok = await saveWorkText(assignmentId, user.id, clip(text(fd, "text"), 20_000));
-  if (!ok) return { error: "Unsubmit first to change your answer." };
-  refresh(classId, assignmentId);
-  return { ok: "Answer saved.", at: Date.now() };
 }
 
 export async function turnInAction(
@@ -288,7 +277,7 @@ export async function turnInAction(
   // Save the typed answer with the turn-in, so nothing typed is lost.
   if (fd.has("text")) {
     const saved = await saveWorkText(assignmentId, user.id, clip(text(fd, "text"), 20_000));
-    if (!saved) return { error: "Unsubmit first to change your answer." };
+    if (!saved) return { error: "This work is turned in. Take it back first to change it." };
   }
   if (fd.get("intent") === "save") {
     refresh(classId, assignmentId);
@@ -317,11 +306,32 @@ export async function unsubmitAction(classId: string, assignmentId: string) {
 
 // Grading (ASG-04) and private comments (ASG-05)
 
-async function isStudentOf(classId: string, studentId: string) {
-  const m = await db().classMember.findUnique({
-    where: { classId_userId: { classId, userId: studentId } },
+/** Tells every student whose work is missing, at most once a day for each assignment. */
+export async function remindMissingAction(
+  classId: string,
+  assignmentId: string,
+): Promise<FormResult> {
+  const { user, view, assignment } = await authorise(classId, assignmentId, "grade");
+  const missing = await studentsMissing(assignment!);
+  if (missing.length === 0) return { error: "No work is missing." };
+  if (!(await consume(`remind-missing:${assignmentId}`, 1, 86_400))) {
+    return { error: "They were reminded in the last day. You can remind them again tomorrow." };
+  }
+  await notify(missing, {
+    type: "deadline_reminder",
+    title: `${user.name} is waiting for ${assignment!.title}`,
+    body: `${view.classroom.name}. ${
+      mayTurnIn(assignment!, new Date())
+        ? "It is past its due time, but you can still turn it in."
+        : "It is past its due time. Write to your teacher if you still want to turn it in."
+    }`,
+    href: pathOf(classId, assignmentId),
+    actorId: user.id,
   });
-  return m?.role === "student" && m.state === "active";
+  return {
+    ok: `Reminded ${missing.length} ${missing.length === 1 ? "student" : "students"}.`,
+    at: Date.now(),
+  };
 }
 
 export async function gradeAction(

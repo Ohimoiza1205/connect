@@ -119,7 +119,7 @@ export async function submissionFor(assignmentId: string, studentId: string) {
       items: {
         orderBy: { createdAt: "asc" },
         include: {
-          file: { select: { id: true, name: true, sizeBytes: true } },
+          file: { select: { id: true, name: true, sizeBytes: true, mime: true } },
           board: { select: { id: true, title: true } },
         },
       },
@@ -182,8 +182,12 @@ export async function removeWorkItem(assignmentId: string, studentId: string, it
 export async function saveWorkText(assignmentId: string, studentId: string, text: string | null) {
   const s = await ensureSubmission(assignmentId, studentId);
   if (!editable(s)) return false;
-  await db().submission.update({ where: { id: s.id }, data: { text } });
-  return true;
+  // Checked again in the same step: an autosave that arrives after "Turn in" changes nothing.
+  const done = await db().submission.updateMany({
+    where: { id: s.id, state: "draft" },
+    data: { text },
+  });
+  return done.count === 1;
 }
 
 export type TurnInResult = "ok" | "closed" | "empty" | "already";
@@ -233,6 +237,13 @@ async function reopenBoards(submissionId: string) {
 
 // Grading (teachers)
 
+export async function isStudentOf(classId: string, studentId: string) {
+  const m = await db().classMember.findUnique({
+    where: { classId_userId: { classId, userId: studentId } },
+  });
+  return m?.role === "student" && m.state === "active";
+}
+
 export async function saveGrade(
   assignmentId: string,
   studentId: string,
@@ -268,6 +279,24 @@ export async function addPrivateComment(
   await db().submissionComment.create({
     data: { id: randomUUID(), submissionId: s.id, authorId, body },
   });
+}
+
+/**
+ * One student's work as their teacher may see it: nothing of it until it is turned in, or while
+ * the student has taken it back. Grades and private comments are always there.
+ */
+export async function workForTeacher(assignmentId: string, studentId: string) {
+  const s = await submissionFor(assignmentId, studentId);
+  return s && s.state === "draft" ? { ...s, text: null, items: [] } : s;
+}
+
+/** Students whose work is missing: past the due time and not turned in. */
+export async function studentsMissing(a: Assignment, now = new Date()): Promise<string[]> {
+  if (!a.dueAt || now <= a.dueAt) return [];
+  const rows = await submissionsForTeacher(a.classId, a.id);
+  return rows
+    .filter((r) => !r.submission || r.submission.state === "draft")
+    .map((r) => r.student.id);
 }
 
 /** Students and all their work for a teacher's view of one assignment. */

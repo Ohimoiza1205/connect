@@ -596,7 +596,9 @@ export async function fileForMember(fileId: string, userId: string) {
       attachment: { select: { assignment: { select: { classId: true } } } },
       submissionItem: {
         select: {
-          submission: { select: { studentId: true, assignment: { select: { classId: true } } } },
+          submission: {
+            select: { studentId: true, state: true, assignment: { select: { classId: true } } },
+          },
         },
       },
       directMessage: {
@@ -618,8 +620,9 @@ export async function fileForMember(fileId: string, userId: string) {
   const view = await classForMember(classId, userId);
   if (!view) return null;
   if (file.submissionItem) {
-    const own = file.submissionItem.submission.studentId === userId;
-    if (!own && view.role === "student") return null;
+    const { studentId, state } = file.submissionItem.submission;
+    // Teachers see work once it is turned in, never while the student is still on it.
+    if (studentId !== userId && (view.role === "student" || state === "draft")) return null;
   }
   return file;
 }
