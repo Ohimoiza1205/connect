@@ -41,7 +41,7 @@ export function MobileMenu() {
 
   return (
     <details ref={ref} className="relative md:hidden">
-      <summary className="site-menu-button flex h-11 cursor-pointer list-none items-center rounded-lg border border-border px-3.5 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
+      <summary className="site-menu-button flex h-11 cursor-pointer list-none items-center rounded-lg border border-border px-3.5 text-[0.9375rem] font-medium [&::-webkit-details-marker]:hidden">
         Menu
       </summary>
       <nav
@@ -56,7 +56,7 @@ export function MobileMenu() {
                 onClick={() => {
                   if (ref.current) ref.current.open = false;
                 }}
-                className="block rounded-lg px-3 py-3 text-[17px] hover:bg-surface"
+                className="block rounded-lg px-3 py-3 text-[1.0625rem] hover:bg-surface"
               >
                 {link.label}
               </Link>

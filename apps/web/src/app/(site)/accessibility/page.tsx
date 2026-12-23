@@ -31,6 +31,9 @@ export default function AccessibilityPage() {
             </li>
             <li>All colour pairs in our design were checked for contrast.</li>
             <li>
+              This website follows your browser&apos;s text size, and is tested at 150% and 200%.
+            </li>
+            <li>
               The app follows your system setting for reduced motion. It is light unless you choose
               dark, or your device&apos;s setting, in Settings.
             </li>

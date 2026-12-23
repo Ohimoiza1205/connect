@@ -10,10 +10,10 @@ export function JoinForm({ className }: { className?: string }) {
   const [code, setCode] = useState("");
   return (
     <form action={action} className={cn("w-full", className)}>
-      <label htmlFor={id} className="mb-2 block text-[15px] text-text-2">
+      <label htmlFor={id} className="mb-2 block text-[0.9375rem] text-text-2">
         <span className="font-medium text-text">Someone invited you?</span> No account needed.
       </label>
-      <div className="flex h-13 items-center rounded-lg border border-border-strong bg-white pr-1.5 pl-1.5 focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
+      <div className="join-row flex h-13 items-center rounded-lg border border-border-strong bg-white pr-1.5 pl-1.5 focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
         <input
           id={id}
           name="code"

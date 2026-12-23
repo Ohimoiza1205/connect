@@ -9,7 +9,8 @@ import { Stage, type Stop } from "./stage";
 import { useLesson } from "./state";
 
 /** Upright phones: the call's board stays pinned while the steps scroll under it. Same as in site.css. */
-const PINNED = "(max-width: 639px) and (max-aspect-ratio: 3/4) and (min-height: 30em)";
+const PINNED =
+  "(min-width: 17rem) and (max-width: 39.9375rem) and (max-aspect-ratio: 3/4) and (min-height: 30em)";
 
 const stops: { title: string; text: string; note?: string }[] = [
   {
@@ -129,7 +130,7 @@ export function Lesson() {
             </Link>
             <div className="mt-7">
               <JoinForm />
-              <p className="mt-2 text-[15px] text-text-2">
+              <p className="mt-2 text-[0.9375rem] text-text-2">
                 Sent a link? Just tap it.{" "}
                 <Link href="/help#practice" className="site-link">
                   Practise first
@@ -168,7 +169,7 @@ export function Lesson() {
                 <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
                   {s.text}
                 </p>
-                {s.note ? <p className="mt-4 text-[13px] text-muted">{s.note}</p> : null}
+                {s.note ? <p className="mt-4 text-[0.8125rem] text-muted">{s.note}</p> : null}
               </div>
               <div className="lesson-own">
                 <Stage stop={at} goTo={goTo} />

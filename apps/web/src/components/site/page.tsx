@@ -56,7 +56,7 @@ export function Prose({ children, className }: { children: ReactNode; className?
   return (
     <div
       className={cn(
-        "max-w-[68ch] space-y-4 text-text-2 [&_a]:text-accent [&_a]:underline [&_h3]:mt-6 [&_h3]:font-semibold [&_h3]:text-text [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1.5",
+        "max-w-[68ch] space-y-4 text-text-2 wrap-anywhere [&_a]:text-accent [&_a]:underline [&_h3]:mt-6 [&_h3]:font-semibold [&_h3]:text-text [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1.5",
         className,
       )}
     >

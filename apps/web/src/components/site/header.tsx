@@ -6,7 +6,7 @@ import { MobileMenu } from "./mobile-menu";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 bg-white">
-      <div className="mx-auto flex min-h-16 w-full max-w-7xl flex-wrap items-center gap-x-3 px-4 sm:gap-8 sm:px-5 lg:px-8">
+      <div className="mx-auto flex min-h-16 w-full py-1 max-w-7xl flex-wrap items-center gap-x-3 px-4 sm:gap-8 sm:px-5 lg:px-8">
         <Link href="/" aria-label="Connect home" className="rounded-md">
           <Logo />
         </Link>
@@ -16,7 +16,7 @@ export function SiteHeader() {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="rounded-md px-3 py-2 text-[15px] text-text-2 hover:text-text hover:underline hover:underline-offset-[0.4em]"
+                  className="rounded-md px-3 py-2 text-[0.9375rem] text-text-2 hover:text-text hover:underline hover:underline-offset-[0.4em]"
                 >
                   {link.label}
                 </Link>
@@ -27,7 +27,7 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-2">
           <Link
             href="/sign-in"
-            className="hidden rounded-md px-3 py-2 text-[15px] text-text-2 hover:text-text sm:block"
+            className="hidden rounded-md px-3 py-2 text-[0.9375rem] text-text-2 hover:text-text sm:block"
           >
             Sign in
           </Link>
@@ -46,7 +46,7 @@ export function SiteNotice() {
   return (
     <aside
       aria-label="Notice"
-      className="border-b border-border-subtle bg-surface px-5 py-2 text-center text-[13px] text-text-2"
+      className="border-b border-border-subtle bg-surface px-5 py-2 text-center text-[0.8125rem] text-text-2"
     >
       Connect is not open to the public yet.{" "}
       <Link href="/about" className="site-link">

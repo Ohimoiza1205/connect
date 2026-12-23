@@ -335,3 +335,8 @@ The owner chose to see a hosting plan before anything goes live.
 - Clearer words on the page before a call when the browser blocks a device, for each kind of browser (`src/lib/media-help.ts`).
 - CI runs the browser tests in two parts. No migration, no new dependency.
 - Tests: `e2e/check.spec.ts`, `src/lib/media-help.test.ts`.
+
+## 2026-12-23: Website, round 16
+
+- Text sizes and layout widths on the website follow the visitor's own text size. No migration, no new dependency.
+- Test: `e2e/large-text.spec.ts`.

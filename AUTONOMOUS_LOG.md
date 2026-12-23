@@ -235,6 +235,18 @@ A fresh reviewer, who had not seen the site or its code, played four first-time 
 
 **Checked.** 24 tests for the check, the website suite (143 passed, 3 skipped), the whole path in WebKit.
 
+### Round 16 (2026-12-23): when the letters are bigger
+
+**Found.** The website had been checked on small screens, in high contrast and without a mouse, but never with the setting that older people use most: larger text. At 160% the headings grew and everything a person presses stayed at 13 to 15 pixels: buttons, form labels, the join box, hints. One line in `globals.css` fixed the base size in pixels. The message in the practice call was cut off, and at 200% two pages ran off the screen.
+
+**Changed.** Every text size on the website is now relative to the person's setting, and so are the widths at which the layout changes. Somebody with very large text on a computer therefore gets the roomier phone layout, without a separate design. Headings stop growing before a long word leaves the screen. When a phone holds fewer than about 30 letters in a line, the join box takes two rows, the header keeps only Menu, and the pinned board steps aside for the words. At the normal size nothing changes.
+
+**Rule from now on.** Text sizes in `rem`, never in pixels, except inside a drawing.
+
+**Passed on.** The app's own components still have about 20 sizes in pixels. The app track was told.
+
+**Checked.** `e2e/large-text.spec.ts` opens 13 pages at 150% and 200% through the browser's real setting, on a phone and a computer.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23
