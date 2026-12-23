@@ -132,7 +132,11 @@ export function GradeGrid({
       </div>
 
       <div className="overflow-auto rounded-lg border border-border-subtle max-md:hidden md:max-h-[75vh]">
-        <table onKeyDown={move} className="w-full border-separate border-spacing-0 text-left">
+        {/* The look of a cell is said once here: a big class has thousands of them. */}
+        <table
+          onKeyDown={move}
+          className="w-full border-separate border-spacing-0 text-left [&_td]:border-b [&_td]:border-border-subtle [&_td]:p-0 [&_td>a]:flex [&_td>a]:h-12 [&_td>a]:items-center [&_td>a]:gap-1.5 [&_td>a]:border-l [&_td>a]:border-border-subtle [&_td>a]:px-3 [&_td>a]:tabular-nums [&_td>a]:-outline-offset-2 [&_td>a]:hover:bg-surface [&_tr:last-child_td]:border-b-0"
+        >
           <thead>
             <tr>
               <th
@@ -176,15 +180,13 @@ export function GradeGrid({
                 {columns.map((w, i) => {
                   const c = s.cells[w.i]!;
                   return (
-                    <td
-                      key={w.id}
-                      className="border-b border-l border-border-subtle p-0 group-last:border-b-0"
-                    >
+                    <td key={w.id}>
                       <Link
                         href={href(w.id, s.id)}
                         data-cell={`${r}:${i}`}
                         aria-label={`${[c.text, c.note].filter(Boolean).join(", ")}, ${s.name}, ${w.title}`}
-                        className={`flex h-12 items-center gap-1.5 px-3 tabular-nums -outline-offset-2 hover:bg-surface ${tone[c.kind]} ${only !== "all" && c.kind !== only ? "opacity-45" : ""}`}
+                        prefetch={false}
+                        className={`${tone[c.kind]} ${only !== "all" && c.kind !== only ? "opacity-45" : ""}`}
                       >
                         {c.text}
                         {c.note ? <span className="text-sm">{c.note}</span> : null}
@@ -192,10 +194,7 @@ export function GradeGrid({
                     </td>
                   );
                 })}
-                <td
-                  aria-hidden="true"
-                  className="border-b border-border-subtle group-last:border-b-0"
-                />
+                <td aria-hidden="true" />
               </tr>
             ))}
           </tbody>

@@ -48,8 +48,8 @@ test("an answer survives Back, a second window, no connection and signing out", 
   await student.getByRole("link", { name: "Lab report" }).click();
   await answer(student).fill("It turned blue.");
   await saved(student);
-  await student.getByRole("link", { name: "Calendar" }).first().click();
-  await expect(student).toHaveURL(/calendar/);
+  await student.getByRole("link", { name: "Home", exact: true }).first().click();
+  await expect(student).toHaveURL(/home/);
   await student.goBack();
   await expect(answer(student)).toHaveValue("It turned blue.");
 

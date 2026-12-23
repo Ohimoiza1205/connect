@@ -247,6 +247,25 @@ Every test so far used Chrome's engine. People on an iPad use Safari's. WebKit 2
 - *Calling someone rings at once.* A reviewer wanted "are you sure?" first. Kept as it is: every phone works this way, and hanging up is one press.
 - *One page heading.* The page before a call had its title twice, once for each screen size. The accessibility test counts them, and it is now one heading that moves.
 
+### Round 3, 2026-12-23: the parts people come back to
+
+**Critique.** New reviewers, again without the history, looked at the running app and its code. What mattered most: words could be lost when two windows were open, calling someone was more work than it should be, pupils could not see that their class was meeting, and a list of whiteboards was only a list of names. The security track then reviewed the result twice, with six and eight findings. All are fixed.
+
+**What was weighed.**
+
+| Question | Against the first idea | Decided |
+| --- | --- | --- |
+| Two windows save the same answer. Does the newest win? | The older window then removes newer work without a word | Every save names the version it started from. When two differ, the person sees both and chooses |
+| Keep unsent words on the computer? | The next pupil at a shared school computer could see them | In the tab only, under the account's id, cleared on signing out |
+| Should Answer be ready for the Enter key when a call comes in? | Someone who is typing would answer by accident | No button takes the keyboard. Decline, Voice only, Answer |
+| Email everyone when a class starts meeting? | The class has started before the email is read | A notification and a line on Home while it is on. No email |
+| Save a picture of each whiteboard? | A second copy of a drawing to protect and to erase | Drawn from the board when it is asked for, as plain shapes, after the same access check. No copy |
+| May someone who came once read all notes of a weekly meeting? | They would read days they were not there | The days a person was there are kept for 12 months, and those are the days they can read |
+
+**Measured with a busy school.** The security track filled a copy with 20,000 people, 500 classes and a million messages. The list of coming meetings on Home went from 700 ms to 37 ms. A long class stream comes in pages. Whiteboard pictures are drawn one at a time, with a size limit, because drawing a big one held up the whole server.
+
+**Simpler screens.** Messages opens the newest conversation on a computer and only the list on a phone. A pupil's grades are a list with the grade in large type, and the teacher's words stay in view while the work is improved. One meeting has the plan and notes on the left, the link and the people on the right. Time zones are called "Chicago, Central Time".
+
 ## Security and admin
 
 ### Round 1, 2026-12-23: closing the holes

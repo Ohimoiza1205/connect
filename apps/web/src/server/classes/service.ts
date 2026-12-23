@@ -162,19 +162,22 @@ export async function classNews(userId: string, now = new Date()) {
 }
 
 export async function listClasses(userId: string) {
-  const rows = await db().classMember.findMany({
+  const prisma = db();
+  const rows = await prisma.classMember.findMany({
     where: { userId },
     include: {
-      classroom: {
-        include: {
-          owner: { select: { name: true } },
-          _count: { select: { members: { where: { role: "student", state: "active" } } } },
-        },
-      },
+      classroom: { include: { owner: { select: { name: true } } } },
     },
     orderBy: { createdAt: "desc" },
     take: 300,
   });
+  // Counted for these classes only: a count inside the query above goes through every class.
+  const counts = await prisma.classMember.groupBy({
+    by: ["classId"],
+    where: { classId: { in: rows.map((r) => r.classId) }, role: "student", state: "active" },
+    _count: true,
+  });
+  const students = new Map(counts.map((c) => [c.classId, c._count]));
   return rows.map((r) => ({
     id: r.classroom.id,
     name: r.classroom.name,
@@ -183,7 +186,7 @@ export async function listClasses(userId: string) {
     role: r.role as ClassRole,
     pending: r.state === "pending",
     archived: Boolean(r.classroom.archivedAt),
-    students: r.classroom._count.members,
+    students: students.get(r.classId) ?? 0,
   }));
 }
 
@@ -472,20 +475,38 @@ export async function deleteClass(c: Classroom) {
 
 // Stream (CLS-04, COM-02)
 
-export async function stream(classId: string) {
-  return db().classPost.findMany({
-    where: { classId },
+/** Posts on one page of the stream, and the most comments shown under one. */
+const POSTS = 25;
+const COMMENTS = 200;
+
+/** One page of posts, newest first. `before` is the last post of the page before it. */
+export async function stream(classId: string, before?: string) {
+  const prisma = db();
+  const last = before
+    ? await prisma.classPost.findFirst({
+        where: { id: before, classId },
+        select: { createdAt: true },
+      })
+    : null;
+  const rows = await prisma.classPost.findMany({
+    where: { classId, ...(last ? { createdAt: { lt: last.createdAt } } : {}) },
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take: POSTS + 1,
     include: {
       author: { select: { id: true, name: true } },
       comments: {
-        orderBy: { createdAt: "asc" },
-        take: 200,
+        // The newest ones, so a new comment always shows. Turned round below.
+        orderBy: { createdAt: "desc" },
+        take: COMMENTS,
         include: { author: { select: { id: true, name: true } } },
       },
     },
   });
+  return {
+    posts: rows.slice(0, POSTS).map((p) => ({ ...p, comments: p.comments.toReversed() })),
+    older: rows.length > POSTS ? rows[POSTS - 1]!.id : null,
+    first: !last,
+  };
 }
 
 export async function createPost(classId: string, authorId: string, body: string) {

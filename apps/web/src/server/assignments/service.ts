@@ -379,7 +379,8 @@ export async function submissionsForTeacher(classId: string, assignmentId: strin
     }),
     prisma.submission.findMany({
       where: { assignmentId },
-      include: { _count: { select: { items: true } } },
+      // The answers themselves are read when one of them is opened.
+      omit: { text: true, feedback: true, returnedFeedback: true },
     }),
   ]);
   const byStudent = new Map(subs.map((s) => [s.studentId, s]));

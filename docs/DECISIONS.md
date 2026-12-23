@@ -500,6 +500,18 @@ Architecture and product decision records. Newest decisions take precedence over
   6. AI summaries of meetings are not built: they cost money and would store speech.
 - **Dependencies:** none added.
 
+### D-049 App round 3: words are never lost, one press to call, classes that say when they meet
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. Answers, grades with feedback, and meeting plans go through `Draft` (`src/lib/draft.ts`, `useDraft`). A save names the version it started from (`src/server/stamp.ts`), and the server refuses to write over a newer one. Unsaved words stay in the tab (`sessionStorage`) under the account's id and are cleared on signing out.
+  2. The days a person was in a meeting are kept (`meeting_visit`, 12 months), because they decide which days' notes that person can read. They are in the data download. No times and no durations.
+  3. Calling someone takes one press, and the caller is in the call while it rings. The person called can decline, answer with voice only, or answer. No button takes the keyboard. People under 18 have no call button on Home.
+  4. A class meeting tells its students by a notification and on Home while it is on (`src/server/classes/live.ts`), never by email.
+  5. Whiteboard lists show a picture drawn on request (`src/server/boards/picture.ts`): plain shapes, no scripts or addresses, boards up to 1.5 MB, one at a time. Nothing is stored.
+  6. Lists never use Prisma's `_count` on relations, which counts the whole table. Use `groupBy` for the rows on the page.
+- **Dependencies:** none added.
+
 ### D-050 Admin starts with what needs the owner
 
 - **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`. Replaces the overview of D-023 and the feature flags page.
