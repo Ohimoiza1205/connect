@@ -5,18 +5,14 @@ import { ClassTile } from "@/components/app/avatar";
 import { cn } from "@/lib/cn";
 
 /**
- * The top of a class. On an assignment the class steps back to one line, so the work comes
- * first; the class code shows only where people are let in (Stream and People).
+ * The top of a class, the same height on every tab, so the tabs stay under the finger that
+ * presses them. On an assignment the class steps back to one line, so the work comes first.
  */
 export function ClassHead(props: {
   id: string;
   name: string;
   line: string;
-  description: string | null;
   action: ReactNode;
-  code: ReactNode;
-  /** A class with students in it: on a phone the code moves to People, the posts move up. */
-  settled: boolean;
   /** The class is meeting now, so joining stays in reach on every tab. */
   live: boolean;
   notices: ReactNode;
@@ -24,7 +20,6 @@ export function ClassHead(props: {
   const path = usePathname();
   const base = `/classes/${props.id}`;
   const small = path.startsWith(`${base}/assignments`);
-  const stream = path === base;
   if (small) {
     return (
       <header className="space-y-3">
@@ -56,20 +51,47 @@ export function ClassHead(props: {
           </div>
         </div>
         {props.action ? (
-          <div className={cn(!stream && !props.live && "max-sm:hidden")}>{props.action}</div>
+          <div className={cn(!props.live && "max-sm:hidden")}>{props.action}</div>
         ) : null}
       </div>
       {props.notices}
-      {props.code && (stream || path === `${base}/people`) ? (
-        <div className={cn(stream && props.settled && "max-sm:hidden")}>{props.code}</div>
-      ) : null}
+    </header>
+  );
+}
+
+/**
+ * What belongs to one tab and stands under them all: the class code where people are let in
+ * (People, and Stream while nobody is), and what the class is about on Stream.
+ */
+export function ClassIntro(props: {
+  id: string;
+  description: string | null;
+  action: ReactNode;
+  code: ReactNode;
+  /** A class with students in it: the code moves to People, the posts move up. */
+  settled: boolean;
+  live: boolean;
+}) {
+  const path = usePathname();
+  const base = `/classes/${props.id}`;
+  const stream = path === base;
+  const code = props.code && (stream ? !props.settled : path === `${base}/people`);
+  const action = stream && !props.live && props.action;
+  if (!code && !action && !(stream && props.description)) return null;
+  return (
+    <div className={cn("space-y-4", action && !code && !props.description && "sm:hidden")}>
+      {action ? <div className="sm:hidden">{action}</div> : null}
       {stream && props.description ? (
         <p
-          className={cn("whitespace-pre-wrap text-text-2", props.settled && "max-sm:line-clamp-2")}
+          className={cn(
+            "max-w-3xl whitespace-pre-wrap text-text-2",
+            props.settled && "max-sm:line-clamp-2",
+          )}
         >
           {props.description}
         </p>
       ) : null}
-    </header>
+      {code ? props.code : null}
+    </div>
   );
 }

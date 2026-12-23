@@ -12,6 +12,8 @@ import { meetingByCode, routeForPage } from "@/server/calls/attendees";
 import { whoIsHere } from "@/server/calls/presence";
 import { db } from "@/server/db";
 import { guestCookieName } from "@/server/calls/http";
+import { describeWhen } from "@/server/meetings/format";
+import { nextOf } from "@/server/meetings/series";
 import { isMeetingCode } from "@/server/meetings/code";
 import { passCookieName } from "@/server/meetings/pass";
 import { destinationFor, getSession } from "@/server/session";
@@ -27,6 +29,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
     const elsewhere = destinationFor(session.user);
     if (elsewhere) redirect(elsewhere);
   }
+  const now = new Date();
   const found = await meetingByCode(code);
   if (!found) notFound();
   const user = session?.user ?? null;
@@ -51,6 +54,12 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
   const myClass =
     c?.id && c.name && inClass
       ? { id: c.id, name: c.name, teacher: inClass.role !== "student" }
+      : null;
+  // Someone who is early sees when it is, on their own clock where we know it.
+  const next = m.kind === "scheduled" ? nextOf(m) : null;
+  const when =
+    next && next.start.getTime() - now.getTime() > 5 * 60_000
+      ? describeWhen(next.start, next.durationMin, user?.timeZone ?? m.timeZone, "none", now)
       : null;
   const backHere = `?next=${encodeURIComponent(`/m/${code}`)}`;
   // Uninvited people see only the title and host's name, never the invite list or settings.
@@ -78,6 +87,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
             code={code}
             title={m.title}
             hostName={hostName}
+            when={when}
             isHost={user?.id === m.hostId}
             isGuest={!user}
             userId={user?.id ?? null}

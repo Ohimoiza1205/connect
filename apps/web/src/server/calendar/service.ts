@@ -3,8 +3,9 @@ import { createHash } from "node:crypto";
 import { serverEnv } from "@/lib/env";
 import { randomToken, normaliseEmail } from "../crypto";
 import { db } from "../db";
-import { buildFeed } from "../meetings/ics";
-import { occurrencesBetween, type Recurrence } from "../meetings/time";
+import { buildFeed, changesFor } from "../meetings/ics";
+import { occurrencesOf } from "../meetings/series";
+import type { Recurrence } from "../meetings/time";
 
 export type CalendarEvent = {
   key: string;
@@ -31,7 +32,12 @@ async function meetingsFor(user: { id: string; email: string }, from: Date, to: 
     where: {
       status: "scheduled",
       kind: "scheduled",
-      startsAt: { not: null, lt: to },
+      // A repeat that begins later can still have dates kept from before it was changed.
+      AND: [
+        { startsAt: { not: null } },
+        { OR: [{ startsAt: { lt: to } }, { changes: { some: { startsAt: { lt: to } } } }] },
+        { OR: [{ recurrence: { not: "none" } }, { startsAt: { gte: dayBefore } }] },
+      ],
       OR: [
         { hostId: user.id },
         {
@@ -40,9 +46,8 @@ async function meetingsFor(user: { id: string; email: string }, from: Date, to: 
           host: { blockedBy: { none: { blockerId: user.id } } },
         },
       ],
-      AND: { OR: [{ recurrence: { not: "none" } }, { startsAt: { gte: dayBefore } }] },
     },
-    include: { host: { select: { name: true } } },
+    include: { host: { select: { name: true } }, changes: true },
     orderBy: { startsAt: "desc" },
     take: 1000,
   });
@@ -79,19 +84,12 @@ export async function calendarFor(
   ]);
   const events: CalendarEvent[] = [];
   for (const m of meetings) {
-    for (const start of occurrencesBetween(
-      m.startsAt!,
-      m.durationMin,
-      m.recurrence as Recurrence,
-      m.timeZone,
-      from,
-      to,
-    )) {
+    for (const { start, durationMin } of occurrencesOf(m, from, to)) {
       events.push({
         key: `${m.id}:${start.toISOString()}`,
         kind: "meeting",
         start,
-        end: new Date(start.getTime() + m.durationMin * 60_000),
+        end: new Date(start.getTime() + durationMin * 60_000),
         title: m.title,
         href: `/meetings/${m.id}`,
         detail: m.hostId === user.id ? "You are the host" : `With ${m.host.name}`,
@@ -154,6 +152,7 @@ export async function feedForToken(token: string, now = new Date()): Promise<str
       timeZone: m.timeZone,
       recurrence: m.recurrence as Recurrence,
       sequence: m.icsSequence,
+      changes: changesFor(m),
       link: new URL(`/m/${m.code}`, app).toString(),
     })),
     due.map((a) => ({

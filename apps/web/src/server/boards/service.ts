@@ -445,9 +445,15 @@ export async function setMemberRole(
   memberId: string,
   role: "editor" | "viewer" | "removed" | null,
 ) {
+  // Choosing what someone may do while the link is off gives them the board by name.
+  const board = await db().board.findUnique({
+    where: { id: boardId },
+    select: { linkAccess: true },
+  });
+  const named = board?.linkAccess === "none" && (role === "editor" || role === "viewer");
   const res = await db().boardMember.updateMany({
     where: { id: memberId, boardId },
-    data: { role },
+    data: { role, ...(named ? { direct: true } : {}) },
   });
   if (res.count > 0) await closeBoardConnections(boardId);
   return res.count > 0;

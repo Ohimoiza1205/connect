@@ -390,6 +390,7 @@ model Meeting {
   recordings MeetingRecording[]
   days       MeetingDay[]
   visits     MeetingVisit[]
+  changes    MeetingChange[]
   board      Board?
   /// Set for a class's standing meeting (Phase 11).
   classroom  Classroom?
@@ -434,6 +435,20 @@ model MeetingDay {
   @@unique([meetingId, day])
   @@index([day])
   @@map("meeting_day")
+}
+
+/// One date of a repeating meeting that is not like the others (D-065): moved, or left out when
+/// startsAt is null. `day` is the day the repeat puts it on, YYYY-MM-DD in the meeting's time zone.
+model MeetingChange {
+  meetingId   String
+  meeting     Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  day         String
+  startsAt    DateTime?
+  durationMin Int?
+  createdAt   DateTime  @default(now())
+
+  @@id([meetingId, day])
+  @@map("meeting_change")
 }
 
 /// Someone with an account was in a meeting on this day. It decides which notes they may read; no
@@ -917,6 +932,12 @@ model Notification {
   href      String
   createdAt DateTime  @default(now())
   readAt    DateTime?
+  /// The time the news is about, shown on the reader's own clock in place of the body (D-065).
+  aboutAt     DateTime?
+  aboutMin    Int?
+  aboutRepeat String?
+  /// The time it was before.
+  wasAt       DateTime?
 
   @@index([createdAt])
   @@index([userId, createdAt])

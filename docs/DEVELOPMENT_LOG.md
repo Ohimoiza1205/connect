@@ -377,6 +377,15 @@ The owner chose to see a hosting plan before anything goes live.
 - Tests: `e2e/grading.spec.ts` (computer and phone), `src/lib/marks.test.ts`, more in `e2e/board.spec.ts`.
 - Open: marking with a real stylus.
 
+## 2026-12-23: App, round 8 (D-065)
+
+- One date of a repeating meeting can be moved, left out and put back: `src/server/meetings/series.ts`, `components/meetings/one-date-form.tsx`.
+- Honest emails about changes, times on the reader's clock (`src/server/notify/when.ts`).
+- Meetings lists with people and drawings (`src/server/meetings/faces.ts`), search in meeting notes, "Not here yet" in a call (`src/server/calls/missing.ts`), a word about double booking (`/api/me/busy`).
+- Migrations `20261223240000_one_date`, `20261223241000_news_time`.
+- Tests: `src/server/meetings/series.test.ts`, more in `e2e/meetings.spec.ts`, `e2e/search.spec.ts`, `e2e/call-truth.spec.ts`.
+- Open: answering an invitation, more kinds of repeat.
+
 ## 2026-12-23: Parents of 12-year-olds, round 12 (D-066)
 
 - `src/server/guardian.ts`, `src/server/parent-access.ts`, page `/parent`, a new question page for parents, a waiting page that moves on by itself.

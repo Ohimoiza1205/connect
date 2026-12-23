@@ -1,5 +1,14 @@
 import { expect, test, type Browser } from "@playwright/test";
-import { callMenu, databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import {
+  callMenu,
+  databaseUrl,
+  finishWelcome,
+  latestEmail,
+  openPeople,
+  randomIp,
+  signIn,
+  testEmail,
+} from "./helpers";
 
 // D-055: what the call says is true, hands are dealt with in order, and the whiteboard and the
 // chat survive leaving, coming back and breakout rooms.
@@ -121,4 +130,62 @@ test("hands, the board, the chat and the camera in a call with breakout rooms", 
   await mia.keyboard.press("Enter");
   await host.getByRole("button", { name: /Why is it minus two\?/ }).click();
   await expect(host.getByRole("log")).toContainText("Why is it minus two?");
+});
+
+test("the host sees who is still missing, and tells them once", async ({ browser }) => {
+  const [host, ines] = await Promise.all([open(browser), open(browser)]);
+  const [inesMail, lateMail] = [testEmail("came"), testEmail("late")];
+  await Promise.all([
+    signIn(host, testEmail("misshost")).then(() => finishWelcome(host, "Holly Hart", 4, 1980)),
+    signIn(ines, inesMail).then(() => finishWelcome(ines, "Ines Moreau", 4, 1980)),
+  ]);
+  await expect(host).toHaveURL(/\/home$/);
+  await expect(ines).toHaveURL(/\/home$/);
+  await host.goto("/meetings/new");
+  await host.getByLabel("Title").fill("Budget hour");
+  await host.getByLabel("Invite people").fill(`${inesMail}, ${lateMail}`);
+  await host.getByRole("button", { name: "Schedule meeting" }).click();
+  await expect(host.getByText("Saved", { exact: true })).toBeVisible();
+  await host.getByRole("link", { name: "Start meeting" }).click();
+  await host.getByRole("button", { name: "Start meeting" }).click();
+  await expect(host.getByRole("toolbar", controls)).toBeVisible();
+  const url = host.url();
+  await openPeople(host);
+  const missing = host.getByRole("region", { name: "Not here yet" });
+  await expect(missing.getByRole("listitem")).toHaveCount(2);
+
+  await ines.goto(url);
+  await ines.getByRole("button", { name: "Join now" }).click();
+  await expect(ines.getByRole("toolbar", controls)).toBeVisible();
+  await expect(missing.getByRole("listitem")).toHaveText([lateMail]);
+  // Who else was asked is for the host alone.
+  await openPeople(ines);
+  await expect(ines.getByRole("button", { name: "Copy the link for someone else" })).toBeVisible();
+  await expect(ines.getByRole("region", { name: "Not here yet" })).toHaveCount(0);
+  const code = url.split("/m/")[1]!;
+  expect((await ines.request.get(`/api/meetings/${code}/missing`)).status()).toBe(403);
+
+  const since = Date.now() - 1000;
+  await missing.getByRole("button", { name: "Tell them you are here" }).click();
+  await expect(missing.getByRole("button", { name: "They were told" })).toBeDisabled();
+  expect(
+    (await latestEmail(lateMail, /^Holly Hart is waiting: Budget hour/, since)).text,
+  ).toContain(`/m/${code}`);
+  const again = await host.evaluate(
+    async (c) => (await fetch(`/api/meetings/${c}/missing`, { method: "POST" })).status,
+    code,
+  );
+  expect(again).toBe(429);
+
+  // Someone the host asked and who came is someone they can find by name afterwards.
+  const found = await host.evaluate(async () => {
+    const res = await fetch("/api/me/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ q: "Moreau" }),
+    });
+    return ((await res.json()) as { hits: { kind: string; title: string }[] }).hits;
+  });
+  expect(found).toMatchObject([{ kind: "person", title: "Ines Moreau" }]);
+  for (const p of [host, ines]) await p.context().close();
 });

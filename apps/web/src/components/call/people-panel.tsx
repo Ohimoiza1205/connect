@@ -2,6 +2,7 @@
 import { Track, type Participant } from "livekit-client";
 import { useState } from "react";
 import { CallIcon } from "./icons";
+import { CopyLink, MissingPeople } from "./missing";
 import { isModRole, type Permissions, type Waiting } from "./roles";
 import { ReportInCall } from "./report-in-call";
 import { CallAvatar } from "./tile";
@@ -25,9 +26,11 @@ export function PeoplePanel(props: {
   waiting: Waiting[];
   locked: boolean;
   perms: Permissions;
-  code: string;
   /** The whiteboard is open and only the hosts draw, so a pen can be given to one person. */
   choosePens: boolean;
+  code: string;
+  /** A call between two people: its link is nobody else's to use. */
+  direct: boolean;
   onDecide: (id: string, admit: boolean) => void;
   onModerate: (body: ModerateBody) => Promise<void>;
 }) {
@@ -219,6 +222,18 @@ export function PeoplePanel(props: {
           );
         })}
       </ul>
+      {props.direct ? null : (
+        <div className="mt-3">
+          <CopyLink />
+        </div>
+      )}
+      {props.isHost ? (
+        <MissingPeople
+          code={props.code}
+          present={props.everyone.length + props.waiting.length}
+          guests={props.everyone.some((p) => roleOf(p) === "guest")}
+        />
+      ) : null}
       {props.isMod ? (
         <details className="group mt-5 border-t border-[#3c4043] pt-2">
           <summary className="flex min-h-12 cursor-pointer list-none items-center rounded-md font-semibold [&::-webkit-details-marker]:hidden">

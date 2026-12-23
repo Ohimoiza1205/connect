@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { LogoLoader } from "@/components/brand/logo";
 import { AppIcon } from "@/components/app/icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -234,10 +233,10 @@ export function SignInFlow({
   if (step === "checking" || step === "done") {
     return (
       <div data-auth-step={step} className="connect-step flex min-h-72 items-center">
-        <LogoLoader
-          label={step === "checking" ? "Checking your code" : "Signing you in"}
-          className="items-start"
-        />
+        {/* The ring beside it is what moves: one thing at a time. */}
+        <p role="status" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
+          {step === "checking" ? "Checking your code" : "Signing you in"}
+        </p>
       </div>
     );
   }

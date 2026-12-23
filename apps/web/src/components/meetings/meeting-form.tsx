@@ -5,6 +5,8 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import { Field, Select, TextInput } from "@/components/auth/parts";
 import { AppIcon } from "@/components/app/icons";
 import { Button } from "@/components/ui/button";
+import { AlreadyBusy, timeIn, type Time } from "./busy";
+import { DURATIONS, durationLabel } from "./durations";
 import { InvitePeople, type Pickable } from "./invite-people";
 import { saveMeeting, type MeetingFormState } from "@/server/actions/meetings";
 
@@ -26,14 +28,6 @@ export interface MeetingFormValues {
   hasPasscode: boolean;
 }
 
-const DURATIONS = [15, 30, 45, 60, 90, 120, 180];
-const durationLabel = (m: number) =>
-  m < 60
-    ? `${m} minutes`
-    : m % 60 === 0
-      ? `${m / 60} hour${m === 60 ? "" : "s"}`
-      : `${Math.floor(m / 60)} h ${m % 60} min`;
-
 /** Schedule or edit a meeting (F5). Security options follow D-025. */
 export function MeetingForm({
   values,
@@ -50,6 +44,12 @@ export function MeetingForm({
     {},
   );
   const [passcodeMode, setPasscodeMode] = useState(values.hasPasscode ? "keep" : "off");
+  const [at, setAt] = useState<Time>({
+    date: values.date,
+    time: values.time,
+    durationMin: values.durationMin,
+    timeZone: values.timeZone,
+  });
   const [lobby, setLobby] = useState(values.lobby);
   const form = useRef<HTMLFormElement>(null);
   // Something to correct: go to it, rather than leave the person at the button.
@@ -78,6 +78,7 @@ export function MeetingForm({
       className="space-y-6"
       noValidate
       action={action}
+      onChange={(e) => setAt(timeIn(e.currentTarget, values.timeZone))}
       onSubmit={(e) => {
         // Sent by hand so that a problem does not empty what was typed.
         e.preventDefault();
@@ -129,6 +130,8 @@ export function MeetingForm({
           </Select>
         </Field>
       </div>
+
+      <AlreadyBusy at={at} except={values.id} />
 
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <Field label="Repeat" htmlFor="recurrence">

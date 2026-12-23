@@ -38,7 +38,7 @@ export default async function HomePage() {
       select: { tipsOff: true, tipDismissals: { select: { tipId: true } } },
     }),
     db().meetingAttendee.findFirst({
-      where: { userId: user.id, role: { not: "host" }, state: "admitted" },
+      where: { userId: user.id, role: { not: "host" }, state: { in: ["admitted", "ended"] } },
       select: { id: true },
     }),
     db().meeting.findFirst({
@@ -117,7 +117,7 @@ export default async function HomePage() {
             <LeadWork n={lead} now={now} timeZone={timeZone} />
           ) : live.length > 0 ? null : (
             <p className="text-[1.75rem] leading-tight font-semibold tracking-tight">
-              No meetings coming up
+              Nothing planned today
             </p>
           )}
         </div>

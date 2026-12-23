@@ -177,80 +177,82 @@ async function TeacherView({
           maxMb={MAX_MB}
         />
       )}
-      <section aria-labelledby="work-h" className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 id="work-h" className="text-lg font-semibold tracking-tight">
-              Student work
-            </h2>
-            <p className="text-text-2">
-              {rows.length === 0
-                ? "No students in this class yet."
-                : `${handedIn} of ${rows.length} turned in.`}
-              {handedIn > 0 && waiting === 0 ? (
-                <>
-                  {" "}
-                  {handedIn === 1 ? "It is" : "All of it is"} returned.{" "}
-                  <Link
-                    href={`/classes/${classId}/grades`}
-                    className="font-medium text-accent hover:underline"
-                  >
-                    See the grades
-                  </Link>
-                </>
-              ) : null}
-            </p>
-          </div>
-          {toGrade && !archived ? (
-            <Link
-              href={`${base}/students/${toGrade.student.id}`}
-              className={buttonVariants({ size: "lg" })}
-            >
-              Grade {waiting} {waiting === 1 ? "student" : "students"}
-            </Link>
-          ) : null}
-        </div>
-        {GROUPS.map(([group, title]) => {
-          const people = sorted.filter((r) => r.group === group);
-          if (people.length === 0) return null;
-          return (
-            <section key={group} aria-labelledby={`g-${group}`}>
-              <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 border-b border-border-subtle">
-                <h3 id={`g-${group}`} className="font-medium">
-                  {title} <span className="font-normal text-text-2">{people.length}</span>
-                </h3>
-                {group === "missing" && !archived ? (
-                  <RemindForm action={remindMissingAction.bind(null, classId, a.id)} />
-                ) : null}
-              </div>
-              <ul className="grid gap-x-6 sm:grid-cols-2">
-                {people.map(({ student, submission: s, status }) => (
-                  <li key={student.id}>
+      {!a.publishedAt ? null : (
+        <section aria-labelledby="work-h" className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="work-h" className="text-lg font-semibold tracking-tight">
+                Student work
+              </h2>
+              <p className="text-text-2">
+                {rows.length === 0
+                  ? "No students in this class yet."
+                  : `${handedIn} of ${rows.length} turned in.`}
+                {handedIn > 0 && waiting === 0 ? (
+                  <>
+                    {" "}
+                    {handedIn === 1 ? "It is" : "All of it is"} returned.{" "}
                     <Link
-                      href={`${base}/students/${student.id}`}
-                      className="-mx-2 flex min-h-14 items-center gap-3 rounded-lg px-2 hover:bg-surface"
+                      href={`/classes/${classId}/grades`}
+                      className="font-medium text-accent hover:underline"
                     >
-                      <Avatar id={student.id} name={student.name} size={36} />
-                      <span className="min-w-0 flex-1 truncate font-medium">{student.name}</span>
-                      {status === "turned_in_late" ? (
-                        <span className="text-sm text-danger">Late</span>
-                      ) : null}
-                      {s && s.grade !== null ? (
-                        <span className="tabular-nums">
-                          {gradeText(s.grade, a.points)}
-                          {isDraftGrade(s) ? (
-                            <span className="text-sm text-text-2"> draft</span>
-                          ) : null}
-                        </span>
-                      ) : null}
+                      See the grades
                     </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </section>
+                  </>
+                ) : null}
+              </p>
+            </div>
+            {toGrade && !archived ? (
+              <Link
+                href={`${base}/students/${toGrade.student.id}`}
+                className={buttonVariants({ size: "lg" })}
+              >
+                Grade {waiting} {waiting === 1 ? "student" : "students"}
+              </Link>
+            ) : null}
+          </div>
+          {GROUPS.map(([group, title]) => {
+            const people = sorted.filter((r) => r.group === group);
+            if (people.length === 0) return null;
+            return (
+              <section key={group} aria-labelledby={`g-${group}`}>
+                <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 border-b border-border-subtle">
+                  <h3 id={`g-${group}`} className="font-medium">
+                    {title} <span className="font-normal text-text-2">{people.length}</span>
+                  </h3>
+                  {group === "missing" && !archived ? (
+                    <RemindForm action={remindMissingAction.bind(null, classId, a.id)} />
+                  ) : null}
+                </div>
+                <ul className="grid gap-x-6 sm:grid-cols-2">
+                  {people.map(({ student, submission: s, status }) => (
+                    <li key={student.id}>
+                      <Link
+                        href={`${base}/students/${student.id}`}
+                        className="-mx-2 flex min-h-14 items-center gap-3 rounded-lg px-2 hover:bg-surface"
+                      >
+                        <Avatar id={student.id} name={student.name} size={36} />
+                        <span className="min-w-0 flex-1 truncate font-medium">{student.name}</span>
+                        {status === "turned_in_late" ? (
+                          <span className="text-sm text-danger">Late</span>
+                        ) : null}
+                        {s && s.grade !== null ? (
+                          <span className="tabular-nums">
+                            {gradeText(s.grade, a.points)}
+                            {isDraftGrade(s) ? (
+                              <span className="text-sm text-text-2"> draft</span>
+                            ) : null}
+                          </span>
+                        ) : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </section>
+      )}
     </>
   );
 }

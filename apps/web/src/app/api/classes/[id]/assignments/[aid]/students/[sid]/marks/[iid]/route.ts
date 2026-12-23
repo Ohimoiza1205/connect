@@ -9,7 +9,7 @@ import { stampOf } from "@/server/stamp";
 type Ctx = { params: Promise<{ id: string; aid: string; sid: string; iid: string }> };
 
 /** Long lines are many numbers; this holds the most that readMarks takes. */
-const MAX_BYTES = 256 * 1024;
+const MAX_BYTES = 512 * 1024;
 const isId = (s: string) => /^[0-9a-f-]{36}$/.test(s);
 
 /** What the teachers of the class wrote on one handed-in piece of work, as it is stored now. */

@@ -91,14 +91,24 @@ export function NewAssignment({
     if (working.current) return;
     working.current = true;
     setError(null);
+    // An address that was typed and not added with the button is meant as well.
+    const typed = open === "link" ? url.trim() : "";
+    const all: Thing[] = typed
+      ? [...things, { key: count.current++, kind: "link", url: typed, name: typed }]
+      : things;
+    if (typed) {
+      setUrl("");
+      setOpen(null);
+    }
+    setThings(all);
     try {
       setBusy("Saving");
       const saved = await keep(kept.current, fd);
       if ("error" in saved) return setError(saved.error);
       kept.current = saved.id;
       const left: Thing[] = [];
-      for (const [i, t] of things.entries()) {
-        setBusy(things.length > 1 ? `Adding ${i + 1} of ${things.length}` : `Adding ${t.name}`);
+      for (const [i, t] of all.entries()) {
+        setBusy(all.length > 1 ? `Adding ${i + 1} of ${all.length}` : `Adding ${t.name}`);
         const wrong = await send(t, saved.id).catch(() => "This did not get through.");
         if (wrong) left.push({ ...t, error: wrong });
       }
@@ -125,6 +135,10 @@ export function NewAssignment({
     <form
       className="max-w-xl space-y-5"
       aria-busy={busy !== null}
+      // Enter in a one-line field would give the work to the whole class. The button does that.
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         const button = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;

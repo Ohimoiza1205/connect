@@ -212,7 +212,8 @@ export async function readNotebook(a: Access): Promise<NotebookData> {
 }
 
 /**
- * Who else a to-do can be given to. Only a host may give one, to people who came, and only to
+ * Who else a to-do can be given to. Only a host may give one, to people who came or were asked by
+ * name, and only to
  * someone they could also write to: an adult cannot put a task on the list of a child they share
  * no class with.
  */
@@ -229,7 +230,17 @@ async function helpers(a: Access): Promise<{ id: string; name: string }[]> {
     take: 200,
     select: { userId: true },
   });
-  const ids = places.map((p) => p.userId).filter((x): x is string => x !== null);
+  // By address it stays unsaid whether there is an account behind it, until they come.
+  const asked =
+    a.meeting.hostId === a.me.id
+      ? await prisma.meetingInvite.findMany({
+          where: { meetingId: a.meeting.id, byName: true, userId: { not: null } },
+          select: { userId: true },
+        })
+      : [];
+  const ids = [
+    ...new Set([...places, ...asked].map((p) => p.userId).filter((x): x is string => x !== null)),
+  ];
   if (ids.length === 0) return [];
   const [me, users, blocks, shared] = await Promise.all([
     prisma.user.findUnique({ where: { id: a.me.id }, select: { isMinor: true } }),

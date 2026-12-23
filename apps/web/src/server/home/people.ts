@@ -9,15 +9,17 @@ export const PEOPLE_TO_PICK = 500;
 
 /**
  * People this person already knows and may reach now, most recent first: conversations, then
- * calls, then classmates. Never a directory: strangers and email addresses do not appear, and
- * blocks and the rules for under-18s apply exactly as they do when calling (COM-05).
+ * calls and planned meetings, then classmates. Never a directory: strangers and email addresses
+ * do not appear, and blocks and the rules for under-18s apply exactly as they do when calling
+ * (COM-05). A meeting counts between its host and someone the host asked by name or address who
+ * then came. Sharing a link with a crowd makes nobody known to anybody.
  */
 export async function peopleFor(
   me: { id: string; isMinor?: boolean | null },
   take = 6,
 ): Promise<Person[]> {
   const prisma = db();
-  const [conversations, calls, memberships] = await Promise.all([
+  const [conversations, calls, asked, wasAsked, memberships] = await Promise.all([
     prisma.conversation.findMany({
       where: { members: { some: { userId: me.id } }, messages: { some: {} } },
       orderBy: { lastMessageAt: "desc" },
@@ -29,6 +31,18 @@ export async function peopleFor(
       orderBy: { createdAt: "desc" },
       take: 30,
       select: { createdAt: true, callerId: true, calleeId: true },
+    }),
+    prisma.meetingInvite.findMany({
+      where: { userId: { not: null }, meeting: { hostId: me.id, visits: { some: {} } } },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      select: { userId: true, meetingId: true },
+    }),
+    prisma.meetingInvite.findMany({
+      where: { userId: me.id, meeting: { visits: { some: { userId: me.id } } } },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: { meetingId: true, meeting: { select: { hostId: true } } },
     }),
     prisma.classMember.findMany({
       where: { userId: me.id, state: "active", classroom: { archivedAt: null } },
@@ -45,6 +59,27 @@ export async function peopleFor(
     saw(c.members.find((m) => m.userId !== me.id)?.userId, c.lastMessageAt);
   }
   for (const c of calls) saw(c.callerId === me.id ? c.calleeId : c.callerId, c.createdAt);
+
+  const pairs = new Map<string, string[]>();
+  const pair = (meetingId: string, came: string, other: string) => {
+    const key = `${meetingId} ${came}`;
+    pairs.set(key, [...(pairs.get(key) ?? []), other]);
+  };
+  for (const i of asked) pair(i.meetingId, i.userId!, i.userId!);
+  for (const i of wasAsked) pair(i.meetingId, me.id, i.meeting.hostId);
+  const visits = pairs.size
+    ? await prisma.meetingVisit.findMany({
+        where: {
+          meetingId: { in: [...asked, ...wasAsked].map((i) => i.meetingId) },
+          userId: { in: [me.id, ...asked.map((i) => i.userId!)] },
+        },
+        take: 1000,
+        orderBy: { day: "desc" },
+      })
+    : [];
+  for (const v of visits)
+    for (const other of pairs.get(`${v.meetingId} ${v.userId}`) ?? [])
+      saw(other, new Date(`${v.day}T00:00:00Z`));
 
   const classIds = memberships.map((m) => m.classId);
   const [recent, classmates] = await Promise.all([

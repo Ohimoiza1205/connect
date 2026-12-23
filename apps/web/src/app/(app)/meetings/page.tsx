@@ -4,14 +4,15 @@ import Link from "next/link";
 import { AppIcon } from "@/components/app/icons";
 import { AutoRefresh } from "@/components/messages/forms";
 import { JoinBox } from "@/components/meetings/join-box";
-import { MeetingList, NowRow } from "@/components/meetings/meeting-list";
+import { MeetingList, NowRow, PastList } from "@/components/meetings/meeting-list";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { clock, dayWord } from "@/lib/relative-time";
+import { clock } from "@/lib/relative-time";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { endEmptyMeetings, startInstantMeeting } from "@/server/actions/meetings";
 import { db } from "@/server/db";
 import { whoIsHere } from "@/server/calls/presence";
 import { SLOW_DOWN } from "@/server/limits";
+import { cameTo, facesFor } from "@/server/meetings/faces";
 import { pastFor, upcomingFor } from "@/server/meetings/service";
 import { requireActiveUser } from "@/server/session";
 
@@ -46,7 +47,14 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
   const empty = near.filter((m) => m.kind === "instant" && people.get(m.id) === 0).reverse();
   const later = upcoming.filter((m) => m.kind !== "instant" && !soon(m));
   const listed = new Set(upcoming.map((m) => m.id));
-  const over = past.filter((m) => !listed.has(m.id));
+  const over = past.filter((m) => m.day || !listed.has(m.id));
+  const [faces, came] = await Promise.all([
+    facesFor(user, [...current, ...later]),
+    cameTo(
+      user.id,
+      over.filter((m) => m.isHost).map((m) => ({ meetingId: m.id, day: m.day })),
+    ),
+  ]);
   return (
     <div>
       <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">Meetings</h1>
@@ -81,7 +89,7 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
           </p>
         ) : null}
       </section>
-      <div className="mt-10 max-w-3xl space-y-12">
+      <div className="mt-10 space-y-12">
         {current.length > 0 ? (
           <section aria-labelledby="now-h">
             <h2 id="now-h" className="text-lg font-semibold tracking-tight">
@@ -93,6 +101,7 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
                   key={m.id}
                   meeting={m}
                   people={people.get(m.id)!}
+                  faces={faces.get(m.id)}
                   timeZone={timeZone}
                   now={now}
                 />
@@ -154,7 +163,7 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
             Coming up
           </h2>
           {later.length > 0 ? (
-            <MeetingList meetings={later} timeZone={timeZone} now={now} />
+            <MeetingList meetings={later} faces={faces} timeZone={timeZone} now={now} />
           ) : (
             <p className="text-text-2">Nothing planned.</p>
           )}
@@ -164,35 +173,7 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
             <h2 id="past-h" className="mb-2 text-lg font-semibold tracking-tight">
               Earlier
             </h2>
-            <ul>
-              {over.map((m) => (
-                <li
-                  key={m.id}
-                  className="flex min-h-15 items-center gap-4 border-b border-border-subtle py-2"
-                >
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={`/meetings/${m.id}`}
-                      className="block truncate font-medium hover:underline"
-                    >
-                      {m.title}
-                    </Link>
-                    <p className="text-sm text-text-2">
-                      {day(m.at, now, timeZone)}, {m.isHost ? "you hosted" : `with ${m.hostName}`}
-                    </p>
-                  </div>
-                  {m.boardId ? (
-                    <Link
-                      href={`/boards/${m.boardId}`}
-                      className={buttonVariants({ variant: "ghost", className: "min-h-11 px-3" })}
-                    >
-                      <AppIcon name="boards" />
-                      Whiteboard<span className="sr-only"> from {m.title}</span>
-                    </Link>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+            <PastList meetings={over} came={came} timeZone={timeZone} now={now} />
           </section>
         ) : null}
         {cancelled.length > 0 ? (
@@ -217,9 +198,4 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
       </div>
     </div>
   );
-}
-
-function day(at: Date, now: Date, timeZone: string) {
-  const w = dayWord(at, now, timeZone);
-  return w[0]!.toUpperCase() + w.slice(1);
 }

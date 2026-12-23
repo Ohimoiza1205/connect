@@ -6,6 +6,7 @@ import { clock, dayWord } from "@/lib/relative-time";
 import { cn } from "@/lib/cn";
 import { markAllReadAction } from "@/server/actions/notifications";
 import { listNotifications } from "@/server/notify/service";
+import { newsBody } from "@/server/notify/when";
 import type { NotificationType } from "@/server/notify/types";
 import { requireActiveUser } from "@/server/session";
 
@@ -84,9 +85,9 @@ export default async function NotificationsPage() {
                         {n.readAt ? null : <span className="sr-only">Unread: </span>}
                         {n.title}
                       </span>
-                      {n.body ? (
-                        <span className="line-clamp-2 text-sm text-text-2">{n.body}</span>
-                      ) : null}
+                      <span className="line-clamp-2 text-sm text-text-2 empty:hidden">
+                        {newsBody(n, timeZone, now)}
+                      </span>
                     </span>
                     <time
                       dateTime={n.createdAt.toISOString()}

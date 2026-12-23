@@ -26,12 +26,22 @@ export async function isConnected(
 ): Promise<boolean> {
   const rooms = roomService();
   if (!rooms) return false;
+  return (await connectedIds(meeting)).has(attendeeId);
+}
+
+/** Everyone in a meeting now, its breakout rooms included, by the id of their place in it. */
+export async function connectedIds(meeting: {
+  id: string;
+  breakoutCount: number;
+}): Promise<Set<string>> {
+  const rooms = roomService();
+  if (!rooms) return new Set();
   const people = await Promise.all(
     allRooms(meeting.id, meeting.breakoutCount).map((r) =>
       rooms.listParticipants(r).catch(() => []),
     ),
   );
-  return people.flat().some((p) => p.identity === attendeeId);
+  return new Set(people.flat().map((p) => p.identity));
 }
 
 /** Drop one person from every room of a meeting and from its whiteboard. */

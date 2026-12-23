@@ -153,6 +153,8 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
     who: "00000000-0000-4000-8000-000000000000",
     reason: "spam",
   });
+  await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/missing`);
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/missing`);
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/notes`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/notes`, {
     kind: "note",
@@ -204,6 +206,7 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(anon, "POST", `/api/boards/${boardId}/ticket`);
   await apiRefused(anon, "GET", `/api/boards/${boardId}/picture`);
   await apiRefused(anon, "GET", "/api/account/export");
+  await apiRefused(anon, "POST", "/api/me/busy", { date: "2027-01-04", time: "10:00" });
 
   await Promise.all([t.ctx.close(), s.ctx.close(), x.ctx.close(), anonCtx.close()]);
 });

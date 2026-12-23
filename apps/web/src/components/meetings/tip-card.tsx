@@ -8,33 +8,30 @@ import type { Tip } from "@/server/tips";
  */
 export function TipCard({ tip }: { tip: Tip }) {
   return (
-    <aside
-      aria-labelledby={`tip-${tip.id}`}
-      className="rounded-lg border border-accent/40 bg-accent-subtle px-4 py-3"
-    >
+    <aside aria-labelledby={`tip-${tip.id}`} className="border-t border-border-subtle pt-5">
       <p id={`tip-${tip.id}`} className="font-semibold">
-        Tip: {tip.title}
+        {tip.title}
       </p>
       <p className="mt-1 text-sm text-text-2">{tip.body}</p>
-      <form action={dismissTip} className="mt-3 flex flex-wrap items-center gap-3">
+      <form action={dismissTip} className="mt-2 flex flex-wrap items-center gap-x-5">
         <input type="hidden" name="tipId" value={tip.id} />
         <button
           type="submit"
           name="never"
           value="on"
-          className="mr-auto h-11 text-sm text-text-2 underline hover:text-text"
+          className="order-last h-11 text-sm text-text-2 hover:text-text hover:underline"
         >
           Don&apos;t show tips again
         </button>
         {tip.href ? (
-          <Link href={tip.href} className="text-sm font-medium text-accent underline">
+          <Link
+            href={tip.href}
+            className="inline-flex h-11 items-center font-medium text-accent hover:underline"
+          >
             Show me
           </Link>
         ) : null}
-        <button
-          type="submit"
-          className="h-11 rounded-md bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover"
-        >
+        <button type="submit" className="h-11 font-medium text-accent hover:underline">
           OK
         </button>
       </form>

@@ -9,7 +9,7 @@ export function zones(ids = Intl.supportedValuesOf("timeZone")): Zone[] {
       try {
         name =
           new Intl.DateTimeFormat("en-US", { timeZone: id, timeZoneName: "longGeneric" })
-            .formatToParts(0)
+            .formatToParts(new Date())
             .find((p) => p.type === "timeZoneName")?.value ?? "";
       } catch {
         // An older engine: the city is enough.

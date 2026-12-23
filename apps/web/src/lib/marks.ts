@@ -11,7 +11,8 @@ export type Mark =
 export const FULL = 10_000;
 /** The same number of pages as a PDF shows. */
 export const MAX_PAGES = 30;
-const MAX_MARKS = 500;
+/** Every stroke of the pen is one, so a long page of handwriting has many. */
+const MAX_MARKS = 2000;
 const MAX_NOTE = 2000;
 const MAX_LINE = 2000;
 const MAX_ALL_POINTS = 20_000;

@@ -21,6 +21,7 @@ export async function meetingForViewer(id: string, viewer: { id: string; email: 
     where: { id },
     include: {
       host: { select: { id: true, name: true, email: true } },
+      changes: { orderBy: { day: "asc" } },
       classroom: {
         select: {
           members: { where: { userId: viewer.id, state: "active" }, select: { id: true } },
@@ -28,7 +29,12 @@ export async function meetingForViewer(id: string, viewer: { id: string; email: 
       },
       invites: { orderBy: { createdAt: "asc" } },
       attendees: { where: { userId: viewer.id }, select: { state: true, askFirst: true } },
-      visits: { where: { userId: viewer.id }, select: { day: true }, take: 1 },
+      visits: {
+        where: { userId: viewer.id },
+        select: { day: true },
+        orderBy: { day: "desc" },
+        take: 1,
+      },
       board: { select: { id: true, editedAt: true } },
     },
   });

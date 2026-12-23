@@ -151,3 +151,61 @@ test("one line becomes a meeting, and settings are found by plain words", async 
   await expect(page).toHaveURL(/\/home$/);
   await p.ctx.close();
 });
+
+test("words written in a meeting are found by those who may read them, and only by them", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name === "phone", "access rules do not depend on the screen");
+  const [host, guest, late] = await Promise.all([
+    person(browser, "notehost", "Hana Notes"),
+    person(browser, "notecame", "Cleo Notes"),
+    person(browser, "notelate", "Lars Notes"),
+  ]);
+  await host.page.goto("/meetings/new");
+  await host.page.getByLabel("Title").fill("Studio hour");
+  await host.page.getByLabel("Repeat").selectOption("weekly");
+  await host.page.getByLabel("Invite people").fill(late.email);
+  await host.page.getByRole("button", { name: "Schedule meeting" }).click();
+  await expect(host.page.getByText("Saved", { exact: true })).toBeVisible();
+  const id = new URL(host.page.url()).pathname.split("/").at(-1)!;
+  // A week ago: the host and Cleo met, and something was written down. Lars was asked since.
+  const day = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
+  await sql(`UPDATE meeting SET "startsAt" = "startsAt" - interval '14 days' WHERE id = $1`, [id]);
+  for (const who of [host, guest]) {
+    await sql(
+      `INSERT INTO meeting_visit ("meetingId", "userId", day)
+       SELECT $1, id, $2 FROM "user" WHERE email = $3`,
+      [id, day, who.email],
+    );
+  }
+  const [{ day_id }] = (await sql<{ day_id: string }>(
+    `INSERT INTO meeting_day (id, "meetingId", day, "updatedAt")
+     VALUES (gen_random_uuid(), $1, $2, now()) RETURNING id AS day_id`,
+    [id, day],
+  )) as [{ day_id: string }];
+  await sql(
+    `INSERT INTO meeting_note (id, "dayId", "authorId", text)
+     SELECT gen_random_uuid(), $1, id, 'The quokka logo won' FROM "user" WHERE email = $2`,
+    [day_id, host.email],
+  );
+  for (const p of [host, guest]) {
+    const { hits } = await search(p.page, "quokka");
+    expect(hits).toMatchObject([
+      { kind: "note", title: "The quokka logo won", href: `/meetings/${id}#day-${day}` },
+    ]);
+    expect(hits[0]!.detail).toContain("Studio hour");
+  }
+  expect((await search(late.page, "quokka")).hits).toEqual([]);
+
+  // The day it was held is found again under Earlier, by who was there. Lars has nothing there.
+  await host.page.goto("/meetings");
+  const earlier = (p: Page) => p.getByRole("region", { name: "Earlier" });
+  await expect(earlier(host.page).getByRole("link")).toHaveCount(1);
+  await expect(earlier(host.page).getByRole("link")).toContainText("with Cleo Notes");
+  await guest.page.goto("/meetings");
+  await expect(earlier(guest.page).getByRole("link")).toContainText("with Hana Notes");
+  await late.page.goto("/meetings");
+  await expect(late.page.getByRole("link", { name: /Studio hour/ })).toBeVisible();
+  await expect(earlier(late.page)).toHaveCount(0);
+  for (const p of [host, guest, late]) await p.ctx.close();
+});
