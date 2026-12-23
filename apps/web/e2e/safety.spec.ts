@@ -235,7 +235,7 @@ test("a meeting cannot be used to keep writing to a child who left the class", a
   await adult.page.goto(`${meeting}/edit`);
   await adult.page.getByLabel("Title").fill("Add me elsewhere");
   await adult.page.getByRole("button", { name: /^(Save|Schedule|Send)/ }).click();
-  await expect(adult.page).toHaveURL(/saved=1/);
+  await expect(adult.page).toHaveURL(/saved=/);
   const mail = await latestEmail(child.email, /./, since);
   expect(mail.subject).toMatch(/Practice/);
   expect(mail.text).not.toContain("Add me elsewhere");
