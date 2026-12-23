@@ -4,6 +4,7 @@ import { Field, Select, TextInput } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
 import { steady } from "@/lib/steady";
 import { saveOneDate, type MeetingFormState } from "@/server/actions/meetings";
+import { AlreadyBusy, timeIn, type Time } from "./busy";
 import { DURATIONS, durationLabel } from "./durations";
 
 export type OneDate = {
@@ -16,13 +17,23 @@ export type OneDate = {
 };
 
 /** Moves one date of a repeating meeting and leaves the others alone (D-065). */
-export function OneDateForm({ id, dates }: { id: string; dates: OneDate[] }) {
+export function OneDateForm({
+  id,
+  dates,
+  timeZone,
+}: {
+  id: string;
+  dates: OneDate[];
+  timeZone: string;
+}) {
   const [state, action, pending] = useActionState<MeetingFormState, FormData>(
     steady(saveOneDate),
     {},
   );
   const [day, setDay] = useState(dates[0]!.day);
   const chosen = dates.find((d) => d.day === day) ?? dates[0]!;
+  const [typed, setTyped] = useState<{ day: string; at: Time } | null>(null);
+  const at = typed?.day === day ? typed.at : { ...chosen, timeZone };
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.error) form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
@@ -37,6 +48,10 @@ export function OneDateForm({ id, dates }: { id: string; dates: OneDate[] }) {
       className="space-y-6"
       noValidate
       action={action}
+      onChange={(e) => {
+        if ((e.target as HTMLElement).id !== "day")
+          setTyped({ day, at: timeIn(e.currentTarget, timeZone) });
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
@@ -89,6 +104,7 @@ export function OneDateForm({ id, dates }: { id: string; dates: OneDate[] }) {
           </Select>
         </Field>
       </div>
+      <AlreadyBusy at={at} except={id} />
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" size="lg" disabled={pending}>
           Move this date

@@ -1,6 +1,6 @@
 /** What a search finds. Only what the page needs to show and open it. */
 export type Hit = {
-  kind: "person" | "meeting" | "class" | "assignment" | "material" | "board" | "message";
+  kind: "person" | "meeting" | "note" | "class" | "assignment" | "material" | "board" | "message";
   id: string;
   title: string;
   detail: string;

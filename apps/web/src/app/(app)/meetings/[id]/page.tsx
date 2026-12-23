@@ -12,6 +12,7 @@ import { Notice } from "@/components/site/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogButton } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
+import { withPeople } from "@/lib/with-people";
 import { cancelMeetingAction, keepBoardAction, leaveOutDate } from "@/server/actions/meetings";
 import { copyableBoards, keptBoard } from "@/server/boards/service";
 import { db } from "@/server/db";
@@ -19,8 +20,9 @@ import { meetingForViewer } from "@/server/meetings/access";
 import { describeDay, describeWhen } from "@/server/meetings/format";
 import { nextOf, occurrenceOn, plainStart } from "@/server/meetings/series";
 import { notebookAccess, readNotebook } from "@/server/meetings/notebook";
+import { cameTo } from "@/server/meetings/faces";
 import { meetingLink } from "@/server/meetings/service";
-import type { Recurrence } from "@/server/meetings/time";
+import { utcToZoned, type Recurrence } from "@/server/meetings/time";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Meeting" };
@@ -75,7 +77,7 @@ export default async function MeetingPage({
       : [];
   const cancelled = m.status === "cancelled";
   const over = cancelled || m.status === "ended" || (m.kind === "scheduled" && m.startsAt && !next);
-  const [names, boards, notebook, kept] = await Promise.all([
+  const [names, boards, notebook, kept, held] = await Promise.all([
     isHost
       ? db().user.findMany({
           where: {
@@ -93,7 +95,24 @@ export default async function MeetingPage({
     m.board?.editedAt && !isHost ? copyableBoards(user.id) : [],
     notebookAccess(m.code, user).then((a) => (a ? readNotebook(a) : null)),
     isHost ? keptBoard(m.id) : null,
+    isHost
+      ? db().meetingVisit.findFirst({
+          where: { meetingId: m.id },
+          orderBy: { day: "desc" },
+          select: { day: true },
+        })
+      : null,
   ]);
+  // Days it was held on, from what this person may know: their own days, or all of the host's.
+  const lastMet = isHost ? held?.day : m.visits[0]?.day;
+  const lastWith =
+    isHost && lastMet
+      ? ((await cameTo(user.id, [{ meetingId: m.id, day: lastMet }])).get(`${m.id} ${lastMet}`) ??
+        [])
+      : [];
+  const todayNoon = new Date(`${utcToZoned(now, m.timeZone).date}T12:00:00Z`);
+  // Days before it begins, starting it is not what the page is for.
+  const near = !next || next.start.getTime() - now.getTime() < 15 * 60_000;
   const nameOf = new Map(names.map((n) => [n.id, n.name]));
   const asked = m.invites.some((i) => i.userId === user.id || i.email === user.email);
   const others = m.invites.length - (asked ? 1 : 0);
@@ -156,6 +175,12 @@ export default async function MeetingPage({
               : `, ${m.invites.length} invited`
             : ""}
         </p>
+        {lastMet ? (
+          <p className="mt-1 text-text-2">
+            Last met {dayWord(new Date(`${lastMet}T12:00:00Z`), todayNoon, "UTC")}
+            {lastWith.length > 0 ? ` with ${withPeople(lastWith.map((p) => p.name))}` : ""}
+          </p>
+        ) : null}
         {odd.length > 0 ? (
           <ul aria-label="Dates that are different" className="mt-3 space-y-1">
             {odd.map((o) => (
@@ -182,7 +207,10 @@ export default async function MeetingPage({
         ) : null}
         {!over ? (
           <div className="mt-6 flex flex-wrap gap-2.5">
-            <Link href={`/m/${m.code}`} className={buttonVariants({ size: "lg" })}>
+            <Link
+              href={`/m/${m.code}`}
+              className={buttonVariants({ variant: near ? "primary" : "secondary", size: "lg" })}
+            >
               {isHost ? "Start meeting" : "Join meeting"}
             </Link>
             {m.kind === "scheduled" ? (
@@ -206,8 +234,6 @@ export default async function MeetingPage({
       </div>
 
       <div className="space-y-10">
-        {notebook ? <PageNotebook code={m.code} initial={notebook} /> : null}
-
         {m.board?.editedAt && (isHost || mayKeep) ? (
           <section aria-labelledby="b-h">
             <h2 id="b-h" className="text-lg font-semibold tracking-tight">
@@ -218,7 +244,7 @@ export default async function MeetingPage({
                 <LeftOff
                   board={kept}
                   when={dayWord(new Date(kept.editedAt), new Date(), viewerZone)}
-                  className="mt-3 max-w-72"
+                  className="mt-3 max-w-xl"
                 />
               ) : (
                 <Link
@@ -242,6 +268,7 @@ export default async function MeetingPage({
             )}
           </section>
         ) : null}
+        {notebook ? <PageNotebook code={m.code} initial={notebook} /> : null}
       </div>
 
       <div
@@ -292,24 +319,30 @@ export default async function MeetingPage({
 
         {isHost && !over ? (
           <section aria-labelledby="sec-h">
-            <h2 id="sec-h" className="text-lg font-semibold tracking-tight">
+            <h2 id="sec-h" className="sr-only">
               Who can get in
             </h2>
-            <ul className="mt-2 space-y-1 text-text-2">
-              <li>{LOBBY_TEXT[m.lobby] ?? LOBBY_TEXT.uninvited}.</li>
-              <li>
-                {m.allowGuests
-                  ? "People without an account can ask to join."
-                  : "Only people with a Connect account can join."}
-              </li>
-              {m.screenShare === "host" ? <li>Only you can share a screen.</li> : null}
-            </ul>
+            <details className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-lg font-semibold tracking-tight [&::-webkit-details-marker]:hidden">
+                Who can get in
+                <AppIcon name="chevronRight" className="text-muted group-open:rotate-90" />
+              </summary>
+              <ul className="mt-1 space-y-1 text-text-2">
+                <li>{LOBBY_TEXT[m.lobby] ?? LOBBY_TEXT.uninvited}.</li>
+                <li>
+                  {m.allowGuests
+                    ? "People without an account can ask to join."
+                    : "Only people with a Connect account can join."}
+                </li>
+                {m.screenShare === "host" ? <li>Only you can share a screen.</li> : null}
+              </ul>
+            </details>
             <DialogButton
               button={m.kind === "scheduled" ? "Cancel this meeting" : "Close this meeting link"}
               title={m.kind === "scheduled" ? "Cancel this meeting?" : "Close this link?"}
               className={cn(
                 buttonVariants({ variant: "ghost" }),
-                "mt-6 -ml-4 min-h-11 text-danger",
+                "mt-3 -ml-4 min-h-11 text-danger",
               )}
             >
               <p className="mb-5 text-text-2">

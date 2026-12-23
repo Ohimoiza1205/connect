@@ -679,9 +679,17 @@ Architecture and product decision records. Newest decisions take precedence over
 6. **Signing out a device means it:** the call and the whiteboard on it end too.
 7. **Under 12:** the answer to "too young" is no longer another birthday. A cookie without a name or date stops new accounts in that browser for a day. A parent's address that leads to the child's own mailbox (`name+mum@`, dots in Gmail) is refused.
 
+**Changed after a second attack (14 findings).**
+
+8. A block also shuts the blocker's own meetings: the other person can knock, and nobody hears it. Meetings, to-dos, search hits and notes of someone blocked leave the blocker's lists. In lists they keep the name they had when they were blocked, because a new name is a way to write.
+9. School goes on through a block. If one of the two teaches a class they share, homework, returned work and lessons are still announced, without the other's words.
+10. Who left a class or was removed can still block or report the people they were with, for 90 days. In meetings the list holds people who were there on the same day, not everyone who ever used the link.
+11. A co-teacher who goes leaves the class a copy of their whiteboards. As owner of the originals they could otherwise go on drawing in front of the class.
+12. Staff see when the reporter chose the title of the place themselves.
+
 **Rejected.** Telling people that they are blocked (retaliation). A block that takes both out of shared classes (a pupil could remove another from a lesson). Staff reading the conversation themselves (no undisclosed surveillance: only what a reporter sends). Automatic suspension after some number of reports (a class could do that to one child).
 
-**Known limits.** A second account with another address is a new person. A teacher who approves by hand sees a name, not an identity. Whether deleted messages may be kept for reports is D-OPEN-18.
+**Known limits.** Nobody is told about a block, but someone in the same class can work it out: the other is in the list of people and cannot be messaged. The only way around that would be to pretend that messages arrive. A guest leaves no trace once the session is over, so afterwards they can only be described in words. A second account with another address is a new person. A teacher who approves by hand sees a name, not an identity. Whether deleted messages may be kept for reports is D-OPEN-18.
 
 ## Open decisions (owner input needed)
 

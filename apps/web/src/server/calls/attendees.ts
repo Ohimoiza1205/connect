@@ -1,5 +1,5 @@
 import "server-only";
-import { contactDecision } from "../messages/service";
+import { contactDecision, isBlocked } from "../messages/service";
 import { randomUUID } from "node:crypto";
 import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
@@ -214,6 +214,16 @@ export async function enterMeeting(opts: {
   if (step.kind === "refused") {
     const paused = m.guestsPaused && step.reason === "sign_in";
     return { response: paused ? { kind: "refused", reason: "guests_paused" } : step };
+  }
+
+  // Someone the host blocked can knock, and nobody hears it. Not said, because a block never is.
+  if (
+    viewer &&
+    !m.classroom &&
+    existing?.state !== "admitted" &&
+    (await isBlocked(m.hostId, viewer.id))
+  ) {
+    return { response: { kind: "waiting", hostHere: false } };
   }
 
   let attendee = existing;
@@ -621,7 +631,14 @@ export async function admittedAttendee(
   meeting: MeetingWithInvites,
   viewer: Viewer,
   guestKey?: string,
+  lately = false,
 ) {
   const a = await placeOf(meeting.id, viewer, guestKey);
-  return a && a.state === "admitted" ? { ...a, role: effectiveRole(meeting, a) } : null;
+  if (!a) return null;
+  // "ask" is how a removal is kept once the session is over (closeSession).
+  const was =
+    lately &&
+    ["removed", "ended", "ask"].includes(a.state) &&
+    Date.now() - a.updatedAt.getTime() < 3_600_000;
+  return a.state === "admitted" || was ? { ...a, role: effectiveRole(meeting, a) } : null;
 }

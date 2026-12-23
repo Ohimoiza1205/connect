@@ -31,6 +31,7 @@ export function PreJoin(props: {
   title: string;
   /** Nothing for a call between two people, whose name is the title. */
   hostName: string | null;
+  when: string | null;
   isGuest: boolean;
   defaultName: string;
   /** The account, for the colour shown while the camera is off. Guests have none. */
@@ -172,6 +173,7 @@ export function PreJoin(props: {
           {props.title}
         </h1>
         {props.hostName ? <p className="mt-1 text-text-2">With {props.hostName}</p> : null}
+        {props.when ? <p className="mt-1 text-text-2">Begins {props.when}</p> : null}
       </div>
       <div className="md:col-start-1 md:row-span-2 md:row-start-1 md:self-center">
         <div className="mx-auto grid aspect-video place-items-center overflow-hidden rounded-xl bg-surface flat:h-[calc(100dvh-10.25rem)] flat:max-h-60 flat:max-w-full">

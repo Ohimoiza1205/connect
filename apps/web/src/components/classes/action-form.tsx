@@ -30,14 +30,14 @@ export function ActionForm({
   id?: string;
   resetOnSuccess?: boolean;
   /** After a success, for forms that keep their words themselves. */
-  onDone?: () => void;
+  onDone?: (result: FormResult) => void;
 }) {
   const [state, run, pending] = useActionState(steady<FormResult, FormData>(action), {});
   const sent = useRef(0);
   const ref = useRef<HTMLFormElement>(null);
   const done = useEffectEvent(() => {
     if (resetOnSuccess) ref.current?.reset();
-    onDone?.();
+    onDone?.(state);
   });
   useEffect(() => {
     // After a mistake was pointed out, the next press is a real one, however quick.

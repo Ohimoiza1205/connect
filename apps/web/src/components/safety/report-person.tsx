@@ -1,8 +1,9 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
 import { ActionForm, type FormResult } from "@/components/classes/action-form";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 type Action = (prev: FormResult, fd: FormData) => Promise<FormResult>;
 type Met = { key: string; name: string; where: string };
@@ -27,6 +28,7 @@ export function BlockOrReport({
   const start = people.find((p) => p.key === chosen) ?? null;
   const [who, setWho] = useState<string>(start?.key ?? "");
   const [find, setFind] = useState("");
+  const [done, setDone] = useState<string | null>(null);
   const q = find.trim().toLowerCase();
   const picked = people.find((p) => p.key === who) ?? null;
   const found = q
@@ -37,8 +39,26 @@ export function BlockOrReport({
   if (picked && !rows.includes(picked)) rows.unshift(picked);
   const canBlock = picked !== null && picked.key.startsWith("u:");
   const row = "flex min-h-12 items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface";
+  if (done) {
+    // In place of the form: pressing Send again would send a second report.
+    return (
+      <div className="mt-6 space-y-4">
+        <p ref={(el) => el?.focus()} tabIndex={-1} role="status" className="text-lg outline-none">
+          {done}
+        </p>
+        <Link href="/home" className={buttonVariants({ variant: "secondary", size: "lg" })}>
+          Back to Home
+        </Link>
+      </div>
+    );
+  }
   return (
-    <ActionForm action={action} className="mt-6 space-y-8" resetOnSuccess={false}>
+    <ActionForm
+      action={action}
+      className="mt-6 space-y-8"
+      resetOnSuccess={false}
+      onDone={(r) => setDone(r.ok ?? null)}
+    >
       <fieldset>
         <legend className="text-lg font-semibold tracking-tight">Who is it about?</legend>
         {people.length > SHOWN ? (
@@ -48,6 +68,10 @@ export function BlockOrReport({
                 id="find-met"
                 value={find}
                 onChange={(e) => setFind(e.target.value)}
+                // Enter looks for a name here. It must not send a report about whoever is chosen.
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.preventDefault();
+                }}
                 autoComplete="off"
               />
             </Field>

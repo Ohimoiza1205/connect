@@ -192,6 +192,24 @@ function mayCopy(
   return canOnBoard({ role, viewersCanExport: b.viewersCanExport }, "export").allowed;
 }
 
+/** A copy of a class's whiteboard for the class's owner, when the person who made it goes. */
+export async function copyForClass(boardId: string, ownerId: string): Promise<string | null> {
+  const from = await db().board.findUnique({ where: { id: boardId } });
+  if (!from) return null;
+  const state = from.state ? Buffer.from(withoutErased(from.state)) : null;
+  const copy = await db().board.create({
+    data: {
+      id: randomUUID(),
+      ownerId,
+      title: from.title,
+      ...(state ? { state, sizeBytes: state.length, editedAt: from.editedAt } : {}),
+      viewersCanExport: from.viewersCanExport,
+    },
+    select: { id: true },
+  });
+  return copy.id;
+}
+
 /** A separate board with the same drawing, owned by the person. Null when they may not. */
 export async function copyBoard(boardId: string, userId: string, title?: string) {
   const prisma = db();

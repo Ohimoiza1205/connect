@@ -1500,6 +1500,7 @@ export function InCall(props: {
                 isMod={isMod}
                 waiting={waiting}
                 code={props.code}
+                direct={direct}
                 locked={locked}
                 perms={perms}
                 choosePens={boardOpen && !everyoneDraws}

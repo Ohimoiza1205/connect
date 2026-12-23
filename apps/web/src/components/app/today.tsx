@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { withPeople } from "@/lib/with-people";
 import { LeftOff } from "@/components/board/left-off";
 import { clock, dayWord, startsText } from "@/lib/relative-time";
 import type { DayItem, NextUp } from "@/server/home/service";
@@ -24,7 +25,7 @@ export function NextUpPanel({
   // Ten minutes before the start the button takes the accent: it is time to go.
   const soon = start.getTime() - now.getTime() <= 10 * 60_000;
   // Nobody joins a meeting that is days away. They look at it, plan it or change it.
-  const far = start.getTime() - now.getTime() > 12 * 3_600_000;
+  const far = next.waiting.length === 0 && start.getTime() - now.getTime() > 12 * 3_600_000;
   return (
     <section
       aria-labelledby="next-h"
@@ -41,13 +42,23 @@ export function NextUpPanel({
             {next.title}
           </Link>
         </h2>
-        <p className="mt-1 text-text-2">
-          {next.isHost ? "You are the host" : `With ${next.hostName}`}
-        </p>
+        {next.waiting.length > 0 ? (
+          <p className="mt-1 font-semibold text-accent">
+            {withPeople(next.waiting)} {next.waiting.length === 1 ? "is" : "are"} waiting to be let
+            in
+          </p>
+        ) : (
+          <p className="mt-1 text-text-2">
+            {next.isHost ? "You are the host" : `With ${next.hostName}`}
+          </p>
+        )}
         <Link
           href={far ? next.href : `/m/${next.code}`}
           className={cn(
-            buttonVariants({ variant: soon ? "primary" : "secondary", size: "lg" }),
+            buttonVariants({
+              variant: soon || next.waiting.length > 0 ? "primary" : "secondary",
+              size: "lg",
+            }),
             "mt-5 w-full sm:w-auto sm:min-w-36",
           )}
         >

@@ -221,6 +221,18 @@ test("one week of a weekly meeting moves or is left out, and only the right peop
   expect(all.text).toContain("11:00");
   expect(all.text).toContain("every week");
 
+  // Planning something at the same time says so, and the meeting being changed is not in its own way.
+  await p.goto("/meetings/new");
+  await p.getByLabel("Date").fill(day(0));
+  await p.getByLabel("Start time").fill("11:15");
+  await expect(p.getByText(/You already have Team hour then/)).toBeVisible();
+  await p.getByLabel("Start time").fill("19:00");
+  await expect(p.getByText(/You already have/)).toHaveCount(0);
+  await p.goto(`${url}/edit`);
+  await p.getByLabel("Start time").fill("11:20");
+  await p.waitForResponse((r) => r.url().includes("/api/me/busy"));
+  await expect(p.getByText(/You already have/)).toHaveCount(0);
+
   // Only the host changes dates.
   await invitee.page.goto(`${url}/edit?only=1`);
   await expect(invitee.page.getByRole("heading", { name: "Edit meeting" })).toHaveCount(0);

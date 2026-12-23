@@ -4,6 +4,7 @@ import { missedCalls } from "../direct-calls/service";
 import "server-only";
 import { calendarFor } from "../calendar/service";
 import { db } from "../db";
+import { lobbyList } from "../calls/attendees";
 import { upcomingFor } from "../meetings/service";
 import { utcToZoned, zonedToUtc } from "../meetings/time";
 import { mayTurnIn } from "../assignments/rules";
@@ -25,6 +26,8 @@ export type NextUp = {
   isHost: boolean;
   hostName: string;
   instant: boolean;
+  /** People at the door of a meeting this person hosts. */
+  waiting: string[];
   /** The whiteboard this meeting keeps, for its host. */
   board: { id: string; editedAt: string } | null;
 };
@@ -157,7 +160,9 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
   const first = upcoming.find(
     (m) => !gone.has(m.id) && (m.isHost || !known || known.has(m.hostId)),
   );
-  const kept = first?.isHost ? await keptBoard(first.id) : null;
+  const [kept, atDoor] = first?.isHost
+    ? await Promise.all([keptBoard(first.id), lobbyList(first.id)])
+    : [null, []];
   const next: NextUp | null = first
     ? {
         title: first.title,
@@ -168,6 +173,10 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
         isHost: first.isHost,
         hostName: first.hostName,
         instant: first.kind === "instant",
+        // Someone who knocked an hour ago and closed the page is not standing there.
+        waiting: atDoor
+          .filter((w) => now.getTime() - w.createdAt.getTime() < 3_600_000)
+          .map((w) => w.displayName),
         board: kept,
       }
     : null;

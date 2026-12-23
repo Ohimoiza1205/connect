@@ -1,5 +1,6 @@
-/** Six quiet colour pairs (globals.css, --pair-*). The same id always gets the same pair. */
-export const PAIRS = 6;
+/** Eight quiet colour pairs (globals.css, --pair-*). The same id always gets the same pair.
+ * None of them is the blue of buttons and links. */
+export const PAIRS = 8;
 
 export function pairFor(id: string): number {
   let h = 2166136261;

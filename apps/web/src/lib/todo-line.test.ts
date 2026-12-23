@@ -23,6 +23,14 @@ describe("todoFrom", () => {
       dueOn: "2026-12-24",
     });
   });
+  it("hears a name and a colon", () => {
+    expect(read("Samuel: send the contract tomorrow")).toEqual({
+      ownerId: "s",
+      text: "Send the contract",
+      dueOn: "2026-12-24",
+    });
+    expect(read("Note: the room is cold")).toBeNull();
+  });
   it("needs the full name when two people share a first name", () => {
     expect(read("Maya to call the school")).toBeNull();
     expect(read("Maya Torres to call the school")?.ownerId).toBe("m2");

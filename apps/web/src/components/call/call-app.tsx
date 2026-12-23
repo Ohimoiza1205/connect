@@ -63,6 +63,8 @@ export function CallApp(props: {
   code: string;
   title: string;
   hostName: string;
+  /** For someone who is early: when it begins. */
+  when: string | null;
   isHost: boolean;
   isGuest: boolean;
   goesToLobby: boolean;
@@ -320,6 +322,7 @@ export function CallApp(props: {
       <PreJoin
         title={props.other ? `Call with ${props.other.name}` : props.title}
         hostName={props.other || props.isHost ? null : props.hostName}
+        when={props.when}
         isGuest={props.isGuest}
         defaultName={props.defaultName}
         recordingBy={props.recordingBy}

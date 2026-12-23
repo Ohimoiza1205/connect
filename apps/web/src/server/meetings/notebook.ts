@@ -7,8 +7,9 @@ import { normaliseEmail } from "../crypto";
 import { isKeptOut } from "../calls/steps";
 import { db } from "../db";
 import { mayContact } from "../messages/rules";
+import { blockBetween } from "../messages/service";
 import { stampOf } from "../stamp";
-import { meetingForViewer } from "./access";
+import { meetingForViewer, notFromBlocked } from "./access";
 import { mayReadDay, notesDay, planDay, readableDays, type Readable } from "./notebook-rules";
 import { utcToZoned } from "./time";
 
@@ -103,6 +104,14 @@ export async function notebookAccess(
   // The same line as meetingForViewer: a host's decision outlives an invitation, and a class
   // meeting belongs to the class.
   if (!isHost && isKeptOut(place)) return null;
+  // A block between the host and this person closes the meeting's pages, not a call they are in.
+  if (
+    !isHost &&
+    !m.classroom &&
+    place?.state !== "admitted" &&
+    (await blockBetween(m.hostId, me.id))
+  )
+    return null;
   const came = place?.state === "admitted" || place?.state === "ended" ? place : null;
   const mod =
     isHost ||
@@ -203,7 +212,8 @@ export async function readNotebook(a: Access): Promise<NotebookData> {
 }
 
 /**
- * Who else a to-do can be given to. Only a host may give one, to people who came, and only to
+ * Who else a to-do can be given to. Only a host may give one, to people who came or were asked by
+ * name, and only to
  * someone they could also write to: an adult cannot put a task on the list of a child they share
  * no class with.
  */
@@ -220,7 +230,17 @@ async function helpers(a: Access): Promise<{ id: string; name: string }[]> {
     take: 200,
     select: { userId: true },
   });
-  const ids = places.map((p) => p.userId).filter((x): x is string => x !== null);
+  // By address it stays unsaid whether there is an account behind it, until they come.
+  const asked =
+    a.meeting.hostId === a.me.id
+      ? await prisma.meetingInvite.findMany({
+          where: { meetingId: a.meeting.id, byName: true, userId: { not: null } },
+          select: { userId: true },
+        })
+      : [];
+  const ids = [
+    ...new Set([...places, ...asked].map((p) => p.userId).filter((x): x is string => x !== null)),
+  ];
   if (ids.length === 0) return [];
   const [me, users, blocks, shared] = await Promise.all([
     prisma.user.findUnique({ where: { id: a.me.id }, select: { isMinor: true } }),
@@ -385,7 +405,13 @@ export async function removeEntry(a: Access, kind: "note" | "todo", id: string):
  */
 export async function openTodosFor(me: { id: string; email: string }, take = 10) {
   const todos = await db().meetingTodo.findMany({
-    where: { ownerId: me.id, doneAt: null, declinedAt: null },
+    where: {
+      ownerId: me.id,
+      doneAt: null,
+      declinedAt: null,
+      OR: [{ giverId: null }, { giver: { blockedBy: { none: { blockerId: me.id } } } }],
+      day: { meeting: notFromBlocked(me.id) },
+    },
     orderBy: [{ dueOn: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
     take,
     select: {

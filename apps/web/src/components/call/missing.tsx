@@ -1,0 +1,103 @@
+"use client";
+import { useEffect, useState } from "react";
+
+/** The link of the meeting, at hand while people are already talking. */
+export function CopyLink() {
+  const [said, setSaid] = useState("");
+  return (
+    <>
+      <button
+        type="button"
+        onClick={async () => {
+          const link = `${window.location.origin}${window.location.pathname}`;
+          const ok = await navigator.clipboard.writeText(link).then(
+            () => true,
+            () => false,
+          );
+          setSaid(ok ? "Link copied" : "Could not copy");
+          setTimeout(() => setSaid(""), 2500);
+        }}
+        className="h-11 w-full rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
+      >
+        {said || "Copy the link for someone else"}
+      </button>
+      <span role="status" className="sr-only">
+        {said}
+      </span>
+    </>
+  );
+}
+
+/** For the host: who was asked and is not here, and one press to tell them all. */
+export function MissingPeople({
+  code,
+  present,
+  guests,
+}: {
+  code: string;
+  /** How many are here: when it changes, the list is asked for again. */
+  present: number;
+  /** Someone is here without having signed in, and may be one of these. */
+  guests: boolean;
+}) {
+  const [missing, setMissing] = useState<{ id: string; name: string }[]>([]);
+  const [state, setState] = useState<"" | "busy" | "sent" | "later" | "failed">("");
+  const url = `/api/meetings/${code}/missing`;
+  useEffect(() => {
+    let current = true;
+    fetch(url)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { missing: { id: string; name: string }[] } | null) => {
+        if (current && d) setMissing(d.missing);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [url, present]);
+  if (missing.length === 0) return null;
+  return (
+    <section aria-labelledby="missing-h" className="mt-5 border-t border-[#3c4043] pt-4">
+      <h3 id="missing-h" className="font-semibold">
+        Not here yet
+      </h3>
+      <ul className="mt-1 max-h-60 overflow-y-auto">
+        {missing.map((p) => (
+          <li key={p.id} className="flex min-h-9 items-center wrap-anywhere text-[#dadce0]">
+            {p.name}
+          </li>
+        ))}
+      </ul>
+      {guests ? (
+        <p className="mt-1 text-sm text-[#bdc1c6]">
+          Someone who joined without signing in may still be on this list.
+        </p>
+      ) : null}
+      <button
+        type="button"
+        disabled={state !== "" && state !== "failed"}
+        onClick={async () => {
+          setState("busy");
+          const res = await fetch(url, { method: "POST" }).catch(() => null);
+          setState(res?.ok ? "sent" : res?.status === 429 ? "later" : "failed");
+        }}
+        className="mt-3 h-11 w-full rounded-md border border-[#5f6368] font-medium hover:bg-white/10 disabled:opacity-60"
+      >
+        {state === "sent"
+          ? "They were told"
+          : missing.length === 1
+            ? "Tell them you are here"
+            : "Tell them all you are here"}
+      </button>
+      <p role="status" className="mt-1 text-sm text-[#bdc1c6] empty:hidden">
+        {state === "sent"
+          ? "They got an email with the link."
+          : state === "later"
+            ? "They were told a few minutes ago."
+            : state === "failed"
+              ? "That did not work. Please try again."
+              : ""}
+      </p>
+    </section>
+  );
+}

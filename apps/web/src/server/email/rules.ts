@@ -9,6 +9,7 @@ export const EMAIL_KINDS = {
   account_notice: { label: "Account notices", hours: 72 },
   guardian: { label: "Parent approvals", hours: 72 },
   meeting_invite: { label: "Meeting invitations", hours: 48 },
+  meeting_waits: { label: "Someone is waiting in a meeting", hours: 1 },
   meeting_cancelled: { label: "Meeting cancellations", hours: 48 },
   class_invite: { label: "Class invitations", hours: 72 },
   notification: { label: "Notifications", hours: 24 },
