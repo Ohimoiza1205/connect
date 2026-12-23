@@ -1,9 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { usePulse } from "@/components/app/pulse";
 import { Button } from "@/components/ui/button";
-
-type Ringing = { id: string; callerName: string };
 
 /** A short two-tone ring, made in the browser. Browsers may keep it silent until a click. */
 function ring(ctx: AudioContext) {
@@ -24,32 +23,28 @@ function ring(ctx: AudioContext) {
 
 /**
  * Shows a ringing call (MEET-09) anywhere in the signed-in app: who is calling, Accept and
- * Decline. Checks every 3 seconds while the page is open.
+ * Decline. The app's shared poll (PulseProvider) finds the call, also in a background tab.
  */
 export function IncomingCall() {
   const router = useRouter();
-  const [call, setCall] = useState<Ringing | null>(null);
+  const { call, clearCall } = usePulse();
   const [busy, setBusy] = useState(false);
   const audio = useRef<AudioContext | null>(null);
 
+  // The tab's title says who is calling, for when Connect is behind another tab.
+  const caller = call?.callerName;
   useEffect(() => {
-    let stop = false;
-    const check = async () => {
-      if (document.visibilityState !== "visible") return;
-      const res = await fetch("/api/calls/incoming", { cache: "no-store" }).catch(() => null);
-      const body = (await res?.json().catch(() => null)) as { call: Ringing | null } | null;
-      if (!stop) setCall(body?.call ?? null);
-    };
-    void check();
-    const t = setInterval(check, 3000);
+    if (!caller) return;
+    const before = document.title;
+    document.title = `${caller} is calling`;
     return () => {
-      stop = true;
-      clearInterval(t);
+      document.title = before;
     };
-  }, []);
+  }, [caller]);
 
+  const callId = call?.id;
   useEffect(() => {
-    if (!call) return;
+    if (!callId) return;
     try {
       audio.current ??= new AudioContext();
     } catch {
@@ -60,7 +55,7 @@ export function IncomingCall() {
     ring(ctx);
     const t = setInterval(() => ring(ctx), 3000);
     return () => clearInterval(t);
-  }, [call]);
+  }, [callId]);
 
   if (!call) return null;
 
@@ -74,7 +69,7 @@ export function IncomingCall() {
     }).catch(() => null);
     const body = (await res?.json().catch(() => null)) as { code?: string | null } | null;
     setBusy(false);
-    setCall(null);
+    clearCall();
     if (accept && body?.code) router.push(`/m/${body.code}`);
   }
 

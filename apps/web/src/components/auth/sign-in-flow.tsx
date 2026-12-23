@@ -2,17 +2,50 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LogoLoader } from "@/components/brand/logo";
-import { Button } from "@/components/ui/button";
+import { AppIcon } from "@/components/app/icons";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/cn";
+import { inboxFor, suggestEmail } from "@/lib/mail-help";
 import { CODE_LENGTH, CodeInput } from "./code-input";
 import { Field, FinePrint, StepHeading, TextInput } from "./parts";
 
 type Step = "email" | "code" | "checking" | "done";
 const RESEND_SECONDS = 30;
 
+/** Codes last 10 minutes (OTP_SECONDS on the server). */
+const CODE_MS = 600_000;
+const PENDING_KEY = "connect.pendingSignIn";
+
+/**
+ * Phones often drop a page from memory while the person reads their email. The address and time
+ * (never the code) are kept for this tab only, so coming back lands on the code step.
+ */
+function rememberPending(email: string | null) {
+  try {
+    if (email) sessionStorage.setItem(PENDING_KEY, JSON.stringify({ email, at: Date.now() }));
+    else sessionStorage.removeItem(PENDING_KEY);
+  } catch {
+    // Storage can be off in private windows; the flow works without it.
+  }
+}
+
+function readPending(): { email: string; at: number } | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "null") as unknown;
+    if (!v || typeof v !== "object" || !("email" in v) || !("at" in v)) return null;
+    if (typeof v.email !== "string" || typeof v.at !== "number") return null;
+    return Date.now() - v.at < CODE_MS ? { email: v.email, at: v.at } : null;
+  } catch {
+    return null;
+  }
+}
+
 const empty = () => Array.from({ length: CODE_LENGTH }, () => "");
 
 function messageFor(error: { status?: number; code?: string } | null | undefined): string {
+  if (typeof navigator !== "undefined" && !navigator.onLine)
+    return "You are offline. Your place is kept: try again when you are connected.";
   if (!error) return "Something went wrong. Please try again.";
   if (error.status === 429) return "Too many tries. Please wait a minute and try again.";
   if (error.code === "OTP_EXPIRED") return "That code has expired. Ask for a new one.";
@@ -33,7 +66,7 @@ const COPY = {
   },
   "sign-up": {
     title: "Create your account",
-    intro: "Free for everyone. It takes less than a minute.",
+    intro: "Free for everyone, with nothing held back.",
     submit: "Create account",
     note: "We'll email you a 6-digit code to confirm it's you. No password to remember.",
     question: "Already have an account?",
@@ -41,6 +74,17 @@ const COPY = {
     otherPath: "/sign-in",
   },
 } as const;
+
+/** When a link brought them here, say what signing in is for. Never names the meeting or class. */
+function purposeOf(next: string): string | null {
+  if (next.startsWith("/m/")) return "Then you go straight to your meeting.";
+  if (next.startsWith("/classes/join/") || next.startsWith("/classes/invite/"))
+    return "Then you go straight to your class.";
+  if (next.startsWith("/boards/")) return "Then you go straight to the whiteboard.";
+  return null;
+}
+
+const EMAIL = /^\S+@\S+\.\S+$/;
 
 /**
  * The sign-in and sign-up screens (D-016, D-043, F1): Google, or email plus a 6-digit code. Both
@@ -65,12 +109,32 @@ export function SignInFlow({
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
+  const suggestion = suggestEmail(email);
+  const inbox = inboxFor(email);
   const nextQuery = `?next=${encodeURIComponent(next)}`;
   const continueUrl = `/continue${nextQuery}`;
 
+  // Focus follows the steps, but the page never takes focus just because it loaded.
+  const firstStep = useRef(true);
   useEffect(() => {
-    heading.current?.focus();
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    if (step === "code") document.getElementById("code-1")?.focus();
+    else heading.current?.focus();
   }, [step]);
+
+  useEffect(() => {
+    const pending = readPending();
+    if (!pending) return;
+    // Runs once after the first paint: storage cannot be read while rendering on the server.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEmail(pending.email);
+    setStep("code");
+    setResendIn(Math.max(0, RESEND_SECONDS - Math.floor((Date.now() - pending.at) / 1000)));
+  }, []);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -79,23 +143,36 @@ export function SignInFlow({
   }, [resendIn]);
 
   async function sendCode() {
+    if (!EMAIL.test(email.trim())) {
+      setError("Enter your full email address, like name@example.com.");
+      emailInput.current?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
-    const { error: err } = await authClient.emailOtp.sendVerificationOtp({
-      email,
-      type: "sign-in",
-    });
+    const { error: err } = await authClient.emailOtp
+      .sendVerificationOtp({ email: email.trim(), type: "sign-in" })
+      .catch(() => ({ error: {} }));
     setBusy(false);
     if (err) return setError(messageFor(err));
     setDigits(empty());
     setStep("code");
     setResendIn(RESEND_SECONDS);
+    rememberPending(email.trim());
+  }
+
+  function changeEmail() {
+    rememberPending(null);
+    setError(null);
+    setStep("email");
   }
 
   async function verify(code: string) {
     setStep("checking");
     setError(null);
-    const { error: err } = await authClient.signIn.emailOtp({ email, otp: code });
+    const { error: err } = await authClient.signIn
+      .emailOtp({ email: email.trim(), otp: code })
+      .catch(() => ({ error: {} }));
     if (err) {
       setStep("code");
       setError(messageFor(err));
@@ -104,9 +181,11 @@ export function SignInFlow({
       return;
     }
     setStep("done");
+    rememberPending(null);
     // A full page load on purpose: the server reads the new session cookie and redirects.
+    // The short wait lets the ring close: the person sees that the code was right.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign(continueUrl);
+    setTimeout(() => window.location.assign(continueUrl), 550);
   }
 
   function onDigits(nextDigits: string[]) {
@@ -118,7 +197,7 @@ export function SignInFlow({
 
   if (step === "checking" || step === "done") {
     return (
-      <div className="connect-step flex min-h-64 items-center">
+      <div data-auth-step={step} className="connect-step flex min-h-72 items-center">
         <LogoLoader
           label={step === "checking" ? "Checking your code" : "Signing you in"}
           className="items-start"
@@ -129,44 +208,60 @@ export function SignInFlow({
 
   if (step === "code") {
     return (
-      <div className="connect-step space-y-6">
-        <button
-          type="button"
-          onClick={() => setStep("email")}
-          className="text-sm text-text-2 hover:text-text"
-        >
-          ← Back
-        </button>
+      <div data-auth-step="code" className="connect-step space-y-6">
         <StepHeading ref={heading} title="Check your email">
-          Enter the code we sent to <b className="font-semibold text-text">{email}</b>
+          Enter the 6-digit code we sent to{" "}
+          <b className="font-semibold wrap-anywhere text-text">{email}</b>{" "}
+          <button type="button" className="font-medium text-accent underline" onClick={changeEmail}>
+            Change
+          </button>
         </StepHeading>
-        <CodeInput digits={digits} onChange={onDigits} invalid={Boolean(error)} shakeKey={shake} />
-        <p role="alert" className="min-h-5 text-sm text-danger">
-          {error}
-        </p>
-        <FinePrint>
-          <button
-            type="button"
-            disabled={resendIn > 0 || busy}
-            onClick={() => void sendCode()}
-            className="font-medium text-accent underline disabled:text-muted disabled:no-underline"
+        <div>
+          <CodeInput
+            digits={digits}
+            onChange={onDigits}
+            invalid={Boolean(error)}
+            shakeKey={shake}
+          />
+          <p role="alert" className="mt-3 text-danger empty:hidden">
+            {error}
+          </p>
+        </div>
+        {inbox ? (
+          <a
+            href={inbox.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full")}
           >
-            Resend code
-          </button>
-          {resendIn > 0 ? <span aria-live="off"> in {resendIn}s</span> : null}
-          {" · "}
-          <button type="button" className="text-accent underline" onClick={() => setStep("email")}>
-            Use a different email
-          </button>
+            {inbox.label}
+          </a>
+        ) : null}
+        <FinePrint>
+          No email? Look in your spam folder, or{" "}
+          {resendIn > 0 ? (
+            <span>
+              ask for a new code in <span className="tabular-nums">{resendIn}</span> seconds.
+            </span>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void sendCode()}
+              className="font-medium text-accent underline"
+            >
+              send a new code
+            </button>
+          )}
         </FinePrint>
       </div>
     );
   }
 
   return (
-    <div className="connect-step space-y-6">
+    <div data-auth-step="email" className="connect-step space-y-6">
       <StepHeading ref={heading} title={copy.title}>
-        {copy.intro}
+        {purposeOf(next) ?? copy.intro}
       </StepHeading>
       {googleEnabled ? (
         <>
@@ -192,6 +287,7 @@ export function SignInFlow({
       ) : null}
       <form
         className="space-y-4"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void sendCode();
@@ -199,29 +295,54 @@ export function SignInFlow({
       >
         <Field label="Email" htmlFor="email">
           <TextInput
+            ref={emailInput}
             id="email"
             type="email"
+            inputMode="email"
             autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
             required
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError(null);
+            }}
+            aria-invalid={error ? true : undefined}
+            aria-describedby="email-error"
+            placeholder="name@example.com"
           />
         </Field>
-        <p role="alert" className="min-h-0 text-sm text-danger empty:hidden">
+        {suggestion ? (
+          <button
+            type="button"
+            onClick={() => setEmail(suggestion)}
+            className="flex min-h-11 w-full items-center gap-2 rounded-md bg-warning-subtle px-3 py-2 text-left"
+          >
+            <span>
+              Did you mean <b className="font-semibold">{suggestion}</b>?
+            </span>
+          </button>
+        ) : null}
+        <p id="email-error" role="alert" className="text-danger empty:hidden">
           {error}
         </p>
         <Button
           type="submit"
           size="lg"
           className="w-full"
-          disabled={busy || !/^\S+@\S+\.\S+$/.test(email)}
+          aria-disabled={busy}
+          onClick={(e) => {
+            if (busy) e.preventDefault();
+          }}
         >
           {copy.submit}
+          {busy ? <span className="sr-only"> (sending your code)</span> : null}
+          <AppIcon name="chevronRight" size={18} className="-mr-1" />
         </Button>
       </form>
       <FinePrint>{copy.note}</FinePrint>
-      <p className="border-t border-border pt-5 text-text-2">
+      <p className="text-text-2">
         {copy.question}{" "}
         <Link
           href={next === "/home" ? copy.otherPath : `${copy.otherPath}${nextQuery}`}

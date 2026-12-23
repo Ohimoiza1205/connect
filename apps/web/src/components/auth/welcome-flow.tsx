@@ -38,6 +38,8 @@ export function WelcomeFlow({ defaultName, next }: { defaultName: string; next: 
   useEffect(() => heading.current?.focus(), [step]);
 
   async function submit() {
+    if (!name.trim()) return setError("Please enter your name.");
+    if (!month || !year) return setError("Please choose the month and year you were born.");
     setStep("saving");
     setError(null);
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -84,6 +86,7 @@ export function WelcomeFlow({ defaultName, next }: { defaultName: string; next: 
   return (
     <form
       className="connect-step space-y-6"
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
@@ -130,10 +133,10 @@ export function WelcomeFlow({ defaultName, next }: { defaultName: string; next: 
         </div>
         <p className="text-sm text-muted">Connect is for people 12 and older.</p>
       </fieldset>
-      <p role="alert" className="text-sm text-danger empty:hidden">
+      <p role="alert" className="text-danger empty:hidden">
         {error}
       </p>
-      <Button type="submit" size="lg" className="w-full" disabled={!name.trim() || !month || !year}>
+      <Button type="submit" size="lg" className="w-full">
         Continue
       </Button>
       <FinePrint>
