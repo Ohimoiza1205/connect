@@ -5,7 +5,7 @@
 export type Problem =
   "blocked" | "unanswered" | "system" | "inside-app" | "none" | "busy" | "stopped" | "unknown";
 
-export type Browser = "iphone" | "iphone-app" | "android" | "mac-safari" | "computer";
+export type Browser = "iphone" | "iphone-app" | "android" | "mac-safari" | "firefox" | "computer";
 
 export function whichBrowser(ua: string, touchPoints = 0): Browser {
   // Chrome, Firefox and Edge on an iPhone ask Apple's Settings, not the web address bar.
@@ -15,6 +15,7 @@ export function whichBrowser(ua: string, touchPoints = 0): Browser {
   if (/Android/.test(ua)) return "android";
   if (/Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|Firefox|Edg/.test(ua))
     return "mac-safari";
+  if (/Firefox\//.test(ua)) return "firefox";
   return "computer";
 }
 
@@ -30,6 +31,7 @@ export function settingsPlace(browser: Browser): string {
     "iphone-app": "Open your phone's Settings and find this browser in the list of apps",
     android: "Tap the small icon to the left of the web address",
     "mac-safari": "Open the Safari menu, then the settings for this website,",
+    firefox: "Click the small icon to the left of the web address",
     computer: "Click the small icon beside the web address",
   }[browser];
 }
@@ -59,6 +61,13 @@ export function unblockSteps(browser: Browser): string[] {
         "Open the Safari menu at the top of the screen, then the settings for this website.",
         "Set Camera and Microphone to Allow.",
         "Come back here and press Try again.",
+      ];
+    // Firefox has no switches here: a "no" is a line that can be taken away.
+    case "firefox":
+      return [
+        "Click the small icon to the left of the web address.",
+        "Click the X next to each Blocked.",
+        "Come back here, press Try again and choose Allow.",
       ];
     default:
       return [

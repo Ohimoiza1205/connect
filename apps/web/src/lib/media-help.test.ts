@@ -15,6 +15,7 @@ const android =
   "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
 const windows =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+const firefox = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0";
 const err = (name: string, message = "") => new DOMException(message, name);
 
 describe("the camera and sound check", () => {
@@ -24,8 +25,20 @@ describe("the camera and sound check", () => {
     expect(whichBrowser(mac)).toBe("mac-safari");
     expect(whichBrowser(android)).toBe("android");
     expect(whichBrowser(windows)).toBe("computer");
+    expect(whichBrowser(firefox)).toBe("firefox");
+    expect(unblockSteps("firefox")[1]).toContain("X");
+    expect(whichBrowser("Mozilla/5.0 (Android 16; Mobile; rv:153.0) Firefox/153.0")).toBe(
+      "android",
+    );
     expect(whichBrowser(iphone.replace("Version/26.0", "CriOS/143.0"))).toBe("iphone-app");
-    for (const b of ["iphone", "iphone-app", "android", "mac-safari", "computer"] as const)
+    for (const b of [
+      "iphone",
+      "iphone-app",
+      "android",
+      "mac-safari",
+      "firefox",
+      "computer",
+    ] as const)
       expect(unblockSteps(b)).toHaveLength(3);
   });
   it("notices a window inside another app", () => {
