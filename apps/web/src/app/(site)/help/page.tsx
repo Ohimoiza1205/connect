@@ -51,6 +51,11 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
           </>
         ),
       },
+      {
+        id: "cut-off",
+        q: "My internet stopped in the middle of a call. What do I do?",
+        a: "Leave the page open. If the connection is back within a few minutes, a meeting you joined lets you in again by itself. If not, open the same link again. After a call with one person, just call them back.",
+      },
     ],
   },
   {

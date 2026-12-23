@@ -378,6 +378,11 @@ main {
 main :is(h1, h2, h3) {
   overflow-wrap: anywhere;
 }
+/* Pressed before the page was ready (components/early): it is remembered. */
+[data-early] {
+  cursor: progress;
+  opacity: 0.6;
+}
 ::placeholder {
   color: var(--c-muted);
   opacity: 1;
@@ -391,11 +396,6 @@ main :is(h1, h2, h3) {
   background-position: right 0.75rem center;
   background-size: 1.25rem;
   text-overflow: ellipsis;
-}
-/* Pressed before the page was ready (components/early): it is remembered. */
-[data-early] {
-  cursor: progress;
-  opacity: 0.6;
 }
 form[aria-busy="true"] button[type="submit"] {
   opacity: 0.6;
