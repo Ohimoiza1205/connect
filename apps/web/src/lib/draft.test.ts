@@ -132,3 +132,18 @@ test("signed out: nothing is lost, and nothing is tried for ever", async () => {
   expect(back.view().value.text).toBe("my answer");
   expect(s.text).toBe("my answer");
 });
+
+test("words typed while a button hands the earlier ones over are kept and saved", async () => {
+  const { s, fetcher } = server("one");
+  const p = page("one", fetcher, new Map());
+  await wait(1);
+  p.draft.set({ text: "two" });
+  await p.draft.settle();
+  const handed = p.draft.value;
+  s.text = "two";
+  p.draft.set({ text: "two and more" });
+  p.draft.done(handed);
+  await wait(1000);
+  expect(p.view()).toMatchObject({ value: { text: "two and more" }, other: null });
+  expect(s.text).toBe("two and more");
+});

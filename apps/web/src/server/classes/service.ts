@@ -1,9 +1,10 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import type { Classroom, ClassMember } from "@/generated/prisma/client";
+import type { Classroom, ClassMember, Prisma } from "@/generated/prisma/client";
 import { serverEnv } from "@/lib/env";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { db } from "../db";
+import { liveClassesFor } from "./live";
 import { queueEmails } from "../email/outbox";
 import { classInviteEmail } from "../mail";
 import { newMeetingCode } from "../meetings/code";
@@ -17,6 +18,7 @@ import {
 } from "../calls/live";
 import { roomService } from "../calls/media";
 import { newClassCode } from "./code";
+import { USER_QUOTA_BYTES } from "./files";
 
 export const MAX_INVITES_PER_SEND = 50;
 const INVITE_DAYS = 14;
@@ -94,10 +96,19 @@ export async function waitingForGrade(teacherId: string, take = 300) {
     LIMIT ${take}`;
 }
 
-/** What is next in each class: the student's nearest due work, or work waiting for a grade. */
+export type ClassNews = {
+  due?: { title: string; at: Date };
+  toGrade: number;
+  /** Work that came back in the last three days. */
+  returned?: { title: string; grade: number | null; points: number | null; at: Date };
+  /** The code of the class meeting, while people are in it. */
+  live?: string;
+};
+
+/** What is next in each class: a meeting that is on, work to grade, work returned, work due. */
 export async function classNews(userId: string, now = new Date()) {
   const prisma = db();
-  const [due, toGrade] = await Promise.all([
+  const [due, toGrade, returned, live] = await Promise.all([
     prisma.assignment.findMany({
       where: {
         dueAt: { gte: now },
@@ -112,14 +123,41 @@ export async function classNews(userId: string, now = new Date()) {
       select: { classId: true, title: true, dueAt: true },
     }),
     waitingForGrade(userId),
+    prisma.submission.findMany({
+      where: {
+        studentId: userId,
+        state: "returned",
+        returnedAt: { gte: new Date(now.getTime() - 3 * 86_400_000) },
+        assignment: {
+          classroom: { archivedAt: null, members: { some: { userId, state: "active" } } },
+        },
+      },
+      orderBy: { returnedAt: "desc" },
+      take: 100,
+      select: {
+        returnedAt: true,
+        returnedGrade: true,
+        assignment: { select: { classId: true, title: true, points: true } },
+      },
+    }),
+    liveClassesFor(userId, now),
   ]);
-  const news = new Map<string, { due?: { title: string; at: Date }; toGrade: number }>();
+  const news = new Map<string, ClassNews>();
   const of = (id: string) => {
     if (!news.has(id)) news.set(id, { toGrade: 0 });
     return news.get(id)!;
   };
   for (const a of due) of(a.classId).due ??= { title: a.title, at: a.dueAt! };
   for (const a of toGrade) of(a.classId).toGrade += a.count;
+  for (const s of returned) {
+    of(s.assignment.classId).returned ??= {
+      title: s.assignment.title,
+      grade: s.returnedGrade,
+      points: s.assignment.points,
+      at: s.returnedAt!,
+    };
+  }
+  for (const c of live) of(c.id).live = c.code;
   return news;
 }
 
@@ -529,42 +567,32 @@ export async function addFileMaterial(
   authorId: string,
   input: { title: string | null; description: string | null },
   file: { name: string; mime: string; bytes: Uint8Array },
-) {
-  const prisma = db();
-  const fileId = randomUUID();
-  const data = Buffer.from(file.bytes);
-  await prisma.$transaction([
-    prisma.storedFile.create({
-      data: {
-        id: fileId,
-        ownerId: authorId,
-        name: file.name,
-        mime: file.mime,
-        sizeBytes: data.length,
-        sha256: sha256Bytes(data),
-        blob: { create: { data } },
-      },
-    }),
-    prisma.classMaterial.create({
-      data: {
-        id: randomUUID(),
-        classId,
-        authorId,
-        kind: "file",
-        title: input.title ?? file.name,
-        description: input.description,
-        fileId,
-      },
-    }),
-  ]);
+): Promise<boolean> {
+  const fileId = await storeFile(authorId, file);
+  if (!fileId) return false;
+  await db().classMaterial.create({
+    data: {
+      id: randomUUID(),
+      classId,
+      authorId,
+      kind: "file",
+      title: input.title ?? file.name,
+      description: input.description,
+      fileId,
+    },
+  });
+  return true;
 }
 
 function sha256Bytes(data: Buffer): string {
   return createHash("sha256").update(data).digest("hex");
 }
 
-export async function usedBytes(userId: string): Promise<number> {
-  const r = await db().storedFile.aggregate({
+export async function usedBytes(
+  userId: string,
+  prisma: Prisma.TransactionClient = db(),
+): Promise<number> {
+  const r = await prisma.storedFile.aggregate({
     where: { ownerId: userId },
     _sum: { sizeBytes: true },
   });
@@ -629,25 +657,33 @@ export async function fileForMember(fileId: string, userId: string) {
   return file;
 }
 
-/** Stores an uploaded file (already checked) and returns its id. */
+/** Stores an uploaded file (already checked) and returns its id, or null when it does not fit. */
 export async function storeFile(
   ownerId: string,
   file: { name: string; mime: string; bytes: Uint8Array },
-): Promise<string> {
+): Promise<string | null> {
   const id = randomUUID();
   const data = Buffer.from(file.bytes);
-  await db().storedFile.create({
-    data: {
-      id,
-      ownerId,
-      name: file.name,
-      mime: file.mime,
-      sizeBytes: data.length,
-      sha256: sha256Bytes(data),
-      blob: { create: { data } },
+  return db().$transaction(
+    async (tx) => {
+      // One at a time for each person, so files sent together cannot all count the same free space.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`files:${ownerId}`}, 0))`;
+      if ((await usedBytes(ownerId, tx)) + data.length > USER_QUOTA_BYTES) return null;
+      await tx.storedFile.create({
+        data: {
+          id,
+          ownerId,
+          name: file.name,
+          mime: file.mime,
+          sizeBytes: data.length,
+          sha256: sha256Bytes(data),
+          blob: { create: { data } },
+        },
+      });
+      return id;
     },
-  });
-  return id;
+    { maxWait: 10_000, timeout: 30_000 },
+  );
 }
 
 // Class meeting (CLS-06)

@@ -1,4 +1,5 @@
 "use client";
+import { firstName } from "@/lib/names";
 import { useEffect, useId, useRef, useState } from "react";
 import { AppIcon } from "@/components/app/icons";
 import { OtherWords, SignedOut } from "@/components/classes/draft-notes";
@@ -283,7 +284,16 @@ function Plan({
           </button>
         ) : null}
       </div>
-      {edit && (writing || !plan) ? (
+      {edit && page && !plan && !writing ? (
+        <button
+          type="button"
+          onClick={() => setWriting(true)}
+          className={cn(buttonVariants({ variant: "secondary" }), "h-11")}
+        >
+          <AppIcon name="plus" size={18} />
+          Add a plan
+        </button>
+      ) : edit && (writing || !plan) ? (
         <PlanBox
           labelledBy={`${id}-h`}
           url={url}
@@ -292,6 +302,7 @@ function Plan({
           me={me}
           page={page}
           focus={writing}
+          onStart={() => setWriting(true)}
           onDone={() => {
             setWriting(false);
             onSaved();
@@ -313,6 +324,7 @@ function PlanBox({
   me,
   page,
   focus,
+  onStart,
   onDone,
 }: {
   labelledBy: string;
@@ -322,6 +334,8 @@ function PlanBox({
   me: string;
   page: boolean;
   focus: boolean;
+  /** From here on the box stays, whatever others write meanwhile. */
+  onStart: () => void;
   onDone: () => void;
 }) {
   const { value, state, other, draft } = useDraft<{ plan: string; day: string }>({
@@ -345,6 +359,7 @@ function PlanBox({
         aria-labelledby={labelledBy}
         value={value.plan}
         autoFocus={focus}
+        onFocus={onStart}
         onChange={(e) => draft.set({ plan: e.target.value, day })}
         rows={page ? 4 : 3}
         maxLength={2000}
@@ -540,7 +555,7 @@ function Composer({ data, send }: { data: NotebookData; send: Send }) {
         maxLength={1000}
         placeholder={
           data.people[1]
-            ? `Try "${data.people[1].name.split(" ")[0]} will send the notes by Friday"`
+            ? `Try "${firstName(data.people[1].name)} will send the notes by Friday"`
             : 'Try "I will send the notes by Friday"'
         }
         className={cn(field, "field-sizing-content block max-h-40 min-h-11 resize-none py-2.5")}

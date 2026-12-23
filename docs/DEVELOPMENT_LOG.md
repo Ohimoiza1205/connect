@@ -298,3 +298,10 @@ The owner chose to see a hosting plan before anything goes live.
 - New first page "Today", reports as cases, "Pause features", Live calls, Usage, one menu for computer and phone, tables that stack on a phone, times in the reader's own time zone.
 - Migrations: `20261223140000_admin_rework` (`brake`, report outcome, reports outlive accounts), `20261223141000_meeting_closed_until`.
 - Tests: `e2e/admin-cases.spec.ts`, `e2e/pause-features.spec.ts` (own copy of the app, `e2e/own-app.ts`), and unit tests for the 24-hour lines, handled alerts and which fields operations code may read.
+
+## 2026-12-23: Security, round 4 (D-052)
+
+- Review of the app track's new features (search, notes, drafts, invites by name): six findings, fixed on its branch.
+- Uploads sent together can no longer exceed a person's space. The data download no longer loads a whole account into memory. The zero character no longer breaks saving.
+- New reports are emailed to the owner, without any detail.
+- Tests: `e2e/report-email.spec.ts`, one more in `e2e/hardening.spec.ts`, unit tests for `clean.ts` and the ZIP writer.

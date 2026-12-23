@@ -1,3 +1,4 @@
+import { firstName } from "@/lib/names";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -54,7 +55,7 @@ export default async function StudentWorkPage({
       text: st === "assigned" ? "not turned in" : statusTone(st).text.toLowerCase(),
     };
   });
-  const first = student.name.split(" ")[0]!;
+  const first = firstName(student.name);
   return (
     <div className="space-y-6">
       <Link

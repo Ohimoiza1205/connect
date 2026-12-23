@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
 import { Avatar } from "@/components/app/avatar";
+import { AppIcon } from "@/components/app/icons";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
 export type ConversationRow = {
@@ -24,23 +26,28 @@ export function MessagesFrame({
 }) {
   const path = usePathname();
   const open = path !== "/messages";
+  const Title = open || rows.length === 0 ? "h2" : "h1";
   return (
-    <div className="gap-10 lg:-mb-16 lg:grid lg:h-[calc(100dvh-5.25rem)] lg:grid-cols-[19rem_minmax(0,1fr)]">
+    <div className="gap-10 lg:-mb-16 lg:grid lg:h-[calc(100dvh-5.25rem)] lg:grid-cols-[21rem_minmax(0,1fr)]">
       <section
         aria-labelledby="conv-h"
         className={cn("min-h-0 lg:block lg:overflow-y-auto lg:pb-6", open && "hidden")}
       >
-        <h2 id="conv-h" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
-          Messages
-        </h2>
-        {open ? (
-          <Link
-            href="/messages"
-            className="mt-3 inline-flex h-11 items-center font-medium text-accent hover:underline"
-          >
-            New message
-          </Link>
-        ) : null}
+        <div className="flex items-center justify-between gap-3">
+          {/* On a phone the list is the page itself. */}
+          <Title id="conv-h" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
+            Messages
+          </Title>
+          {rows.length > 0 ? (
+            <Link
+              href="/messages/new"
+              className={cn(buttonVariants({ variant: "secondary" }), "h-11 px-3.5")}
+            >
+              <AppIcon name="plus" size={18} />
+              New message
+            </Link>
+          ) : null}
+        </div>
         {rows.length === 0 ? (
           <p className="mt-3 text-text-2">No conversations yet.</p>
         ) : (
@@ -94,4 +101,13 @@ export function MessagesFrame({
       <div className={cn("min-h-0 min-w-0", !open && "mt-10 lg:mt-0")}>{children}</div>
     </div>
   );
+}
+
+/** Beside the list there is room for a conversation, so the newest one opens by itself. */
+export function OpenNewest({ id }: { id: string }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 1024px)").matches) router.replace(`/messages/${id}`);
+  }, [id, router]);
+  return null;
 }

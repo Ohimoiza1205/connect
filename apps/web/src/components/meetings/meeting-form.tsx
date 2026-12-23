@@ -1,4 +1,5 @@
 "use client";
+import type { Zone } from "@/lib/zones";
 import { startTransition, useActionState, useState } from "react";
 import { Field, Select, TextInput } from "@/components/auth/parts";
 import { AppIcon } from "@/components/app/icons";
@@ -39,7 +40,7 @@ export function MeetingForm({
   people,
 }: {
   values: MeetingFormValues;
-  timeZones: string[];
+  timeZones: Zone[];
   /** People this person can invite by name. */
   people: Pickable[];
 }) {
@@ -123,9 +124,9 @@ export function MeetingForm({
             defaultValue={values.timeZone}
             aria-invalid={invalid("timeZone")}
           >
-            {timeZones.map((tz) => (
-              <option key={tz} value={tz}>
-                {tz.replaceAll("_", " ")}
+            {timeZones.map((z) => (
+              <option key={z.id} value={z.id}>
+                {z.label}
               </option>
             ))}
           </Select>

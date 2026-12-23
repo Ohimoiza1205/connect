@@ -27,7 +27,8 @@ type Devices = { mics: MediaDeviceInfo[]; cams: MediaDeviceInfo[] };
  */
 export function PreJoin(props: {
   title: string;
-  hostName: string;
+  /** Nothing for a call between two people, whose name is the title. */
+  hostName: string | null;
   isGuest: boolean;
   defaultName: string;
   /** The account, for the colour shown while the camera is off. Guests have none. */
@@ -156,7 +157,7 @@ export function PreJoin(props: {
         <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight wrap-anywhere">
           {props.title}
         </h1>
-        <p className="mt-1 text-text-2">With {props.hostName}</p>
+        {props.hostName ? <p className="mt-1 text-text-2">With {props.hostName}</p> : null}
       </div>
       <div className="md:col-start-1 md:row-span-2 md:row-start-1 md:self-center">
         <div className="grid aspect-video place-items-center overflow-hidden rounded-xl bg-surface">

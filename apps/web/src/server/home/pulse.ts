@@ -1,23 +1,27 @@
 import "server-only";
+import { liveClassesFor, type LiveClass } from "../classes/live";
 import { db } from "../db";
 import { incomingCall } from "../direct-calls/service";
 
 export type PulseState = {
-  call: { id: string; callerName: string } | null;
+  call: { id: string; callerId: string; callerName: string } | null;
   /** Unread notifications, without direct messages (those have their own count). */
   notifications: number;
   /** Conversations with something new. */
   messages: number;
   /** Changes when any conversation of this person gets a message. */
   messagesAt: string | null;
+  /** Classes that are meeting right now. */
+  live: LiveClass[];
 };
 
 /** Everything that updates by itself while the app is open, in one small answer. */
 export async function pulseFor(userId: string): Promise<PulseState> {
   const prisma = db();
-  const [call, notifications, rows] = await Promise.all([
+  const [call, notifications, live, rows] = await Promise.all([
     incomingCall(userId),
     prisma.notification.count({ where: { userId, readAt: null, type: { not: "message" } } }),
+    liveClassesFor(userId),
     prisma.$queryRaw<{ unread: bigint; latest: Date | null }[]>`
       SELECT
         count(*) FILTER (
@@ -34,9 +38,10 @@ export async function pulseFor(userId: string): Promise<PulseState> {
       WHERE me."userId" = ${userId}`,
   ]);
   return {
-    call: call ? { id: call.id, callerName: call.caller.name } : null,
+    call: call ? { id: call.id, callerId: call.callerId, callerName: call.caller.name } : null,
     notifications,
     messages: Number(rows[0]?.unread ?? 0),
     messagesAt: rows[0]?.latest?.toISOString() ?? null,
+    live,
   };
 }

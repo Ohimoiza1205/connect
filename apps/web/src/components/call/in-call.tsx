@@ -11,6 +11,7 @@ import {
 import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
 import { dismissTip } from "@/server/actions/meetings";
 import { AlonePanel } from "./alone-panel";
+import { Calling, type Other } from "./calling";
 import { ChatPanel, type ChatLine } from "./chat-panel";
 import { applyEffect, effectsSupported, saveEffect, savedEffect, type EffectId } from "./effects";
 import { EffectsPanel } from "./effects-panel";
@@ -110,9 +111,11 @@ export function InCall(props: {
   arrival?: string | null;
   tip?: { id: string; title: string; body: string } | null;
   /** A call to one person: they are being rung, so there is no link to send. */
-  direct: boolean;
+  direct: { meetingId: string; other: Other; caller: boolean } | null;
   /** How many people the host invited. */
   invited: number;
+  /** The class this meeting belongs to, by name. */
+  className: string | null;
   onLeave: (reason: LeaveReason) => void;
   /** Reconnect to another room of this meeting (breakout rooms, HOST-06). */
   onMove: (choices: JoinChoices, arrival: string | null) => void;
@@ -802,6 +805,27 @@ export function InCall(props: {
   }
   // Guests have no account to keep notes for, and a direct call is only a conversation.
   const keepsNotes = !props.direct && role !== "guest";
+  /** Like putting down a phone: over for both. */
+  async function hangUp() {
+    if (props.direct) await endDirectCall(props.direct.meetingId);
+    await room.disconnect();
+  }
+  // Left alone after talking: a moment for a lost connection to come back, then it is over.
+  const alone = props.direct !== null && hadCompany && remotes.length === 0;
+  const goodbye = useEffectEvent(() => void hangUp());
+  useEffect(() => {
+    if (!alone) return;
+    const t = setTimeout(goodbye, 12_000);
+    return () => clearTimeout(t);
+  }, [alone]);
+  // Closing the page while it still rings stops the ringing.
+  const rings = props.direct?.caller && !hadCompany ? props.direct.meetingId : null;
+  useEffect(() => {
+    if (!rings) return;
+    const gone = () => void endDirectCall(rings);
+    window.addEventListener("pagehide", gone);
+    return () => window.removeEventListener("pagehide", gone);
+  }, [rings]);
   const handUp = hands.has(local.identity);
   // On a phone People is inside More, so the button shows that someone is waiting.
   const narrowBadge =
@@ -1018,6 +1042,10 @@ export function InCall(props: {
                   ))}
               </section>
             </div>
+          ) : props.direct && remotes.length === 0 ? (
+            <Calling {...props.direct} left={hadCompany}>
+              {camOn ? <Tile participant={local} hand={false} small /> : null}
+            </Calling>
           ) : (
             <div className="flex min-h-0 flex-1 gap-3 max-md:flex-col">
               <Gallery
@@ -1026,13 +1054,14 @@ export function InCall(props: {
                 hands={hands}
                 onMore={() => setPanel("people")}
               />
-              {remotes.length === 0 && panel === "none" && !props.direct && !inBreakout ? (
+              {remotes.length === 0 && panel === "none" && !inBreakout ? (
                 <div className="shrink-0 self-center max-md:w-full md:w-80">
                   <AlonePanel
                     title={props.title}
                     isHost={isHost}
                     othersLeft={hadCompany}
                     invited={props.invited}
+                    ofClass={props.className}
                   />
                 </div>
               ) : null}
@@ -1312,7 +1341,14 @@ export function InCall(props: {
             ) : null}
           </ToolMenu>
           {/* The host decides what leaving means while other people are still here. */}
-          {isHost && remotes.length > 0 ? (
+          {props.direct ? (
+            <ToolButton
+              icon="end"
+              label="End call"
+              onClick={() => void hangUp()}
+              className={LEAVE}
+            />
+          ) : isHost && remotes.length > 0 ? (
             <ToolMenu icon="end" label="Leave" className={LEAVE} align="end">
               <MenuItem
                 icon="end"
@@ -1366,6 +1402,14 @@ export function InCall(props: {
     </div>
   );
 }
+
+const endDirectCall = (meeting: string) =>
+  fetch("/api/calls/hang-up", {
+    method: "POST",
+    keepalive: true,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ meeting }),
+  }).catch(() => undefined);
 
 const LEAVE = "!bg-[#d93025] text-white hover:!bg-[#b3261e] md:ml-3";
 

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AppIcon } from "@/components/app/icons";
+import { CallButton } from "@/components/call/call-button";
 import { fileSize } from "@/components/classes/work-items";
 import { AutoRefresh, ReportForm } from "@/components/messages/forms";
 import { Thread, type ThreadMessage } from "@/components/messages/thread";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogButton, MoreIcon } from "@/components/ui/dialog";
+import { cn } from "@/lib/cn";
 import { clock, dayWord } from "@/lib/relative-time";
-import { startCallAction } from "@/server/actions/calls";
 import {
   blockAction,
   deleteMessageAction,
@@ -65,6 +66,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
       <AutoRefresh />
       <Thread
         key={id}
+        me={user.id}
         other={{ id: other.id, name: other.name }}
         messages={rows}
         send={sendMessageAction.bind(null, id)}
@@ -91,12 +93,13 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         }
         callButton={
           decision.ok ? (
-            <form action={startCallAction.bind(null, other.id)}>
-              <Button type="submit" variant="secondary" className="h-11">
-                <AppIcon name="phone" size={18} />
-                <span className="max-sm:sr-only">Call</span>
-              </Button>
-            </form>
+            <CallButton
+              personId={other.id}
+              className={cn(buttonVariants({ variant: "secondary" }), "h-11")}
+            >
+              <AppIcon name="phone" size={18} />
+              Call
+            </CallButton>
           ) : null
         }
         safety={

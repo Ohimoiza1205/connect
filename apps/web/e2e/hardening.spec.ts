@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { Client } from "pg";
 import { joinFromInvite, ownerInvitePath } from "./admin-helpers";
@@ -367,4 +367,44 @@ test("someone the database no longer allows is taken out of a live call", async 
   // The host is still there.
   await expect(host.getByRole("toolbar", { name: "Call controls" })).toBeVisible();
   await Promise.all([hostCtx.close(), guestCtx.close()]);
+});
+
+test("files sent together cannot go over someone's space, and the zero character does no harm", async ({
+  browser,
+}) => {
+  const { page, email } = await person(browser, "space", "Sam Space");
+  const [me] = await sql<{ id: string }>(`SELECT id FROM "user" WHERE email = $1`, [email]);
+  // A class of their own, to add files to.
+  const classId = randomUUID();
+  await sql(
+    `INSERT INTO classroom (id, name, "ownerId", code, "updatedAt") VALUES ($1, 'Space', $2, $3, now())`,
+    [classId, me!.id, classId.slice(0, 8)],
+  );
+  await sql(
+    `INSERT INTO class_member (id, "classId", "userId", role, state) VALUES ($1, $2, $3, 'owner', 'active')`,
+    [randomUUID(), classId, me!.id],
+  );
+  // Almost everything is used: 25 bytes are left, enough for two files of 10.
+  await sql(
+    `INSERT INTO stored_file (id, "ownerId", name, mime, "sizeBytes", sha256) VALUES ($1, $2, 'big', 'text/plain', $3, '')`,
+    [randomUUID(), me!.id, 500 * 1024 * 1024 - 25],
+  );
+  const answers = await page.evaluate(
+    async (url) =>
+      Promise.all(
+        ["a", "b", "c", "d"].map((n) => {
+          const form = new FormData();
+          form.set("file", new File(["0123456789"], `${n}.txt`));
+          form.set("title", `Notes\0 ${n}`);
+          return fetch(url, { method: "POST", body: form }).then((r) => r.status);
+        }),
+      ),
+    `/api/classes/${classId}/files`,
+  );
+  expect(answers.sort()).toEqual([200, 200, 413, 413]);
+  const titles = await sql<{ title: string }>(
+    `SELECT title FROM class_material WHERE "classId" = $1`,
+    [classId],
+  );
+  expect(titles.every((t) => /^Notes ?[a-d]$/.test(t.title))).toBe(true);
 });

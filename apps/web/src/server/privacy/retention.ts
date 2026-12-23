@@ -109,6 +109,7 @@ export async function runRetention(now = new Date()) {
       ],
       // Not used in the last year either.
       attendees: { none: { updatedAt: { gte: cutoff(now, RETENTION.meetingDays) } } },
+      visits: { none: {} },
     },
     select: {
       id: true,

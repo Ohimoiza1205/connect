@@ -40,6 +40,7 @@ export type BoardListItem = {
   editedAt: Date;
   meetingTitle: string | null;
   ownerName: string;
+  drawn: boolean;
 };
 
 /** Your boards and boards shared with you, most recently changed first. */
@@ -77,6 +78,7 @@ export async function listBoards(userId: string): Promise<BoardListItem[]> {
     editedAt: b.editedAt ?? b.createdAt,
     meetingTitle: b.meeting?.title ?? null,
     ownerName: b.owner.name,
+    drawn: b.sizeBytes > 0,
   });
   return [
     ...own.map((b) => item(b, "owner")),

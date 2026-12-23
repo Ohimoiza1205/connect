@@ -1,3 +1,4 @@
+import { zoneChoices } from "@/lib/zones";
 import type { Metadata } from "next";
 import { BackLink } from "@/components/app/back-link";
 import { PlannedForm } from "@/components/meetings/planned-form";
@@ -31,7 +32,7 @@ export default async function NewMeetingPage({
       </h1>
       <PlannedForm
         people={people}
-        timeZones={Intl.supportedValuesOf("timeZone")}
+        timeZones={zoneChoices(timeZone)}
         values={{
           title: "",
           date,

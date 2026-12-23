@@ -4,6 +4,7 @@ import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { brakeOn } from "../brakes";
 import { db } from "../db";
+import { tellClass } from "../classes/live";
 import { hasPass } from "../meetings/pass";
 import { joinRoute, type JoinRoute, type LobbySetting } from "../policy";
 import { notesDay } from "../meetings/notebook-rules";
@@ -17,6 +18,7 @@ import {
   allowedSources,
   currentBreakout,
   effectiveRole,
+  isModerator,
   meetingIsOpen,
   publicPermissions,
   roomName,
@@ -231,8 +233,20 @@ export async function enterMeeting(opts: {
       return { response: { kind: "waiting", hostHere: true } };
     }
   }
+  // Coming back to a link that never ended: "last used" moves on, for what is kept and shown.
+  if (existing && Date.now() - existing.updatedAt.getTime() > 10 * 60_000) {
+    await prisma.meetingAttendee.updateMany({
+      where: { id: attendee.id },
+      data: { updatedAt: new Date() },
+    });
+  }
   const role = effectiveRole(m, attendee);
-  if (viewer) await rememberVisit(m, viewer.id);
+  if (viewer) {
+    await rememberVisit(m, viewer.id);
+    // A teacher opening the door. A teacher coming back to a full room is no news.
+    if (m.classroom && isModerator(role) && (await whoIsHere(m)).people === 0)
+      await tellClass(m.id, m.code, viewer.id);
+  }
   const breakout = currentBreakout(m, attendee);
   const media = await mediaToken({
     room: roomName(m.id, breakout),
@@ -398,6 +412,54 @@ export async function syncPermissions(meeting: MeetingForRoles) {
   );
 }
 
+/** The call is over for everyone in it. */
+export async function endMeeting(meeting: Meeting) {
+  const prisma = db();
+  // Everyone leaves every room. Instant meetings and direct calls end for good; scheduled
+  // ones can start again next time.
+  // People with an account keep a record that they were there; everyone else is forgotten.
+  const earlier = await prisma.meetingVisit.findMany({
+    where: { meetingId: meeting.id },
+    distinct: ["userId"],
+    select: { userId: true },
+  });
+  await prisma.$transaction([
+    prisma.meetingAttendee.updateMany({
+      where: { meetingId: meeting.id, state: "admitted", userId: { not: null } },
+      data: { state: "ended", breakout: null, talkAllowed: false },
+    }),
+    // Someone waiting to come back in keeps the days they were here before.
+    prisma.meetingAttendee.updateMany({
+      where: {
+        meetingId: meeting.id,
+        state: "waiting",
+        userId: { in: earlier.map((v) => v.userId) },
+      },
+      data: { state: "ended", breakout: null, talkAllowed: false },
+    }),
+    prisma.meetingAttendee.deleteMany({
+      where: { meetingId: meeting.id, state: { in: ["waiting", "admitted"] } },
+    }),
+  ]);
+  await prisma.meetingRecording.updateMany({
+    where: { meetingId: meeting.id, endedAt: null },
+    data: { endedAt: new Date() },
+  });
+  await prisma.meeting.update({
+    where: { id: meeting.id },
+    data: {
+      locked: false,
+      breakoutCount: 0,
+      breakoutEndsAt: null,
+      recordingSince: null,
+      recordingBy: null,
+      ...(meeting.kind === "instant" || meeting.kind === "call" ? { status: "ended" } : {}),
+    },
+  });
+  // After the database says it is over, so nobody can slip back in between.
+  await closeMeeting(meeting);
+}
+
 /** Host and co-host controls. Media changes go through LiveKit's server API, never the browser. */
 export async function moderate(
   meeting: MeetingForRoles,
@@ -421,49 +483,7 @@ export async function moderate(
     return true;
   }
   if (action === "end") {
-    // Everyone leaves every room. Instant meetings and direct calls end for good; scheduled
-    // ones can start again next time.
-    // People with an account keep a record that they were there; everyone else is forgotten.
-    const earlier = await prisma.meetingVisit.findMany({
-      where: { meetingId: meeting.id },
-      distinct: ["userId"],
-      select: { userId: true },
-    });
-    await prisma.$transaction([
-      prisma.meetingAttendee.updateMany({
-        where: { meetingId: meeting.id, state: "admitted", userId: { not: null } },
-        data: { state: "ended", breakout: null, talkAllowed: false },
-      }),
-      // Someone waiting to come back in keeps the days they were here before.
-      prisma.meetingAttendee.updateMany({
-        where: {
-          meetingId: meeting.id,
-          state: "waiting",
-          userId: { in: earlier.map((v) => v.userId) },
-        },
-        data: { state: "ended", breakout: null, talkAllowed: false },
-      }),
-      prisma.meetingAttendee.deleteMany({
-        where: { meetingId: meeting.id, state: { in: ["waiting", "admitted"] } },
-      }),
-    ]);
-    await prisma.meetingRecording.updateMany({
-      where: { meetingId: meeting.id, endedAt: null },
-      data: { endedAt: new Date() },
-    });
-    await prisma.meeting.update({
-      where: { id: meeting.id },
-      data: {
-        locked: false,
-        breakoutCount: 0,
-        breakoutEndsAt: null,
-        recordingSince: null,
-        recordingBy: null,
-        ...(meeting.kind === "instant" || meeting.kind === "call" ? { status: "ended" } : {}),
-      },
-    });
-    // After the database says it is over, so nobody can slip back in between.
-    await closeMeeting(meeting);
+    await endMeeting(meeting);
     return true;
   }
 

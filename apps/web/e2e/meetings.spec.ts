@@ -139,10 +139,12 @@ test("a passcode is asked before the lobby, and wrong ones are refused", async (
 
 test("join box accepts links and codes and explains bad input", async ({ browser }) => {
   const host = await person(browser, "joinbox", "Jo Box");
-  await host.page.getByLabel("Meeting link or code").fill("not a code");
+  await host.page.getByLabel("Meeting or class code, or link").fill("not a code");
   await host.page.getByRole("button", { name: "Join", exact: true }).click();
-  await expect(host.page.getByText(/does not look like a meeting link or code/)).toBeVisible();
-  await host.page.getByLabel("Meeting link or code").fill("https://connect.app/m/ABC-DEFG-HIJ");
+  await expect(host.page.getByText(/does not look like a link or code/)).toBeVisible();
+  await host.page
+    .getByLabel("Meeting or class code, or link")
+    .fill("https://connect.app/m/ABC-DEFG-HIJ");
   await host.page.getByRole("button", { name: "Join", exact: true }).click();
   await expect(host.page).toHaveURL(/\/m\/abc-defg-hij$/);
   await expect(
@@ -156,8 +158,7 @@ test("tips can be closed, and turned off for good (D-026)", async ({ browser }) 
   await expect(p.page.getByText("Tip: Join with a code")).toBeVisible();
   await p.page.getByRole("button", { name: "OK" }).click();
   await expect(p.page.getByText("Tip: Invites go straight to calendars")).toBeVisible();
-  await p.page.getByLabel("Don't show tips again").check();
-  await p.page.getByRole("button", { name: "OK" }).click();
+  await p.page.getByRole("button", { name: "Don't show tips again" }).click();
   await expect(p.page.getByText(/^Tip: /)).toHaveCount(0);
   await p.page.reload();
   await expect(p.page.getByText(/^Tip: /)).toHaveCount(0);

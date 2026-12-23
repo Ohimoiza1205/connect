@@ -1,6 +1,9 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AppIcon } from "@/components/app/icons";
 import { ClassHead } from "@/components/classes/class-head";
 import { ClassCode } from "@/components/classes/class-code";
+import { RefreshOnLive } from "@/components/classes/live";
 import { ClassTabs } from "@/components/classes/class-tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { startClassMeetingAction } from "@/server/actions/classes";
@@ -28,13 +31,20 @@ export default async function ClassLayout({
     c.meetingId
       ? db().meeting.findUnique({
           where: { id: c.meetingId },
-          select: { code: true, status: true },
+          select: {
+            id: true,
+            code: true,
+            status: true,
+            board: { select: { editedAt: true } },
+            _count: { select: { days: true } },
+          },
         })
       : null,
   ]);
   const archived = Boolean(c.archivedAt);
   return (
     <div className="space-y-6">
+      <RefreshOnLive />
       <ClassHead
         id={c.id}
         name={c.name}
@@ -70,6 +80,17 @@ export default async function ClassLayout({
               <p className="rounded-md bg-accent-subtle px-3 py-2 text-sm">
                 Class meeting in progress ({live} {live === 1 ? "person" : "people"}).
               </p>
+            ) : null}
+            {meeting && (meeting._count.days > 0 || meeting.board?.editedAt) ? (
+              <Link
+                href={`/meetings/${meeting.id}`}
+                className="inline-flex min-h-11 items-center gap-2 font-medium text-accent hover:underline"
+              >
+                <AppIcon name="boards" size={20} />
+                {meeting.board?.editedAt
+                  ? "Whiteboard and notes from class meetings"
+                  : "Notes from class meetings"}
+              </Link>
             ) : null}
           </>
         }

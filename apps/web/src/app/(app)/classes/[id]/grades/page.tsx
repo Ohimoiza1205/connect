@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GradeGrid, type GridCell } from "@/components/classes/grade-grid";
 import { buttonVariants } from "@/components/ui/button";
-import { gradeText, statusTone } from "@/server/assignments/format";
+import { statusTone } from "@/server/assignments/format";
 import {
   groupOf,
   isDraftGrade,
@@ -43,59 +43,52 @@ export default async function GradesPage({ params }: { params: Promise<{ id: str
       }),
     ]);
     const mine = new Map(subs.map((s) => [s.assignmentId, s]));
+    // Grades first, newest on top; then the rest in the order the class has it.
+    const rows = list
+      .map((a) => {
+        const s = mine.get(a.id) ?? null;
+        const status = workStatus(a, s ? { ...s, state: s.state as SubmissionState } : null, now);
+        return {
+          a,
+          status: statusTone(status, a.points !== null),
+          grade: s?.returnedGrade ?? null,
+          back: status === "returned" ? (s?.returnedAt?.getTime() ?? 1) : 0,
+        };
+      })
+      .sort((x, y) => y.back - x.back);
     return (
-      <section aria-labelledby="gr-h" className="space-y-3">
+      <section aria-labelledby="gr-h" className="max-w-3xl space-y-3">
         <h2 id="gr-h" className="text-lg font-semibold tracking-tight">
           Your grades
         </h2>
         {list.length === 0 ? (
           <p className="text-text-2">No assignments yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-border-subtle">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface text-text-2">
-                <tr>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Assignment
-                  </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Status
-                  </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Grade
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-subtle">
-                {list.map((a) => {
-                  const s = mine.get(a.id) ?? null;
-                  const status = statusTone(
-                    workStatus(a, s ? { ...s, state: s.state as SubmissionState } : null, now),
-                  );
-                  return (
-                    <tr key={a.id}>
-                      <th scope="row" className="px-4 py-2 font-normal">
-                        <Link
-                          href={`/classes/${id}/assignments/${a.id}`}
-                          className="font-medium hover:underline"
-                        >
-                          {a.title}
-                        </Link>
-                      </th>
-                      <td className={`px-4 py-2 ${status.className}`}>{status.text}</td>
-                      <td className="px-4 py-2">
-                        {s?.returnedAt && s.returnedGrade !== null
-                          ? gradeText(s.returnedGrade, a.points)
-                          : a.points
-                            ? `Out of ${a.points}`
-                            : "Not graded"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <ul className="divide-y divide-border-subtle">
+            {rows.map(({ a, status, grade }) => (
+              <li key={a.id}>
+                <Link
+                  href={`/classes/${id}/assignments/${a.id}`}
+                  className="-mx-3 flex min-h-18 items-center gap-4 rounded-lg px-3 py-2.5 hover:bg-surface"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium wrap-anywhere">{a.title}</span>
+                    <span className={`block text-sm ${status.className}`}>{status.text}</span>
+                  </span>
+                  {grade !== null ? (
+                    <span className="text-right whitespace-nowrap">
+                      <span className="text-2xl font-semibold tabular-nums">{grade}</span>
+                      {a.points ? <span className="text-text-2"> / {a.points}</span> : null}
+                    </span>
+                  ) : a.points ? (
+                    <span className="text-right text-sm whitespace-nowrap text-text-2">
+                      {a.points} points
+                    </span>
+                  ) : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
     );

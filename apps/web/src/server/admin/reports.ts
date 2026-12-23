@@ -38,7 +38,8 @@ function loadReports(where: Prisma.UserReportWhereInput, newestFirst: boolean, t
 /** How long a decided case stays in its place on the page, so the result can be read and taken back. */
 const SETTLED_MIN = 30;
 
-const URGENT: Prisma.UserReportWhereInput = {
+/** A child sent it, or it is about someone's safety. */
+export const URGENT: Prisma.UserReportWhereInput = {
   OR: [{ reason: "safety" }, { reporter: { isMinor: true } }],
 };
 const LIMIT = 300;

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { OpenNewest } from "@/components/messages/list";
 import { NewConversation } from "@/components/messages/forms";
 import { startConversationAction } from "@/server/actions/messages";
-import { classmates } from "@/server/messages/service";
+import { classmates, listConversations } from "@/server/messages/service";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Messages" };
 
-/** Start a conversation. The list of conversations is in the layout. */
+/** The list of conversations is in the layout. A computer opens the newest beside it. */
 export default async function MessagesPage({
   searchParams,
 }: {
@@ -14,20 +15,32 @@ export default async function MessagesPage({
 }) {
   const { user } = await requireActiveUser();
   const { call } = await searchParams;
-  const people = await classmates(user.id);
+  const [newest] = await listConversations(user.id);
   return (
-    <section aria-labelledby="new-h" className="max-w-xl">
+    <>
       {call ? (
-        <p role="alert" className="mb-6 rounded-md bg-warning-subtle px-4 py-3">
+        <p role="alert" className="mb-6 max-w-xl rounded-md bg-warning-subtle px-4 py-3">
           {call === "busy"
             ? "You have started many calls. Please wait a few minutes."
             : "That call could not be started. You may not be able to reach this person."}
         </p>
       ) : null}
-      <h1 id="new-h" className="text-xl font-semibold tracking-tight">
-        New message
-      </h1>
-      <NewConversation action={startConversationAction} people={people} adult={!user.isMinor} />
-    </section>
+      {newest ? (
+        call ? null : (
+          <OpenNewest id={newest.id} />
+        )
+      ) : (
+        <section aria-labelledby="new-h" className="max-w-xl">
+          <h1 id="new-h" className="text-xl font-semibold tracking-tight">
+            New message
+          </h1>
+          <NewConversation
+            action={startConversationAction}
+            people={await classmates(user.id)}
+            adult={!user.isMinor}
+          />
+        </section>
+      )}
+    </>
   );
 }

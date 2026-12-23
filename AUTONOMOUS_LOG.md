@@ -347,3 +347,30 @@ The Security page follows the new staff table (D-050), which shows only the last
 The website thread checked its own security claims against the code and found three more: staff could see whole call codes, which are also the way in; a test that would have let a meeting title through; and opening the people list or the reports left no trace. All three are closed.
 
 **Left open on purpose.** A host whose call was ended can start another one. Pausing the account is the answer to that, and the page says so.
+
+### Round 4: attack what the app track built, and what arrives all at once
+
+**How.** Both branches were joined in a separate copy with its own database, and attacked with real accounts through the real addresses.
+
+**Found in the new app features** (sent to that track, fixed there):
+
+| Finding | Shown by |
+| --- | --- |
+| Meeting notes: someone who came a month ago and came back today could read every day in between | Replay: the secret note of a day they missed was returned |
+| Asking to join again made a person's earlier notes disappear, for good once the host ended the meeting | Replay: 200, then 404 |
+| A co-host could delete entries of days they may not read | Reading the code |
+| Two addresses had no limit | 300 writes in 1.4 seconds |
+| Work could change in the moment it was handed in | Reading the code |
+
+Search, invites by name (addresses stay hidden both ways), private drafts and board copies held.
+
+**Found in our own code:**
+
+| Finding | Before | Now |
+| --- | --- | --- |
+| Zero character in any text | Error page, and enough of them would send the owner an alert | Dropped, saved normally |
+| Files sent at the same moment | Each counted the same free space, so the 500 MB limit could be passed | Two of four fit, two are refused, as they should be |
+| "Download my data" | The whole account in memory several times over, and requests sent together all passed the limit | A 400 MB account adds about 300 MB at the peak and finishes in 6 seconds here; the second request is refused |
+| A report from a child | Waited until the owner opened Admin | Emailed within about 5 minutes, without names or content |
+
+**Debate: how to tell the owner about reports.** Three ways were weighed. An alert for each report could be used to flood the owner. An alert on the Today page would show the same thing twice, because reports are already there. Chosen: an email only, at most one an hour for reports to read first and one a day for the rest. A report that had to wait is sent when its turn comes.

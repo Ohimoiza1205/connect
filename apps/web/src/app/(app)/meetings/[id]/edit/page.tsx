@@ -1,3 +1,4 @@
+import { zoneChoices } from "@/lib/zones";
 import type { Metadata } from "next";
 import { BackLink } from "@/components/app/back-link";
 import { notFound } from "next/navigation";
@@ -30,7 +31,7 @@ export default async function EditMeetingPage({ params }: { params: Promise<{ id
       <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">Edit meeting</h1>
       <MeetingForm
         people={people}
-        timeZones={Intl.supportedValuesOf("timeZone")}
+        timeZones={zoneChoices(m.timeZone)}
         values={{
           id: m.id,
           title: m.title,

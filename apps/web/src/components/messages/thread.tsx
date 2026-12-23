@@ -1,4 +1,5 @@
 "use client";
+import { firstName } from "@/lib/names";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,6 +16,7 @@ import { AppIcon } from "@/components/app/icons";
 import type { FormResult } from "@/components/classes/action-form";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { useUnsent } from "@/lib/unsent";
 import { linkify } from "@/lib/linkify";
 
 export type ThreadMessage = {
@@ -34,6 +36,7 @@ type Send = (prev: FormResult, fd: FormData) => Promise<FormResult>;
 
 /** One conversation (COM-03, COM-04): messages, and a box to write in that is always in reach. */
 export function Thread({
+  me,
   other,
   messages,
   send,
@@ -47,6 +50,7 @@ export function Thread({
   callButton,
   safety,
 }: {
+  me: string;
   other: { id: string; name: string };
   messages: ThreadMessage[];
   send: Send;
@@ -93,7 +97,7 @@ export function Thread({
 
   return (
     <div className="flex h-[calc(100dvh-8.5rem-env(safe-area-inset-bottom))] flex-col max-lg:-mb-28 lg:h-full">
-      <header className="flex items-center gap-3 border-b border-border-subtle pb-3">
+      <header className="flex items-center gap-2.5 border-b border-border-subtle pb-3">
         <Link
           href="/messages"
           aria-label="All messages"
@@ -101,7 +105,7 @@ export function Thread({
         >
           <AppIcon name="chevronLeft" size={24} />
         </Link>
-        <Avatar id={other.id} name={other.name} size={44} />
+        <Avatar id={other.id} name={other.name} size={40} />
         <h1 className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">
           {other.name}
         </h1>
@@ -147,6 +151,7 @@ export function Thread({
           maxMb={maxMb}
           accept={accept}
           name={other.name}
+          unsentKey={`${me}:${uploadUrl}`}
           onSending={(m) => {
             atEnd.current = true;
             addShown(m);
@@ -176,6 +181,8 @@ function Bubble({
 }) {
   const first = !together(before, m);
   const last = !after || !together(m, after);
+  /** On a touch screen the bin comes out when the message is tapped, never by itself. */
+  const [picked, setPicked] = useState(false);
   return (
     <>
       {before?.day !== m.day ? (
@@ -191,7 +198,10 @@ function Bubble({
         {m.mine && !m.deleted && !m.sending ? (
           <form
             action={remove.bind(null, m.id)}
-            className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-60"
+            className={cn(
+              "group-focus-within:visible group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100",
+              picked ? "opacity-100" : "opacity-0 [@media(hover:none)]:pointer-events-none",
+            )}
           >
             <button
               type="submit"
@@ -206,7 +216,9 @@ function Bubble({
         <div
           className={cn("flex max-w-[78%] min-w-0 flex-col", m.mine ? "items-end" : "items-start")}
         >
+          {/* The bin is always there for a keyboard and a screen reader: this only shows it. */}
           <div
+            onClick={() => setPicked((now) => !now)}
             className={cn(
               "min-w-0 rounded-2xl px-4 py-2.5",
               m.deleted
@@ -280,6 +292,7 @@ function Composer({
   maxMb,
   accept,
   name,
+  unsentKey,
   onSending,
 }: {
   send: Send;
@@ -287,11 +300,12 @@ function Composer({
   maxMb: number;
   accept: string;
   name: string;
+  unsentKey: string;
   onSending: (m: ThreadMessage) => void;
 }) {
   const router = useRouter();
   const box = useRef<HTMLTextAreaElement>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useUnsent(unsentKey);
   const [problem, setProblem] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
 
@@ -404,7 +418,7 @@ function Composer({
           maxLength={4000}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={`Write to ${name.split(/\s+/)[0]}`}
+          placeholder={`Write to ${firstName(name)}`}
           enterKeyHint="send"
           className="min-h-12 min-w-0 flex-1 resize-none rounded-lg border border-border-strong bg-raised px-3.5 py-2.5 outline-none focus:border-accent focus:ring-3 focus:ring-accent/20"
           onPaste={(e) => {

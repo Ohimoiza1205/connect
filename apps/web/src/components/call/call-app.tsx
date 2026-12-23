@@ -1,7 +1,13 @@
 "use client";
+import { firstName } from "@/lib/names";
+import { takeFocus } from "@/lib/take-focus";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/brand/logo";
+import { Avatar } from "@/components/app/avatar";
+import { clearCallIntent, peekCallIntent } from "@/lib/call-intent";
+import { CallOver } from "./call-over";
+import type { Other } from "./calling";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { InCall, type Admitted } from "./in-call";
 import { PreJoin, type JoinChoices } from "./prejoin";
@@ -10,7 +16,7 @@ type Phase =
   | { kind: "prejoin" }
   | { kind: "waiting"; choices: JoinChoices; tick: number; hostHere: boolean }
   | { kind: "call"; admitted: Admitted; choices: JoinChoices; arrival: string | null }
-  | { kind: "done"; message: string; rejoin: boolean; inside: boolean };
+  | { kind: "done"; message: string; rejoin: boolean; inside: boolean; lost?: boolean };
 
 type EnterReply =
   | ({ kind: "admitted" } & Admitted)
@@ -65,7 +71,8 @@ export function CallApp(props: {
   meetingId: string;
   /** For a class meeting: the class, to go back to. */
   classroom: { id: string; name: string } | null;
-  direct: boolean;
+  /** A call to one person: the other of the two. */
+  other: Other | null;
   invited: number;
   /** People in the call now, told only to those who can walk in. */
   peopleHere: number;
@@ -73,6 +80,9 @@ export function CallApp(props: {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Pressed Call or Answer a moment ago: no second press on this page.
+  const [intent] = useState(() => (props.other ? peekCallIntent() : null));
+  const [opening, setOpening] = useState(intent !== null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const enter = useCallback(
@@ -115,11 +125,20 @@ export function CallApp(props: {
         setError("Something went wrong. Check your connection and try again.");
         setPhase({ kind: "prejoin" });
       } finally {
+        setOpening(false);
         setBusy(false);
       }
     },
     [props.code],
   );
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (!intent || started.current) return;
+    started.current = true;
+    clearCallIntent();
+    void enter({ micOn: true, camOn: intent.camOn, name: props.defaultName });
+  }, [intent, enter, props.defaultName]);
 
   // While waiting in the lobby, ask again every 2.5 seconds until the host decides.
   const waitingTick = phase.kind === "waiting" ? phase.tick : null;
@@ -140,8 +159,13 @@ export function CallApp(props: {
         choices={phase.choices}
         arrival={phase.arrival}
         tip={props.tip}
-        direct={props.direct}
+        direct={
+          props.other
+            ? { meetingId: props.meetingId, other: props.other, caller: props.isHost }
+            : null
+        }
         invited={props.invited}
+        className={props.classroom?.name ?? null}
         onMove={(choices, arrival) => void enter(choices, arrival)}
         onLeave={(reason) =>
           setPhase({
@@ -156,17 +180,37 @@ export function CallApp(props: {
             }[reason],
             rejoin: reason === "left" || reason === "error",
             inside: reason !== "removed",
+            lost: reason === "error",
           })
         }
       />
     );
+  }
+  if (opening && props.other) {
+    return (
+      <main
+        id="main"
+        className="flex h-dvh flex-col items-center justify-center gap-5 bg-[#1b1c1f] px-5 text-center text-[#e8eaed]"
+      >
+        <Avatar id={props.other.id} name={props.other.name} size={144} />
+        <h1 className="text-[1.75rem] leading-tight font-semibold wrap-anywhere">
+          {props.other.name}
+        </h1>
+        <p role="status" className="text-xl text-[#bdc1c6]">
+          {props.isHost ? "Calling" : "Connecting"}
+        </p>
+      </main>
+    );
+  }
+  if (phase.kind === "done" && props.other) {
+    return <CallOver other={props.other} lost={phase.lost} />;
   }
   if (phase.kind === "done") {
     return (
       <Frame>
         <div className="mx-auto w-full max-w-[30rem] px-5 py-16">
           <h1
-            ref={(el) => el?.focus()}
+            ref={takeFocus}
             tabIndex={-1}
             className="text-[1.75rem] leading-tight font-semibold tracking-tight wrap-anywhere outline-none"
           >
@@ -192,7 +236,7 @@ export function CallApp(props: {
           </div>
           {props.isGuest ? (
             <p className="mt-6 text-text-2">You can close this page.</p>
-          ) : phase.inside && !props.direct ? (
+          ) : phase.inside ? (
             <Link
               href={`/meetings/${props.meetingId}`}
               className="mt-4 inline-flex min-h-11 items-center font-medium text-accent hover:underline"
@@ -204,12 +248,12 @@ export function CallApp(props: {
       </Frame>
     );
   }
-  const first = props.hostName.split(" ")[0] ?? props.hostName;
+  const first = firstName(props.hostName);
   return (
     <Frame>
       <PreJoin
-        title={props.title}
-        hostName={props.hostName}
+        title={props.other ? `Call with ${props.other.name}` : props.title}
+        hostName={props.other ? null : props.hostName}
         isGuest={props.isGuest}
         defaultName={props.defaultName}
         recordingBy={props.recordingBy}
@@ -239,7 +283,13 @@ export function CallApp(props: {
               : undefined)
         }
         buttonLabel={
-          props.isHost ? "Start meeting" : props.goesToLobby ? "Ask to join" : "Join now"
+          props.other
+            ? "Join the call"
+            : props.isHost
+              ? "Start meeting"
+              : props.goesToLobby
+                ? "Ask to join"
+                : "Join now"
         }
         onJoin={(choices) => void enter(choices)}
       />

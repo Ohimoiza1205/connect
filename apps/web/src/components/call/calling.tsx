@@ -1,0 +1,73 @@
+"use client";
+import { firstName } from "@/lib/names";
+import { useEffect, useState } from "react";
+import { Avatar } from "@/components/app/avatar";
+import { startRinging } from "@/lib/ring";
+
+export type Other = { id: string; name: string };
+type Ring = "ringing" | "accepted" | "declined" | "missed" | "cancelled";
+
+/**
+ * While one of two people is alone in a direct call: who is being called and what they said.
+ * Whether the other person answered comes from the server (MEET-09).
+ */
+export function Calling({
+  meetingId,
+  other,
+  caller,
+  left,
+  children,
+}: {
+  meetingId: string;
+  other: Other;
+  /** This person rang; otherwise they answered. */
+  caller: boolean;
+  /** The other person was here and has gone. */
+  left: boolean;
+  /** The person's own picture. */
+  children: React.ReactNode;
+}) {
+  const [ring, setRing] = useState<Ring>(caller ? "ringing" : "accepted");
+  const first = firstName(other.name);
+  useEffect(() => {
+    if (!caller || left) return;
+    let stop = false;
+    const check = async () => {
+      const res = await fetch(`/api/calls/status?meeting=${meetingId}`, {
+        cache: "no-store",
+      }).catch(() => null);
+      const body = (await res?.json().catch(() => null)) as { state: Ring | null } | null;
+      if (!stop && body?.state) setRing(body.state);
+    };
+    void check();
+    const t = setInterval(check, 2000);
+    return () => {
+      stop = true;
+      clearInterval(t);
+    };
+  }, [caller, left, meetingId]);
+  const ringing = ring === "ringing" && !left;
+  useEffect(() => (ringing ? startRinging("out") : undefined), [ringing]);
+
+  const text = left
+    ? `${first} left the call`
+    : {
+        ringing: "Calling",
+        accepted: caller ? `${first} is joining` : "Connecting",
+        declined: `${first} can't talk right now`,
+        missed: `${first} didn't answer`,
+        cancelled: "This call has ended",
+      }[ring];
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-5 text-center">
+      <Avatar id={other.id} name={other.name} size={144} />
+      <div>
+        <h2 className="text-[1.75rem] leading-tight font-semibold wrap-anywhere">{other.name}</h2>
+        <p role="status" className="mt-2 text-xl text-[#bdc1c6]">
+          {text}
+        </p>
+      </div>
+      <div className="absolute right-0 bottom-0 h-32 w-24 sm:h-[8.5rem] sm:w-60">{children}</div>
+    </div>
+  );
+}

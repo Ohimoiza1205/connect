@@ -12,10 +12,11 @@ type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
 export function keepWords<T>(draft: Draft<T>, action: Action): Action {
   return async (prev, data) => {
     await draft.settle();
+    const handed = draft.value;
     try {
       const result = await action(prev, data);
       if (result.error) draft.resume();
-      else draft.done();
+      else draft.done(handed);
       return result;
     } catch (error) {
       // Going to another page is how some buttons end.
