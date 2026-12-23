@@ -77,7 +77,7 @@ export const liveChecks: Check[] = [
       // Loaded here so the website still renders its status when no database is configured.
       const { db } = await import("./db");
       await db().$queryRaw`SELECT 1`;
-      return "Sign-in and the account database are answering.";
+      return "The account database is answering.";
     },
   },
 ];
@@ -89,7 +89,7 @@ const classesCheck: Check = {
   run: async () => {
     const { db } = await import("./db");
     await db().$queryRaw`SELECT 1`;
-    return "Classes, assignments and files are answering.";
+    return "The class database is answering.";
   },
 };
 

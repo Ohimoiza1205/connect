@@ -10,13 +10,14 @@ export const site = {
   legalStatus:
     "Connect is an independent project in development. It is not yet a registered company.",
   /** Date the website content was last reviewed. */
-  updated: "2026-12-20",
+  updated: "2026-12-23",
 } as const;
 
 export type NavLink = { href: string; label: string };
 
 export const mainNav: NavLink[] = [
   { href: "/features", label: "Features" },
+  { href: "/draw", label: "Draw" },
   { href: "/security", label: "Security" },
   { href: "/help", label: "Help" },
   { href: "/about", label: "About" },
@@ -29,6 +30,7 @@ export const footerNav: { heading: string; links: NavLink[] }[] = [
       { href: "/features#meet", label: "Meetings" },
       { href: "/features#whiteboard", label: "Whiteboard" },
       { href: "/features#classroom", label: "Classroom" },
+      { href: "/draw", label: "Draw for someone" },
       { href: "/security", label: "Security" },
     ],
   },
@@ -43,6 +45,7 @@ export const footerNav: { heading: string; links: NavLink[] }[] = [
     heading: "Support",
     links: [
       { href: "/help", label: "Help Center" },
+      { href: "/check", label: "Check camera and sound" },
       { href: "/status", label: "System status" },
       { href: "/accessibility", label: "Accessibility" },
     ],

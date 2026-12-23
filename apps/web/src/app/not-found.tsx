@@ -1,3 +1,4 @@
+import "@/components/site/site.css";
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site/header";
 import { LostConnection } from "@/components/site/lost-connection";

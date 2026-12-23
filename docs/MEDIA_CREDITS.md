@@ -26,8 +26,6 @@ Resized to 1200 pixels wide and saved as WebP.
 
 | File | Pexels photo | Creator | Used for |
 | --- | --- | --- | --- |
-| `7014805.webp` | [Distance learning](https://www.pexels.com/photo/7014805/) | cottonbro studio | Schools |
-| `8440984.webp` | [Elderly couple on a video call](https://www.pexels.com/photo/8440984/) | Kampus Production | Families |
-| `6985526.webp` | [Man in a video meeting](https://www.pexels.com/photo/6985526/) | Diva Plavalaguna | Teams |
+| `8440984.webp` | [Elderly couple on a video call](https://www.pexels.com/photo/8440984/) | Kampus Production | About page |
 
 Titles above are short descriptions; the Pexels pages are the source of truth for each item. Before launch, re-check each link still resolves and keep this file next to any new media.

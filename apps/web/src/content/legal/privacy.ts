@@ -4,8 +4,8 @@ export const privacyPolicy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
   summary: "What we collect, why, how long we keep it, and your rights.",
-  version: "0.17 (draft)",
-  reacceptFrom: "0.16",
+  version: "0.18 (draft)",
+  reacceptFrom: "0.18",
   changes: [
     "You can choose to be alerted on a device when someone calls you and Connect is closed. The alert travels through the company that makes your browser (Google, Apple, Mozilla or Microsoft). It is off until you turn it on.",
     "Meetings can now keep notes: the host's plan, what people wrote and to-dos. They are kept for 12 months and only people who belong to the meeting can read them.",
@@ -38,6 +38,7 @@ export const privacyPolicy: LegalDoc = {
       blocks: [
         "Connect is not open to the public yet, so we hold no personal data from members of the public.",
         "Reading this website sets no cookies, runs no analytics, shows no ads and loads nothing from other companies. Its fonts are served from our own server. If a page of it fails in your browser, your browser sends us the short problem report described in the next section.",
+        "The camera and sound check uses your camera and microphone only after you press Start. The picture and sound stay on that page, and are never sent to us or saved.",
         "When the website is hosted publicly, the hosting provider will keep standard technical logs (such as the address of the device that made a request and the time). We will shorten or scramble those addresses where the full address is not needed, and keep security logs for no more than 12 months.",
       ],
     },
@@ -57,7 +58,7 @@ export const privacyPolicy: LegalDoc = {
             "In-meeting chat and raised hands: sent only to the people in the call and not saved after it ends.",
             "Meeting notes: the plan the host writes, notes and to-dos that people with an account add in or after a meeting, who wrote them and whether a to-do is done. The host and the people who were invited, belong to the class or were there can read them; guests cannot. A host can give a to-do only to someone they could also write to on Connect, and that person can say no to it. We also keep which days you were in a meeting, without times, because you can read the notes of those days.",
             "Screen sharing and drawings on a shared screen: sent only to the people in the call while you share, and never recorded or saved.",
-            "Whiteboards: what you and others draw, write or import (PDFs and images are turned into pictures in your browser), the board's name, its sharing setting, who opened a shared board and earlier versions. While you draw, the names of people on the board and where their pointer is are shown to the others on it. A meeting's board belongs to the host.",
+            "Whiteboards: what you and others draw, write or import (PDFs and images are turned into pictures in your browser), the board's name, its sharing setting, who opened a shared board and earlier versions. While you draw, the names of people on the board and where their pointer is are shown to the others on it. A meeting's board belongs to the host. If you choose to keep the drawing you made on our home page, it is sent to us and saved as a whiteboard only when you press Save in your account.",
             "Classes: the class name, section and description, who teaches and who is enrolled, join requests, invitations (the invited email address until it is accepted or expires), announcements, comments, links, whiteboards and files that teachers add. Class members see each other's names; teachers also see members' email addresses. Uploaded files are checked for type and size and kept until a teacher removes them or the class is deleted.",
             "Assignments: what teachers set, the work students hand in (answers, files, links and whiteboards), when it was turned in and whether it was late, grades, feedback and private comments. Only the student and the class's teachers see a student's work, grades and private comments, and a student sees a grade only after the teacher returns it. Teachers can download the class's grades as a spreadsheet.",
             "Direct messages: the messages and files you send and receive, when they were sent and when each person last read the conversation. Only the two people in a conversation see it. Deleting a message removes its text and file. You can message people who share a class with you; adults can also message other adults by email address. Anyone under 18 can be messaged only by people from their classes.",
@@ -106,7 +107,7 @@ export const privacyPolicy: LegalDoc = {
         "If you turn on call alerts, the company that makes your browser (Google, Apple, Mozilla or Microsoft) delivers them, possibly from another country. Which company it is depends on the browser you choose.",
         "We will share data with authorities only when the law requires it, and will tell you when we are allowed to.",
         "Inside a meeting or class, other participants see what you share with them, such as your name, video and messages.",
-        "Connect staff: a small team can see account details (name, email, account status, sign-up date, signed-in devices, policy versions accepted, and the kind and time of the last emails to you and whether they were accepted) to run the service and help you. Each person gets only the access their job needs, and every time staff open an account, the list of people or the reports it is recorded. Staff who choose to can get an email when someone new signs up, with that person's name and email address only. When staff pause your account or mark it for deletion, we email you. Staff never see your meetings, recordings, messages, whiteboards, files or classwork. The one exception is a report you send: staff who handle reports see what you chose to include in it.",
+        "Connect staff: a small team can see account details (name, email, account status, sign-up date, signed-in devices, time zone, whether you are under 18, recent account events, policy versions accepted, and the kind and time of the last emails to you and whether they were accepted) to run the service and help you. Each person gets only the access their job needs, and every time staff open an account, the list of people, the reports or the live calls it is recorded. While a call is on, they can also see its host, its kind, the end of its code, how many people and rooms it has, when it started and whether it is being recorded, and they can end it in an emergency. They cannot see its title, watch it or listen to it. Staff who choose to can get an email when someone new signs up, with that person's name and email address only. When staff pause your account or mark it for deletion, we email you. Staff never see your meetings, recordings, messages, whiteboards, files or classwork. The one exception is a report you send: staff who handle reports see what you chose to include in it.",
       ],
     },
     {

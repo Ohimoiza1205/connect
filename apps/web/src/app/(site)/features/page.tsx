@@ -1,132 +1,126 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { MotionToggle } from "@/components/site/motion-toggle";
+import { CaptionsDemo, MarkingDemo, PadDemo, RoomsDemo } from "@/components/site/feature-demos";
+import { TodoDemo } from "@/components/site/todo-demo";
 import { PageIntro } from "@/components/site/page";
-import { BoardShot, ClassShot, MeetingShot } from "@/components/site/shots";
 import { fairUseLimits, productAreas } from "@/content/features";
-import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = {
   title: "Features",
-  description: "Meetings, whiteboards, classes and assignments in one free app.",
+  description:
+    "Meetings, whiteboards, classes and homework in one free app, with small samples to try.",
 };
 
-const pictures: Record<string, ReactNode> = {
-  meet: <MeetingShot lobby={false} />,
-  whiteboard: <BoardShot />,
-  classroom: <ClassShot />,
+const demos: Record<string, ReactNode> = {
+  meet: (
+    <div className="grid gap-x-6 gap-y-12 md:grid-cols-2">
+      <CaptionsDemo />
+      <RoomsDemo />
+      <div className="md:col-span-2">
+        <TodoDemo />
+      </div>
+    </div>
+  ),
+  whiteboard: <PadDemo />,
+  classroom: <MarkingDemo />,
 };
-
-function Check() {
-  return (
-    <svg viewBox="0 0 20 20" className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M10 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zm-1.2 12.1L5.1 9.9l1.2-1.2 2.5 2.5 4.9-4.9 1.2 1.2-6.1 6.1z"
-      />
-    </svg>
-  );
-}
 
 export default function FeaturesPage() {
   return (
     <>
       <PageIntro
-        eyebrow="Features"
-        title="Everything you need to meet, teach and work together."
-        lead="All of this works today in our test builds. Connect opens to the public later."
-      >
-        <nav aria-label="On this page" className="mt-8">
-          <ul className="flex flex-wrap gap-2">
-            {[
-              ...productAreas.map((a) => ({ id: a.id, name: a.name })),
-              { id: "fair-use", name: "Fair use" },
-            ].map((a) => (
-              <li key={a.id}>
-                <Link
-                  href={`#${a.id}`}
-                  className="inline-flex h-9 items-center rounded-full border border-border-subtle px-4 text-sm text-text-2 hover:border-border hover:text-text"
-                >
-                  {a.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <MotionToggle className="-ml-2 mt-6" />
-      </PageIntro>
+        title="Everything in it, and a few things to try."
+        lead="All of it works in our test version today, and so do the samples here."
+      />
 
-      {productAreas.map((area, i) => {
-        const picture = pictures[area.id];
-        return (
+      {productAreas
+        .filter((a) => demos[a.id])
+        .map((area) => (
           <section
             key={area.id}
             id={area.id}
             aria-labelledby={`${area.id}-title`}
-            className={cn("scroll-mt-16 py-20 sm:py-24", i % 2 === 0 ? "bg-white" : "bg-surface")}
+            className="mx-auto w-full max-w-7xl scroll-mt-16 px-5 pt-14 pb-4 sm:pt-20 lg:px-8"
           >
-            <div className="mx-auto w-full max-w-7xl px-5 lg:px-8">
+            <div>
               <div className="max-w-2xl">
-                <p className="text-sm font-medium text-accent">{area.name}</p>
-                <h2
-                  id={`${area.id}-title`}
-                  className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl"
-                >
+                <h2 id={`${area.id}-title`} className="site-h2">
                   {area.title}
                 </h2>
-                <p className="mt-4 text-lg text-text-2">{area.summary}</p>
+                <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
+                  {area.summary}
+                </p>
               </div>
-              {picture ? <div className="mt-12">{picture}</div> : null}
-              <ul className="mt-12 grid gap-x-10 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-10">{demos[area.id]}</div>
+              {area.id === "classroom" ? (
+                <p className="mt-6 text-[1.0625rem] text-text-2">
+                  Teaching adults? This is for you, once Connect opens. Teaching children, at a
+                  school or on your own? Please{" "}
+                  <Link href="/security#schools" className="site-link">
+                    wait until this is done
+                  </Link>
+                  .
+                </p>
+              ) : null}
+            </div>
+          </section>
+        ))}
+
+      <section
+        id="everything"
+        aria-labelledby="everything-title"
+        className="mx-auto w-full max-w-7xl scroll-mt-16 px-5 pt-16 pb-4 sm:pt-24 lg:px-8"
+      >
+        <h2 id="everything-title" className="site-h2">
+          The whole list.
+        </h2>
+        <div className="mt-10 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+          {productAreas.map((area) => (
+            <div key={area.id} className="border-t border-border pt-5">
+              <h3 className="text-xl font-semibold tracking-tight">{area.name}</h3>
+              <ul className="mt-3 text-[1.0625rem] text-text-2">
                 {area.items.map((item) => (
-                  <li key={item} className="flex gap-3">
-                    <Check />
+                  <li key={item} className="py-1.5">
                     {item}
                   </li>
                 ))}
               </ul>
             </div>
-          </section>
-        );
-      })}
+          ))}
+        </div>
+      </section>
 
       <section
         id="fair-use"
         aria-labelledby="fair-use-title"
-        className="scroll-mt-16 border-t border-border-subtle bg-white py-20 sm:py-24"
+        className="mx-auto w-full max-w-7xl scroll-mt-16 px-5 pt-16 pb-28 sm:pt-24 lg:px-8"
       >
-        <div className="mx-auto grid w-full max-w-7xl gap-10 px-5 lg:grid-cols-12 lg:px-8">
-          <div className="lg:col-span-5">
-            <p className="text-sm font-medium text-accent">Fair use</p>
-            <h2
-              id="fair-use-title"
-              className="mt-3 text-3xl font-semibold tracking-[-0.025em] sm:text-4xl"
-            >
-              Free, with the same limits for everyone.
+        <div className="page-split border-t border-border pt-10">
+          <div>
+            <h2 id="fair-use-title" className="site-h2-stop">
+              The same limits for everyone.
             </h2>
-            <p className="mt-4 text-lg text-text-2">
-              No feature will ever need a paid plan. These limits are proposals until we measure
-              real use.
+            <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2">
+              Connect is free, so a few limits keep it running. Paying to lift them is not an
+              option, for anyone.
             </p>
           </div>
-          <table className="w-full self-start text-left lg:col-span-7">
-            <caption className="sr-only">Proposed fair-use limits</caption>
-            <thead>
-              <tr className="border-b border-border">
-                <th scope="col" className="py-3 pr-4 text-sm font-medium text-muted">
-                  What
-                </th>
-                <th scope="col" className="py-3 text-sm font-medium text-muted">
-                  Proposed limit
-                </th>
+          <table className="w-full self-start text-left">
+            <caption className="sr-only">Limits</caption>
+            <thead className="sr-only">
+              <tr>
+                <th scope="col">What</th>
+                <th scope="col">Limit</th>
               </tr>
             </thead>
             <tbody>
               {fairUseLimits.map((row) => (
                 <tr key={row.resource} className="border-b border-border-subtle">
-                  <td className="py-4 pr-4">{row.resource}</td>
-                  <td className="py-4 text-text-2">{row.limit}</td>
+                  <th scope="row" className="py-4 pr-4 font-normal">
+                    {row.resource}
+                  </th>
+                  <td className="py-4 font-medium">{row.limit}</td>
                 </tr>
               ))}
             </tbody>

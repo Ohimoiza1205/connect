@@ -67,6 +67,7 @@ test("main screens stay within their weight and speed budgets", async ({ browser
   const page = await ctx.newPage();
   await signIn(page, testEmail("perf"));
   await finishWelcome(page, "Pat Perf", 3, 1985);
+  // Home opens a moment after Continue. Going elsewhere before that is overtaken by it.
   await expect(page).toHaveURL(/\/home$/);
   await page.goto("/boards");
   await page.getByRole("button", { name: "New whiteboard" }).click();

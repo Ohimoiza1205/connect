@@ -15,9 +15,9 @@ describe("problemText", () => {
       }),
     ).toBe("No camera or microphone was found. You can still join without them.");
     const blocked = (what: string) =>
-      `Your browser is blocking the ${what}. Click the camera icon in the address bar to allow it, or join without it.`;
+      `Your browser is blocking the ${what}. Click the small icon beside the web address to allow it, or join without it.`;
     expect(problemText({ cam: blocked("camera"), mic: blocked("microphone") })).toBe(
-      "Your browser is blocking the camera and microphone. Click the camera icon in the address bar to allow them, or join without them.",
+      "Your browser is blocking the camera and microphone. Click the small icon beside the web address to allow them, or join without them.",
     );
     expect(problemText({ cam: "Not here.", mic: "Not here." })).toBe("Not here.");
   });

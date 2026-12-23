@@ -7,7 +7,8 @@ import { MeetingShell } from "@/components/call/shell";
 import { PasscodeForm } from "@/components/meetings/passcode-form";
 import { Notice } from "@/components/site/page";
 import { buttonVariants } from "@/components/ui/button";
-import { mediaEnv } from "@/lib/env";
+import { mediaEnv, serverEnv } from "@/lib/env";
+import { linkPreview } from "@/lib/link-preview";
 import { meetingByCode, routeForPage } from "@/server/calls/attendees";
 import { whoIsHere } from "@/server/calls/presence";
 import { db } from "@/server/db";
@@ -19,7 +20,20 @@ import { passCookieName } from "@/server/meetings/pass";
 import { destinationFor, getSession } from "@/server/session";
 import { pickTip } from "@/server/tips";
 
-export const metadata: Metadata = { title: "Join meeting", robots: { index: false } };
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: new URL(serverEnv().APP_URL),
+    title: "Join meeting",
+    robots: { index: false },
+    // The same for every meeting: a chat app that fetches the link learns nothing about it.
+    ...linkPreview({
+      title: "You are invited to a call",
+      description: "Open the link and type your name. There is nothing to install.",
+      picture: "invitation",
+      alt: "You are invited to a call. A hand-drawn open door.",
+    }),
+  };
+}
 
 export default async function MeetingLinkPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
