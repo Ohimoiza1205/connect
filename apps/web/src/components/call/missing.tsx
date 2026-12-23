@@ -41,21 +41,30 @@ export function MissingPeople({
   guests: boolean;
 }) {
   const [missing, setMissing] = useState<{ id: string; name: string }[]>([]);
+  const [away, setAway] = useState<{ id: string; name: string }[]>([]);
   const [state, setState] = useState<"" | "busy" | "sent" | "later" | "failed">("");
   const url = `/api/meetings/${code}/missing`;
   useEffect(() => {
     let current = true;
     fetch(url)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { missing: { id: string; name: string }[] } | null) => {
-        if (current && d) setMissing(d.missing);
+      .then((d: Record<"missing" | "away", { id: string; name: string }[]> | null) => {
+        if (!current || !d) return;
+        setMissing(d.missing);
+        setAway(d.away);
       })
       .catch(() => undefined);
     return () => {
       current = false;
     };
   }, [url, present]);
-  if (missing.length === 0) return null;
+  const cannot =
+    away.length > 0 ? (
+      <p className="mt-4 wrap-anywhere text-[#dadce0]">
+        Can&apos;t come: {away.map((p) => p.name).join(", ")}
+      </p>
+    ) : null;
+  if (missing.length === 0) return cannot;
   return (
     <section aria-labelledby="missing-h" className="mt-5 border-t border-[#3c4043] pt-4">
       <h3 id="missing-h" className="font-semibold">
@@ -98,6 +107,7 @@ export function MissingPeople({
               ? "That did not work. Please try again."
               : ""}
       </p>
+      {cannot}
     </section>
   );
 }

@@ -27,7 +27,7 @@ export async function meetingForViewer(id: string, viewer: { id: string; email: 
           members: { where: { userId: viewer.id, state: "active" }, select: { id: true } },
         },
       },
-      invites: { orderBy: { createdAt: "asc" } },
+      invites: { orderBy: { createdAt: "asc" }, include: { absences: true } },
       attendees: { where: { userId: viewer.id }, select: { state: true, askFirst: true } },
       visits: {
         where: { userId: viewer.id },

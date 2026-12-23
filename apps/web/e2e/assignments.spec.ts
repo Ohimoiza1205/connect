@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { Client } from "pg";
+import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
 
 // Assignments (Phase 12): create with attachments, hand in, unsubmit, grade, return,
 // private comments, the gradebook with CSV export, closed late work and access rules.
@@ -34,6 +35,16 @@ async function classWithStudents(browser: Browser, names: string[]) {
     students.push(s);
   }
   return { t, classUrl, students };
+}
+
+/** Lets the time run out: nobody can give out work that is due already. */
+async function passDueTime(url: string) {
+  const client = new Client({ connectionString: databaseUrl() });
+  await client.connect();
+  await client.query(`update assignment set "dueAt" = '2020-01-06' where id = $1`, [
+    new URL(url).pathname.split("/").at(-1),
+  ]);
+  await client.end();
 }
 
 async function createAssignment(
@@ -188,9 +199,10 @@ test("students hand in work and teachers grade and return it", async ({ browser 
   await createAssignment(t.page, classUrl, {
     title: "Closed quiz",
     points: "5",
-    dueDate: "2020-01-06",
+    dueDate: "2090-01-06",
     allowLate: false,
   });
+  await passDueTime(t.page.url());
   await u.page.goto(`${classUrl}/classwork`);
   await expect(u.page.getByText("Missing", { exact: true })).toBeVisible();
   await u.page.getByRole("link", { name: "Closed quiz" }).click();

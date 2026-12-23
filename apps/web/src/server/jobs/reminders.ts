@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "../db";
+import { isAway } from "../meetings/absence";
 import { occurrencesOf } from "../meetings/series";
 import { notify } from "../notify/service";
 import { untilText } from "./text";
@@ -34,7 +35,10 @@ async function* startingMeetings(now: Date, soon: Date) {
         ],
         ...(after ? { id: { gt: after } } : {}),
       },
-      include: { invites: { select: { userId: true, email: true } }, changes: true },
+      include: {
+        invites: { select: { userId: true, email: true, absences: true } },
+        changes: true,
+      },
       orderBy: { id: "asc" },
       take: 1000,
     });
@@ -70,13 +74,14 @@ export async function runReminders(now = new Date()) {
 
   const soon = new Date(now.getTime() + MEETING_LEAD_MIN * 60_000);
   for await (const m of startingMeetings(now, soon)) {
-    const starts = occurrencesOf(m, now, soon, 3)
-      .map((o) => o.start)
-      .filter((s) => s.getTime() > now.getTime());
-    for (const start of starts) {
+    const starts = occurrencesOf(m, now, soon, 3).filter((o) => o.start.getTime() > now.getTime());
+    for (const date of starts) {
+      const { start } = date;
       const told = await onceDone(`meeting:${m.id}:${start.toISOString()}`, async () => {
         // Someone invited before they had an account is found by the address the invite went to.
-        const byEmail = m.invites.filter((i) => !i.userId).map((i) => i.email);
+        // Someone who cannot come needs no reminder.
+        const coming = m.invites.filter((i) => !isAway(i.absences, date));
+        const byEmail = coming.filter((i) => !i.userId).map((i) => i.email);
         const joined = byEmail.length
           ? await prisma.user.findMany({
               where: { email: { in: byEmail }, emailVerified: true, status: "active" },
@@ -84,7 +89,7 @@ export async function runReminders(now = new Date()) {
             })
           : [];
         const people = new Set([
-          ...m.invites.flatMap((i) => (i.userId ? [i.userId] : [])),
+          ...coming.flatMap((i) => (i.userId ? [i.userId] : [])),
           ...joined.map((u) => u.id),
         ]);
         const reminder = {

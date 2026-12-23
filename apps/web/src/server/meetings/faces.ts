@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "../db";
+import { isAway, saidToHost } from "./absence";
 
 export type Face = { id: string; name: string };
 export type Faces = {
@@ -7,6 +8,10 @@ export type Faces = {
   shown: Face[];
   /** How many there are in all. */
   count: number;
+  /** What the host may call each person they asked, by invitation. */
+  names: Map<string, string>;
+  /** Who said they cannot come on the date that was asked about. */
+  away: string[];
 };
 
 export const FACES_SHOWN = 4;
@@ -18,25 +23,34 @@ export const FACES_SHOWN = 4;
  */
 export async function facesFor(
   me: { id: string },
-  meetings: { id: string; hostId: string; hostName: string }[],
+  meetings: { id: string; hostId: string; hostName: string; day?: string; start?: Date }[],
   most = FACES_SHOWN,
 ): Promise<Map<string, Faces>> {
   const mine = meetings.filter((m) => m.hostId === me.id).map((m) => m.id);
   const invites = await db().meetingInvite.findMany({
     where: { meetingId: { in: mine } },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: 5000,
-    select: { meetingId: true, userId: true, email: true, byName: true },
+    select: {
+      id: true,
+      meetingId: true,
+      userId: true,
+      email: true,
+      byName: true,
+      absences: true,
+    },
   });
   const accounts = [...new Set(invites.flatMap((i) => i.userId ?? []))];
-  const [users, came] = await Promise.all([
+  const [users, came, said] = await Promise.all([
     db().user.findMany({ where: { id: { in: accounts } }, select: { id: true, name: true } }),
     db().meetingVisit.findMany({
       where: { meetingId: { in: mine }, userId: { in: accounts } },
       distinct: ["meetingId", "userId"],
       select: { meetingId: true, userId: true },
     }),
+    saidToHost(me.id, invites),
   ]);
+  const dates = new Map(meetings.map((m) => [m.id, m]));
   const names = new Map(users.map((u) => [u.id, u.name]));
   const there = new Set(came.map((c) => `${c.meetingId} ${c.userId}`));
   const out = new Map<string, Faces>();
@@ -44,23 +58,29 @@ export async function facesFor(
     out.set(
       m.id,
       m.hostId === me.id
-        ? { shown: [], count: 0 }
-        : { shown: [{ id: m.hostId, name: m.hostName }], count: 1 },
+        ? { shown: [], count: 0, names: new Map(), away: [] }
+        : {
+            shown: [{ id: m.hostId, name: m.hostName }],
+            count: 1,
+            names: new Map(),
+            away: [],
+          },
     );
   }
   for (const i of invites) {
     const faces = out.get(i.meetingId)!;
     faces.count++;
-    if (faces.shown.length >= most) continue;
     const known =
       i.userId && (i.byName || there.has(`${i.meetingId} ${i.userId}`))
         ? names.get(i.userId)
         : undefined;
-    faces.shown.push(
-      known
-        ? { id: i.userId!, name: known }
-        : { id: i.byName ? i.meetingId : i.email, name: i.byName ? "Someone" : i.email },
-    );
+    const face = known
+      ? { id: i.userId!, name: known }
+      : { id: i.byName ? i.meetingId : i.email, name: i.byName ? "Someone" : i.email };
+    faces.names.set(i.id, face.name);
+    const { day, start } = dates.get(i.meetingId)!;
+    if (start && isAway(said.get(i.id), { day: day ?? "", start })) faces.away.push(face.name);
+    if (faces.shown.length < most) faces.shown.push(face);
   }
   return out;
 }

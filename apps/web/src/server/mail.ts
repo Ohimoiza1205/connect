@@ -122,6 +122,12 @@ export function guardianRequestEmail(to: string, childName: string, link: string
   };
 }
 
+/** Mail apps show their own button for this. */
+const oneClickStop = (link: string) => ({
+  "List-Unsubscribe": `<${link}>`,
+  "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+});
+
 export function withLink(html: string, link: string, label: string): string {
   return html.replace(
     "</body>",
@@ -284,6 +290,10 @@ export function meetingInviteEmail(
     oneDate?: boolean;
     /** That date had been cancelled, and takes place after all. */
     back?: boolean;
+    /** Where this person can say that they cannot come. */
+    cantCome: string;
+    /** They had said so about the time it was before. */
+    askAgain?: boolean;
     passcode: boolean;
     link: string;
     code: string;
@@ -300,6 +310,11 @@ export function meetingInviteEmail(
         ? `${m.host} changed this meeting. The time is the same.`
         : `${m.host} invited you to a Connect meeting.`;
   const was = m.oldWhen && !m.back ? [`It was ${m.oldWhen}`] : [];
+  const again = m.askAgain
+    ? [
+        `You had said that you can't come. If the new time does not suit you either, please say so again.`,
+      ]
+    : [];
   const ask = m.passcode ? [`You will be asked for a passcode. ${m.host} can give it to you.`] : [];
   return {
     to,
@@ -307,21 +322,28 @@ export function meetingInviteEmail(
     text: [
       what,
       [m.title, m.when, ...was].join("\n"),
+      ...again,
       `Join: ${m.link}\nMeeting code: ${m.code}`,
       ...ask,
       "It opens in your browser. No download needed.",
+      `Can't come? Tell ${m.host}: ${m.cantCome}`,
     ].join("\n\n"),
     html: withLink(
-      layout([
-        what,
-        m.title,
-        m.when,
-        ...was,
-        ...ask,
-        `Meeting code: ${m.code}. It opens in your browser, no download needed.`,
-      ]),
-      m.link,
-      "Join the meeting",
+      withLink(
+        layout([
+          what,
+          m.title,
+          m.when,
+          ...was,
+          ...again,
+          ...ask,
+          `Meeting code: ${m.code}. It opens in your browser, no download needed.`,
+        ]),
+        m.link,
+        "Join the meeting",
+      ),
+      m.cantCome,
+      "I can't come",
     ),
     icalEvent: { method: "REQUEST", content: m.ics },
   };
@@ -330,18 +352,26 @@ export function meetingInviteEmail(
 /** The host is in the call and this person is not. */
 export function hostWaitsEmail(
   to: string,
-  m: { title: string; host: string; link: string },
+  m: {
+    title: string;
+    host: string;
+    link: string;
+    /** For people with an account, who choose their emails. */
+    stop: { link: string; oneClick: string } | null;
+  },
 ): Email {
   const what = `${m.host} is in the meeting now and is waiting for you.`;
+  const html = withLink(
+    layout([what, m.title, "It opens in your browser, no download needed."]),
+    m.link,
+    "Join the meeting",
+  );
   return {
     to,
     subject: `${m.host} is waiting: ${m.title}`,
-    text: `${what}\n\n${m.title}\n\nJoin: ${m.link}\n\nIt opens in your browser. No download needed.`,
-    html: withLink(
-      layout([what, m.title, "It opens in your browser, no download needed."]),
-      m.link,
-      "Join the meeting",
-    ),
+    text: `${what}\n\n${m.title}\n\nJoin: ${m.link}\n\nIt opens in your browser. No download needed.${m.stop ? `\n\nTurn off emails like this: ${m.stop.link}` : ""}`,
+    html: m.stop ? withLink(html, m.stop.link, "Turn off emails like this") : html,
+    ...(m.stop ? { headers: oneClickStop(m.stop.oneClick) } : {}),
   };
 }
 
@@ -414,9 +444,6 @@ export function notificationEmail(
       n.unsubscribe,
       `Turn off emails for "${n.typeLabel}"`,
     ),
-    headers: {
-      "List-Unsubscribe": `<${n.oneClick}>`,
-      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    },
+    headers: oneClickStop(n.oneClick),
   };
 }

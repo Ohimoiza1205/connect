@@ -13,7 +13,7 @@ import { db } from "@/server/db";
 import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
 import { parseJoinInput } from "@/server/meetings/code";
 import { plainStart } from "@/server/meetings/series";
-import { RECURRENCES, isTimeZone, zonedToUtc } from "@/server/meetings/time";
+import { RECURRENCES, firstDayOf, isTimeZone, zonedToUtc } from "@/server/meetings/time";
 import {
   MAX_INVITES,
   cancelMeeting,
@@ -153,7 +153,7 @@ export async function saveMeeting(
     };
   }
   const v = parsed.data;
-  const startsAt = zonedToUtc(v.date, v.time, v.timeZone);
+  const startsAt = zonedToUtc(firstDayOf(v.recurrence, v.date), v.time, v.timeZone);
   if (!startsAt) return { error: "That date or time does not exist.", field: "date" };
   if (!v.id && startsAt.getTime() < Date.now() - 5 * 60_000) {
     return { error: "That time has already passed. Please pick a later time.", field: "date" };

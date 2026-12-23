@@ -36,8 +36,8 @@ const endOf = (o: { start: Date; durationMin: number }) =>
   o.start.getTime() + o.durationMin * 60_000;
 const dayOf = (d: Date, zone: string) => utcToZoned(d, zone).date;
 
+/** A one-off meeting that repeated once keeps the dates it was held on, and nothing else. */
 function movedOnes(s: Series): Occurrence[] {
-  if (s.recurrence === "none") return [];
   return (s.changes ?? []).flatMap((c) =>
     c.startsAt
       ? [
@@ -101,6 +101,22 @@ export function nextOf(s: Series, now = new Date()): Occurrence | null {
   );
 }
 
+const LONG_CALL_MS = 12 * 3_600_000;
+
+/**
+ * The date a call that is going on belongs to. One that runs over its end is still the same one,
+ * not already next week's.
+ */
+export function dateOfCall(s: Series, now = new Date()): Occurrence | null {
+  const begun = occurrencesOf(s, new Date(now.getTime() - LONG_CALL_MS), now, 20).filter(
+    (o) => now.getTime() - o.start.getTime() < LONG_CALL_MS,
+  );
+  const next = nextOf(s, now);
+  // The next one is near: people are here for that.
+  if (next && next.start.getTime() - now.getTime() < 15 * 60_000) return next;
+  return begun.at(-1) ?? next;
+}
+
 /** When the repeat itself puts this day, whatever was changed about it; null when it does not. */
 export function plainStart(s: Series, day: string): Date | null {
   if (!s.startsAt || s.recurrence === "none") return null;
@@ -121,24 +137,36 @@ export function plainStart(s: Series, day: string): Date | null {
 
 /** One date by its day, as it takes place; null when it does not. */
 export function occurrenceOn(s: Series, day: string): Occurrence | null {
-  const change = s.recurrence === "none" ? undefined : s.changes?.find((c) => c.day === day);
+  const change = s.changes?.find((c) => c.day === day);
   if (change) return movedOnes({ ...s, changes: [change] })[0] ?? null;
   const start = plainStart(s, day);
   return start ? { day, start, durationMin: s.durationMin, moved: false } : null;
 }
 
+/**
+ * The date a repeat is changed from: the one that is on or comes next, unless it is left out. A
+ * date that was only moved still stands where the repeat has it.
+ */
+export function changedFrom(s: Series, now = new Date()): Date | null {
+  const left = s.changes?.filter((c) => !c.startsAt);
+  return nextOf({ ...s, changes: left }, now)?.start ?? null;
+}
+
 /** Both stand for the same dates from now on. */
-export function sameSeries(a: Series, b: Series): boolean {
+export function sameSeries(a: Series, b: Series, now = new Date()): boolean {
   if (
     a.durationMin !== b.durationMin ||
     a.recurrence !== b.recurrence ||
-    a.timeZone !== b.timeZone ||
     !a.startsAt ||
     !b.startsAt
   )
     return false;
+  // The same moment is the same time, in whatever zone it was written down.
   if (a.recurrence === "none") return a.startsAt.getTime() === b.startsAt.getTime();
-  // The form shows the next date, not the first one there ever was.
+  if (a.timeZone !== b.timeZone) return false;
+  // The form shows the next date, not the first one there ever was. A later one is a later start.
+  const from = changedFrom(a, now);
+  if (from && b.startsAt > from) return false;
   const day = dayOf(b.startsAt, b.timeZone);
   return plainStart(a, day)?.getTime() === b.startsAt.getTime();
 }

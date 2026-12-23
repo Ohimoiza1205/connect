@@ -17,10 +17,19 @@ const withWho = (f: Faces | undefined) =>
       )}`
     : "";
 
+/** "Tom can't come": what the host has to know before anything else about it. */
+const awayText = (f: Faces | undefined) =>
+  !f?.away.length
+    ? ""
+    : f.away.length === f.count && f.count > 1
+      ? "nobody you asked can come"
+      : `${withPeople(f.away)} can't come`;
+
 const facts = (m: UpcomingMeeting, faces: Faces | undefined) =>
   [
     withWho(faces) || (m.isHost ? "Nobody asked yet" : `With ${m.hostName}`),
     m.recurrence !== "none" ? repeatLabel(m.recurrence) : "",
+    m.away ? "you said you can't come" : awayText(faces),
   ]
     .filter(Boolean)
     .join(", ");
