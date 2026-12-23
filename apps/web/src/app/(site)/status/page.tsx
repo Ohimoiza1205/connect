@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { LogoLoader } from "@/components/brand/logo";
 import { CheckedAt } from "@/components/site/checked-at";
 import { Badge, PageIntro, Section } from "@/components/site/page";
+import { Sketch } from "@/components/site/sketch";
 import { getSystemStatus, type ComponentState, type SystemStatus } from "@/server/status";
 
 export const metadata: Metadata = {
@@ -64,6 +65,7 @@ export default function StatusPage() {
       <PageIntro
         title="System status"
         lead="Each service is checked for real when you open this page. Connect is still in testing, so this is the test version."
+        mark={<Sketch of="status" />}
       />
       <Section>
         <Suspense fallback={<LogoLoader label="Checking services" className="items-start" />}>

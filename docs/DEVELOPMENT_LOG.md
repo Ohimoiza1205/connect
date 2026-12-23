@@ -255,3 +255,4 @@ The owner chose to see a hosting plan before anything goes live.
 - Accessibility fixes: pausing now stops everything, focus is no longer lost, forced colours keep button edges, reduced motion downloads no video, the phone menu closes with Escape.
 - Works without JavaScript, down to 320 px. Link previews, robots, sitemap and manifest added.
 - Tests: `e2e/landing.spec.ts` and `e2e/website.spec.ts` rewritten and extended, plus unit tests for the drawing.
+- Second pass the same day: touch drawing, step tracking and focus fixed, claims corrected, a live closing board (`keepsake.tsx`), pen sketches (`sketch.tsx`), and unused website CSS removed from `globals.css`.

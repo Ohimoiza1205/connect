@@ -10,7 +10,7 @@ export const site = {
   legalStatus:
     "Connect is an independent project in development. It is not yet a registered company.",
   /** Date the website content was last reviewed. */
-  updated: "2026-12-20",
+  updated: "2026-12-23",
 } as const;
 
 export type NavLink = { href: string; label: string };

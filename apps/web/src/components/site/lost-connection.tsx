@@ -69,7 +69,7 @@ export function LostConnection() {
     st.target = toStage(GAP);
     st.unit = unit;
     // The cable hangs about two ring heights below the ring.
-    st.rest = (unit * 62) / SEGMENTS;
+    st.rest = (unit * 44) / SEGMENTS;
     if (first) {
       st.pts = Array.from({ length: SEGMENTS + 1 }, (_, i) => {
         // Start with a gentle swing to the right so the page opens with a little life.
@@ -354,8 +354,7 @@ export function LostConnection() {
           />
 
           <div className="relative z-20 mx-auto mt-[min(30vw,15rem)] max-w-xl text-center">
-            <p className="text-sm font-medium text-accent">404 · Page not found</p>
-            <h1 className="mt-4 text-4xl leading-[1.02] font-semibold tracking-[-0.03em] sm:text-6xl">
+            <h1 className="text-4xl leading-[1.02] font-semibold tracking-[-0.03em] sm:text-6xl">
               {connected ? <>Back online.</> : <>We lost the connection.</>}
             </h1>
             <p className="mx-auto mt-5 max-w-md text-lg text-text-2" aria-live="polite">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { JoinForm } from "@/components/site/join-form";
 import { PageIntro } from "@/components/site/page";
+import { Sketch } from "@/components/site/sketch";
 
 export const metadata: Metadata = {
   title: "Help Center",
@@ -41,7 +42,7 @@ const groups: { name: string; faqs: { q: string; a: ReactNode }[] }[] = [
       },
       {
         q: "How old do I need to be?",
-        a: "At least 12. At 12, a parent or guardian approves the account first.",
+        a: "At least 12 to have an account. At 12, a parent or guardian approves it first.",
       },
       {
         q: "Will it cost anything?",
@@ -92,7 +93,11 @@ const groups: { name: string; faqs: { q: string; a: ReactNode }[] }[] = [
 export default function HelpPage() {
   return (
     <>
-      <PageIntro title="How can we help?" />
+      <PageIntro
+        title="How can we help?"
+        lead="Mostly: open the link, type your name, wait to be let in."
+        mark={<Sketch of="help" />}
+      />
       <div className="mx-auto grid w-full max-w-7xl gap-x-20 gap-y-14 grid-cols-[minmax(0,1fr)] px-5 pb-28 lg:grid-cols-[minmax(0,1fr)_23rem] lg:px-8">
         <aside
           aria-label="Join a call"

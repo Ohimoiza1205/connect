@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactAddress } from "@/components/site/contact-address";
 import { Badge, PageIntro, Prose, Section } from "@/components/site/page";
+import { Sketch } from "@/components/site/sketch";
 
 export const metadata: Metadata = {
   title: "Security",
@@ -11,8 +12,8 @@ export const metadata: Metadata = {
 /** Only measures that exist in the code today. Update as phases add more (docs/SECURITY.md). */
 const promises = [
   {
-    title: "Our staff cannot open your content.",
-    text: "The staff console has no way into calls, messages, boards or files, and an automatic test fails if anyone adds one. If you report something, staff see what you chose to include.",
+    title: "Our staff console cannot open your content.",
+    text: "It has no way into calls, messages, boards or files, and an automatic test fails if anyone adds one. If you report something, staff see what you chose to include.",
   },
   {
     title: "Nobody is watching you read this.",
@@ -42,6 +43,10 @@ const inPlace = [
     text: "Pages refuse scripts we did not send and cannot be hidden inside other sites. Only Connect's own pages can ask for your camera.",
   },
   {
+    title: "Care with younger people",
+    text: "Anyone under 18 can only be messaged by people in their classes. Anyone can block a person or report a message.",
+  },
+  {
     title: "Two steps for staff",
     text: "Staff need an email code and an authenticator app, and everything they do goes into a log.",
   },
@@ -54,6 +59,7 @@ const inPlace = [
 const planned = [
   "Optional passkeys for your account, and passkeys or security keys for staff",
   "Encryption of stored data and backups",
+  "A virus scan for uploaded files. Until then, open files only from people you trust",
 ];
 
 export default function SecurityPage() {
@@ -62,6 +68,7 @@ export default function SecurityPage() {
       <PageIntro
         title="Private, and built to stay that way."
         lead="Everything on this page is in place in our test version today, unless it says planned."
+        mark={<Sketch of="security" />}
       />
       <Section className="pt-0">
         <ul>
@@ -74,11 +81,14 @@ export default function SecurityPage() {
         </ul>
       </Section>
       <Section title="How it is protected" className="pt-16">
-        <ul className="grid gap-x-16 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="border-b border-border-subtle">
           {inPlace.map((item) => (
-            <li key={item.title}>
+            <li
+              key={item.title}
+              className="grid gap-x-8 gap-y-1 border-t border-border-subtle py-5 sm:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
+            >
               <h3 className="text-[1.0625rem] font-semibold">{item.title}</h3>
-              <p className="mt-1.5 text-text-2">{item.text}</p>
+              <p className="max-w-2xl text-text-2">{item.text}</p>
             </li>
           ))}
         </ul>

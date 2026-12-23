@@ -27,3 +27,18 @@ What was debated, decided, built and checked during the unattended work that sta
 **Built.** D-044.
 
 **Checked.** Website and landing suites on desktop and phone, accessibility scan of every page, 320 px width, no JavaScript, reduced motion, script budget (167 KB of 220 KB).
+
+### Round 2 (2026-12-23)
+
+**Reviewed by three fresh agents** (a designer on craft, a first-time visitor who checked every claim, an engineer trying to break it). What they found and what changed:
+
+- **Broken.** A finger could not draw with the pen: the page scrolled instead. After a fast jump the stage could show the wrong step. Turning in, and moving between the two sides of the lobby, dropped keyboard focus. The 404 page had lost its header button style. All fixed, each with a test except the 404 style.
+- **Overstated.** There is no speaker check, staff "cannot look in" was broader than the console it describes, guests are not age checked, the lobby can be turned off, captions and blur depend on the browser, phones cannot share a screen, and uploads are not scanned for viruses. The pages now say so.
+- **Flat.** Old parts now leave as new ones arrive, so the board never crosses an empty frame. Bigger step headings. The homework card fits its content. The closing board is the largest on the page and can be drawn on. The Features page shows its samples before its lists. The small print went from seven rows to five.
+- **New.** Pen drawings beside the titles of Help, Contact, Security and Status, in the same hand as the home page. Screens from 1600 px wide get a larger layout.
+
+**Decided against.** One long pen line drawn by scrolling down the page (seen on many sites, and it would compete with the board). Three columns when the guest arrives in the lobby (tried it: it cut Grandma in half).
+
+**Still open.** A board from a meeting cannot be handed in yet, only one made for the assignment. The app track has been asked for "use one of my boards". If it does not arrive, the page must be reworded. The About photo is 1,200 px wide and a little soft on sharp screens; a larger original could not be downloaded.
+
+**Checked.** Landing and website suites on desktop and phone: 132 passed before the new tests, and the new tests pass (7, with 2 skipped where they do not apply).

@@ -31,7 +31,10 @@ export default function AccessibilityPage() {
             </li>
             <li>All colour pairs in our design were checked for contrast.</li>
             <li>The app follows your system settings for dark mode and reduced motion.</li>
-            <li>Every page has a &quot;Skip to content&quot; link and works without a mouse.</li>
+            <li>
+              Every page of this website starts with a &quot;Skip to content&quot; link and works
+              without a mouse.
+            </li>
           </ul>
           <h2 className="text-xl font-semibold text-text">Known gaps</h2>
           <ul>

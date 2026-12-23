@@ -19,12 +19,12 @@ const facts = [
   { label: "What it costs", value: "Nothing. No feature will ever need a payment." },
   {
     label: "Who can use it",
-    value: "Anyone aged 12 or over. At 12, a parent or guardian approves.",
+    value:
+      "Accounts are for ages 12 and over. At 12, a parent or guardian approves it first. Guests can join a call without an account.",
   },
   {
     label: "What we will not do",
-    value:
-      "Show ads, sell data, or train AI on what you say and share, unless you choose to allow it.",
+    value: "Show ads, sell data, or train AI on what you say or share.",
   },
 ];
 
@@ -33,7 +33,7 @@ export default function AboutPage() {
     <>
       <PageIntro
         title="It should be easy to be in the same room."
-        lead="Seeing family, teaching a class and working through a problem together are the same thing: people looking at one page. Today that takes three apps and three accounts. Connect is one, and it is free."
+        lead="Seeing family, teaching a class and working through a problem together are the same thing: people looking at one page. Often that takes three apps and three accounts. Connect is one, and it is free."
       />
       <div className="mx-auto w-full max-w-7xl px-5 lg:px-8">
         {/* eslint-disable-next-line @next/next/no-img-element -- photo we serve ourselves, already sized */}

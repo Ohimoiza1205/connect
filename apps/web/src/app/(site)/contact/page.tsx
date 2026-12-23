@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ContactAddress } from "@/components/site/contact-address";
 import { CopyButton } from "@/components/site/copy-button";
 import { PageIntro, Section } from "@/components/site/page";
+import { Sketch } from "@/components/site/sketch";
 import { serverEnv } from "@/lib/env";
 
 export const metadata: Metadata = {
@@ -14,7 +15,11 @@ export default function ContactPage() {
   const address = serverEnv().CONTACT_EMAIL;
   return (
     <>
-      <PageIntro title="Talk to us." lead="One address for questions, ideas and problems." />
+      <PageIntro
+        title="Talk to us."
+        lead="One address for questions, ideas and problems."
+        mark={<Sketch of="contact" />}
+      />
       <Section className="pt-0 pb-28">
         <div className="border-y border-border py-10">
           <p className="text-[clamp(1.125rem,0.6rem+2.2vw,2.25rem)] leading-snug font-semibold tracking-tight break-words">

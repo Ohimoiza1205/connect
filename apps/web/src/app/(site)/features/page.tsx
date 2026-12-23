@@ -50,17 +50,20 @@ export default function FeaturesPage() {
           key={area.id}
           id={area.id}
           aria-labelledby={`${area.id}-title`}
-          className="mx-auto w-full max-w-7xl scroll-mt-16 px-5 pt-16 pb-8 sm:pt-24 lg:px-8"
+          className="mx-auto w-full max-w-7xl scroll-mt-16 px-5 pt-14 pb-4 sm:pt-20 lg:px-8"
         >
-          <div className="border-t border-border pt-10">
-            <div className="page-split">
-              <div>
-                <h2 id={`${area.id}-title`} className="site-h2-stop">
-                  {area.title}
-                </h2>
-                <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2">{area.summary}</p>
-              </div>
-              <ul className="grid gap-x-10 sm:grid-cols-2">
+          <div>
+            <div className="max-w-2xl">
+              <h2 id={`${area.id}-title`} className="site-h2">
+                {area.title}
+              </h2>
+              <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
+                {area.summary}
+              </p>
+            </div>
+            {demos[area.id] ? <div className="mt-10">{demos[area.id]}</div> : null}
+            <div className="mt-10">
+              <ul className="grid gap-x-10 border-t border-border-subtle sm:grid-cols-2 lg:grid-cols-3">
                 {area.items.map((item) => (
                   <li key={item} className="border-b border-border-subtle py-3.5">
                     {item}
@@ -68,7 +71,6 @@ export default function FeaturesPage() {
                 ))}
               </ul>
             </div>
-            {demos[area.id] ? <div className="mt-14">{demos[area.id]}</div> : null}
           </div>
         </section>
       ))}

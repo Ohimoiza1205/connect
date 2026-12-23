@@ -100,6 +100,60 @@ test.describe("home page (D-044)", () => {
     expect((await download).suggestedFilename()).toBe("my-connect-drawing.png");
   });
 
+  test("a finger draws a whole line without scrolling the page", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "touch only");
+    await page.goto("/");
+    const call = stage(page, 0);
+    await call.getByRole("button", { name: "Pen" }).click();
+    await call.locator(".drawing").scrollIntoViewIfNeeded();
+    const box = (await call.locator(".drawing").boundingBox())!;
+    const before = await page.evaluate(() => window.scrollY);
+    const cdp = await page.context().newCDPSession(page);
+    const x = box.x + box.width / 2;
+    const y = Math.max(box.y, 80) + 40;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 12; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + i, y: y + i * 12 }],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(call.locator(".pen-ink path")).toHaveCount(1);
+    const line = (await call.locator(".pen-ink path").boundingBox())!;
+    expect(line.height).toBeGreaterThan(100);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  });
+
+  test("the stage shows the right step after any jump", async ({ page }) => {
+    test.skip(!isWide(page), "one shared stage on wide screens only");
+    await page.goto("/");
+    const shared = page.locator(".lesson-stage .stage");
+    await page.evaluate(() => window.scrollTo({ top: 1e6, behavior: "instant" }));
+    await expect(shared).toHaveAttribute("data-stop", "3");
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(shared).toHaveAttribute("data-stop", "0");
+  });
+
+  test("turning in keeps keyboard focus on what comes next", async ({ page }) => {
+    await page.goto("/");
+    await showStep(page, 2);
+    await stage(page, 2).getByRole("button", { name: "Turn in" }).press("Enter");
+    await expect(stage(page, 2).getByRole("button", { name: "See what comes back" })).toBeFocused();
+  });
+
+  test("the board at the end is still live and shared with the call", async ({ page }) => {
+    await page.goto("/");
+    const end = page.locator(".keepsake");
+    await expect(end.getByRole("heading", { name: "Your turn to draw." })).toBeVisible();
+    await end.getByRole("button", { name: "Top right quarter, shade" }).press("Enter");
+    await expect(end.getByRole("heading", { name: "You made this." })).toBeVisible();
+    await showStep(page, 0);
+    await expect(
+      stage(page, 0).getByRole("button", { name: "Top right quarter, shade" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("the people change with the conversation, the drawing stays", async ({ page }) => {
     await page.goto("/");
     const call = stage(page, 0);

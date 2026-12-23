@@ -19,12 +19,12 @@ export const productAreas: ProductArea[] = [
     summary: "Start now or plan one for later. Anyone with the link can join from a browser.",
     items: [
       "Instant and scheduled meetings, with calendar invites",
-      "Camera, microphone and speaker check before you join",
+      "Camera and microphone check before you join",
       "A lobby, optional passcode, and co-hosts",
-      "Share a screen, window or tab, and draw on it together",
+      "Share a screen, window or tab from a computer, and draw on it",
       "Raise a hand, chat, and speaker or gallery view",
-      "Background blur and the browser's own noise reduction",
-      "Recording on your own computer, with a notice everyone sees",
+      "Background blur and live captions, in browsers that support them",
+      "Recording by the host on their own computer, with a notice everyone sees",
     ],
   },
   {
@@ -33,9 +33,9 @@ export const productAreas: ProductArea[] = [
     title: "A board that keeps up with you.",
     summary: "Draw together during a call or on your own. It saves as you go.",
     items: [
-      "Pen, shapes, text and sticky notes, with stylus pressure",
+      "Pen, shapes, text and sticky notes, with stylus support",
       "Everyone's pointer, with their name",
-      "Earlier versions, ready to restore",
+      "Recent versions, ready to restore",
       "Worksheets and pictures to write on, from PDF or image",
       "Save as PNG or SVG",
       "Share to view or to draw, person by person",

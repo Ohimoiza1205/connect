@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 import { joinFromWebsite, type WebsiteJoinState } from "@/server/actions/join";
 import { cn } from "@/lib/cn";
 
@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 export function JoinForm({ className }: { className?: string }) {
   const [state, action, pending] = useActionState<WebsiteJoinState, FormData>(joinFromWebsite, {});
   const id = useId();
+  const [code, setCode] = useState("");
   return (
     <form action={action} className={cn("w-full", className)}>
       <label htmlFor={id} className="mb-2 block text-[15px] text-text-2">
@@ -22,6 +23,8 @@ export function JoinForm({ className }: { className?: string }) {
         <input
           id={id}
           name="code"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
           placeholder="abc-defg-hij"
           autoComplete="off"
           spellCheck={false}

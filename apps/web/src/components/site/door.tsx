@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { cn } from "@/lib/cn";
+import { useRef, useState } from "react";
 import { AutoVideo } from "./auto-video";
 import { clips } from "./media";
+import { PauseButton } from "./pause-button";
 
 /*
  * Both sides of the lobby (D-044). The visitor plays the guest on the left and the host on the
@@ -18,9 +18,20 @@ const guest = clips.family;
 export function TwoSidesOfTheDoor() {
   const [door, setDoor] = useState<Door>("outside");
   const inside = door === "in";
+  const root = useRef<HTMLDivElement>(null);
+
+  /** Moves on and hands keyboard focus to the button that comes next. */
+  function go(next: Door) {
+    setDoor(next);
+    requestAnimationFrame(() =>
+      root.current
+        ?.querySelector<HTMLElement>(next === "waiting" ? "[data-admit]" : "[data-guest-next]")
+        ?.focus({ preventScroll: true }),
+    );
+  }
 
   return (
-    <div className="door">
+    <div className="door" ref={root}>
       <div className="door-side">
         <h3 className="door-label">What your guest sees</h3>
         <div className="door-guest" data-door={door}>
@@ -44,7 +55,12 @@ export function TwoSidesOfTheDoor() {
             </div>
             <div>
               {door === "outside" ? (
-                <button type="button" className="site-button" onClick={() => setDoor("waiting")}>
+                <button
+                  type="button"
+                  data-guest-next
+                  className="site-button"
+                  onClick={() => go("waiting")}
+                >
                   Ask to join
                 </button>
               ) : door === "waiting" ? (
@@ -56,8 +72,9 @@ export function TwoSidesOfTheDoor() {
               ) : (
                 <button
                   type="button"
+                  data-guest-next
                   className="site-button site-button-quiet"
-                  onClick={() => setDoor("outside")}
+                  onClick={() => go("outside")}
                 >
                   Try it again
                 </button>
@@ -68,7 +85,12 @@ export function TwoSidesOfTheDoor() {
       </div>
 
       <div className="door-side">
-        <h3 className="door-label">What you see</h3>
+        <div className="flex items-start justify-between">
+          <h3 className="door-label">What you see</h3>
+          <div className="-mt-2">
+            <PauseButton />
+          </div>
+        </div>
         <div className="door-host">
           <div className="door-tiles" data-in={inside}>
             {[clips.sam, clips.ana].map((c) => (
@@ -94,14 +116,15 @@ export function TwoSidesOfTheDoor() {
               <button
                 type="button"
                 className="site-button site-button-quiet max-sm:flex-1"
-                onClick={() => setDoor("denied")}
+                onClick={() => go("denied")}
               >
                 Deny
               </button>
               <button
                 type="button"
+                data-admit
                 className="site-button max-sm:flex-1"
-                onClick={() => setDoor("in")}
+                onClick={() => go("in")}
               >
                 Admit
               </button>
@@ -109,7 +132,7 @@ export function TwoSidesOfTheDoor() {
           </div>
         </div>
       </div>
-      <p className={cn("sr-only")} aria-live="polite">
+      <p className="sr-only" aria-live="polite">
         {door === "waiting" && `${guest.name} are waiting in the lobby. Admit or deny them.`}
         {door === "in" && `${guest.name} joined the sample call.`}
         {door === "denied" && `${guest.name} were not let in.`}

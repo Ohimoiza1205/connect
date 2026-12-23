@@ -1,6 +1,13 @@
 /* Public website (D-044). Loaded by the (site) layout only, so none of it reaches the app.
    Blue always means "you": actions, and whatever the visitor draws. */
 
+/* Big desktop screens: the whole website grows a little instead of floating in white. */
+@media (min-width: 1600px) and (min-height: 900px) {
+  html:has(.site-light) {
+    font-size: 112.5%;
+  }
+}
+
 .site-h1 {
   font-size: clamp(2.375rem, 1.6rem + 3.2vw, 3.5rem);
   line-height: 1.05;
@@ -50,6 +57,10 @@
   padding: 0 1.5rem;
   font-size: 1.0625rem;
 }
+.site-button-small {
+  min-height: 2.375rem;
+  padding: 0 0.875rem;
+}
 .site-button-quiet {
   background: #fff;
   color: var(--c-text);
@@ -96,6 +107,11 @@ button.site-link {
 .lesson-own {
   margin-top: 2rem;
 }
+@media (min-width: 640px) {
+  .lesson-own {
+    max-width: none;
+  }
+}
 .lesson-caption {
   margin-top: 0.875rem;
   font-size: 13px;
@@ -119,7 +135,13 @@ button.site-link {
   .lesson-stage {
     display: block;
   }
+  .lesson .lesson-h2 {
+    font-size: clamp(2.125rem, 3vw, 2.75rem);
+    line-height: 1.08;
+    letter-spacing: -0.028em;
+  }
   .lesson-sticky {
+    container-type: inline-size;
     position: sticky;
     top: calc(4rem + max(1.5rem, (100svh - 4rem - var(--stage-h)) / 2));
   }
@@ -173,6 +195,7 @@ button.site-link {
 }
 .stage-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -180,10 +203,17 @@ button.site-link {
 }
 .stage-switch {
   display: flex;
-  flex-shrink: 0;
   padding: 2px;
   border-radius: 8px;
   background: #e7eaef;
+}
+@media (max-width: 479px) {
+  .stage-switch {
+    width: 100%;
+  }
+  .stage-switch button {
+    flex: 1;
+  }
 }
 .stage-switch button {
   min-height: 30px;
@@ -210,6 +240,16 @@ button.site-link {
   border-radius: 8px;
   background: #dfe3ea;
   aspect-ratio: 1;
+}
+/* All the calls' people stay in the tile; changing the call cross-fades between them. */
+.stage-seat {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 180ms;
+}
+.stage-seat[data-here="true"] {
+  opacity: 1;
 }
 .stage-name {
   position: absolute;
@@ -280,6 +320,16 @@ button.site-link {
   font-weight: 550;
   color: var(--c-text-2);
 }
+/* Five controls on one row of a phone. */
+@media (max-width: 479px) {
+  .stage-tool,
+  .stage-leave {
+    padding: 0 9px;
+  }
+  .stage-leave svg {
+    display: none;
+  }
+}
 .stage-tool:hover {
   background: #e9ecf1;
 }
@@ -301,27 +351,35 @@ button.site-link {
   padding: 4px 6px 8px;
 }
 
-/* Wide: one stage, every part placed by hand, the board moving between steps. */
+/* Wide: one stage, every part placed by hand, the board moving between steps. The old parts are
+   still leaving when the new ones arrive, so the board always moves through a filled frame. */
 .stage[data-wide] {
-  container-type: inline-size;
+  --homework: calc(62cqw * 412 / 512);
   height: var(--stage-h);
+  transition:
+    background-color 400ms,
+    height 420ms var(--stage-ease);
+  --stage-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stage[data-wide]:is([data-stop="2"], [data-stop="3"]) {
+  height: min(var(--stage-h), calc(var(--homework) + 154px));
 }
 .stage[data-wide] > :is(.stage-title, .stage-class, .stage-faces, .stage-bar, .stage-side) {
   position: absolute;
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 180ms,
-    transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    visibility 0s 420ms;
+    opacity 120ms,
+    transform 300ms var(--stage-ease),
+    visibility 0s 300ms;
 }
 .stage[data-wide] > [data-on="true"] {
   opacity: 1;
   visibility: visible;
   transform: none;
   transition:
-    opacity 320ms 260ms,
-    transform 520ms 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 200ms 80ms,
+    transform 420ms 40ms var(--stage-ease),
     visibility 0s;
 }
 .stage[data-wide] .stage-title {
@@ -339,21 +397,33 @@ button.site-link {
   grid-auto-rows: minmax(0, 1fr);
   gap: 10px;
 }
-.stage[data-wide] .stage-faces[data-on="false"] {
-  transform: translateX(30%);
+.stage[data-wide] .stage-face {
+  transition: transform 420ms var(--stage-ease);
+}
+.stage[data-wide] .stage-faces[data-on="false"] .stage-face {
+  transform: translateX(24px);
+}
+.stage[data-wide] .stage-face:nth-child(2) {
+  transition-delay: 40ms;
+}
+.stage[data-wide] .stage-face:nth-child(3) {
+  transition-delay: 80ms;
+}
+.stage[data-wide] .stage-face:nth-child(4) {
+  transition-delay: 120ms;
 }
 .stage[data-wide] .stage-face {
   aspect-ratio: auto;
 }
 .stage[data-wide] .stage-class {
-  top: 7%;
-  left: 34px;
+  top: 24px;
+  left: 28px;
   padding: 0;
 }
 .stage[data-wide] .stage-side {
-  top: calc(7% + 116px);
+  top: 126px;
   right: 24px;
-  width: calc(36% - 6px);
+  width: calc(38% - 76px);
   padding: 0;
 }
 .stage[data-wide] .stage-side[data-on="false"] {
@@ -366,19 +436,19 @@ button.site-link {
   width: calc(76% - 34px);
   height: calc(100% - 112px);
   transition:
-    top 650ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    left 650ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    width 650ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    height 650ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    top 420ms var(--stage-ease),
+    left 420ms var(--stage-ease),
+    width 420ms var(--stage-ease),
+    height 420ms var(--stage-ease);
 }
 .stage[data-wide][data-stop="1"] .stage-board {
   width: calc(100% - 24px);
 }
 .stage[data-wide]:is([data-stop="2"], [data-stop="3"]) .stage-board {
-  top: calc(7% + 108px);
-  left: 34px;
-  width: calc(64% - 82px);
-  height: min(calc((64cqw - 82px) * 0.94), calc(86% - 108px));
+  top: 126px;
+  left: 28px;
+  width: 62%;
+  height: min(var(--homework), calc(var(--stage-h) - 154px));
 }
 
 /* The drawing ----------------------------------------------------------------------------- */
@@ -468,6 +538,9 @@ button.site-link {
 }
 .pen-surface {
   cursor: crosshair;
+}
+/* On the SVG itself: browsers ignore touch-action on shapes inside it. */
+.drawing[data-pen] {
   touch-action: none;
 }
 .guest-cursor {
@@ -554,6 +627,7 @@ button.site-link {
   transition: grid-template-rows 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .door-tiles .stage-face {
+  min-width: 0;
   min-height: 0;
   aspect-ratio: auto;
 }
@@ -565,7 +639,6 @@ button.site-link {
 }
 .door-arrival {
   grid-column: 1 / -1;
-  margin-top: 0;
   opacity: 0;
   transition:
     opacity 320ms,
@@ -577,6 +650,13 @@ button.site-link {
 .door-tiles[data-in="true"] .door-arrival {
   margin-top: 10px;
   opacity: 1;
+}
+/* Wide, low tiles keep the faces, which are near the top of the picture. */
+.door-arrival :is(video, img) {
+  object-position: 50% 12%;
+}
+.door-tiles[data-in="true"] .stage-face :is(video, img) {
+  object-position: 50% 15%;
 }
 .door-knock {
   position: absolute;
@@ -640,18 +720,19 @@ button.site-link {
 /* The small print, in large print */
 .print-row {
   display: grid;
-  gap: 0.375rem 2rem;
-  padding: 1.375rem 0;
+  gap: 0.5rem 2rem;
+  padding: 1.75rem 0;
   border-top: 1px solid var(--c-border);
 }
 .print-row:last-child {
   border-bottom: 1px solid var(--c-border);
 }
 .print-row dt {
-  font-size: clamp(1.625rem, 1.2rem + 1.9vw, 2.5rem);
-  line-height: 1.12;
+  font-size: clamp(1.75rem, 1.2rem + 2.3vw, 3rem);
+  line-height: 1.08;
   font-weight: 650;
   letter-spacing: -0.026em;
+  text-wrap: balance;
 }
 .print-row dd {
   max-width: 30rem;
@@ -672,6 +753,12 @@ button.site-link {
   align-items: center;
   gap: 2.5rem;
 }
+.keepsake-frame {
+  width: 100%;
+  max-width: calc((100svh - 12rem) * 512 / 412);
+  min-width: min(100%, 24rem);
+  margin-left: auto;
+}
 .keepsake-board {
   overflow: hidden;
   aspect-ratio: 512 / 412;
@@ -682,8 +769,69 @@ button.site-link {
 }
 @media (min-width: 900px) {
   .keepsake {
-    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    gap: 5rem;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 4rem;
+  }
+}
+
+/* Pen drawings beside page titles */
+.sketch {
+  width: 15rem;
+  overflow: visible;
+}
+.sketch path {
+  fill: none;
+  stroke: #14171c;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: scribble 620ms cubic-bezier(0.4, 0, 0.5, 1) both;
+}
+.sketch .sketch-you {
+  stroke: var(--c-accent);
+}
+@media print {
+  .sketch path,
+  .ink-fill,
+  .ink-hatch {
+    animation: none;
+  }
+}
+
+/* Without JavaScript the samples are pictures, so their buttons would do nothing. */
+@media (scripting: none) {
+  .stage-bar,
+  .stage-switch,
+  .demo-bar,
+  .stage-side button,
+  .door button,
+  .keepsake-frame [role="group"][aria-label="Board tools"],
+  .drawing-prompt {
+    display: none;
+  }
+}
+
+/* Fingers get full-size targets, whatever the mouse version looks like. */
+@media (pointer: coarse) {
+  .stage-tool,
+  .stage-leave,
+  .stage-switch button,
+  .site-button-small,
+  .marking tbody button,
+  .marking-points button {
+    min-height: 44px;
+  }
+  .marking-points button,
+  .pad-colour {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage *,
+  .rooms * {
+    transition-delay: 0s !important;
   }
 }
 /* Unlayered rules above beat utilities, so the last section sets its own space. */

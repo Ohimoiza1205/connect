@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import {
   BOARD,
   CIRCLE_PATH,
@@ -50,6 +50,8 @@ export function Drawing({
   const id = useId();
   const svg = useRef<SVGSVGElement>(null);
   const points = useRef<Point[]>([]);
+  /** The one finger, pen or mouse that is drawing. A second finger is ignored. */
+  const pointer = useRef<number | null>(null);
   const [live, setLive] = useState("");
   const pen = interactive?.tool === "pen";
   // On narrow boards the resting pointer would cover the prompt, so it waits higher up.
@@ -65,26 +67,39 @@ export function Drawing({
     if (!e.isPrimary || e.button !== 0) return;
     const p = toBoard(e);
     if (!p) return;
+    pointer.current = e.pointerId;
     e.currentTarget.setPointerCapture(e.pointerId);
     points.current = [p];
     setLive(penPath(points.current));
     interactive?.onPenDown?.(true);
   }
   function move(e: PointerEvent<SVGRectElement>) {
-    if (points.current.length === 0) return;
+    if (pointer.current !== e.pointerId) return;
+    if (e.buttons === 0) return up(e); // released somewhere we could not see
     const p = toBoard(e);
     const last = points.current[points.current.length - 1]!;
     if (!p || Math.hypot(p.x - last.x, p.y - last.y) < 2.5) return;
     points.current.push(p);
     setLive(penPath(points.current));
   }
-  function up() {
-    if (points.current.length === 0) return;
+  function up(e: PointerEvent) {
+    if (pointer.current !== e.pointerId) return;
     interactive?.onStroke(penPath(points.current));
+    reset();
+  }
+  function reset() {
+    pointer.current = null;
     points.current = [];
     setLive("");
     interactive?.onPenDown?.(false);
   }
+  // Scrolling to another step can take the pen away in the middle of a line.
+  useEffect(() => {
+    if (!pen) {
+      pointer.current = null;
+      points.current = [];
+    }
+  }, [pen]);
 
   function onKey(e: KeyboardEvent, i: number) {
     if (e.key !== "Enter" && e.key !== " ") return;
@@ -96,6 +111,7 @@ export function Drawing({
     <svg
       ref={svg}
       viewBox={compact ? "28 14 344 412" : "34 14 512 412"}
+      data-pen={pen || undefined}
       className="drawing block size-full"
       {...(interactive
         ? { role: "group", "aria-label": `Whiteboard: ${scene.board}` }
@@ -210,7 +226,7 @@ export function Drawing({
         {strokes.map((s) => (
           <path key={s.id} d={s.d} />
         ))}
-        {live ? <path d={live} /> : null}
+        {pen && live ? <path d={live} /> : null}
       </g>
       {pen ? (
         <rect

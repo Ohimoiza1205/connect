@@ -9,11 +9,11 @@ import { Stage, type Stop } from "./stage";
 const stops: { title: string; text: string; note?: string }[] = [
   {
     title: "The call ends. The board stays.",
-    text: "It saves while you draw. Go back to an earlier version whenever you like.",
+    text: "It saves while you draw, and keeps earlier versions to go back to.",
   },
   {
     title: "Hand it in without leaving.",
-    text: "In a class, a whiteboard is homework too. No photos, no uploads, no second app.",
+    text: "In a class, a whiteboard is homework too. Nothing to photograph, upload or email.",
   },
   {
     title: "Feedback comes back with it.",
@@ -32,18 +32,39 @@ export function Lesson() {
   const reduced = usePrefersReducedMotion();
   const steps = useRef<(HTMLElement | null)[]>([]);
   const headings = useRef<(HTMLElement | null)[]>([]);
+  const stageRef = useRef<HTMLDivElement>(null);
 
+  // The step shown is the last one that has reached the middle of the screen. Measured on
+  // scroll rather than observed, so it is right after any jump, however far.
   useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) setStop(Number((e.target as HTMLElement).dataset.stop) as Stop);
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const middle = window.innerHeight / 2;
+      let next: Stop = 0;
+      steps.current.forEach((el, i) => {
+        if (el && el.getBoundingClientRect().top <= middle) next = i as Stop;
+      });
+      setStop((now) => {
+        if (now === next) return now;
+        // The control that has focus is about to leave the stage: keep the person's place.
+        if (stageRef.current?.contains(document.activeElement)) {
+          headings.current[next]?.focus({ preventScroll: true });
         }
-      },
-      { rootMargin: "-50% 0px -50% 0px" },
-    );
-    for (const el of steps.current) if (el) io.observe(el);
-    return () => io.disconnect();
+        return next;
+      });
+    };
+    const schedule = () => {
+      frame ||= requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, []);
 
   const goTo = useCallback(
@@ -66,7 +87,14 @@ export function Lesson() {
           }}
         >
           <div>
-            <h1 id="hero-title" className="site-h1">
+            <h1
+              id="hero-title"
+              tabIndex={-1}
+              ref={(el) => {
+                headings.current[0] = el;
+              }}
+              className="site-h1 outline-none"
+            >
               Meet, draw and teach in one place.
             </h1>
             <p className="mt-5 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
@@ -101,7 +129,7 @@ export function Lesson() {
                   ref={(el) => {
                     headings.current[at] = el;
                   }}
-                  className="site-h2-stop outline-none"
+                  className="site-h2-stop lesson-h2 outline-none"
                 >
                   {s.title}
                 </h2>
@@ -118,7 +146,7 @@ export function Lesson() {
         })}
       </div>
       <div className="lesson-stage">
-        <div className="lesson-sticky">
+        <div className="lesson-sticky" ref={stageRef}>
           <Stage stop={stop} wide goTo={goTo} />
         </div>
       </div>

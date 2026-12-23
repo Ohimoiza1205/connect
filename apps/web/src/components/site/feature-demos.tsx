@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { cn } from "@/lib/cn";
-import { setSitePaused, useSitePaused } from "@/lib/site-motion";
+import { useSitePaused } from "@/lib/site-motion";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { AutoVideo } from "./auto-video";
 import { Drawing } from "./lesson/drawing";
 import { penPath, type Point, type Slices } from "./lesson/drawing-model";
 import { scenes } from "./lesson/scenes";
 import { clips } from "./media";
+import { PauseButton } from "./pause-button";
 
 /*
  * Things to try on the features page (D-044). Each one behaves like the real feature and uses
@@ -71,11 +72,7 @@ export function CaptionsDemo() {
         >
           {on ? "Turn captions off" : "Turn captions on"}
         </button>
-        {reduced ? null : (
-          <button type="button" className="stage-tool" onClick={() => setSitePaused(!paused)}>
-            {paused ? "Play video" : "Pause video"}
-          </button>
-        )}
+        <PauseButton />
       </div>
       <figcaption>
         Captions are made on the speaker&apos;s own device, so their voice is not sent anywhere for
@@ -150,6 +147,7 @@ export function PadDemo() {
   const svg = useRef<SVGSVGElement>(null);
   const points = useRef<Point[]>([]);
   const width = useRef(4);
+  const pointer = useRef<number | null>(null);
 
   function at(e: PointerEvent): Point | null {
     const m = svg.current?.getScreenCTM();
@@ -161,19 +159,23 @@ export function PadDemo() {
     const p = at(e);
     if (!e.isPrimary || e.button !== 0 || !p) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    pointer.current = e.pointerId;
     points.current = [p];
     width.current = e.pointerType === "pen" ? 2 + e.pressure * 7 : 4;
     setLive({ d: penPath([p]), colour: colour.value, width: width.current });
   }
   function move(e: PointerEvent) {
-    if (points.current.length === 0) return;
+    if (pointer.current !== e.pointerId) return;
+    if (e.buttons === 0) return up(e);
     const p = at(e);
     if (!p) return;
     if (e.pointerType === "pen") width.current = Math.max(width.current, 2 + e.pressure * 7);
     points.current.push(p);
     setLive({ d: penPath(points.current), colour: colour.value, width: width.current });
   }
-  function up() {
+  function up(e: PointerEvent) {
+    if (pointer.current !== e.pointerId) return;
+    pointer.current = null;
     if (live) setLines((l) => [...l.slice(-199), live]);
     points.current = [];
     setLive(null);

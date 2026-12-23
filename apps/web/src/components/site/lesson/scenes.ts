@@ -8,6 +8,8 @@ export type Scene = {
   tab: string;
   call: string;
   people: Clip[];
+  /** Shorter names for small tiles. */
+  short?: string[];
   /** Who draws with the visitor. */
   guest: string;
   board: string;
@@ -22,6 +24,7 @@ export const scenes: Record<SceneId, Scene> = {
     tab: "Family",
     call: "Homework with Grandma",
     people: [clips.family, clips.sam, clips.ana],
+    short: ["Grandma"],
     guest: "Sam",
     board: "Shade three quarters",
     note: ["Think of it", "as cake!"],

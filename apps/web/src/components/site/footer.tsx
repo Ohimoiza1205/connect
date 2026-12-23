@@ -14,11 +14,14 @@ export function SiteFooter() {
         </div>
         {footerNav.map((group) => (
           <nav key={group.heading} aria-label={group.heading}>
-            <h2 className="mb-4 text-sm font-medium text-text">{group.heading}</h2>
-            <ul className="space-y-3">
+            <h2 className="mb-2.5 text-sm font-medium text-text">{group.heading}</h2>
+            <ul className="space-y-1">
               {group.links.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-sm text-muted hover:text-text">
+                  <Link
+                    href={link.href}
+                    className="inline-block py-1.5 text-sm text-muted hover:text-text"
+                  >
                     {link.label}
                   </Link>
                 </li>

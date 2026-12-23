@@ -5,21 +5,29 @@ import { cn } from "@/lib/cn";
 export function PageIntro({
   title,
   lead,
+  mark,
   children,
 }: {
   title: string;
   lead?: ReactNode;
+  /** A small drawing at the right on wide screens. Decorative only. */
+  mark?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <div className="mx-auto w-full max-w-7xl px-5 pt-12 pb-10 sm:pt-20 sm:pb-14 lg:px-8">
-      <h1 className="site-h1 max-w-3xl">{title}</h1>
-      {lead ? (
-        <p className="mt-5 max-w-2xl text-[1.0625rem] leading-relaxed text-text-2 text-pretty sm:text-[1.1875rem]">
-          {lead}
-        </p>
-      ) : null}
-      {children}
+      <div className="flex items-center justify-between gap-16">
+        <div className="min-w-0">
+          <h1 className="site-h1 max-w-3xl">{title}</h1>
+          {lead ? (
+            <p className="mt-5 max-w-2xl text-[1.0625rem] leading-relaxed text-text-2 text-pretty sm:text-[1.1875rem]">
+              {lead}
+            </p>
+          ) : null}
+          {children}
+        </div>
+        {mark ? <div className="hidden shrink-0 lg:block">{mark}</div> : null}
+      </div>
     </div>
   );
 }

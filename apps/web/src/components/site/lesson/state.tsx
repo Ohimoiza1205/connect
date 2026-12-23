@@ -28,6 +28,7 @@ import { scenes, type Scene, type SceneId } from "./scenes";
  * never leaves the browser. Every picture of the board on the page reads from here.
  */
 export type Version = "blank" | "guest" | "now";
+export type Tool = "shade" | "pen";
 
 type Lesson = {
   scene: Scene;
@@ -37,9 +38,14 @@ type Lesson = {
   touched: boolean;
   cursor: Point;
   prompt: boolean;
-  shade: (i: number) => void;
-  draw: (d: string) => void;
+  /** `from` is what the board showed, for boards that start from the finished sample. */
+  shade: (i: number, from?: Slices) => void;
+  draw: (d: string, from?: Slices) => void;
   clear: () => void;
+  tool: Tool;
+  setTool: (t: Tool) => void;
+  version: Version;
+  setVersion: (v: Version) => void;
   turnedIn: boolean;
   setTurnedIn: (v: boolean) => void;
 };
@@ -52,7 +58,7 @@ export function useLesson(): Lesson {
   return v;
 }
 
-const MAX_STROKES = 80;
+const MAX_STROKES = 300;
 const RESTING: Point = { x: 96, y: 366 };
 
 export function LessonProvider({ children }: { children: ReactNode }) {
@@ -61,6 +67,8 @@ export function LessonProvider({ children }: { children: ReactNode }) {
   const [mine, setMine] = useState<Slices | null>(null);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [turnedIn, setTurnedIn] = useState(false);
+  const [tool, setTool] = useState<Tool>("shade");
+  const [version, setVersion] = useState<Version>("now");
   // The other person's part: they arrive, shade a second quarter, then wait for the visitor.
   const [beat, setBeat] = useState(0);
 
@@ -77,21 +85,22 @@ export function LessonProvider({ children }: { children: ReactNode }) {
   const touched = mine !== null || strokes.length > 0;
 
   const shade = useCallback(
-    (i: number) => {
-      setMine((m) => toggleSlice(m ?? guestPart, i));
+    (i: number, from?: Slices) => {
+      setMine((m) => toggleSlice(m ?? from ?? guestPart, i));
       setTurnedIn(false);
     },
     [guestPart],
   );
   const draw = useCallback(
-    (d: string) => {
+    (d: string, from?: Slices) => {
       setStrokes((s) => [...s.slice(-MAX_STROKES + 1), { id: (s[s.length - 1]?.id ?? 0) + 1, d }]);
-      setMine((m) => m ?? guestPart);
+      setMine((m) => m ?? from ?? guestPart);
       setTurnedIn(false);
     },
     [guestPart],
   );
   const clear = useCallback(() => {
+    setVersion("now");
     setMine(BLANK);
     setStrokes([]);
     setTurnedIn(false);
@@ -109,10 +118,14 @@ export function LessonProvider({ children }: { children: ReactNode }) {
       shade,
       draw,
       clear,
+      tool,
+      setTool,
+      version,
+      setVersion,
       turnedIn,
       setTurnedIn,
     }),
-    [sceneId, slices, strokes, touched, beat, shade, draw, clear, turnedIn],
+    [sceneId, slices, strokes, touched, beat, shade, draw, clear, tool, version, turnedIn],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
