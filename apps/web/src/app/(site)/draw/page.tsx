@@ -1,9 +1,19 @@
 import type { Metadata } from "next";
+import { linkPreview } from "@/lib/link-preview";
 import { PassThePen } from "@/components/site/pass-the-pen";
+
+const description =
+  "Open it, watch it draw itself, add something and pass it back. No account needed.";
 
 export const metadata: Metadata = {
   title: "A drawing for you",
-  description: "Open it, watch it draw itself, add something and pass it back. No account needed.",
+  description,
+  ...linkPreview({
+    title: "A drawing for you",
+    description,
+    picture: "drawing",
+    alt: "A drawing for you. A hand-drawn smiling face.",
+  }),
 };
 
 export default function DrawPage() {

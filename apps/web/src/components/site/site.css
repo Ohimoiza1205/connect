@@ -704,7 +704,7 @@ button.site-link {
   stroke-width: 2.2;
   stroke-linejoin: round;
   opacity: 0.62;
-  stroke-dasharray: 1;
+  stroke-dasharray: 1 1.2;
   animation: scribble 460ms cubic-bezier(0.4, 0, 0.5, 1) both;
 }
 @keyframes ink-in {
@@ -714,7 +714,8 @@ button.site-link {
 }
 @keyframes scribble {
   from {
-    stroke-dashoffset: 1;
+    /* A little past the start, so no dot waits where the line will begin. */
+    stroke-dashoffset: 1.05;
   }
 }
 .slice-hit {
@@ -1424,7 +1425,7 @@ button.site-link {
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 1;
+  stroke-dasharray: 1 1.2;
   animation: scribble 620ms cubic-bezier(0.4, 0, 0.5, 1) both;
 }
 .sketch .sketch-you {

@@ -110,6 +110,14 @@ test("a full drawing offers a new one", async ({ page }) => {
   expect(new URL(page.url()).hash).toBe("");
 });
 
+test("a shared drawing has its own picture in a chat", async ({ page, request }) => {
+  await page.goto("/draw");
+  const picture = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect(picture).toContain("/media/previews/drawing.png");
+  const got = await request.get(new URL(picture!).pathname);
+  expect(got.headers()["content-type"]).toBe("image/png");
+});
+
 /** A link with short lines, one below the other. */
 function madeUp(lines: number): string {
   const bytes = [1, 0, 0, lines];

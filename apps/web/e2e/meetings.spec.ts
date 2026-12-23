@@ -105,6 +105,13 @@ test("scheduling sends calendar invites and the lobby rules apply (D-025)", asyn
   await expect(guestPage.getByRole("button", { name: "Ask to join" })).toBeVisible();
   await expect(guestPage.getByRole("heading", { name: "Planning review" })).toBeVisible();
   await expect(guestPage.getByText(invitee.email)).toHaveCount(0);
+  // What a chat app shows for the link says nothing about this meeting.
+  const preview = await guestPage
+    .locator('meta[property^="og:"], meta[name^="twitter:"], meta[name="description"]')
+    .evaluateAll((all) => all.map((m) => m.getAttribute("content")).join("\n"));
+  expect(preview).toContain("You are invited to a call");
+  expect(preview).toContain("/media/previews/invitation.png");
+  expect(preview).not.toContain("Planning review");
 
   // Cancelling tells invitees and closes the link.
   const before = Date.now() - 1000;

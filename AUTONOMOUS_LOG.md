@@ -163,6 +163,17 @@ The Security page follows the new staff table (D-050), which shows only the last
 
 **Checks:** 475 unit tests, 173 website tests, accessibility, access and speed suites.
 
+### Round 11 (2026-12-23): the link before it is opened
+
+A link is judged in the chat it arrives in, before anyone sees a page. A shared drawing showed the general company picture. A meeting link, the one people share most, showed nothing at all.
+
+- A drawing arrives as "A drawing for you", with a hand-drawn face. A meeting link arrives as "You are invited to a call", with an open door.
+- **Privacy:** chat apps fetch links and keep what they find. The meeting preview is the same for every meeting: no title, no host, no time. A test holds it to that.
+- The pictures come from `apps/web/scripts/link-previews.mjs`, so they can be drawn again.
+- The pen drawings on Contact and Status no longer show a dot before each line begins.
+
+**Checks:** 476 unit tests, 181 website and meeting tests.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23
