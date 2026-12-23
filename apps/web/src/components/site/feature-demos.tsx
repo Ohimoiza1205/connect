@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { cn } from "@/lib/cn";
 import { useSitePaused } from "@/lib/site-motion";
@@ -277,7 +278,10 @@ export function PadDemo() {
       </div>
       <figcaption>
         This pad is only a taste. The real board adds shapes, text, worksheets to write on, and
-        other people. What you draw here stays on this page.
+        other people. What you draw here stays on this page.{" "}
+        <Link href="/draw" className="site-link">
+          Draw something for someone
+        </Link>
       </figcaption>
     </figure>
   );

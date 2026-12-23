@@ -124,3 +124,54 @@ function madeUp(lines: number): string {
   for (let i = 0; i < lines; i++) bytes.push(2, 1, 100, 0, 60 + i, 160, 127);
   return Buffer.from(bytes).toString("base64url");
 }
+
+test("an empty page shows what it is for, and the pen takes over at once", async ({ page }) => {
+  await catchLinks(page);
+  await page.goto("/draw");
+  const board = page.locator(".keepsake-board");
+  await expect(board.locator(".pen-ink path").first()).toBeAttached();
+  await drawLine(page, page.locator(".keepsake"), 0.3);
+  // Only the visitor's own line is left, and only that is sent.
+  await expect(board.locator(".pen-ink path")).toHaveCount(1);
+  await page.getByRole("button", { name: "Send it to someone" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This is what they will see.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Draw something for someone.");
+  await expect(board.locator(".pen-guest")).toHaveCount(0);
+  await page.goto(await sentLink(page));
+  await expect(page.locator(".pen-guest")).toHaveCount(1);
+});
+
+test("a folded page stays covered until the friend has drawn the rest", async ({ page }) => {
+  await catchLinks(page);
+  await page.goto("/draw");
+  const title = page.getByRole("heading", { level: 1 });
+  const flap = page.locator(".fold-flap");
+  const fold = page.getByRole("button", { name: "Fold it: they finish it" });
+  await fold.click();
+  await expect(fold).toHaveAttribute("aria-pressed", "true");
+  await expect(title).toHaveText("You draw the top half.");
+  await drawLine(page, page.locator(".keepsake"), 0.3);
+  await page.getByRole("button", { name: "Send it to someone" }).click();
+  await expect(flap).toHaveAttribute("data-on", "true");
+  await expect(title).toHaveText("This is what they will see.");
+  const link = await sentLink(page);
+
+  await page.goto(link);
+  await page.reload();
+  await expect(title).toHaveText("Finish this drawing.");
+  await expect(flap).toBeVisible();
+  await expect(page.getByText("The top half of this page is folded away.")).toBeAttached();
+  const scan = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  expect(scan.violations).toEqual([]);
+  await drawLine(page, page.locator(".keepsake"), 0.8);
+  await page.getByRole("button", { name: "Unfold it", exact: true }).click();
+  await expect(title).toHaveText("Look what you two made.");
+  await expect(flap).toBeHidden();
+  await page.getByRole("button", { name: "Send it back" }).click();
+
+  // It goes back open: there is nothing left to hide.
+  await page.goto(await sentLink(page));
+  await page.reload();
+  await expect(title).toHaveText("Your turn. Add something.");
+  await expect(page.locator(".pen-guest")).toHaveCount(2);
+});

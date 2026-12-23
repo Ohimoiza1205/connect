@@ -29,6 +29,9 @@ describe("passing a drawing in a link", () => {
     const page = { scene: "blank" as const, strokes: [{ points: curve(9) }] };
     expect(decodePass(encodePass({ ...page, slices: none })!)!.scene).toBe("blank");
     expect(decodePass(encodePass({ ...page, slices })!)).toBeNull();
+    const folded = { ...page, scene: "folded" as const };
+    expect(decodePass(encodePass({ ...folded, slices: none })!)!.scene).toBe("folded");
+    expect(decodePass(encodePass({ ...folded, slices })!)).toBeNull();
   });
 
   it("keeps the tip of a line that doubles back", () => {

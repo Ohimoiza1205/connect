@@ -391,7 +391,6 @@ button.site-link {
   position: relative;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  margin-top: 1rem;
   border-radius: 0.5rem;
 }
 .stage-bar {
@@ -451,6 +450,7 @@ button.site-link {
    still leaving when the new ones arrive, so the board always moves through a filled frame. */
 .stage[data-wide] {
   --homework: calc(62cqw * 412 / 512);
+  --returned: calc((38cqw - 4.75rem) * 412 / 512);
   height: var(--stage-h);
   transition:
     background-color 400ms,
@@ -460,7 +460,8 @@ button.site-link {
 .stage[data-wide]:is([data-stop="2"], [data-stop="3"]) {
   height: min(var(--stage-h), calc(var(--homework) + 9.625rem));
 }
-.stage[data-wide] > :is(.stage-title, .stage-class, .stage-faces, .stage-bar, .stage-side) {
+.stage[data-wide]
+  > :is(.stage-title, .stage-class, .stage-faces, .stage-bar, .stage-side, .stage-teacher) {
   position: absolute;
   opacity: 0;
   visibility: hidden;
@@ -550,6 +551,21 @@ button.site-link {
   left: 1.75rem;
   width: 62%;
   height: min(var(--homework), calc(var(--stage-h) - 9.625rem));
+}
+.stage[data-wide] .stage-teacher {
+  top: 7.875rem;
+  left: 1.75rem;
+  width: 62%;
+  height: min(var(--homework), calc(var(--stage-h) - 9.625rem));
+  aspect-ratio: auto;
+}
+.stage[data-wide][data-stop="3"] .stage-board {
+  left: calc(62% + 3.25rem);
+  width: calc(38% - 4.75rem);
+  height: var(--returned);
+}
+.stage[data-wide] .stage-side[data-of="3"] {
+  top: calc(8.75rem + var(--returned));
 }
 
 /* Phones held upright: the call is laid straight onto the page, and its board stays at the top
@@ -655,7 +671,7 @@ button.site-link {
     display: none;
   }
   .stage-teacher {
-    width: 9rem;
+    margin-bottom: 1rem;
   }
 }
 /* Tablets: the work and what the teacher says about it stay side by side. */
@@ -676,6 +692,16 @@ button.site-link {
     width: 100%;
     min-width: 0;
     align-self: start;
+  }
+}
+@media (min-width: 40rem) and (max-width: 59.9375rem) {
+  .stage:not([data-wide])[data-stop="3"] {
+    grid-template-rows: auto auto 1fr;
+  }
+  .stage:not([data-wide]) .stage-teacher {
+    grid-row: 2 / span 2;
+    height: 100%;
+    aspect-ratio: auto;
   }
 }
 /* A phone on its side: the whole board has to fit on the screen. */
@@ -1524,6 +1550,62 @@ button.site-link {
   .keepsake {
     grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
     gap: 4rem;
+  }
+}
+/* A page folded across the middle: the flap covers what the other person drew. */
+.draw-page .keepsake-board {
+  position: relative;
+  perspective: 70rem;
+}
+.fold-line {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  padding: 0.125rem 0.875rem;
+  border-top: 2px dashed var(--c-border-strong);
+  color: var(--c-muted);
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+.fold-flap {
+  position: absolute;
+  inset: 0 0 50%;
+  border-bottom: 1px solid var(--c-border-strong);
+  background: repeating-linear-gradient(135deg, #eef1f6 0 0.75rem, #e7ebf2 0.75rem 1.5rem);
+  box-shadow: 0 10px 18px -10px rgb(20 23 28 / 0.4);
+  transform: rotateX(-96deg);
+  transform-origin: top;
+  visibility: hidden;
+  transition:
+    transform 760ms cubic-bezier(0.5, 0, 0.2, 1),
+    visibility 0s 760ms;
+}
+.fold-flap[data-on="true"] {
+  transform: none;
+  visibility: visible;
+  transition-delay: 0s;
+}
+/* /draw on a phone: what it is, then the page to draw on, then the button right under the hand. */
+@media (max-width: 34.9375rem) {
+  .draw-page {
+    gap: 0;
+  }
+  .draw-page .keepsake-text {
+    display: contents;
+  }
+  .draw-page .keepsake-text > * {
+    order: 2;
+  }
+  .draw-page .keepsake-text > :is(h1, h1 ~ p:not(.draw-actions ~ p)) {
+    order: 0;
+  }
+  .draw-page .keepsake-frame {
+    order: 1;
+    margin-top: 1.5rem;
+  }
+  .draw-page .draw-actions {
+    margin-top: 0.75rem;
   }
 }
 /* A phone on its side: what a page is about and what to do there fit on the first screen. */

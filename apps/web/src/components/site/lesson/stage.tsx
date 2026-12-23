@@ -42,6 +42,7 @@ function Part({
   className: string;
   children: ReactNode;
   "data-done"?: boolean;
+  "data-of"?: string;
   role?: "list";
   "aria-label"?: string;
 }) {
@@ -183,6 +184,14 @@ export function Stage({
         </Part>
       ) : null}
 
+      {/* The last step belongs to the teacher: the board moves over and they take its place. */}
+      {renders(3) ? (
+        <Part on={stop === 3} className="stage-teacher">
+          <AutoVideo clip={clips.teacher} still={stop !== 3} />
+          <span className="stage-name">{clips.teacher.name}</span>
+        </Part>
+      ) : null}
+
       <div className="stage-slot" data-at={boardStop}>
         <div className="stage-board">
           <span aria-hidden="true" className="stage-stamp">
@@ -284,14 +293,10 @@ export function Stage({
         </Part>
       ) : null}
       {renders(3) ? (
-        <Part on={stop === 3} className="stage-side">
+        <Part on={stop === 3} className="stage-side" data-of="3">
           <p className="font-semibold">Your work</p>
           <p className="mt-1 text-success">Returned</p>
-          <div className="stage-teacher">
-            <AutoVideo clip={clips.teacher} still={stop !== 3} />
-            <span className="stage-name">{clips.teacher.name}</span>
-          </div>
-          <p className="mt-4 text-[1.125rem] leading-relaxed">
+          <p className="mt-2 text-[1.125rem] leading-relaxed">
             {teacherNote(finished.slices, finished.strokes.length)}
           </p>
         </Part>

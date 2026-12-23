@@ -401,3 +401,9 @@ The owner chose to see a hosting plan before anything goes live.
 
 - `site.css`: size steps for large monitors that respect the text size setting, a layout for phones held sideways, distances in rem.
 - No migration, no new dependency. Tests in `e2e/large-text.spec.ts`.
+
+## 2026-12-23: Website, rounds 22 to 24
+
+- The site as a screen reader speaks it, and claims on Security, Help and Features corrected against the code.
+- Early presses are judged for each part of a page. `/draw` can fold a page (`folded` in `src/lib/pass-drawing.ts`; links made before still open).
+- Browser tests on GitHub run in three parts. No migration, no new dependency.

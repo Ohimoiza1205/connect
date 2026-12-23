@@ -12,7 +12,8 @@ export type Passed = {
   strokes: PassStroke[];
 };
 
-const SCENES = ["family", "team", "class", "blank"] as const;
+/** "folded" is a blank page whose top half stays covered until the reader has drawn the rest. */
+const SCENES = ["family", "team", "class", "blank", "folded"] as const;
 const QUARTERS = [null, "guest", "you"] as const;
 const VERSION = 1;
 /** Chat apps cut or refuse very long links. */
@@ -80,7 +81,7 @@ export function decodePass(text: string): Passed | null {
     slices.push(q && "guest");
   }
   // A blank page has nothing to shade.
-  if (scene === "blank" && packed !== 0) return null;
+  if ((scene === "blank" || scene === "folded") && packed !== 0) return null;
   const strokes: PassStroke[] = [];
   for (let s = 0; s < count; s++) {
     const length = next();

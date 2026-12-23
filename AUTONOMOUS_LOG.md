@@ -326,6 +326,16 @@ A designer, two pretend visitors (Joseph, 76, with large text; Amira, 34, a tuto
 
 **Left for the owner, named by a fourth and fifth reviewer:** "Not open yet" beside "Start a meeting" and a sign-up that works. **Not taken:** comparing with Zoom by name (we have not measured it), a waiting list (it would collect addresses before the privacy policy is approved).
 
+### Round 24 (2026-12-23): fold the page
+
+The designer's three ideas from round 23, built and looked at on a desktop, a tablet and a phone.
+
+- **`/draw` showed an empty box and asked for faith.** A smile now draws itself once and gives the page away; touching the page or pressing a key ends it at once. After sending, the visitor sees their own drawing appear the way the other person will. With reduced motion neither plays. On phones the button sits right under the page being drawn on.
+- **"Finish my drawing".** The old folded paper game, through a link: you draw the top, the friend sees only the ends of your lines, draws the rest and unfolds it. The designer wanted three people (head, body, legs). Turned down: a third turn needs somebody to know who is next, and a game that stalls halfway is worse than a short one. Two people always finish, and the answer goes back as an ordinary open drawing.
+- **What could go wrong with a covered half.** It could hide something unkind until it is opened. So the page says before opening that anyone can make such a link and that we cannot see it, "Just unfold it" is always there, and a screen reader is told that the top half is folded away. The page never says "secret": the whole drawing is in the link.
+- **Feedback looked like homework with a small picture added.** The last step now belongs to the teacher: Mrs Hale takes the large place and the drawing moves beside her, with the comment under it. Both boards are still the same element, so the drawing travels.
+- Features has a link from its sample pad to `/draw`.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23
