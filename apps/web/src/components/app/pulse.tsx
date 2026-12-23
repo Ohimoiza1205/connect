@@ -1,6 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useQuietRefresh } from "@/lib/unfinished";
 import type { PulseState } from "@/server/home/pulse";
 
 type Live = PulseState & { clearCall: () => void };
@@ -101,7 +101,7 @@ export function usePulse() {
  * until the page is on screen, because showing a conversation also marks it as read.
  */
 export function RefreshOnMessage() {
-  const router = useRouter();
+  const refreshPage = useQuietRefresh();
   const { messagesAt, call } = usePulse();
   const news = `${messagesAt} ${call?.id ?? ""}`;
   const last = useRef(news);
@@ -109,11 +109,11 @@ export function RefreshOnMessage() {
     const refresh = () => {
       if (document.visibilityState !== "visible" || last.current === news) return;
       last.current = news;
-      router.refresh();
+      refreshPage();
     };
     refresh();
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
-  }, [news, router]);
+  }, [news, refreshPage]);
   return null;
 }

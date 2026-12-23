@@ -743,7 +743,7 @@ model Assignment {
   /// When false, work cannot be turned in after the due time (ASG-03).
   allowLate    Boolean   @default(true)
   /// When it was given to the class. Null while only the teachers see it.
-  publishedAt  DateTime?
+  publishedAt  DateTime? @default(now())
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 

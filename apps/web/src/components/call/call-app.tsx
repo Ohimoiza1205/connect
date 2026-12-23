@@ -90,16 +90,33 @@ export function CallApp(props: {
   const [opening, setOpening] = useState(intent !== null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
+
   const enter = useCallback(
-    async (choices: JoinChoices, arrival: string | null = null) => {
+    async (choices: JoinChoices, arrival: string | null = null, patience = 1) => {
       setBusy(true);
       setError(null);
       try {
-        const res = await fetch(`/api/meetings/${props.code}/enter`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: choices.name }),
-        });
+        const ask = () =>
+          fetch(`/api/meetings/${props.code}/enter`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: choices.name }),
+          }).catch(() => null);
+        let res = await ask();
+        // Someone in the lobby or changing rooms is already in: no answer does not send them away.
+        for (let left = patience; left > 0 && (!res || res.status >= 502); left--) {
+          await new Promise((again) => setTimeout(again, 2000));
+          if (gone.current) return;
+          res = await ask();
+        }
+        if (!res) throw new Error("no_answer");
         const reply = (await res.json()) as EnterReply;
         if ("error" in reply) throw new Error(reply.error);
         if (props.isGuest) keepGuestName(choices.name);
@@ -151,7 +168,7 @@ export function CallApp(props: {
   const waitingChoices = phase.kind === "waiting" ? phase.choices : null;
   useEffect(() => {
     if (waitingTick === null || !waitingChoices) return;
-    timer.current = setTimeout(() => void enter(waitingChoices), 2500);
+    timer.current = setTimeout(() => void enter(waitingChoices, null, 60), 2500);
     return () => clearTimeout(timer.current);
   }, [waitingTick, waitingChoices, enter]);
 
@@ -174,7 +191,7 @@ export function CallApp(props: {
         setChat={setChat}
         invited={props.invited}
         className={props.classroom?.name ?? null}
-        onMove={(choices, arrival) => void enter(choices, arrival)}
+        onMove={(choices, arrival) => void enter(choices, arrival, 30)}
         onLeave={(reason) =>
           setPhase({
             kind: "done",

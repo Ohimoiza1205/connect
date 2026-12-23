@@ -6,14 +6,17 @@ import { opsAlertEmail, reportWaitingEmail } from "../mail";
 import { URGENT } from "../admin/reports";
 import { consume } from "../rate";
 import { checkCollab, checkMedia } from "./health";
+import { BROWSER } from "./errors";
 import { log } from "./log";
-import { alreadyHandled, autoResolvable, evaluateRules, type Signals } from "./rules";
+import { alreadyHandled, autoResolvable, evaluateRules, mostReported, type Signals } from "./rules";
 
 const MIN = 60_000;
 /** The test restore runs every week. Two days of room. */
 const RESTORE_HOURS = 9 * 24;
 /** A network counts as known if that person signed in from it in this many days. */
 const KNOWN_NETWORK_DAYS = 90;
+/** Anyone can send reports, so they can never fill the owner's mailbox. The list shows the rest. */
+const MAX_BROWSER_ALERTS = 3;
 /** Who gets alert emails: these roles, when not removed. */
 const ALERT_ROLES = ["owner", "administrator"];
 
@@ -30,6 +33,7 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
     collab,
     email,
     errors,
+    browser,
     backup,
     restore,
     firstRun,
@@ -49,7 +53,12 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
     checkCollab(),
     emailState(now),
     prisma.errorCount.aggregate({
-      where: { lastAt: { gte: ago(60) }, hour: { gte: ago(120) } },
+      where: { kind: { not: BROWSER }, lastAt: { gte: ago(60) }, hour: { gte: ago(120) } },
+      _sum: { count: true },
+    }),
+    prisma.errorCount.groupBy({
+      by: ["hour", "route", "name"],
+      where: { kind: BROWSER, lastAt: { gte: ago(60) }, hour: { gte: ago(120) } },
       _sum: { count: true },
     }),
     prisma.jobRun.findFirst({
@@ -105,6 +114,7 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
     servicesDown,
     email,
     errors1h: errors._sum.count ?? 0,
+    browserReports: mostReported(browser.map((b) => ({ ...b, count: b._sum.count ?? 0 }))),
     backupAgeHours: backupDue ? hoursSince(backup?.startedAt ?? firstRun?.startedAt) : null,
     restoreFailed: restore ? !restore.ok || hoursSince(restore.startedAt) > RESTORE_HOURS : false,
   };
@@ -136,6 +146,10 @@ export async function runAlerts(now = new Date()) {
       if (alreadyHandled(last, c.key, now)) {
         await prisma.opsAlert.update({ where: { id: last!.id }, data: { lastAt: now } });
         continue;
+      }
+      if (c.kind === "browser_reports") {
+        const others = await prisma.opsAlert.count({ where: { kind: c.kind, resolvedAt: null } });
+        if (others >= MAX_BROWSER_ALERTS) continue;
       }
       await prisma.opsAlert.create({
         data: {

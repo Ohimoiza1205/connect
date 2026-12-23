@@ -1,10 +1,14 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportError } from "@/lib/report-problem";
+
 /**
  * The last resort, when even the page frame failed. It has no stylesheet, so everything it needs is
  * here, and it follows the device's light or dark setting by itself.
  */
-export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
+export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
+  useEffect(() => reportError(error), [error]);
   return (
     <html lang="en" style={{ colorScheme: "light dark" }}>
       <body style={{ margin: 0, fontFamily: "Inter, system-ui, sans-serif", lineHeight: 1.5 }}>

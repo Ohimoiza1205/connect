@@ -22,7 +22,7 @@ import {
 import { CHANGES_PER_DAY, INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
 import { consume, reserve } from "@/server/rate";
 import { requireActiveUser } from "@/server/session";
-import { isTipId } from "@/server/tips";
+import { closeTip } from "@/server/close-tip";
 
 export type MeetingFormState = { error?: string; field?: string };
 
@@ -241,18 +241,7 @@ export async function cancelMeetingAction(formData: FormData) {
 /** Close a tip. "Don't show tips again" turns all tips off for this account (D-026). */
 export async function dismissTip(formData: FormData) {
   const { user } = await requireActiveUser();
-  const tipId = String(formData.get("tipId") ?? "");
-  const prisma = db();
-  if (formData.get("never") === "on") {
-    await prisma.user.update({ where: { id: user.id }, data: { tipsOff: true } });
-  }
-  if (isTipId(tipId)) {
-    await prisma.tipDismissal.upsert({
-      where: { userId_tipId: { userId: user.id, tipId } },
-      create: { userId: user.id, tipId },
-      update: {},
-    });
-  }
+  await closeTip(user.id, String(formData.get("tipId") ?? ""), formData.get("never") === "on");
   revalidatePath("/", "layout");
 }
 

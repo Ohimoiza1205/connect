@@ -49,7 +49,9 @@ export async function assignNow(assignmentId: string) {
 
 /** Work that only its teachers see, until it is assigned. */
 export async function createAssignment(classId: string, authorId: string, input: AssignmentInput) {
-  return db().assignment.create({ data: { id: randomUUID(), classId, authorId, ...input } });
+  return db().assignment.create({
+    data: { id: randomUUID(), classId, authorId, publishedAt: null, ...input },
+  });
 }
 
 /** The highest grade anyone has for this work, returned or still a draft. */

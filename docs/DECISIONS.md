@@ -582,6 +582,40 @@ Architecture and product decision records. Newest decisions take precedence over
   - Usage compares 30 days with the 30 before, in numbers and never in percent.
 - **Rejected:** One-time backup codes for Admin: one more secret to lose, and the link made on the server already works without email and without the old phone (`docs/RUNBOOKS.md` section 11). Weekly active people: Connect does not record who comes back, and starting to would need a reason and a policy change. Counts of one person's classes, files or messages on their account page, and data files made by staff: both go beyond what the Privacy Policy says staff see.
 
+### D-060: Updates that people do not notice
+
+**Date:** 2026-12-23. **Status:** accepted (security and reliability track, after a review by a skeptic and a rehearsal on a local copy of the server).
+
+**Problem.** Every build gave all server actions new names, so a form that was open during an update failed and lost its text. In a call, "OK" on a tip could load the page again, which ended the call and threw away a recording that exists only in that page. A whiteboard that reconnected before the app was back dropped what had been drawn meanwhile. Going back to an earlier version meant building it again while Connect was down.
+
+**Decision.**
+
+1. `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is a required production setting, the same for every build. Actions then keep their names for as long as their file and function name stay the same. Actions must accept forms of the version before: new fields are optional.
+2. `scripts/keep-static.mjs` keeps the script files of the last four versions, because open pages load parts such as the whiteboard only when they are needed.
+3. Nothing in a call uses a server action. Leaving the page while recording asks first.
+4. No answer from the app is never treated as a refusal. The whiteboard, the lobby and a change of room ask again. A host's action that fails says so. A page that refreshes by itself waits while someone is filling something in.
+5. `deploy/update.sh` makes a backup, builds beside the running version, changes the database, switches, opens a page, and goes back by itself when that fails. The whiteboard server restarts only when its code changed.
+6. Database changes happen completely or not at all (`BEGIN;` and `COMMIT;` in the file: Prisma does not do this by itself), and only add. Removing or renaming takes two updates: first a version that no longer uses it, then one that removes it. `src/lib/migrations.test.ts` checks both. An exception needs the comment `-- breaks the version before: <reason>`, and then `update.sh back` is not possible past it.
+
+**Rejected.** A banner that asks people to load the new version (nobody needs to act). Two copies of the app side by side (twice the memory for a gain of about one second). `deploymentId` (one server never runs two versions at once, and the build id already tells them apart).
+
+**Measured** on the local copy, one page every 0.2 seconds: no failed request, longest wait 1.5 seconds.
+
+### D-061: Browsers report what breaks in them, and nothing else
+
+**Problem.** Connect counted only its own server's errors. A page that breaks in one browser, a call that stays silent or a whiteboard that never connects looks fine to the server. In a small beta people do not write in: they leave.
+
+**Decision.**
+
+1. The browser reports to our own server (`/api/problems`), not to an outside service. No new dependency, no other company involved.
+2. A report holds the kind of page (`/classes/[id]`), the type of error, the line in our own code and the browser's name and main version. Never the message, the address, the account or a cookie. Five failures that throw no error are reported by name: a call that did not connect, a call that was cut off, someone's sound or picture that did not arrive, a whiteboard without a connection for 30 seconds, a camera background that did not start.
+3. The server trusts none of it. Each part is looked up in a fixed list (`src/lib/problem.ts`) and becomes "Other" or "[id]" when it is not there. A test compares the list with the pages that exist. The place in our code is kept only when our server has that file; Admin shows the code around it, because the scripts are made small and a line number alone leads nowhere.
+4. One network counts at most 5 times an hour for one problem and 20 times in all, and one hour holds at most 50 different problems. The alert needs 6 reports of the same problem in one clock hour, in any browser, so one network alone cannot raise it. At most 3 such alerts are open at a time. The price: a fault that only one school has shows in the list, but raises no alert.
+5. Not reported, because nothing of ours is broken: a lost connection, an update while the page was open, an error that starts in a browser extension, a page changed by a translator before it was read (React repairs that).
+6. Admin shows these reports in a list of their own, says that they are not verified, and keeps them out of the service history.
+
+**Rejected.** Sentry and similar (another company receives data about children, and session details are hard to keep out). Keeping the message or the full trace (they hold names and typed words). Counting people affected (needs an identity). Reports about slow pages (no question of the owner that they would answer yet).
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

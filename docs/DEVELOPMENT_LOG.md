@@ -278,6 +278,7 @@ The owner chose to see a hosting plan before anything goes live.
 - Whiteboard page: one row of controls, and a drawing opens fitted to the screen.
 - Fixed 13 defects found by fresh reviewers.
 - Tests: `e2e/notebook.spec.ts`, `e2e/search.spec.ts`, and unit tests for autosave, planning lines, to-do lines, note days and search ranking.
+
 ## 2026-12-23: Admin, round 3 (D-050)
 
 - New first page "Today", reports as cases, "Pause features", Live calls, Usage, one menu for computer and phone, tables that stack on a phone, times in the reader's own time zone.
@@ -323,15 +324,6 @@ The owner chose to see a hosting plan before anything goes live.
 - New: "Share with <class>" gives a class a picture of the lesson's whiteboard. Migration `20261223180000_board_shared`.
 - Open: calls in Safari on a real device; a policy line about drawings in shared pictures (lawyer).
 
-## 2026-12-23: App, round 6 (D-059)
-
-- Calls show in Messages, missed calls lead to the person. Hands in breakout rooms are kept by the server.
-- Settings as a list on phones, text size, switches for emails. Meetings page and calendar redrawn.
-- Call alerts for when Connect is closed, off until the server has keys. Web manifest and icons, so Connect can go on a Home Screen.
-- Migrations `20261223190000_hand_at`, `20261223200000_last_call`, `20261223210000_call_alerts`.
-- Tests: `e2e/alerts.spec.ts` (plays the push service), `src/server/push/*.test.ts`.
-- Open: call alerts on real phones; whether push services are sub-processors (lawyer).
-
 ## 2026-12-23: Sessions of a meeting, round 7 (D-056)
 
 - Meetings with a passcode let in nobody but the host: the cookie had the wrong path. Fixed.
@@ -343,3 +335,26 @@ The owner chose to see a hosting plan before anything goes live.
 - `src/server/admin/audit-log.ts`: filters by day in the owner's time zone, pages, complete CSV.
 - `src/server/email/account-notice.ts` and `history.ts`. New email kind `account_notice`. No migration.
 - Test: `e2e/admin-answers.spec.ts`.
+
+## 2026-12-23: Updates that people do not notice, round 9 (D-060)
+
+- `deploy/update.sh` (put out, go back, change settings), `scripts/keep-static.mjs`, required `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, Caddy settings in `deploy/caddy/`.
+- Whiteboards keep what was drawn while there was no connection, also when the app is back later than the whiteboard server.
+- Closing a tip in a call goes through `/api/me/tips`. Leaving the page while recording asks first.
+- Rules for migrations, checked by `src/lib/migrations.test.ts`. No migration.
+- Tests: `e2e/update.spec.ts`, `src/lib/keep-static.test.ts`.
+
+## 2026-12-23: Problems in browsers, round 10 (D-061)
+
+- `src/instrumentation-client.ts`, `src/lib/problem.ts`, `src/lib/report-problem.ts`, `/api/problems`, `src/server/ops/problems.ts`. Hanging up while a call connects no longer ends in "disconnected".
+- New list in Admin, Operations: "Reported by browsers". New alert `browser_reports`. No migration.
+- Tests: `e2e/problems.spec.ts`, `src/lib/problem.test.ts`.
+
+## 2026-12-23: App, round 6 (D-059)
+
+- Calls show in Messages, missed calls lead to the person. Hands in breakout rooms are kept by the server.
+- Settings as a list on phones, text size, switches for emails. Meetings page and calendar redrawn.
+- Call alerts for when Connect is closed, off until the server has keys. Web manifest and icons, so Connect can go on a Home Screen.
+- Migrations `20261223190000_hand_at`, `20261223200000_last_call`, `20261223210000_call_alerts`.
+- Tests: `e2e/alerts.spec.ts` (plays the push service), `src/server/push/*.test.ts`.
+- Open: call alerts on real phones; whether push services are sub-processors (lawyer).

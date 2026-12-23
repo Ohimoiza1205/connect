@@ -69,24 +69,17 @@ Fill in, using the server IP with dashes:
 
 - `APP_DOMAIN=203-0-113-7.sslip.io` and `COLLAB_DOMAIN=collab.203-0-113-7.sslip.io`
 - the database password, made with `openssl rand -hex 32` (letters and digits only: it goes into an address)
-- three secrets, each made with `openssl rand -base64 32` (different each time)
+- four secrets, each made with `openssl rand -base64 32` (different each time)
 - `SMTP_URL=smtps://joinconnect.team%40gmail.com:APPPASSWORD@smtp.gmail.com:465` (app password without spaces)
 - the three LiveKit values from step 4
 - optional, for call alerts when Connect is closed: the two lines that `npm run push:keys -w @connect/web` prints. Run it once and keep the keys: new keys switch the alerts off for everyone. Try them on a real iPhone and Android phone before telling people about them (D-059)
 
-Then check them:
-
-```sh
-docker compose -f deploy/compose.yml --env-file deploy/.env build
-docker compose -f deploy/compose.yml --env-file deploy/.env run --rm --no-deps web npm run preflight -w @connect/web
-```
-
-It must print "Production settings look complete."
+Step 7 checks them before anything starts, and says which one is wrong.
 
 ## 7. Start Connect (Owner says go, then run)
 
 ```sh
-docker compose -f deploy/compose.yml --env-file deploy/.env up -d
+sh deploy/update.sh
 docker compose -f deploy/compose.yml ps
 ```
 
@@ -125,11 +118,12 @@ Invite people by sharing the address. Keep it to people you know until the lawye
 ## Updating later
 
 ```sh
-cd connect && git pull
-docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+cd connect && git pull && sh deploy/update.sh
 ```
 
-Migrations run automatically before the new version starts. If an update goes wrong, `git checkout <previous commit>` and run the same command.
+Any time of day works: people stay in their calls, whiteboards carry on, and pages wait a few seconds while the app restarts. The script makes a backup, builds the new version while the old one keeps running, updates the database, starts the new version and opens a page to see that it works. When something fails it goes back to the version before by itself and says why.
+
+If you notice a problem later: `sh deploy/update.sh back`. More in `docs/RUNBOOKS.md`, section 12.
 
 ## Optional later
 

@@ -467,6 +467,7 @@ function Composer({
           Message
         </label>
         <textarea
+          data-kept
           ref={box}
           id="dm-body"
           rows={1}

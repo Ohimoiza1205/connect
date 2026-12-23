@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { alreadyHandled, ALERT_RULES, autoResolvable, evaluateRules, type Signals } from "./rules";
+import {
+  mostReported,
+  alreadyHandled,
+  ALERT_RULES,
+  autoResolvable,
+  evaluateRules,
+  type Signals,
+} from "./rules";
 
 const quiet: Signals = {
   staffFailures15m: 0,
@@ -10,6 +17,7 @@ const quiet: Signals = {
   servicesDown: [],
   email: { behindMin: 0, failing: false, waiting: 0 },
   errors1h: 0,
+  browserReports: [],
   backupAgeHours: null,
   restoreFailed: false,
 };
@@ -108,5 +116,29 @@ describe("alert rules", () => {
     // One sign-in never becomes news twice.
     const old = { ...handled, lastAt: ago(9000), resolvedAt: ago(9000) };
     expect(alreadyHandled(old, "staff_new_network:e1", now)).toBe(true);
+  });
+
+  it("hears of a problem from two networks, never from one alone (D-061)", () => {
+    const at = (h: number) => new Date(Date.UTC(2026, 11, 23, h));
+    const row = (hour: number, name: string, count: number) => ({
+      hour: at(hour),
+      route: "/m/[id]",
+      name,
+      count,
+    });
+    // Five before and five after the full hour: still one network.
+    expect(
+      mostReported([row(9, "TypeError, Chrome 141", 5), row(10, "TypeError, Chrome 141", 5)]),
+    ).toEqual([{ route: "/m/[id]", what: "TypeError", count: 5 }]);
+    // One fault in two browsers is one fault.
+    const both = mostReported([
+      row(10, "call_connect, Chrome 141", 5),
+      row(10, "call_connect, Safari 18", 1),
+      row(10, "TypeError, Safari 18", 5),
+    ]);
+    const alerts = evaluateRules({ ...quiet, browserReports: both });
+    expect(alerts.map((a) => a.message)).toEqual([
+      "Browsers reported a problem 6 times within an hour: A call did not connect, on /m/[id].",
+    ]);
   });
 });

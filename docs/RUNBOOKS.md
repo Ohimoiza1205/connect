@@ -67,6 +67,7 @@ Where to look first, for every incident: **Admin, Today** (`/admin`) lists what 
 | Job failures | Section 5. |
 | Email is not going out, or many emails waiting | People may not be able to sign in. Look for `email_failed` in the web logs. `EAUTH`: the app password was revoked, make a new one and set `SMTP_URL`. `5.4.5`: the provider's daily limit, wait and lower `EMAIL_DAILY_LIMIT`. `ECONNECTION`: the mail server is unreachable. Nothing is lost: waiting email goes out by itself. |
 | Pages or requests failed | Look for `request_failed` in the web logs: it has the route and the code people see on the error page. If it started with an update, go back to the version before. |
+| Browsers reported the same problem | Our server saw nothing wrong, so look at "Reported by browsers" in Operations: where, what, which browser. Open that kind of page in that browser. If it started with an update, go back to the version before. "A call did not connect" from many places: section 2. "A whiteboard did not connect": section 4. Anyone can send such a report, so a problem nobody can repeat may be made up. |
 | The last good backup is old, or could not be restored | `docker compose logs backup`. Usually a full disk. Make one now with `docker compose -f deploy/compose.yml --env-file deploy/.env exec backup /bin/sh /backup.sh once`. |
 | Service not answering | Sections 2 and 4. Clears by itself when the service answers again. |
 
@@ -112,3 +113,23 @@ docker compose -f deploy/compose.yml --env-file deploy/.env exec web npm run adm
 ```
 
 Open the link it prints and set up the authenticator again. The link signs you in by itself, without an emailed code. It opens Admin to whoever has it, so do not send it to anyone. The old one stops working at that moment and every open Admin session ends. Use exactly the address of your Admin account: another address makes a second owner. If someone else may have the phone, do this first and then read the audit log.
+
+## 12. An update went wrong
+
+`sh deploy/update.sh` says what it did, and `deploy/update.log` keeps it. Closing the window or losing the connection does not stop it: follow it with `tail -f deploy/update.log`. When the server itself goes down halfway, run it again: it first goes back to where it started.
+
+| It says | What to do |
+| --- | --- |
+| "files in this folder were changed by hand" | `git status` shows which. `git stash` puts them aside |
+| "only N GB of disk is free" | `docker system df` shows what uses it. `docker builder prune -f` empties what earlier builds left; the next build then takes longer |
+| "it could not be built" or "deploy/.env needs a change" | Nothing changed for anyone. The lines above it say what is missing |
+| "the database could not be changed" | The database undid it and the old version is still online. Do not try the same version again: it needs a fix first |
+| "does not work, going back" | The old version is online again. The last 40 lines of the new one's log are above it |
+| "another update is still running" | Wait for it: `tail -f deploy/update.log` |
+| "does not start either" | Now people are affected. Look at `docker compose -f deploy/compose.yml --env-file deploy/.env logs --tail 100 web`, then section 1. The backup from just before the update is in `deploy/backups` |
+
+**You see a problem after the update:** `sh deploy/update.sh back`. The database keeps its new parts; the older version does not use them. Running it again returns to the newer version.
+
+**You changed `deploy/.env`:** `sh deploy/update.sh settings`. It checks the file first and keeps the version in use.
+
+**What people notice:** pages wait for a few seconds. A page that was open keeps working, and never loads again by itself while someone is writing in it. A whiteboard reconnects by itself, and only when the whiteboard server changed. Calls are not touched: sound and video do not pass through this server.

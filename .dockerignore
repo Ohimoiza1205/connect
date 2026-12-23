@@ -10,4 +10,5 @@ spikes
 design
 brand
 .git
-deploy/backups
+deploy
+docs

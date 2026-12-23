@@ -7,6 +7,7 @@ import type { PulseState } from "@/server/home/pulse";
 export function OtherCall() {
   const [call, setCall] = useState<PulseState["call"]>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let stop = false;
     const look = async () => {
@@ -23,13 +24,15 @@ export function OtherCall() {
   if (!call || call.id === done) return null;
   async function answer(accept: boolean) {
     if (!call) return;
-    setDone(call.id);
     const res = await fetch(`/api/calls/${call.id}/answer`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ accept }),
     }).catch(() => null);
     const body = (await res?.json().catch(() => null)) as { code?: string | null } | null;
+    setFailed(!body);
+    if (!body) return;
+    setDone(call.id);
     // A whole new page: this call ends for them, as it does when they close the window.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- on purpose
     if (accept && body?.code) window.location.assign(`/m/${body.code}`);
@@ -40,6 +43,7 @@ export function OtherCall() {
       className="absolute top-3 left-1/2 z-30 w-[min(26rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-lg border border-[#44474c] bg-[#2d2f33] px-4 py-3 shadow-lg"
     >
       <p className="font-medium wrap-anywhere">{call.callerName} is calling you</p>
+      {failed ? <p className="mt-1 text-[#f6aea9]">That did not work. Press it again.</p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"

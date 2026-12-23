@@ -1,5 +1,7 @@
 "use client";
 import {
+  ConnectionError,
+  ConnectionErrorReason,
   ConnectionQuality,
   ConnectionState,
   DisconnectReason,
@@ -13,7 +15,7 @@ import {
 import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
 import { firstName } from "@/lib/names";
 import { stayAwake } from "@/lib/stay-awake";
-import { dismissTip } from "@/server/actions/meetings";
+import { reportFailure } from "@/lib/report-problem";
 import { AlonePanel } from "./alone-panel";
 import { Calling, type Other } from "./calling";
 import { ChatPanel, type ChatLine } from "./chat-panel";
@@ -236,6 +238,7 @@ export function InCall(props: {
 
   useEffect(() => {
     let alive = true;
+    let joined = false;
     const update = () => alive && refresh();
     room
       .on(RoomEvent.ParticipantConnected, (p) => {
@@ -484,7 +487,10 @@ export function InCall(props: {
         if (reason === DisconnectReason.PARTICIPANT_REMOVED) onLeave("removed");
         else if (reason === DisconnectReason.ROOM_DELETED) onLeave("ended");
         else if (reason === DisconnectReason.CLIENT_INITIATED) onLeave("left");
-        else onLeave("error");
+        else {
+          if (joined) reportFailure("call_dropped");
+          onLeave("error");
+        }
       });
 
     let awaySince = 0;
@@ -521,6 +527,7 @@ export function InCall(props: {
     async function start() {
       try {
         await room.connect(props.admitted.url, props.admitted.token);
+        joined = true;
         if (room.remoteParticipants.size > 0) setHadCompany(true);
         if (!inBreakout && boardIsOpen(room.metadata)) setBoardOpen(true);
         setAnnounce(inBreakout ? `You are in Room ${breakout.room}` : "You are in the meeting");
@@ -550,8 +557,13 @@ export function InCall(props: {
           setRememberEffect(true);
         }
         update();
-      } catch {
-        if (alive) onLeave("error");
+      } catch (e) {
+        if (!alive) return;
+        const why = e instanceof ConnectionError ? e.reason : null;
+        // They hung up before the call had started.
+        if (why === ConnectionErrorReason.Cancelled) return onLeave("left");
+        if (why !== ConnectionErrorReason.LeaveRequest) reportFailure("call_connect");
+        onLeave("error");
       }
     }
     void start();
@@ -571,9 +583,15 @@ export function InCall(props: {
     const handDown = () => {
       if (inBreakout && handRef.current) void roomHand({ up: false });
     };
+    // The recording is only in this page until it is stopped, so closing the page asks first.
+    const onLeaving = (e: BeforeUnloadEvent) => {
+      if (recorderRef.current) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onLeaving);
     window.addEventListener("pagehide", onHide);
     return () => {
       alive = false;
+      window.removeEventListener("beforeunload", onLeaving);
       window.removeEventListener("pagehide", onHide);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onOnline);
@@ -601,13 +619,42 @@ export function InCall(props: {
     (input ?? aside.current?.querySelector("h2"))?.focus();
   }, [panel]);
 
+  // Someone sends sound or a picture, and it does not get here. The call looks fine to our server,
+  // so only this page can tell (D-061). Two looks in a row: a track takes a moment to arrive.
+  useEffect(() => {
+    let missing = new Set<string>();
+    const timer = setInterval(() => {
+      const now = new Set<string>();
+      if (room.state === ConnectionState.Connected) {
+        for (const p of room.remoteParticipants.values()) {
+          for (const t of p.trackPublications.values()) {
+            // A picture may rest while nobody sees it. Sound never stops: silence is sent too.
+            const nothing =
+              !t.track || (t.kind === Track.Kind.Audio && t.track.currentBitrate === 0);
+            if (t.isDesired && !t.isMuted && nothing) now.add(t.trackSid);
+          }
+        }
+      }
+      if ([...now].some((sid) => missing.has(sid))) reportFailure("call_silent");
+      missing = now;
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [room]);
+
   // Keep the chosen background on the camera, also after the camera is turned off and on.
   const cameraTrack = room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
   useEffect(() => {
     if (!cameraTrack || !effectsSupported()) return;
-    applyEffect(cameraTrack, effect).catch(() =>
-      setEffectError("Background effects could not start on this device."),
-    );
+    let current = true;
+    applyEffect(cameraTrack, effect).catch((e: unknown) => {
+      setEffectError("Background effects could not start on this device.");
+      // Turning the camera off or leaving meanwhile also ends up here, and is no failure.
+      const stopped = e instanceof Error && e.name === "TrackInvalidError";
+      if (current && !stopped) reportFailure("camera_effect");
+    });
+    return () => {
+      current = false;
+    };
   }, [cameraTrack, effect]);
 
   // A phone does not go to sleep in the middle of a call.
@@ -749,16 +796,30 @@ export function InCall(props: {
       .catch(() => setNotice("The other camera could not start."));
     refresh();
   }
-  async function post(path: "lobby" | "moderate" | "breakouts", body: object) {
-    await fetch(`/api/meetings/${props.code}/${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+  /** False when it was not done. The person is told, and what the screen showed goes back. */
+  async function post(path: "lobby" | "moderate" | "breakouts", body: object): Promise<boolean> {
+    const send = () =>
+      fetch(`/api/meetings/${props.code}/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }).catch(() => null);
+    let res = await send();
+    if (!res || res.status >= 502) {
+      // A moment without connection, or Connect restarting.
+      await new Promise((again) => setTimeout(again, 1500));
+      res = await send();
+    }
+    if (res?.ok) return true;
+    setNotice("That did not work. Check your connection and try again.");
+    return false;
   }
   async function decide(attendeeId: string, admit: boolean) {
+    const before = waiting;
     setWaiting((w) => (attendeeId === "all" ? [] : w.filter((x) => x.id !== attendeeId)));
-    await post("lobby", { attendeeId, admit });
+    if (!(await post("lobby", { attendeeId, admit }))) {
+      setWaiting((w) => [...before.filter((b) => !w.some((x) => x.id === b.id)), ...w]);
+    }
   }
   async function toggleHand() {
     const up = !hands.has(local.identity);
@@ -1393,7 +1454,7 @@ export function InCall(props: {
                 code={props.code}
                 myRoom={breakout.room}
                 onAction={async (body) => {
-                  await post("breakouts", body);
+                  if (!(await post("breakouts", body))) return;
                   const { action } = body as { action?: string };
                   if (action === "open") setRoomsOpen(true);
                   else if (action === "close") setRoomsOpen(false);
@@ -1430,6 +1491,7 @@ export function InCall(props: {
                 perms={perms}
                 onDecide={decide}
                 onModerate={async (body) => {
+                  const before = { locked, perms };
                   if (body.action === "lock" || body.action === "unlock")
                     setLocked(body.action === "lock");
                   // Show the new setting at once; the server confirms it to everyone.
@@ -1437,7 +1499,10 @@ export function InCall(props: {
                   if (key === "share") setPerms((p) => ({ ...p, share: value as "host" }));
                   else if ((key === "chat" || key === "unmute" || key === "camera") && value)
                     setPerms((p) => ({ ...p, [key]: value === "on" }));
-                  await post("moderate", body);
+                  if (!(await post("moderate", body))) {
+                    setLocked(before.locked);
+                    setPerms(before.perms);
+                  }
                   refresh();
                 }}
               />
@@ -1477,13 +1542,19 @@ export function InCall(props: {
           </p>
           <p className="mt-1 text-sm text-[#dadce0]">{props.tip.body}</p>
           <form
-            action={async (formData) => {
+            onSubmit={(e) => {
+              e.preventDefault();
+              const never = new FormData(e.currentTarget).get("never") === "on";
               setShowTip(false);
-              await dismissTip(formData);
+              // Not a server action: its answer can load the page again, which ends the call.
+              void fetch("/api/me/tips", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ tipId: props.tip?.id, never }),
+              }).catch(() => undefined);
             }}
             className="mt-3 flex items-center gap-3"
           >
-            <input type="hidden" name="tipId" value={props.tip.id} />
             <label className="mr-auto flex items-center gap-2 text-sm text-[#bdc1c6]">
               <input type="checkbox" name="never" className="size-4" />
               Don&apos;t show tips again
