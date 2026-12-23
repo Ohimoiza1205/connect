@@ -8,6 +8,10 @@
   }
 }
 
+/* The app keeps room for its bars when it scrolls. Here each place to land sets its own. */
+html:has(.site-light) {
+  scroll-padding-block: 0;
+}
 .site-h1 {
   overflow-wrap: break-word;
   /* The vw limits keep the longest word on a phone's screen when text is set very large. */
