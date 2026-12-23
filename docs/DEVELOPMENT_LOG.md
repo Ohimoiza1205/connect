@@ -314,3 +314,10 @@ The owner chose to see a hosting plan before anything goes live.
 - Whiteboards: tiles with a picture of the drawing. Messages, Grades and the meeting page are simpler.
 - Migration: `20261223150000_meeting_visit`.
 - Tests: `e2e/drafts.spec.ts`, `e2e/direct-call.spec.ts`, `e2e/class-live.spec.ts`, and unit tests for drafts, call endings, board pictures and time zone names.
+
+## 2026-12-23: Restoring, round 6 (D-054)
+
+- `deploy/restore.sh` brings a backup back, keeps decisions made since, and can be undone. Mounted in the backup container.
+- Runbooks: restore rewritten, new sections for a lost server and a lost authenticator. `GO_LIVE.md` step 9: encrypted copies, and a copy of `deploy/.env`.
+- `upgrade-insecure-requests` is not sent when `APP_URL` starts with `http://`: Safari then loaded no styles or scripts on localhost.
+- Test: `e2e/restore.spec.ts`. No migration.

@@ -22,12 +22,27 @@ Where to look first, for every incident: **Admin, Today** (`/admin`) lists what 
 
 1. Admin may not load. `/api/health/ready` returns 503 with `database: down`.
 2. Check the provider's status and connection limits. A full connection pool usually means a stuck release: roll back.
-3. Restoring from our own backups (single server, `deploy/`), newest first: stop what writes, `docker compose -f deploy/compose.yml --env-file deploy/.env stop web worker collab`, then
-   `docker compose -f deploy/compose.yml --env-file deploy/.env exec backup sh -c 'ls -1t /backups'` to pick a file, and
-   `docker compose -f deploy/compose.yml --env-file deploy/.env exec backup sh -c 'createdb -h postgres -U connect restored && pg_restore -h postgres -U connect -d restored --no-owner --exit-on-error /backups/FILE'`.
-   Look inside `restored` first, and run `DELETE FROM email_job WHERE state = 'queued'` in it, or email that was waiting at that time goes out a second time. Only then rename the databases (`ALTER DATABASE connect RENAME TO connect_old`, `ALTER DATABASE restored RENAME TO connect`, connected to `postgres`) and start the services. Keep `connect_old` until you are sure.
-   With a hosted database instead: use the provider's point-in-time recovery to a new database, check it, then point `DATABASE_URL` at it and redeploy. Never run `prisma migrate reset` against a shared database.
-4. After a restore, accounts erased since the restore point come back. Re-run erasure: the jobs tick erases every account whose grace period has ended, but accounts erased early on request need the audit log (`account_erased`) to find them. Read it in the old database (`connect_old`), the restored one does not have the newest entries; erase those again by hand and note it in the audit log.
+3. Bring it back from our own backups (single server, `deploy/`). Run everything in the `connect` folder on the server. First a short name for the long command, for this window only:
+
+   ```sh
+   dc() { docker compose -f deploy/compose.yml --env-file deploy/.env "$@"; }
+   ```
+
+   1. See the backups, newest first: `dc exec backup sh /restore.sh list`. One that is much smaller than the others is probably of an empty database.
+   2. Load one next to the current database: `dc exec backup sh /restore.sh load FILE`. It says how many people, meetings and classes are in it, and the last thing that happened. Nothing has changed yet: to try another one, load that instead.
+   3. Stop what writes: `dc stop web worker collab`. People see that Connect is not reachable.
+   4. Use the backup: `dc exec backup sh /restore.sh switch`. Read what it says.
+   5. Start again: `dc up -d`. This also brings an older backup up to date with the current version. Use `up -d`, not `start`.
+   6. Sign in to Admin and look at Operations. Then make a fresh backup: `dc exec backup sh /backup.sh once`.
+   7. If it was the wrong one: `dc stop web worker collab`, `dc exec backup sh /restore.sh undo`, `dc up -d`. What people did since the switch is then gone from Connect.
+   8. After a week without surprises: `dc exec backup sh /restore.sh clean`. It removes every database that is not in use. They hold people's data, so do not keep them longer than needed.
+
+   **What happens to everything since the backup.** Messages, classes, boards, files, new accounts and everything else people made since then are gone. Decisions are kept, because the script reads them from the database it replaces: accounts erased or marked for deletion, pauses, parents' answers, devices signed out, blocks, reports, people removed from a class, board or meeting, reset class codes and links, staff and authenticators, paused features, unsubscribed email, deleted messages, and the audit log. Posts, comments and materials that were deleted since then are back.
+
+   **If it says that something could not be read**, that part of the old database is damaged and the decisions in it are lost. `session`: everyone signs in again. `user` or `audit_event`: check Admin, Audit log and your email for accounts you paused or erased, and do it again before you tell people that Connect is back. `staff_member`: check Admin, Staff.
+
+   **If the restore is meant to undo those decisions**, for example accounts erased by mistake, use `switch --as-is` instead. Nothing is carried over, everyone signs in again, and every erasure and pause since the backup is undone, also the right ones.
+4. With a hosted database instead: use the provider's point-in-time recovery to a new database, check it, then point `DATABASE_URL` at it and redeploy. Never run `prisma migrate reset` against a shared database.
 
 ## 4. Whiteboards do not sync
 
@@ -48,7 +63,7 @@ Where to look first, for every incident: **Admin, Today** (`/admin`) lists what 
 | Failed Admin sign-ins | Check Admin, Security for the networks involved. If it is not you, consider setting `ADMIN_IP_ALLOWLIST`. Your account stays safe without your authenticator. |
 | Admin sign-in from a new network | If it was not you: sign out your other devices (Admin, Security), rotate `BETTER_AUTH_SECRET` only if you suspect server compromise, and review the audit log. |
 | Many data downloads | Each download needed a fresh sign-in. Look for a pattern in the audit log (`data_exported`); a compromised account may be exporting. Pause it if needed. |
-| Many new accounts | Possibly automated sign-ups. Check Sign-ups; tighten rate limits or add a challenge before launch. |
+| Many new accounts | Possibly automated sign-ups. Check Admin, Usage; tighten rate limits or add a challenge before launch. |
 | Job failures | Section 5. |
 | Email is not going out, or many emails waiting | People may not be able to sign in. Look for `email_failed` in the web logs. `EAUTH`: the app password was revoked, make a new one and set `SMTP_URL`. `5.4.5`: the provider's daily limit, wait and lower `EMAIL_DAILY_LIMIT`. `ECONNECTION`: the mail server is unreachable. Nothing is lost: waiting email goes out by itself. |
 | Pages or requests failed | Look for `request_failed` in the web logs: it has the route and the code people see on the error page. If it started with an update, go back to the version before. |
@@ -72,3 +87,28 @@ Mark each alert as handled in Operations once dealt with.
 ## 9. Data requests by email
 
 Most people use Settings, Privacy to download or delete. For requests by email: confirm the sender controls the account (reply from the account's address), then ask them to use Settings or act from Admin (mark for deletion). Answer within 30 days and note the request in the reason field.
+
+## 10. The server is gone
+
+You need what was kept somewhere else (`docs/GO_LIVE.md`, step 9): the newest backup, the copy of `deploy/.env`, and, if the copies are encrypted, the two `crypt` passwords from your password manager.
+
+1. Make a new server: `docs/GO_LIVE.md`, steps 2 and 3.
+2. Put the copy of `deploy/.env` back in its place, then `chmod 600 deploy/.env`. **Keep `BETTER_AUTH_SECRET` as it was**: your authenticator is locked with it. No copy? Fill in a new one (step 6 there) and follow section 11 afterwards.
+3. With an `sslip.io` address the name holds the server's IP number, so it changes: put the new number in `APP_DOMAIN` and `COLLAB_DOMAIN`, in the LiveKit webhook, and in the uptime monitor. Links in old emails stop working. With your own domain, only point its DNS record at the new server.
+4. Make the folder first, then copy the backup into it, so that it is there before anything starts: `mkdir -p deploy/backups`, then from your PC `scp connect-DATE.dump ubuntu@NEW-IP:connect/deploy/backups/`.
+   If the copies are on Google Drive: install `rclone` on the new server, make both remotes again with the same names and the same two passwords (`docs/GO_LIVE.md`, step 9), and run `rclone ls connect-safe:` and then `rclone copy connect-safe:connect-DATE.dump deploy/backups/`. Wrong passwords show as an empty list or an error, not as a damaged file.
+5. Start with an empty database, then bring the backup in: `docs/GO_LIVE.md`, step 7, and then all of section 3, step 3 here. Skip step 8 of `GO_LIVE.md`: your Admin account is in the backup.
+6. What the backup cannot know: everyone has to sign in again, and people who erased their account after the backup are back. Tell them, or erase the accounts again if you know who they are. Accounts you paused since then need pausing again, and staff you removed since then need removing again (Admin, Staff). If you set up a new authenticator since then because the old phone was stolen, do section 11 at once.
+7. Set up step 9 of `GO_LIVE.md` again, or the new server has no copies elsewhere.
+
+What is lost: everything since the backup, at most a day if the copies are made daily.
+
+## 11. You lost your authenticator, or Admin no longer accepts it
+
+For a lost or new phone, or after `BETTER_AUTH_SECRET` changed (the web logs then say `authenticator_unreadable`). On the server:
+
+```sh
+docker compose -f deploy/compose.yml --env-file deploy/.env exec web npm run admin:invite-owner -w @connect/web -- YOUR-ADMIN-EMAIL --force
+```
+
+Open the link it prints and set up the authenticator again. The old one stops working at that moment and every open Admin session ends. Use exactly the address of your Admin account: another address makes a second owner. If someone else may have the phone, do this first and then read the audit log.
