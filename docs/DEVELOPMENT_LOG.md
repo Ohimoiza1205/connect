@@ -5,10 +5,12 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 ## 2026-12-20: Phase 00, company and product initialization
 
 **Summary**
+
 - No existing repository was present. Created the Phase 00 documentation set: `CLAUDE.md`, `README.md` and 15 documents in `docs/`.
 - No application code written, no dependencies installed, no services created, nothing deployed.
 
 **Key outcomes**
+
 - Product scope, system boundaries, requirements with IDs and priorities, acceptance rules.
 - Feature matrix mapping every feature to a phase.
 - Contextual product roles and separate staff roles with a strict no-content-access rule for Admin.
@@ -18,9 +20,11 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Roadmap with exit criteria for Phases 00 to 20.
 
 **Open items for owner**
+
 - See `DECISIONS.md` open decisions D-OPEN-01 to D-OPEN-13. Most important before Phase 01: name and trademark check (D-OPEN-01). Before Phase 03: repository hosting (D-OPEN-13).
 
 **Next**
+
 - Phase 01, branding and visual identity, after owner review.
 
 ## 2026-12-20: Phase 00 review, owner decisions
@@ -245,6 +249,16 @@ The owner chose to see a hosting plan before anything goes live.
 - `safeNext` now refuses control characters, which browsers drop and which could have turned a path into another site's address.
 - Tests: three new account tests, and `/sign-up` added to the accessibility and performance suites.
 
+## 2026-12-23: Website rebuilt around one drawing (D-044)
+
+- Home: `components/site/lesson` (stage, drawing, state, scenes), `door.tsx`, `keepsake.tsx`. Styles for the website live in `components/site/site.css`, loaded by the `(site)` layout only.
+- Features, About, Help, Contact, Security and Status rewritten; four samples in `feature-demos.tsx`.
+- Accessibility fixes: pausing now stops everything, focus is no longer lost, forced colours keep button edges, reduced motion downloads no video, the phone menu closes with Escape.
+- Works without JavaScript, down to 320 px. Link previews, robots, sitemap and manifest added.
+- Tests: `e2e/landing.spec.ts` and `e2e/website.spec.ts` rewritten and extended, plus unit tests for the drawing.
+- Second pass the same day: touch drawing, step tracking and focus fixed, claims corrected, a live closing board (`keepsake.tsx`), pen sketches (`sketch.tsx`), and unused website CSS removed from `globals.css`.
+- Third pass: people react when the drawing is finished, the board stays pinned on phones, one feature list, and `/boards/keep` turns the drawing into a real whiteboard (`e2e/kept-drawing.spec.ts`).
+
 ## 2026-12-23: The signed-in app redesigned (D-045)
 
 - New shell, Home, sign-in, Messages, Calendar, Meetings, Classes, Whiteboards, Notifications and Settings screens, for computers and phones.
@@ -315,6 +329,18 @@ The owner chose to see a hosting plan before anything goes live.
 - `upgrade-insecure-requests` is not sent when `APP_URL` starts with `http://`: Safari then loaded no styles or scripts on localhost.
 - Test: `e2e/restore.spec.ts`. No migration.
 
+## 2026-12-23: Website, round 15 (D-057)
+
+- `/check`: a camera, microphone and speaker check to do before a call, or to send to someone.
+- Clearer words on the page before a call when the browser blocks a device, for each kind of browser (`src/lib/media-help.ts`).
+- CI runs the browser tests in two parts. No migration, no new dependency.
+- Tests: `e2e/check.spec.ts`, `src/lib/media-help.test.ts`.
+
+## 2026-12-23: Website, round 16
+
+- Text sizes and layout widths on the website follow the visitor's own text size. No migration, no new dependency.
+- Test: `e2e/large-text.spec.ts`.
+
 ## 2026-12-23: App, round 5 (D-055)
 
 - Calls: hands from breakout rooms, honest camera and connection states, whiteboard and chat that survive leaving and changing rooms.
@@ -323,6 +349,15 @@ The owner chose to see a hosting plan before anything goes live.
 - Redrawn: the pupil's assignment page, the class page, the first Home, a meeting's page.
 - New: "Share with <class>" gives a class a picture of the lesson's whiteboard. Migration `20261223180000_board_shared`.
 - Open: calls in Safari on a real device; a policy line about drawings in shared pictures (lawyer).
+
+## 2026-12-23: App, round 6 (D-059)
+
+- Calls show in Messages, missed calls lead to the person. Hands in breakout rooms are kept by the server.
+- Settings as a list on phones, text size, switches for emails. Meetings page and calendar redrawn.
+- Call alerts for when Connect is closed, off until the server has keys. Web manifest and icons, so Connect can go on a Home Screen.
+- Migrations `20261223190000_hand_at`, `20261223200000_last_call`, `20261223210000_call_alerts`.
+- Tests: `e2e/alerts.spec.ts` (plays the push service), `src/server/push/*.test.ts`.
+- Open: call alerts on real phones; whether push services are sub-processors (lawyer).
 
 ## 2026-12-23: Sessions of a meeting, round 7 (D-056)
 
@@ -335,6 +370,24 @@ The owner chose to see a hosting plan before anything goes live.
 - `src/server/admin/audit-log.ts`: filters by day in the owner's time zone, pages, complete CSV.
 - `src/server/email/account-notice.ts` and `history.ts`. New email kind `account_notice`. No migration.
 - Test: `e2e/admin-answers.spec.ts`.
+
+## 2026-12-23: Website, round 17
+
+- `/check`: names the blocked or busy device, counts in, never starts on a hidden page, recovers from interrupted playback.
+- Security has a "Ready for a school? Not yet." section (`/security#schools`). Update it when an item is done.
+- No migration, no new dependency. Tests extended in `e2e/check.spec.ts` and `e2e/large-text.spec.ts`.
+
+## 2026-12-23: Website, round 18 (D-062)
+
+- `apps/web/src/components/early`: presses and typing before the scripts arrive are remembered and carried out once. In the root layout, so on every page.
+- Features: its first picture loads first. `AutoVideo` with `eager` now also asks for priority.
+- No migration, no new dependency. Test: `e2e/early-press.spec.ts`.
+
+## 2026-12-23: Website, rounds 19 and 20
+
+- Help: calls, missed calls, codes that never come, text size. Answers with an `id` can be linked to.
+- `/check` tried in Firefox: silence is only judged when the browser could measure it.
+- No migration, no new dependency.
 
 ## 2026-12-23: Updates that people do not notice, round 9 (D-060)
 
@@ -358,14 +411,16 @@ The owner chose to see a hosting plan before anything goes live.
 - Tests: `e2e/safety.spec.ts`, more in `authz`, `a11y`, `restore`.
 - Open: D-OPEN-18, D-OPEN-19, D-OPEN-20.
 
-## 2026-12-23: App, round 6 (D-059)
+## 2026-12-23: Website, round 21
 
-- Calls show in Messages, missed calls lead to the person. Hands in breakout rooms are kept by the server.
-- Settings as a list on phones, text size, switches for emails. Meetings page and calendar redrawn.
-- Call alerts for when Connect is closed, off until the server has keys. Web manifest and icons, so Connect can go on a Home Screen.
-- Migrations `20261223190000_hand_at`, `20261223200000_last_call`, `20261223210000_call_alerts`.
-- Tests: `e2e/alerts.spec.ts` (plays the push service), `src/server/push/*.test.ts`.
-- Open: call alerts on real phones; whether push services are sub-processors (lawyer).
+- `site.css`: size steps for large monitors that respect the text size setting, a layout for phones held sideways, distances in rem.
+- No migration, no new dependency. Tests in `e2e/large-text.spec.ts`.
+
+## 2026-12-23: Website, rounds 22 to 24
+
+- The site as a screen reader speaks it, and claims on Security, Help and Features corrected against the code.
+- Early presses are judged for each part of a page. `/draw` can fold a page (`folded` in `src/lib/pass-drawing.ts`; links made before still open).
+- Browser tests on GitHub run in four parts. No migration, no new dependency.
 
 ## 2026-12-23: App, round 7 (D-064)
 
@@ -396,6 +451,15 @@ The owner chose to see a hosting plan before anything goes live.
 - Tests: `e2e/parent.spec.ts`, more in `accounts`, `restore`, `a11y`.
 - Open: D-OPEN-21.
 
+## 2026-12-23: Website, rounds 25 to 28
+
+- Features: teachers' marks in the classroom sample, and Sam draws back on the whiteboard sample (`src/components/site/draws-back.ts`).
+- `/practice`: a practice call made for one person, inside a link (`src/lib/practice-link.ts`, `src/components/site/practice-for.tsx`).
+- `src/lib/link-code.ts` reads the part of a link after the # for `/practice` and `/draw`.
+- Twelve defects of the newest parts fixed (round 27), ten more in round 28.
+- Tests: `e2e/practice.spec.ts`, `src/lib/practice-link.test.ts`, `src/lib/link-code.test.ts`, `draws-back.test.ts`.
+- Open: a try on a real iPhone and Android phone, the main button before opening.
+
 ## 2026-12-23: "I can't come", and the first hour on a phone, round 9 of the app (D-067)
 
 - `src/server/meetings/absence.ts`, page `/invitation/[id]`, "Can't come" for the host on the meeting, in lists and in the call.
@@ -410,3 +474,12 @@ The owner chose to see a hosting plan before anything goes live.
 - Join button on every page around the start of a meeting: `src/lib/soon.ts`, `src/server/home/soon.ts`, `/api/me/next`, `src/components/app/soon.tsx`.
 - Two page widths, 16 looks for people, `MemberMenu` in a class, calendar columns, selects, class tabs.
 - No migration. Tests: `src/lib/soon.test.ts`, `e2e/soon.spec.ts`.
+
+## 2026-12-23: Security and reliability, rounds 13 and 14 (D-068)
+
+- Round 13: the app's round 8 read as an attacker. One person's meetings can send 600 emails a day in all, and people who were sent away are not called back.
+- Round 14: class work outlives its teacher, unsaved whiteboards are kept and retried, whiteboard versions thin out with age, returned grades leave a trace, disk space and free video minutes are watched, old backups make room.
+- New alerts: disk, unsaved whiteboards, video minutes, each with advice in Admin and in `docs/RUNBOOKS.md`.
+- `docs/GO_LIVE.md`: the server keeps using its deploy key, so `deploy/update.sh` can fetch.
+- Migration `20261223260000_nothing_silent` (`returned_grade`, `call_minutes`). New optional setting `LIVEKIT_MONTHLY_MINUTES`.
+- Tests: `e2e/kept-work.spec.ts`, `apps/collab/src/server.test.ts`, `src/lib/backup-script.test.ts`, more in `src/server/ops/rules.test.ts`.

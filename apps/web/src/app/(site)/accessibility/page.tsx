@@ -12,7 +12,6 @@ export default function AccessibilityPage() {
   return (
     <>
       <PageIntro
-        eyebrow="Accessibility"
         title="Accessibility statement"
         lead="Connect should work for everyone, including people who use a keyboard, a screen reader, zoom or captions."
       />
@@ -31,8 +30,17 @@ export default function AccessibilityPage() {
               change.
             </li>
             <li>All colour pairs in our design were checked for contrast.</li>
-            <li>The app follows your system settings for dark mode and reduced motion.</li>
-            <li>Every page has a &quot;Skip to content&quot; link and works without a mouse.</li>
+            <li>
+              This website follows your browser&apos;s text size, and is tested at 150% and 200%.
+            </li>
+            <li>
+              The app follows your system setting for reduced motion. It is light unless you choose
+              dark, or your device&apos;s setting, in Settings.
+            </li>
+            <li>
+              Every page of this website starts with a &quot;Skip to content&quot; link and works
+              without a mouse.
+            </li>
           </ul>
           <h2 className="text-xl font-semibold text-text">Known gaps</h2>
           <ul>
@@ -41,9 +49,9 @@ export default function AccessibilityPage() {
               site yet, and no independent audit has been done.
             </li>
             <li>
-              Product pictures on the website are drawings with sample people and content. Each has
-              a description of what it shows, but the details inside them are not read out one by
-              one.
+              The small samples on this website all work with a keyboard, the pen too: arrow keys
+              move it, Space puts it down. Freehand drawing on the real whiteboard still needs a
+              mouse, finger or stylus.
             </li>
           </ul>
           <h2 className="text-xl font-semibold text-text">Tell us about a barrier</h2>

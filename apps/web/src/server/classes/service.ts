@@ -493,7 +493,7 @@ export async function removeMember(classId: string, userId: string, how: "remove
  * The owner of a whiteboard can always draw on it. When a co-teacher goes, the class gets a copy
  * that belongs to the class's owner, so nobody outside the class draws in front of it.
  */
-async function keepBoardsOf(classId: string, userId: string, ownerId: string) {
+export async function keepBoardsOf(classId: string, userId: string, ownerId: string) {
   const prisma = db();
   const theirs = { boardId: { not: null }, board: { ownerId: userId } } as const;
   const [materials, attached] = await Promise.all([

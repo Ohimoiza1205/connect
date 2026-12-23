@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import * as Y from "yjs";
 import { createCollabServer, withoutErasedPictures } from "./server.ts";
-import { memoryStore } from "./store.ts";
+import { AUTO_BYTES_KEPT, memoryStore, versionsToDrop } from "./store.ts";
 import type { BoardTicket } from "./token.ts";
 
 const SECRET = "test-secret-0123456789abcdef0123456789"; // gitleaks:allow (test value, not a secret)
@@ -209,6 +209,7 @@ describe("whiteboard sync server", () => {
     expect(await stats.json()).toEqual({
       boards: expect.any(Number),
       connections: expect.any(Number),
+      unsaved: 0,
     });
     expect((await fetch(`${http}/internal/stats?ts=${ts}&mac=00`)).status).toBe(403);
     expect((await fetch(`${http}/other`)).status).toBe(404);
@@ -227,5 +228,103 @@ describe("whiteboard sync server", () => {
     expect(text).not.toContain("OFFOFF");
     // Whoever has the board open can still undo.
     expect(assets.has("off")).toBe(true);
+  });
+
+  it("keeps a drawing until it is saved, also when everyone has left", async () => {
+    const kept = new Map<string, Uint8Array>([["b1", new Uint8Array()]]);
+    let broken = true;
+    let tries = 0;
+    const store = memoryStore(kept);
+    const own = createCollabServer({
+      secret: SECRET,
+      appOrigin: ORIGIN,
+      port: 0,
+      retrySaveMs: 50,
+      store: {
+        ...store,
+        save: async (id, state) => {
+          tries++;
+          if (broken) throw new Error("no space left on device");
+          await store.save(id, state);
+        },
+      },
+    });
+    own.hocuspocus.configuration.debounce = 20;
+    await own.listen();
+    const main = url;
+    url = `ws://127.0.0.1:${own.address.port}`;
+    const drawn = () => {
+      const doc = new Y.Doc();
+      Y.applyUpdate(doc, kept.get("b1")!);
+      return doc.getArray("elements").toArray();
+    };
+    try {
+      const a = connect(ticket({}));
+      await until(() => a.events.synced);
+      a.doc.getArray("elements").push(["one"]);
+      await until(() => tries >= 2);
+      a.provider.destroy();
+      await until(() => own.hocuspocus.getConnectionsCount() === 0);
+      const before = tries;
+      await until(() => tries > before + 1);
+      expect(own.hocuspocus.getDocumentsCount()).toBe(1);
+      expect(own.hocuspocus.failedStores.size).toBe(1);
+      broken = false;
+      await until(() => own.hocuspocus.getDocumentsCount() === 0);
+      expect(drawn()).toEqual(["one"]);
+
+      // The same while the server is being stopped: it waits for the database.
+      const b = connect(ticket({}));
+      await until(() => b.events.synced);
+      broken = true;
+      b.doc.getArray("elements").push(["two"]);
+      await until(() => own.hocuspocus.failedStores.size === 1);
+      setTimeout(() => (broken = false), 150);
+      await own.destroy();
+      b.provider.destroy();
+      expect(drawn()).toEqual(["one", "two"]);
+    } finally {
+      url = main;
+      broken = false;
+      await own.destroy();
+    }
+  });
+
+  it("keeps versions from long ago as well as from today", () => {
+    const start = Date.UTC(2026, 0, 1, 9);
+    const DAY = 86_400_000;
+    /** Six months of drawing, an hour a day, as the store does it: one more, then thin out. */
+    const after = (bytes: number) => {
+      let kept: { id: string; at: Date; bytes: number }[] = [];
+      let now = start;
+      for (let d = 0; d < 180; d++)
+        for (let i = 0; i < 6; i++) {
+          now = start + d * DAY + i * 600_000;
+          kept.push({ id: `${now}`, at: new Date(now), bytes });
+          const gone = new Set(versionsToDrop(kept, now));
+          kept = kept.filter((v) => !gone.has(v.id));
+        }
+      return kept.map((v) => (now - v.at.getTime()) / DAY).sort((x, y) => x - y);
+    };
+    const small = after(1000);
+    expect(small).toHaveLength(30);
+    expect(small[0]).toBe(0);
+    expect(small.filter((d) => d < 1).length).toBeGreaterThan(3);
+    for (const [from, to] of [
+      [1, 7],
+      [7, 30],
+      [30, 90],
+      [90, 180],
+    ])
+      expect(small.filter((d) => d >= from! && d < to!).length).toBeGreaterThan(1);
+    // Three of these fit. One is the newest, and one is from another day.
+    const big = after(AUTO_BYTES_KEPT / 3);
+    expect(big).toHaveLength(3);
+    expect(big[0]).toBe(0);
+    expect(big[1]).toBeGreaterThan(0);
+    expect(big[2]).toBeGreaterThan(1);
+    // Too big for two: the newest stays.
+    const at = (ago: number, bytes: number) => ({ id: `${ago}`, at: new Date(start - ago), bytes });
+    expect(versionsToDrop([at(0, AUTO_BYTES_KEPT * 2), at(DAY, 1)], start)).toEqual([`${DAY}`]);
   });
 });

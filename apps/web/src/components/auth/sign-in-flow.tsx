@@ -96,6 +96,7 @@ function purposeOf(next: string): string | null {
   if (next.startsWith("/m/")) return "Then you go straight to your meeting.";
   if (next.startsWith("/classes/join/") || next.startsWith("/classes/invite/"))
     return "Then you go straight to your class.";
+  if (next === "/boards/keep") return "Then your drawing becomes your first whiteboard.";
   if (next.startsWith("/boards/")) return "Then you go straight to the whiteboard.";
   return null;
 }
@@ -111,11 +112,14 @@ export function SignInFlow({
   mode,
   googleEnabled,
   next,
+  toMeet,
   problem,
 }: {
   mode: keyof typeof COPY;
   googleEnabled: boolean;
   next: string;
+  /** They pressed "Start a meeting" on the website, and did not ask for an account. */
+  toMeet?: boolean;
   /** The code of a Google sign-in that did not work, from the address. */
   problem?: string;
 }) {
@@ -296,7 +300,9 @@ export function SignInFlow({
   return (
     <div data-auth-step="email" className="connect-step space-y-6">
       <StepHeading ref={heading} title={copy.title}>
-        {purposeOf(next) ?? copy.intro}
+        {toMeet
+          ? "You need one to start a meeting. Your guests do not: they just open your link."
+          : (purposeOf(next) ?? copy.intro)}
       </StepHeading>
       {googleEnabled ? (
         <>

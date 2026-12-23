@@ -6,6 +6,7 @@ import { formatBytes, PageTitle, Section, Table, When } from "@/components/admin
 import { USER_QUOTA_BYTES } from "@/server/classes/files";
 import { requireStaff } from "@/server/admin/staff-auth";
 import { allChecks, type CheckState } from "@/server/ops/health";
+import { callMinutes } from "@/server/ops/call-minutes";
 import { jobStatus } from "@/server/ops/jobs";
 import { alertList, storageStats } from "@/server/ops/operations";
 import { namesFor } from "@/server/admin/queries";
@@ -20,6 +21,7 @@ export const metadata: Metadata = { title: "Operations" };
 const STATE: Record<CheckState, { label: string; className: string }> = {
   ok: { label: "Working", className: "text-success" },
   down: { label: "Not answering", className: "font-medium text-danger" },
+  low: { label: "Running low", className: "font-medium text-danger" },
   late: { label: "Late", className: "font-medium text-danger" },
   not_configured: { label: "Not set up", className: "text-text-2" },
 };
@@ -31,6 +33,7 @@ const JOB_NAMES: Record<string, string> = {
   access: "Every minute: check who is in calls",
   email: "Every minute: send waiting email",
   erasure: "Every minute: delete accounts that are due",
+  call_minutes: "Every minute: add up video minutes",
   backup: "Every day: database backup (production server)",
   restore_check: "Every week: test restore of the backup",
   signup_digest: "Every day: sign-up summary",
@@ -78,17 +81,25 @@ export default async function OperationsPage() {
   const staff = await requireStaff("view_operations");
   const can = (a: Parameters<typeof canStaff>[1]) => canStaff(staff.role, a).allowed;
   const now = new Date();
-  const [checks, jobs, alerts, errors, reports, storage] = await Promise.all([
+  const [checks, jobs, alerts, errors, reports, storage, minutes] = await Promise.all([
     allChecks(now),
     jobStatus(now),
     alertList(),
     recentErrors("server", now),
     recentProblems(now),
     storageStats(),
+    callMinutes(now),
   ]);
   const names = await namesFor(storage.top.map((t) => t.userId));
   const jobTrouble = jobs.latest.some(({ run }) => run && !run.ok) || checks.jobs.state !== "ok";
-  const services = [checks.database, checks.media, checks.collab, checks.jobs, checks.email];
+  const services = [
+    checks.database,
+    checks.media,
+    checks.collab,
+    checks.jobs,
+    checks.email,
+    checks.disk,
+  ];
 
   return (
     <>
@@ -167,9 +178,9 @@ export default async function OperationsPage() {
               <td className={STATE[c.state].className}>{STATE[c.state].label}</td>
               <td className="text-text-2">
                 {c.name === "media" && checks.media.state === "ok"
-                  ? plural(checks.media.rooms ?? 0, "room open", "rooms open")
+                  ? `${plural(checks.media.rooms ?? 0, "room open", "rooms open")}. About ${minutes.used.toLocaleString("en-US")}${minutes.limit ? ` of ${minutes.limit.toLocaleString("en-US")}` : ""} video minutes used this month, by everyone together`
                   : c.name === "collab" && checks.collab.state === "ok"
-                    ? `${plural(checks.collab.boards ?? 0, "board open", "boards open")}, ${plural(checks.collab.connections ?? 0, "connection", "connections")}`
+                    ? `${plural(checks.collab.boards ?? 0, "board open", "boards open")}, ${plural(checks.collab.connections ?? 0, "connection", "connections")}${checks.collab.unsaved ? `, ${checks.collab.unsaved} not saved yet` : ""}`
                     : (c.detail ?? "")}
               </td>
             </tr>

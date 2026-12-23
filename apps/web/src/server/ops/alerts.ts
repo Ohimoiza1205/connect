@@ -5,7 +5,8 @@ import { emailState, queueEmails } from "../email/outbox";
 import { opsAlertEmail, reportWaitingEmail } from "../mail";
 import { URGENT } from "../admin/reports";
 import { consume } from "../rate";
-import { checkCollab, checkMedia } from "./health";
+import { callMinutes } from "./call-minutes";
+import { checkCollab, checkMedia, diskFree } from "./health";
 import { BROWSER } from "./errors";
 import { log } from "./log";
 import { alreadyHandled, autoResolvable, evaluateRules, mostReported, type Signals } from "./rules";
@@ -38,6 +39,8 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
     restore,
     firstRun,
     backupTries,
+    disk,
+    minutes,
   ] = await Promise.all([
     prisma.auditEvent.count({
       where: { action: "staff_sign_in_failed", createdAt: { gte: ago(15) } },
@@ -68,6 +71,8 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
     prisma.jobRun.findFirst({ where: { name: "restore_check" }, orderBy: { startedAt: "desc" } }),
     prisma.jobRun.findFirst({ orderBy: { startedAt: "asc" }, select: { startedAt: true } }),
     prisma.jobRun.count({ where: { name: "backup" } }),
+    diskFree(),
+    callMinutes(now),
   ]);
 
   const newNetworkSignIns: Signals["newNetworkSignIns"] = [];
@@ -116,6 +121,9 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
     errors1h: errors._sum.count ?? 0,
     browserReports: mostReported(browser.map((b) => ({ ...b, count: b._sum.count ?? 0 }))),
     backupAgeHours: backupDue ? hoursSince(backup?.startedAt ?? firstRun?.startedAt) : null,
+    diskFree: disk,
+    boardsUnsaved: collab.state === "down" ? null : (collab.unsaved ?? 0),
+    callMinutes: minutes.limit === null ? null : { used: minutes.used, limit: minutes.limit },
     restoreFailed: restore ? !restore.ok || hoursSince(restore.startedAt) > RESTORE_HOURS : false,
   };
 }
@@ -148,7 +156,9 @@ export async function runAlerts(now = new Date()) {
         continue;
       }
       if (c.kind === "browser_reports") {
-        const others = await prisma.opsAlert.count({ where: { kind: c.kind, resolvedAt: null } });
+        const others = await prisma.opsAlert.count({
+          where: { kind: c.kind, key: { startsWith: c.key.split("/")[0]! }, resolvedAt: null },
+        });
         if (others >= MAX_BROWSER_ALERTS) continue;
       }
       await prisma.opsAlert.create({
@@ -159,6 +169,7 @@ export async function runAlerts(now = new Date()) {
           message: c.message,
           firstAt: now,
           lastAt: now,
+          notifiedAt: c.noEmail ? now : null,
         },
       });
       opened++;

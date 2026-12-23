@@ -428,6 +428,21 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Decision:** `/sign-up` ("Create your account") and `/sign-in` ("Sign in to Connect") are separate screens that link to each other. The website's "Start free" and "Start a meeting" open sign-up. Underneath, the emailed code flow from D-016 is unchanged: either screen works for any email, and neither says whether an email already has an account. New people now also return to the page they came for after the welcome step.
 - **Dependencies:** none added.
 
+### D-044 Website: one lesson, all the way through
+
+- **Date:** 2026-12-23. **Status:** accepted (owner: "invent something genuinely original ... anything that feels static, generic, or AI-generated is unacceptable", with full authority for the night and a request that big decisions be debated by several agents first).
+- **Context:** a designer, a critic and a front-end architect reviewed the D-042 site separately. The designer and the critic asked for the same thing without seeing each other's work: stop listing features and let one thing the visitor makes travel through the product. A second round then attacked the proposal and checked every claim against the code. Notes in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. The home page is one playable lesson. The visitor shades a quarter of a hand-drawn circle in a sample call; the same drawing is then the saved board, the homework that is turned in, and the work a teacher comments on, and at the end they can save it as a picture. On wide screens this happens on one stage that never leaves the screen (`components/site/lesson`); on phones, and without JavaScript, each step has its own picture.
+  2. Every visible control works. Nothing on the page looks like a button without being one.
+  3. Three conversations around the same circle (Family, Team, Class) so the page is not only about schools. Family comes first.
+  4. After the lesson: both sides of the lobby, played by the visitor; the terms in large plain words, including what is not finished; and the visitor's drawing. Removed: the sample gallery call, the scroll story, the demo grid, the audience cards, the wall of people and the small blue labels above headings.
+  5. Blue means "you" on these pages: actions and whatever the visitor draws. Handwriting (Excalifont) appears only where a person wrote something.
+  6. No camera on the website. Asking there could leave the camera blocked for the whole address, including the visitor's first real call.
+  7. The Features page has four samples to try (captions, rooms, a drawing pad, marking homework) and lists only what is built. Its limits now say what the app enforces (20 MB per file, 500 MB per person) and which numbers are goals. The website no longer mentions emoji reactions or filtering barking, which Connect does not do.
+  8. Link previews, `robots.txt`, `sitemap.xml`, a web manifest and a canonical address per page.
+- **Replaces:** points 3 and 5 of D-042. Real people, self-hosted clips, one pause switch and the motion rules stay.
+
 ### D-045 The signed-in app: a place in the day, people with faces, light by default
 - **Date:** 2026-12-23
 - **Status:** Accepted (autonomous round requested by the owner; argued by several reviewers, see `AUTONOMOUS_LOG.md`). Changes the Home rules of `DESIGN_PRINCIPLES.md` and part of D-016, D-018 and D-031.
@@ -458,6 +473,7 @@ Architecture and product decision records. Newest decisions take precedence over
   8. A browser that has signed in as someone before carries a signed mark (`connect_known`, 180 days, essential cookie) that gives it its own allowance of codes. It signs nobody in.
   9. Board owners see the names of people who opened their link, no longer their email addresses.
 - **Not done, and why:** hash-chained audit log, Admin recovery codes, rotating call rooms (see the log). Passkeys wait for a permanent domain, because they are bound to it.
+- **Later the same day:** on upright phones only the call's board is pinned while the steps scroll. The visitor can keep the drawing as their first whiteboard: held in the tab (sessionStorage) for one hour after they choose it, confirmed after sign-in at `/boards/keep`, checked by a strict schema (`lib/kept-drawing.ts`) and rebuilt on the server as editable elements (`server/boards/kept-drawing.ts`).
 - **Dependencies:** none added.
 
 ### D-048 Reliability: email outbox, isolated jobs, tested backups, visible errors
@@ -482,6 +498,7 @@ Architecture and product decision records. Newest decisions take precedence over
   4. Student answers and grades save themselves. Teachers cannot see text, files or boards of work that was not turned in, on any page or address.
   5. Search covers a person's own meetings, classes, work, whiteboards and people they already know, their own conversations, and settings. Other people's email addresses are never searched or shown, and queries are not kept. A line that names a time becomes a planned meeting, with rules that run in the browser.
   6. AI summaries of meetings are not built: they cost money and would store speech.
+- **Dependencies:** none added.
 
 ### D-049 App round 3: words are never lost, one press to call, classes that say when they meet
 
@@ -558,7 +575,7 @@ Architecture and product decision records. Newest decisions take precedence over
   4. The service worker only shows alerts. It has no fetch handler and keeps nothing.
   5. Calls are part of a conversation: `Conversation.lastCallAt`, read together with the messages.
   6. Text size is a cookie on the device, like light and dark.
-- **Consequences:** the draft privacy policy (0.16) names the push services, and everyone is asked to agree again. Counsel has to say whether they are sub-processors. Under-18s stay out until the DPIA covers it.
+- **Consequences:** the draft privacy policy (0.18 on the joined branch) names the push services, and everyone is asked to agree again. Counsel has to say whether they are sub-processors. Under-18s stay out until the DPIA covers it.
 - **Dependencies:** none added.
 
 ### D-064 App round 7: the call on every screen, work given out when it is ready, marks on the page
@@ -582,6 +599,14 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Rejected:** One row for each occurrence (a large change to links, boards and notes for the same result), and a permanent ban from a meeting (removing someone from the class or guest list does that).
 - **Consequence:** Built on the app track's call code (`apps/web/src/server/calls/session.ts`), tested in `e2e/sessions.spec.ts`. Migration `20261223170000_meeting_session`.
 
+### D-057 A camera and sound check on the website, on its own page
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`, website round 15.
+- **Context:** "Nobody can see or hear me" is the commonest trouble on a first call, and the page before a call can only help once somebody is waiting. D-044 kept cameras off the website because a refusal also blocks the first real call.
+- **Decision:** `/check` asks for the camera and microphone, only after a press and only there. The person records four seconds and plays them back. Devices are off before playback, and whenever the page is hidden or left. The recording stays in the page's memory. Nothing is sent or stored. No other page of the website asks for a camera.
+- **Replaces:** point 6 of D-044.
+- **Dependencies:** none added.
+
 ### D-058 Admin answers its owner's questions and says what each button did
 - **Date:** 2026-12-23
 - **Status:** Accepted
@@ -590,7 +615,7 @@ Architecture and product decision records. Newest decisions take precedence over
   - Undoing a decision can also end the pause, and a paused account is never described as "no action". It is refused when a later decision kept the person paused. Letting someone back in can be undone the same way.
   - The result of an action stays on screen after the thing it was about has gone. What was typed stays when the server refuses.
   - The audit log opens on what staff did, by day, without the pages they only looked at. Its download is complete and streamed.
-  - An account page shows the last five emails to that person: kind, time and result. Only sign-in codes and account notices are named, because other kinds would say what someone does. The Privacy Policy says so (0.15).
+  - An account page shows the last five emails to that person: kind, time and result. Only sign-in codes and account notices are named, because other kinds would say what someone does. The Privacy Policy says so (0.17).
   - People get an email when staff pause their account, end the pause, mark it for deletion or stop that. It never gives the reason, mentions a report or names anyone.
   - Usage compares 30 days with the 30 before, in numbers and never in percent.
 - **Rejected:** One-time backup codes for Admin: one more secret to lose, and the link made on the server already works without email and without the old phone (`docs/RUNBOOKS.md` section 11). Weekly active people: Connect does not record who comes back, and starting to would need a reason and a policy change. Counts of one person's classes, files or messages on their account page, and data files made by staff: both go beyond what the Privacy Policy says staff see.
@@ -628,6 +653,17 @@ Architecture and product decision records. Newest decisions take precedence over
 6. Admin shows these reports in a list of their own, says that they are not verified, and keeps them out of the service history.
 
 **Rejected.** Sentry and similar (another company receives data about children, and session details are hard to keep out). Keeping the message or the full trace (they hold names and typed words). Counting people affected (needs an identity). Reports about slow pages (no question of the owner that they would answer yet).
+
+### D-062 A press before the page is ready counts
+
+- **Date:** 2026-12-23
+- **Status:** Accepted (autonomous website work)
+- **Context:** On a weak phone with a weak connection the words of a page are there after 3 seconds and its scripts after 6 to 10. A button pressed in between did nothing. "Create account" was worse: the browser sent the form itself, the page loaded again and the email address was gone.
+- **Decision:** A small script at the top of every page (`apps/web/src/components/early`) remembers the last press and what was typed until React listens, shows the button as busy, and carries it out once. Links and forms that work without scripts are left to the browser.
+  - Only the last press counts, only for 20 seconds, and only if the button is still there. Pressing twice out of impatience does it once.
+  - It runs with the page's nonce, so the content security policy is unchanged. Nothing is stored or sent.
+- **Rejected:** Buttons that look switched off until the page is ready: honest, but it makes everyone wait and hides the page's purpose. Making every form work without scripts: right for joining with a code, which already does, but sign-up needs steps on one page.
+- **Consequence:** A new form that is sent by hand needs nothing extra. Give a button that is not for sending `type="button"`, as before.
 
 ### D-063: Blocking, reporting and removing people have to hold
 
@@ -706,6 +742,28 @@ Architecture and product decision records. Newest decisions take precedence over
 **Where.** `src/server/meetings/absence.ts`, page `(auth)/invitation/[id]`, table `meeting_absence` (migration `20261223250000_cant_come`), `src/lib/keep-form.tsx`, `src/components/call/back-button.tsx`, `src/lib/spell.ts`. Tests in `e2e/first-hour.spec.ts` and `e2e/meetings.spec.ts`.
 
 **Known limits.** Taking an answer back after a block removes what the host saw of it. A kept form does not hold files, links or whiteboards of an assignment.
+
+### D-068: Nothing people made disappears without a word
+
+**Status:** accepted, 2026-12-23 (round 14, decided without the owner present; the log is in `AUTONOMOUS_LOG.md`)
+
+**Context.** An engineer who had not seen the code before looked for ways to lose what people made. Seven were proved. The worst: when a co-teacher deleted their account, every assignment they had set went too, with the students' work and grades.
+
+**Decision.**
+
+1. What a teacher makes for a class belongs to the class. When an account is erased, its assignments, materials and their files pass to the class's owner, also in classes the teacher left before. Of a whiteboard the class keeps a copy as it is now; older versions are the teacher's own and go. Announcements, comments and messages are the person's own words and go too, but an announcement that others answered stays as an empty one, with the answers. Before that, the page about deleting an account lists the classes and shared meeting notes that go with it, and members of a class that ends are told the day.
+2. A whiteboard that says "saved" stays in the sync server's memory until the database has it. A failed save is tried again every 5 seconds, also when everyone has left and while the server is stopping. Admin says how many are waiting.
+3. Automatic whiteboard versions get thinner with age: at most 30 and 100 MB for a board, close together for today and further apart before, back to the oldest. The newest always stays.
+4. Every returned grade is written down with who gave it (`returned_grade`), and teachers can read earlier ones, or delete the words of one that was meant for someone else. A page that did not show another teacher's newer grade cannot return over it: the teacher sees both and picks.
+5. The backup program measures the disk every half hour. Admin warns below 20% free and again below 10%. Old backups go before the disk fills, never the newest three, and no copy is started that would not fit.
+6. `/api/health/ready` answers 503 on the production server when jobs have stopped. With a full disk the database still answers, but no alert can be sent from inside, so the outside monitor has to call.
+7. Video minutes are added up for everyone together, one number a day, and Admin warns at 60% and 85% of the free plan. Never per person or per meeting.
+8. For failed calls, one network is enough for an alert: a school is one network. It says so, and it is not emailed, because it may also be one person who tried five times.
+9. A whiteboard above 50 MB says that the last changes are not saved, instead of "saved".
+
+**Rejected.** Keeping a deleted teacher's name on their assignments (they asked to be erased). Showing students their earlier grades (the teacher corrected them on purpose; they are in the student's data download). A limit on whiteboards per person (nothing shows that it is needed). A test write to the database at every readiness check.
+
+**Known limits.** When the owner of a class without a second teacher deletes their account, the class goes, as the page before it says. A meeting goes with its host, and the notes that others wrote in it; the page says that too. Files that pass to a class owner count towards their space. If the sync server is killed while the database refuses to save, the drawing is lost unless someone still has it open.
 
 ### D-069: A door to the next meeting on every page, and two page widths
 

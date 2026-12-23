@@ -21,6 +21,7 @@ import {
   removeWorkItem,
   highestGrade,
   saveGrade,
+  withdrawWords,
   nextToGrade,
   saveWorkText,
   studentsMissing,
@@ -378,6 +379,18 @@ export async function remindMissingAction(
   };
 }
 
+export async function withdrawWordsAction(
+  classId: string,
+  assignmentId: string,
+  studentId: string,
+  gradeId: string,
+): Promise<void> {
+  await authorise(classId, assignmentId, "grade");
+  if (!(await isStudentOf(classId, studentId))) notFound();
+  await withdrawWords(assignmentId, studentId, gradeId);
+  refresh(classId, assignmentId);
+}
+
 export async function gradeAction(
   classId: string,
   assignmentId: string,
@@ -395,11 +408,19 @@ export async function gradeAction(
   const { result, notes } = await saveGrade(
     assignmentId,
     studentId,
+    user.id,
     g.grade,
     clip(text(fd, "feedback"), 10_000),
     returnIt,
-    fd.get("seen") === "work",
+    { sawWork: fd.get("seen") === "work", stamp: text(fd, "stamp") },
   );
+  if (result === "changed") {
+    refresh(classId, assignmentId);
+    return {
+      error:
+        "Another teacher changed this grade while your page was open, so nothing was returned. Choose which one to keep.",
+    };
+  }
   if (result === "taken_back") {
     refresh(classId, assignmentId);
     return {

@@ -10,6 +10,9 @@ set -u
 # The copies hold everything: only this user may read them.
 umask 077
 KEEP=14
+# Fewer when the disk fills up, but never fewer than this.
+KEEP_AT_LEAST=3
+ROOM_PERCENT=25
 RETRY_SECONDS=1800
 DB="${PGDATABASE:-connect}"
 export PGHOST="${PGHOST:-postgres}" PGUSER="${PGUSER:-connect}"
@@ -25,10 +28,46 @@ VALUES (gen_random_uuid()::text, :'name', to_timestamp(:started) AT TIME ZONE 'U
 SQL
 }
 
+# How much of the disk is free, in percent and in kilobytes. The database is on the same disk.
+free_percent() { df -P /backups | awk 'NR == 2 { print int($4 * 100 / ($3 + $4)) }'; }
+free_kb() { df -P /backups | awk 'NR == 2 { print $4 }'; }
+
+# Admin warns when this gets low. A full disk stops everything, the warnings too.
+watch_disk() {
+  free=$(free_percent)
+  record disk true "$(date +%s)" "{\"freePercent\": ${free:-0}}" ""
+}
+
+# Old copies go first: a full disk would stop the database itself.
+make_room() {
+  while [ "$(ls -1 /backups/connect-*.dump 2>/dev/null | wc -l)" -gt "$KEEP_AT_LEAST" ] &&
+    [ "$(free_percent)" -lt "$ROOM_PERCENT" ]; do
+    oldest=$(ls -1t /backups/connect-*.dump | tail -n 1)
+    echo "backup: the disk is filling up, removing $oldest"
+    rm -f "$oldest" || return 0
+  done
+}
+
+# One at a time: deploy/update.sh asks for a copy too, perhaps while the daily one is being made.
 backup() {
+  (
+    flock 9
+    make_copy
+  ) 9>/backups/.lock
+}
+
+make_copy() {
   started=$(date +%s)
   # Left behind when the container was stopped in the middle of a copy.
   rm -f /backups/connect-*.part
+  make_room
+  # A copy may need as much as the last one and some more, and the database has to go on writing.
+  last_kb=$(ls -1t /backups/connect-*.dump 2>/dev/null | head -n 1 | xargs -r du -k | cut -f 1)
+  if [ "$(free_kb)" -lt "$((${last_kb:-0} * 5 / 4 + ${SPARE_KB:-1048576}))" ]; then
+    echo "backup: not enough free space for another copy" >&2
+    record backup false "$started" "" "The disk is too full for another copy."
+    return 1
+  fi
   file="/backups/connect-$(date -u +%Y-%m-%dT%H%M%S).dump"
   # The custom format is compressed and checks itself. No pipe: a pipe would hide a failed dump.
   if ! pg_dump -d "$DB" --no-owner --format=custom --file="$file.part"; then
@@ -60,6 +99,13 @@ backup() {
 restore_check() {
   started=$(date +%s)
   scratch="connect_restore_check"
+  # It is a second database for a while, on the same disk.
+  need=$(psql -d "$DB" -qAt -c "SELECT pg_database_size(current_database()) / 1024 * 5 / 4")
+  if [ "$(free_kb)" -lt "$((${need:-0} + ${SPARE_KB:-1048576}))" ]; then
+    echo "backup: not enough free space for a test restore" >&2
+    record restore_check false "$started" "" "The disk is too full for a test restore."
+    return 1
+  fi
   newest=$(ls -1t /backups/connect-*.dump 2>/dev/null | head -n 1)
   if [ -z "$newest" ] || ! dropdb --if-exists --force "$scratch" || ! createdb "$scratch"; then
     echo "backup: the test restore could not start" >&2
@@ -94,7 +140,16 @@ fi
 
 # Stop at once when the container is stopped, not after the sleep.
 trap 'exit 0' TERM INT
-rest() { sleep "$1" & wait $!; }
+# Half an hour at a time, so the free space is never old news.
+rest() {
+  left=$1
+  while [ "$left" -gt 0 ]; do
+    watch_disk
+    nap=$((left < 1800 ? left : 1800))
+    sleep "$nap" & wait $!
+    left=$((left - nap))
+  done
+}
 last_check=0
 while true; do
   # A restart does not make another copy: a restart loop would push the older ones out.

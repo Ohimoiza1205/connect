@@ -42,6 +42,7 @@ Get the code onto the server with a read-only deploy key for the private repo:
 ssh-keygen -t ed25519 -f ~/.ssh/connect_deploy -N ""
 cat ~/.ssh/connect_deploy.pub   # add on GitHub: repo Settings, Deploy keys, read-only
 GIT_SSH_COMMAND="ssh -i ~/.ssh/connect_deploy" git clone git@github.com:Ohimoiza1205/connect.git
+git -C connect config core.sshCommand "ssh -i ~/.ssh/connect_deploy"   # so later updates use the same key
 ```
 
 ## 4. LiveKit Cloud for video (Owner, about 10 minutes)

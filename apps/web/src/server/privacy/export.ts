@@ -208,6 +208,7 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
         returnedGrade: true,
         returnedFeedback: true,
         returnedAt: true,
+        given: { select: { at: true, grade: true, feedback: true }, orderBy: { at: "asc" } },
         assignment: {
           select: { title: true, points: true, classroom: { select: { name: true } } },
         },

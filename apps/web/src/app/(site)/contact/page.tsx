@@ -1,45 +1,59 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactAddress } from "@/components/site/contact-address";
+import { CopyButton } from "@/components/site/copy-button";
 import { PageIntro, Section } from "@/components/site/page";
+import { Sketch } from "@/components/site/sketch";
+import { serverEnv } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "How to reach the people building Connect.",
+  description: "One address for questions, ideas and problems with Connect.",
 };
 
 export default function ContactPage() {
+  const address = serverEnv().CONTACT_EMAIL;
   return (
     <>
       <PageIntro
-        eyebrow="Contact"
         title="Talk to us."
-        lead="Questions, ideas and problems are all welcome."
+        lead="One address for questions, ideas and problems."
+        mark={<Sketch of="contact" />}
       />
-      <Section className="pb-24">
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div className="rounded-xl border border-border-subtle p-7">
-            <h2 className="text-lg font-semibold">Email</h2>
-            <p className="mt-2 text-text-2">For questions, ideas and feedback.</p>
-            <p className="mt-5 font-medium">
-              <ContactAddress kind="general" />
-            </p>
-          </div>
-          <div className="rounded-xl border border-border-subtle p-7">
-            <h2 className="text-lg font-semibold">Security problems</h2>
-            <p className="mt-2 text-text-2">
-              Found a weakness? Please tell us privately so we can fix it first.
-            </p>
-            <p className="mt-5">
-              <Link href="/security#report" className="font-medium text-accent hover:underline">
-                How to report it <span aria-hidden="true">→</span>
-              </Link>
-            </p>
-          </div>
+      <Section className="pt-0 pb-28">
+        <div className="border-y border-border py-10">
+          <p className="text-[clamp(1.125rem,0.6rem+2.2vw,2.25rem)] leading-snug font-semibold tracking-tight break-words">
+            <ContactAddress kind="general" />
+          </p>
+          {address ? (
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <a href={`mailto:${address}`} className="site-button site-button-lg">
+                Write an email
+              </a>
+              <CopyButton text={address} label="Copy address" />
+            </div>
+          ) : null}
         </div>
-        <p className="mt-8 text-sm text-muted">
-          Connect has no postal address or phone line yet. We will list one once it legally exists.
-        </p>
+        <div className="mt-10 max-w-2xl space-y-4 text-[1.0625rem] leading-relaxed text-text-2">
+          <p>
+            Found a security weakness? Please{" "}
+            <Link href="/security#report" className="site-link">
+              report it privately
+            </Link>{" "}
+            so we can fix it first.
+          </p>
+          <p>
+            Trying to join a call? The{" "}
+            <Link href="/help" className="site-link">
+              Help Center
+            </Link>{" "}
+            is quicker.
+          </p>
+          <p>
+            Connect has no postal address or phone line yet. We will list them once it is a
+            registered organisation.
+          </p>
+        </div>
       </Section>
     </>
   );

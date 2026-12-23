@@ -170,6 +170,7 @@ Shortcuts are listed in a help dialog and can be turned off in Accessibility set
 
 ## 7. Accessibility checklist for components
 
+- Text sizes are in `rem`, never `px`, so they follow the person's own text size. Only words inside a drawing are an exception.
 - Correct role and name for every control.
 - Visible focus, logical tab order, no keyboard traps (except in dialogs, by design).
 - Live region announcements for: someone joins or leaves (batched), hand raised, new chat message (optional setting), recording started, you were muted by host.

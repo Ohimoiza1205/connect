@@ -9,6 +9,7 @@ import { DELETION_GRACE_DAYS } from "@/server/account";
 import { needsGuardian } from "@/server/age";
 import { unblockAction } from "@/server/actions/messages";
 import { signInAgain } from "@/server/actions/sign-out";
+import { classesWithout, sharedNotesWithout } from "@/server/classes/leaving";
 import { db } from "@/server/db";
 import { blockedPeople } from "@/server/messages/service";
 import { isFresh, requireActiveUser } from "@/server/session";
@@ -18,7 +19,7 @@ export const metadata: Metadata = { title: "Privacy and data" };
 export default async function PrivacySettingsPage() {
   const session = await requireActiveUser();
   const { user } = session;
-  const [consents, blocked, approval, account] = await Promise.all([
+  const [consents, blocked, approval, account, classes, shared] = await Promise.all([
     db().policyAcceptance.findMany({
       where: { userId: user.id },
       orderBy: { acceptedAt: "desc" },
@@ -30,7 +31,11 @@ export default async function PrivacySettingsPage() {
       select: { guardianEmail: true, seenAt: true, closedAt: true },
     }),
     db().user.findUnique({ where: { id: user.id }, select: { birthDate: true } }),
+    classesWithout(user.id),
+    sharedNotesWithout(user.id),
   ]);
+  const ending = classes.filter((c) => !c.next);
+  const passing = classes.filter((c) => c.next);
   const parent =
     approval && !approval.closedAt && account?.birthDate && needsGuardian(account.birthDate)
       ? approval
@@ -159,6 +164,46 @@ export default async function PrivacySettingsPage() {
               Your account will be signed out everywhere and deleted after {DELETION_GRACE_DAYS}{" "}
               days. If you change your mind, sign in again before then and choose to keep it.
             </p>
+            {ending.length > 0 ? (
+              <div className="space-y-2">
+                <p className="font-medium">
+                  These classes are deleted with it, with everyone&apos;s work and grades:
+                </p>
+                <ul className="divide-y divide-border-subtle border-y border-border-subtle">
+                  {ending.map((c) => (
+                    <li
+                      key={c.id}
+                      className="flex flex-wrap items-center justify-between gap-x-4 py-2"
+                    >
+                      <span className="wrap-anywhere">
+                        {c.name}
+                        <span className="text-text-2">
+                          , {c.students} {c.students === 1 ? "student" : "students"}
+                        </span>
+                      </span>
+                      <Link
+                        href={`/classes/${c.id}/people`}
+                        className="inline-flex min-h-11 items-center font-medium text-accent hover:underline"
+                      >
+                        Add a teacher<span className="sr-only"> to {c.name}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-text-2">A class with another teacher in it stays.</p>
+              </div>
+            ) : null}
+            {passing.length > 0 ? (
+              <p className="text-text-2">
+                {passing.map((c) => `${c.name} passes to ${c.next}.`).join(" ")}
+              </p>
+            ) : null}
+            {shared > 0 ? (
+              <p className="text-text-2">
+                Your meetings go too. In {shared === 1 ? "one of them" : `${shared} of them`} other
+                people wrote notes or to-dos, which are deleted with it.
+              </p>
+            ) : null}
             <DeleteAccountForm />
           </>
         )}

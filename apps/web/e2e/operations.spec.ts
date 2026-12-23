@@ -39,6 +39,7 @@ test("readiness reports each service without details", async ({ request }) => {
   expect(Object.keys(body.services).sort()).toEqual([
     "collab",
     "database",
+    "disk",
     "email",
     "jobs",
     "media",

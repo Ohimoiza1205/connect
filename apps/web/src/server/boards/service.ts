@@ -1,9 +1,10 @@
 import "server-only";
+import { createHash, randomUUID } from "node:crypto";
 import { blockBetween } from "../messages/service";
-import { randomUUID } from "node:crypto";
 import { withoutErased } from "@connect/whiteboard-sync";
 import * as Y from "yjs";
 import type { Board, Prisma } from "@/generated/prisma/client";
+import type { KeptDrawing } from "@/lib/kept-drawing";
 import { db } from "../db";
 import { effectiveRole, meetingIsOpen } from "../calls/rules";
 import {
@@ -14,6 +15,7 @@ import {
   type LinkAccess,
 } from "../policy";
 import { closeBoardConnections } from "./collab";
+import { keptBoardState } from "./kept-drawing";
 
 const MEMBER_ROLES = {
   where: { state: "active" },
@@ -94,6 +96,26 @@ export async function listBoards(userId: string): Promise<BoardListItem[]> {
       return role ? [item(m.board, role)] : [];
     }),
   ];
+}
+
+/** The home page drawing, saved as this person's own whiteboard. Saving it twice gives one board. */
+export async function createKeptBoard(ownerId: string, drawing: KeptDrawing): Promise<string> {
+  // The id comes from the person and the drawing, so a client can never point at another board.
+  const h = createHash("sha256").update(`kept:${ownerId}:${drawing.key}`).digest("hex");
+  const id = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+  const { title, state } = keptBoardState(drawing);
+  await db().board.createMany({
+    data: {
+      id,
+      ownerId,
+      title: cleanTitle(title),
+      state: Buffer.from(state),
+      sizeBytes: state.byteLength,
+      editedAt: new Date(),
+    },
+    skipDuplicates: true,
+  });
+  return id;
 }
 
 export async function createBoard(ownerId: string, title?: string): Promise<Board> {

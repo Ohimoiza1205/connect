@@ -13,6 +13,7 @@ export interface CollabConfig {
   /** Biggest single message accepted, in bytes (an image or PDF page arrives in one message). */
   maxMessageBytes?: number;
   now?: () => number;
+  retrySaveMs?: number;
   /**
    * What each connected person may do right now, asked of the web app ("edit", "view" or "none"
    * in the same order). Null means the web app could not say, and nobody is disconnected.
@@ -26,6 +27,12 @@ export const MAX_CONNECTIONS_PER_PERSON = 40;
 export const MAX_BOARD_BYTES = 50 * 1024 * 1024;
 
 const CHECKS_PER_REQUEST = 200;
+/** A whiteboard that could not be saved is tried again this often, until it is saved. */
+const RETRY_SAVE_MS = 5000;
+/** A few at a time: putting a board together for saving takes memory. */
+const RETRY_AT_ONCE = 5;
+/** While stopping there is no later: how long to keep trying (compose allows two minutes in all). */
+const STOPPING_TRIES_MS = 60_000;
 
 export interface Context {
   boardId: string;
@@ -61,6 +68,7 @@ export function withoutErasedPictures(document: Y.Doc): Uint8Array {
 
 export function createCollabServer(config: CollabConfig) {
   const now = () => Math.floor((config.now?.() ?? Date.now()) / 1000);
+  const retryMs = config.retrySaveMs ?? RETRY_SAVE_MS;
 
   const connectionsOf = (subject: string) =>
     [...server.hocuspocus.documents.values()]
@@ -102,7 +110,7 @@ export function createCollabServer(config: CollabConfig) {
       return document;
     },
 
-    async onStoreDocument({ documentName: name, document }) {
+    async onStoreDocument({ documentName: name, document, instance }) {
       const id = boardIdOf(name);
       if (!id) return;
       const state = withoutErasedPictures(document);
@@ -112,7 +120,20 @@ export function createCollabServer(config: CollabConfig) {
         for (const c of document.getConnections()) c.webSocket.close(4413, "board_too_big");
         return;
       }
-      await config.store.save(id, state);
+      const until = Date.now() + STOPPING_TRIES_MS;
+      for (;;) {
+        try {
+          return await config.store.save(id, state);
+        } catch (error) {
+          if (!instance.isShuttingDown || Date.now() > until) throw error;
+          await new Promise((r) => setTimeout(r, retryMs));
+        }
+      }
+    },
+
+    // People were told that their drawing is saved, so it stays in memory until it really is.
+    async beforeUnloadDocument({ documentName: name, instance }) {
+      if (!instance.isShuttingDown && instance.failedStores.has(name)) throw new Error("unsaved");
     },
 
     async onRequest({ request, response, instance }) {
@@ -134,6 +155,7 @@ export function createCollabServer(config: CollabConfig) {
             ? JSON.stringify({
                 boards: instance.getDocumentsCount(),
                 connections: instance.getConnectionsCount(),
+                unsaved: instance.failedStores.size,
               })
             : "{}",
         );
@@ -200,5 +222,32 @@ export function createCollabServer(config: CollabConfig) {
     return closed;
   }
 
-  return Object.assign(server, { recheckAccess });
+  /**
+   * After a failed save the library waits for the next change, or forgets the board when the last
+   * person leaves. Neither may lose what somebody drew.
+   */
+  function saveAgain() {
+    const { documents, failedStores, debouncer } = server.hocuspocus;
+    let busy = 0;
+    for (const [name, payload] of failedStores) {
+      if (busy >= RETRY_AT_ONCE && !server.hocuspocus.isShuttingDown) break;
+      const document = documents.get(name);
+      const key = `onStoreDocument-${name}`;
+      if (!document) continue;
+      busy++;
+      if (debouncer.isDebounced(key) || debouncer.isCurrentlyExecuting(key)) continue;
+      void server.hocuspocus.storeDocumentHooks(document, { ...payload, document }, true);
+    }
+  }
+  const retry = setInterval(saveAgain, retryMs);
+
+  const destroy = server.destroy.bind(server);
+  return Object.assign(server, {
+    recheckAccess,
+    destroy: () => {
+      clearInterval(retry);
+      saveAgain();
+      return destroy();
+    },
+  });
 }

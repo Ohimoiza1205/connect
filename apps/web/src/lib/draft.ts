@@ -68,6 +68,10 @@ export class Draft<T> {
   flush() {
     return this.saver.flush();
   }
+  /** Which version on the server these words started from. Null while that is not known. */
+  get basedOn() {
+    return this.stamp;
+  }
   get value() {
     return this.view.value;
   }
