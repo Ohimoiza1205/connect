@@ -78,7 +78,7 @@ function row(item: NeedsYou) {
 
 /**
  * The first page of Admin: what is waiting, whether everything works, and what happened. What waits
- * comes first, the most urgent on top, each with the page where it is dealt with (D-050, D-074).
+ * comes first, the most urgent on top, each with the page where it is dealt with (D-050, D-076).
  */
 export default async function TodayPage() {
   const staff = await requireStaff();

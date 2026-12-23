@@ -903,7 +903,7 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Known limit.** Marks are kept as places on the picture. Marks that were made on a tall whiteboard before this change stand in another place now. Nothing is online yet, so this touches test data only.
 
-## D-074: Admin looks and works like a console
+## D-076: Admin looks and works like a console
 
 **Date.** 2026-12-23. **Status.** Built, waits for the owner's yes. Replaces the look of D-050, not its rules.
 

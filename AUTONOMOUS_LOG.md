@@ -1112,7 +1112,7 @@ Should email over the allowance wait instead of being left out? No: it would arr
 
 **Found on the way.** Two tests failed once on a phone screen. Cause: two runs of the clean-up erased the same account at the same moment, and the second reported a failure. Harmless, but during an update it would have raised an alert. The second now sees that it is done.
 
-### Admin after the owner's feedback, 2026-12-23 (D-074)
+### Admin after the owner's feedback, 2026-12-23 (D-076)
 
 - **Said:** the first page of Admin "looks entirely AI". **Agreed:** a sentence as the headline, coloured side bars and one narrow column are what generated pages have in common, and they waste a wide screen.
 - **Chosen:** the form of the consoles that people already know: menu, search, a work list, tables. **Turned down:** tiles with big totals, which say nothing about what to do.

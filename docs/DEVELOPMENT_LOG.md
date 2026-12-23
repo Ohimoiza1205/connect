@@ -508,7 +508,7 @@ The owner chose to see a hosting plan before anything goes live.
 - Earlier versions are shown before they are restored. Fixed: a restore went ahead when the current whiteboard could not be saved.
 - No migration.
 
-## 2026-12-23: Admin looks like a console (D-074)
+## 2026-12-23: Admin looks like a console (D-076)
 
 - New frame, Today and every other Admin page after the owner's feedback. No migration, no new dependency.
 - Checked at 390, 768, 1024, 1280, 1440 and 1920 px, light and dark: no page scrolls sideways and no table is cut off.
