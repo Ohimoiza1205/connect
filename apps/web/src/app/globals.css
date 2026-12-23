@@ -111,7 +111,22 @@
 
 /* Narrow for the reader's own text size: the width is measured in their letters, not in pixels,
    so a phone with large text counts and the same phone with normal text does not. */
-@custom-variant tight (@media (width < 21rem));
+@custom-variant tight {
+  @media (width < 21rem) {
+    @slot;
+  }
+  /* The same, for letters made larger in Settings (a media query does not see those). */
+  @media (width < 24rem) {
+    html.letters-large & {
+      @slot;
+    }
+  }
+  @media (width < 27.5rem) {
+    html.letters-larger & {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --color-bg: var(--c-bg);
@@ -151,6 +166,12 @@
     -webkit-text-size-adjust: 100%;
     /* What has the focus is never hidden under the bars at the top and bottom. */
     scroll-padding-block: 5rem 6rem;
+  }
+  html.letters-large {
+    font-size: 115%;
+  }
+  html.letters-larger {
+    font-size: 130%;
   }
   body {
     background: var(--color-bg);

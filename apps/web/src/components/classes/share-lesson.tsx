@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
@@ -48,6 +48,10 @@ export function ShareLesson({
   const [shown, setShown] = useState<Shown | null>(null);
   const [state, setState] = useState<"idle" | "busy" | "done" | "away">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [news, setNews] = useState("");
+  /** The picture on the screen is the one that is sent: it is not changed under a press. */
+  const sharing = useRef(false);
+  const seen = useRef<string | null>(null);
   const url = `/api/classes/${classId}/lesson`;
 
   /** Looks at what there is now, and shows its picture. */
@@ -60,10 +64,18 @@ export function ShareLesson({
             .then((r) => (r.ok ? r.json() : null))
             .catch(() => null)) as { offer: Offer | null } | null
         )?.offer?.editedAt;
-      if (!found) return;
+      if (!found) {
+        // Another teacher shared it or put it aside meanwhile.
+        if (!known) setShown(null);
+        return;
+      }
+      if (sharing.current || found === seen.current) return;
       const res = await fetch(`${url}?at=${encodeURIComponent(found)}`).catch(() => null);
       if (!res?.ok) return;
       const picture = URL.createObjectURL(await res.blob());
+      if (sharing.current) return URL.revokeObjectURL(picture);
+      if (seen.current) setNews("The picture now has the last strokes too.");
+      seen.current = found;
       setShown((old) => {
         if (old) URL.revokeObjectURL(old.url);
         return { at: found, url: picture };
@@ -82,6 +94,7 @@ export function ShareLesson({
   async function share() {
     if (!shown) return;
     setState("busy");
+    sharing.current = true;
     setError(null);
     try {
       const png = await toPng(shown.url);
@@ -105,6 +118,7 @@ export function ShareLesson({
         return;
       }
       setState("idle");
+      sharing.current = false;
       if (res.status === 409) {
         setError("The whiteboard has changed. Look at it again before you share it.");
         await look();
@@ -113,6 +127,7 @@ export function ShareLesson({
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       setError(body.error ?? "It could not be shared. Try again.");
     } catch {
+      sharing.current = false;
       setState("idle");
       setError("It could not be shared. Check your connection and try again.");
     }
@@ -169,6 +184,9 @@ export function ShareLesson({
           className="aspect-[4/3] w-full"
         />
       </a>
+      <p role="status" className="mt-2 text-sm text-text-2 empty:hidden">
+        {news}
+      </p>
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
         <Button size="lg" disabled={state === "busy"} onClick={() => void share()}>
           {state === "busy" ? "Sharing" : `Share with ${className}`}

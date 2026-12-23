@@ -1,6 +1,8 @@
 import "server-only";
-import { MAX_PICTURE_BYTES } from "../boards/service";
 import { db } from "../db";
+
+/** One picture at a time is made for one teacher, so photos on the board are fine. */
+const MAX_LESSON_BYTES = 15 * 1024 * 1024;
 
 /** A lesson is offered while it is still today's lesson for the teacher. */
 const TODAY_MS = 18 * 3_600_000;
@@ -26,7 +28,7 @@ export async function lessonToShare(
   });
   const m = c?.meeting;
   const b = m?.board;
-  if (!b?.editedAt || b.sizeBytes === 0 || b.sizeBytes > MAX_PICTURE_BYTES) return null;
+  if (!b?.editedAt || b.sizeBytes === 0 || b.sizeBytes > MAX_LESSON_BYTES) return null;
   // A lesson that our staff ended is not handed out again.
   if (m!.closedUntil && m!.closedUntil > now) return null;
   if (now.getTime() - b.editedAt.getTime() > TODAY_MS) return null;

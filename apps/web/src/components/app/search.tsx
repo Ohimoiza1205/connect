@@ -46,15 +46,15 @@ const PAGES: { href: string; title: string; words: string; icon: AppIconName }[]
   { href: "/calendar", title: "Calendar", words: "week schedule due", icon: "calendar" },
   { href: "/notifications", title: "Notifications", words: "alerts news", icon: "bell" },
   {
-    href: "/settings",
+    href: "/settings/profile",
     title: "Your name and time zone",
     words: "profile settings account",
     icon: "settings",
   },
   {
     href: "/settings/appearance",
-    title: "Light or dark",
-    words: "appearance theme mode settings colour color",
+    title: "Text size, light or dark",
+    words: "letters larger bigger font appearance theme mode settings colour color",
     icon: "settings",
   },
   {

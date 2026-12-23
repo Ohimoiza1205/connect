@@ -30,6 +30,11 @@ export function dayWord(d: Date, now: Date, timeZone: string): string {
   }).format(d);
 }
 
+/** "December 23, 2026", on the reader's own calendar. */
+export function longDate(d: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone, dateStyle: "long" }).format(d);
+}
+
 /** "In 12 minutes", "Today at 3:00 PM", "Happening now, until 3:45 PM". */
 export function startsText(start: Date, end: Date, now: Date, timeZone: string): string {
   if (start <= now && now < end) return `Happening now, until ${clock(end, timeZone)}`;

@@ -48,14 +48,17 @@ test("a teacher shares the lesson's whiteboard with the class, once", async ({ b
   // The board opens on the pen.
   const box = (await canvas.boundingBox())!;
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  await teacher.mouse.move(x, y);
-  await teacher.mouse.down();
-  await teacher.mouse.move(x + 60, y + 40, { steps: 6 });
-  await teacher.mouse.move(x + 90, y - 30, { steps: 6 });
-  await teacher.mouse.up();
-  await expect(async () =>
-    expect((await (await teacher.request.get(api)).json()).offer).not.toBeNull(),
-  ).toPass({ timeout: 20_000 });
+  // A stroke made while the board is still connecting may not count, so draw until one does.
+  await expect(async () => {
+    await teacher.mouse.move(x, y);
+    await teacher.mouse.down();
+    await teacher.mouse.move(x + 60, y + 40, { steps: 6 });
+    await teacher.mouse.move(x + 90, y - 30, { steps: 6 });
+    await teacher.mouse.up();
+    await expect
+      .poll(async () => (await (await teacher.request.get(api)).json()).offer, { timeout: 8000 })
+      .not.toBeNull();
+  }).toPass({ timeout: 40_000 });
   await teacher.getByRole("button", { name: "Leave", exact: true }).click();
 
   const share = teacher.getByRole("button", { name: "Share with Optics" });

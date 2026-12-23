@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { completeOnboarding } from "@/app/(auth)/welcome/actions";
 import { LogoLoader } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { takeGuestName } from "@/lib/guest-name";
 import { GuardianForm } from "./guardian-form";
 import { Field, FinePrint, Select, StepHeading, TextInput } from "./parts";
 
@@ -28,6 +29,11 @@ const MONTHS = [
 export function WelcomeFlow({ defaultName, next }: { defaultName: string; next: string }) {
   const [step, setStep] = useState<Step>("about");
   const [name, setName] = useState(defaultName);
+  // Someone who was in a call as a guest just now has told us their name once already.
+  useEffect(() => {
+    const known = takeGuestName();
+    if (known) startTransition(() => setName((now) => now || known));
+  }, []);
   const [month, setMonth] = useState("");
   const [year, setYear] = useState("");
   const [error, setError] = useState<string | null>(null);

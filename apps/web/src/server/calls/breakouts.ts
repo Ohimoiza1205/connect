@@ -99,7 +99,7 @@ export async function openBreakouts(
   );
   await Promise.all(
     [...plan].map(([id, room]) =>
-      prisma.meetingAttendee.update({ where: { id }, data: { breakout: room } }),
+      prisma.meetingAttendee.update({ where: { id }, data: { breakout: room, handAt: null } }),
     ),
   );
   await tellToMove(
@@ -120,7 +120,10 @@ export async function moveToRoom(meeting: Meeting, attendeeId: string, to: numbe
   if (!a) return false;
   const from = currentBreakout(meeting, a);
   if (from === to) return true;
-  await prisma.meetingAttendee.update({ where: { id: a.id }, data: { breakout: to } });
+  await prisma.meetingAttendee.update({
+    where: { id: a.id },
+    data: { breakout: to, handAt: null },
+  });
   await tellToMove(meeting, [{ id: a.id, from }]);
   return true;
 }
@@ -135,7 +138,7 @@ export async function closeBreakouts(meeting: MeetingForRoles) {
   });
   await prisma.meetingAttendee.updateMany({
     where: { meetingId: meeting.id, breakout: { not: null } },
-    data: { breakout: null },
+    data: { breakout: null, handAt: null },
   });
   const rooms = roomService();
   if (!rooms) return;
@@ -185,6 +188,10 @@ export async function handFromRoom(
   const rooms = roomService();
   const from = currentBreakout(meeting, attendee);
   if (!rooms || from === null) return false;
+  await db().meetingAttendee.update({
+    where: { id: attendee.id },
+    data: { handAt: up ? new Date() : null },
+  });
   const name = attendee.displayName + (attendee.userId ? "" : " (Guest)");
   const hosts = (
     await db().meetingAttendee.findMany({
@@ -205,5 +212,35 @@ export async function handFromRoom(
       return serverMessage(rooms, room, message, there);
     }),
   );
+  return true;
+}
+
+/** Hands that are up in breakout rooms, in the order they went up. */
+export async function handsInRooms(meeting: Meeting) {
+  if (meeting.breakoutCount <= 0) return [];
+  const rows = await db().meetingAttendee.findMany({
+    where: { meetingId: meeting.id, state: "admitted", handAt: { not: null } },
+    orderBy: { handAt: "asc" },
+    take: 50,
+    select: { id: true, displayName: true, userId: true, role: true, breakout: true },
+  });
+  return rows.flatMap((a) => {
+    const room = currentBreakout(meeting, a);
+    return room === null
+      ? []
+      : [{ id: a.id, name: a.displayName + (a.userId ? "" : " (Guest)"), room }];
+  });
+}
+
+/** A host dealt with a hand in a breakout room: it goes down for the person too. */
+export async function lowerRoomHand(meeting: Meeting, attendeeId: string) {
+  const a = await db().meetingAttendee.findFirst({
+    where: { id: attendeeId, meetingId: meeting.id, handAt: { not: null } },
+  });
+  const from = a ? currentBreakout(meeting, a) : null;
+  if (!a || from === null) return false;
+  await db().meetingAttendee.update({ where: { id: a.id }, data: { handAt: null } });
+  const rooms = roomService();
+  if (rooms) await serverMessage(rooms, roomName(meeting.id, from), { t: "lower" }, [a.id]);
   return true;
 }

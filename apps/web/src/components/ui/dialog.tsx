@@ -1,5 +1,5 @@
 "use client";
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { AppIcon } from "@/components/app/icons";
 
 /**
@@ -10,6 +10,7 @@ export function DialogButton({
   button,
   label,
   className,
+  style,
   title,
   children,
 }: {
@@ -17,6 +18,7 @@ export function DialogButton({
   /** For buttons that show only an icon. */
   label?: string;
   className?: string;
+  style?: CSSProperties;
   title: string;
   children: ReactNode;
 }) {
@@ -30,6 +32,7 @@ export function DialogButton({
         title={label}
         aria-haspopup="dialog"
         className={className}
+        style={style}
         onClick={() => ref.current?.showModal()}
       >
         {button}

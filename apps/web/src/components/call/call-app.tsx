@@ -1,4 +1,5 @@
 "use client";
+import { keepGuestName } from "@/lib/guest-name";
 import { firstName } from "@/lib/names";
 import { takeFocus } from "@/lib/take-focus";
 import Link from "next/link";
@@ -101,6 +102,7 @@ export function CallApp(props: {
         });
         const reply = (await res.json()) as EnterReply;
         if ("error" in reply) throw new Error(reply.error);
+        if (props.isGuest) keepGuestName(choices.name);
         switch (reply.kind) {
           case "admitted":
             setPhase({ kind: "call", admitted: reply, choices, arrival });
@@ -133,7 +135,7 @@ export function CallApp(props: {
         setBusy(false);
       }
     },
-    [props.code],
+    [props.code, props.isGuest],
   );
 
   const started = useRef(false);

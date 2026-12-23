@@ -61,9 +61,10 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
 
   // Sam turns on emails for announcements.
   await s.page.goto("/settings/notifications");
-  await s.page.getByLabel("Class announcements").check();
-  await s.page.getByRole("button", { name: "Save" }).click();
-  await expect(s.page.getByText("Saved.")).toBeVisible();
+  await s.page.getByLabel("Class announcements").check({ force: true });
+  await expect(s.page.getByText("Saved", { exact: true })).toBeVisible();
+  // Only what can happen to Sam, who teaches nothing, is listed.
+  await expect(s.page.getByLabel("Work turned in by students")).toHaveCount(0);
 
   // An announcement reaches Sam in the app and by email.
   const before = Date.now() - 1000;
@@ -106,7 +107,7 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
   await s.page.goto("/calendar");
   await expect(s.page.getByRole("link", { name: "Essay on the Silk Road" })).toBeVisible();
   await expect(s.page.getByText(/Not turned in yet/).first()).toBeVisible();
-  await s.page.getByRole("button", { name: "Other calendars" }).click();
+  await s.page.getByRole("button", { name: /^Show this in Google/ }).click();
   await s.page.getByRole("button", { name: "Get a calendar address" }).click();
   const feed = await s.page.getByLabel("Your private calendar address").inputValue();
   const ics = await s.page.request.get(feed);

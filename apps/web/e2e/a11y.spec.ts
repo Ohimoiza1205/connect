@@ -135,6 +135,7 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
     convPath,
     "/notifications",
     "/settings",
+    "/settings/profile",
     "/settings/appearance",
     "/settings/security",
     "/settings/notifications",

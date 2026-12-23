@@ -29,6 +29,8 @@ export type ThreadMessage = {
   time: string;
   at: number;
   file: { id: string; name: string; size: string; image: boolean } | null;
+  /** Set when this line is a call, not a message. */
+  call?: { text: string; missed: boolean };
   /** Still on its way to the server. */
   sending?: boolean;
 };
@@ -84,7 +86,7 @@ export function Thread({
     setHeard({
       id: newest,
       text:
-        latest && !latest.mine && !latest.deleted
+        latest && !latest.mine && !latest.deleted && !latest.call
           ? `New from ${other.name}: ${latest.body || latest.file?.name || ""}`
           : "",
     });
@@ -124,7 +126,7 @@ export function Thread({
         >
           <AppIcon name="chevronLeft" size={24} />
         </Link>
-        <Avatar id={other.id} name={other.name} size={40} className="tight:mr-auto" />
+        <Avatar id={other.id} name={other.name} size={40} className="max-sm:hidden" />
         <h1 className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight tight:order-last tight:basis-full tight:whitespace-normal">
           {other.name}
         </h1>
@@ -186,7 +188,14 @@ export function Thread({
 
 /** Messages by the same person within five minutes read as one block. */
 const together = (a: ThreadMessage | undefined, b: ThreadMessage) =>
-  Boolean(a && a.mine === b.mine && a.day === b.day && Math.abs(b.at - a.at) < 5 * 60_000);
+  Boolean(
+    a &&
+    !a.call &&
+    !b.call &&
+    a.mine === b.mine &&
+    a.day === b.day &&
+    Math.abs(b.at - a.at) < 5 * 60_000,
+  );
 
 function Bubble({
   m,
@@ -210,80 +219,95 @@ function Bubble({
       {before?.day !== m.day ? (
         <li className="my-4 text-center text-sm font-medium text-muted">{m.day}</li>
       ) : null}
-      <li
-        className={cn(
-          "group flex items-end gap-2",
-          m.mine ? "justify-end" : "justify-start",
-          first ? "mt-3" : "mt-0.5",
-        )}
-      >
-        {m.mine && !m.deleted && !m.sending ? (
-          <div
-            className={cn(
-              "group-focus-within:visible group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100",
-              picked ? "opacity-100" : "opacity-0 [@media(hover:none)]:pointer-events-none",
-            )}
-          >
-            <ConfirmDelete
-              action={remove.bind(null, m.id)}
-              label="Delete this message"
-              question={`Delete this message for you and ${firstName(otherName)}?`}
-              className="grid size-11 place-items-center rounded-md text-muted hover:text-danger"
-            >
-              <AppIcon name="trash" size={18} />
-            </ConfirmDelete>
-          </div>
-        ) : null}
-        <div
-          className={cn("flex max-w-[78%] min-w-0 flex-col", m.mine ? "items-end" : "items-start")}
+      {m.call ? (
+        <li
+          className={cn(
+            "my-3 flex items-center justify-center gap-2 text-sm",
+            m.call.missed ? "font-medium text-danger" : "text-text-2",
+          )}
         >
-          {/* The bin is always there for a keyboard and a screen reader: this only shows it. */}
+          <AppIcon name="phone" size={16} />
+          {m.call.text}, {m.time}
+        </li>
+      ) : (
+        <li
+          className={cn(
+            "group flex items-end gap-2",
+            m.mine ? "justify-end" : "justify-start",
+            first ? "mt-3" : "mt-0.5",
+          )}
+        >
+          {m.mine && !m.deleted && !m.sending ? (
+            <div
+              className={cn(
+                "group-focus-within:visible group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100",
+                picked ? "opacity-100" : "opacity-0 [@media(hover:none)]:pointer-events-none",
+              )}
+            >
+              <ConfirmDelete
+                action={remove.bind(null, m.id)}
+                label="Delete this message"
+                question={`Delete this message for you and ${firstName(otherName)}?`}
+                className="grid size-11 place-items-center rounded-md text-muted hover:text-danger"
+              >
+                <AppIcon name="trash" size={18} />
+              </ConfirmDelete>
+            </div>
+          ) : null}
           <div
-            onClick={() => setPicked((now) => !now)}
             className={cn(
-              "min-w-0 rounded-2xl px-4 py-2.5",
-              m.deleted
-                ? "border border-border-subtle text-muted italic"
-                : m.mine
-                  ? "bg-accent text-on-accent"
-                  : "bg-surface",
-              last && (m.mine ? "rounded-br-md" : "rounded-bl-md"),
-              m.sending && "opacity-60",
+              "flex max-w-[78%] min-w-0 flex-col",
+              m.mine ? "items-end" : "items-start",
             )}
           >
-            <span className="sr-only">{m.mine ? "You" : otherName}: </span>
-            {m.deleted ? (
-              "Message deleted"
-            ) : (
-              <>
-                {m.file ? <FileCard file={m.file} mine={m.mine} /> : null}
-                {m.body && m.body !== m.file?.name ? (
-                  <p className="wrap-anywhere whitespace-pre-wrap">
-                    {linkify(m.body).map((p, i) =>
-                      p.href ? (
-                        <a
-                          key={i}
-                          href={p.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline"
-                        >
-                          {p.text}
-                        </a>
-                      ) : (
-                        p.text
-                      ),
-                    )}
-                  </p>
-                ) : null}
-              </>
-            )}
+            {/* The bin is always there for a keyboard and a screen reader: this only shows it. */}
+            <div
+              onClick={() => setPicked((now) => !now)}
+              className={cn(
+                "min-w-0 rounded-2xl px-4 py-2.5",
+                m.deleted
+                  ? "border border-border-subtle text-muted italic"
+                  : m.mine
+                    ? "bg-accent text-on-accent"
+                    : "bg-surface",
+                last && (m.mine ? "rounded-br-md" : "rounded-bl-md"),
+                m.sending && "opacity-60",
+              )}
+            >
+              <span className="sr-only">{m.mine ? "You" : otherName}: </span>
+              {m.deleted ? (
+                "Message deleted"
+              ) : (
+                <>
+                  {m.file ? <FileCard file={m.file} mine={m.mine} /> : null}
+                  {m.body && m.body !== m.file?.name ? (
+                    <p className="wrap-anywhere whitespace-pre-wrap">
+                      {linkify(m.body).map((p, i) =>
+                        p.href ? (
+                          <a
+                            key={i}
+                            href={p.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline"
+                          >
+                            {p.text}
+                          </a>
+                        ) : (
+                          p.text
+                        ),
+                      )}
+                    </p>
+                  ) : null}
+                </>
+              )}
+            </div>
+            {last ? (
+              <p className="mt-1 px-1 text-xs text-muted">{m.sending ? "Sending" : m.time}</p>
+            ) : null}
           </div>
-          {last ? (
-            <p className="mt-1 px-1 text-xs text-muted">{m.sending ? "Sending" : m.time}</p>
-          ) : null}
-        </div>
-      </li>
+        </li>
+      )}
     </>
   );
 }

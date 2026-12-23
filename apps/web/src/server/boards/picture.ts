@@ -24,6 +24,14 @@ export type DrawnElement = {
   textAlign?: string;
   lineHeight?: number;
   fileId?: string | null;
+  crop?: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    naturalWidth: number;
+    naturalHeight: number;
+  } | null;
   endArrowhead?: string | null;
 };
 
@@ -85,6 +93,19 @@ function arrowHead(e: DrawnElement, width: number): string {
   const wing = (t: number) =>
     `${r(num(end[0]) - size * Math.cos(a + t))} ${r(num(end[1]) - size * Math.sin(a + t))}`;
   return `M${wing(0.45)}L${r(num(end[0]))} ${r(num(end[1]))}L${wing(-0.45)}`;
+}
+
+/** A photo, showing only the part that was kept when it was cropped. */
+function photo(data: string, w: number, h: number, crop: DrawnElement["crop"]): string {
+  const image = (iw: number, ih: number) =>
+    `<image width="${r(iw)}" height="${r(ih)}" preserveAspectRatio="none" href="${data}"/>`;
+  if (!crop) return image(w, h);
+  const [cw, ch] = [num(crop.width), num(crop.height)];
+  if (cw <= 0 || ch <= 0) return "";
+  return (
+    `<svg width="${r(w)}" height="${r(h)}" viewBox="${r(num(crop.x))} ${r(num(crop.y))} ${r(cw)} ${r(ch)}" ` +
+    `preserveAspectRatio="none" overflow="hidden">${image(num(crop.naturalWidth), num(crop.naturalHeight))}</svg>`
+  );
 }
 
 export function boardPicture(
@@ -161,7 +182,7 @@ export function boardPicture(
         (full || (data.length < MAX_IMAGE && imageBytes + data.length < MAX_IMAGES));
       if (ok) imageBytes += data.length;
       shape = ok
-        ? `<image width="${r(ew)}" height="${r(eh)}" preserveAspectRatio="none" href="${data}"/>`
+        ? photo(data, ew, eh, e.crop)
         : `<rect width="${r(ew)}" height="${r(eh)}" fill="#e9ebef"/>`;
     }
     if (!shape) continue;

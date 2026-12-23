@@ -14,6 +14,8 @@ export type ConversationRow = {
   preview: string;
   when: string;
   unread: boolean;
+  /** The newest thing is a call that this person missed and has not looked at. */
+  missed: boolean;
 };
 
 /** Conversations beside the open one on computers; one or the other on phones. */
@@ -44,7 +46,7 @@ export function MessagesFrame({
               className={cn(buttonVariants({ variant: "secondary" }), "min-h-11 px-3.5")}
             >
               <AppIcon name="plus" size={18} />
-              New message
+              Call or write
             </Link>
           ) : null}
         </div>
@@ -78,7 +80,11 @@ export function MessagesFrame({
                         <span
                           className={cn(
                             "min-w-0 flex-1 truncate text-sm",
-                            unread ? "font-medium text-text" : "text-text-2",
+                            c.missed && !here
+                              ? "font-medium text-danger"
+                              : unread
+                                ? "font-medium text-text"
+                                : "text-text-2",
                           )}
                         >
                           {c.preview}
