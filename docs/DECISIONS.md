@@ -607,7 +607,7 @@ Architecture and product decision records. Newest decisions take precedence over
   - Usage compares 30 days with the 30 before, in numbers and never in percent.
 - **Rejected:** One-time backup codes for Admin: one more secret to lose, and the link made on the server already works without email and without the old phone (`docs/RUNBOOKS.md` section 11). Weekly active people: Connect does not record who comes back, and starting to would need a reason and a policy change. Counts of one person's classes, files or messages on their account page, and data files made by staff: both go beyond what the Privacy Policy says staff see.
 
-### D-060 A press before the page is ready counts
+### D-061 A press before the page is ready counts
 
 - **Date:** 2026-12-23
 - **Status:** Accepted (autonomous website work)

@@ -357,7 +357,10 @@ export function LostConnection() {
             <h1 className="text-4xl leading-[1.02] font-semibold tracking-[-0.03em] sm:text-6xl">
               {connected ? <>Back online.</> : <>We lost the connection.</>}
             </h1>
-            <p className="mx-auto mt-5 max-w-md text-lg text-balance text-text-2" aria-live="polite">
+            <p
+              className="mx-auto mt-5 max-w-md text-lg text-balance text-text-2"
+              aria-live="polite"
+            >
               {connected ? (
                 "Much better. This page still doesn't exist, but these do."
               ) : (

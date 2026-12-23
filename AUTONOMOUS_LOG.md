@@ -271,7 +271,7 @@ Every page was measured as a slow phone sees it: 400 kbit/s, 400 ms delay, a pro
 
 **Found.** The first words are there after 3 seconds and nothing moves afterwards, but buttons only answered after 6 to 10. In that gap a press did nothing, and "Create account" reloaded the page and emptied the email box. To Joseph that is a broken site.
 
-**Weighed.** The designer's view: grey buttons until ready. The critic's: that punishes everybody for a gap most people never see. The engineer's: remember the press. Chosen, with the security view's conditions: the page's own nonce, nothing stored, nothing sent, and only the last press, once, within 30 seconds (D-060). It covers the app and Admin too, because the same gap exists there.
+**Weighed.** The designer's view: grey buttons until ready. The critic's: that punishes everybody for a gap most people never see. The engineer's: remember the press. Chosen, with the security view's conditions: the page's own nonce, nothing stored, nothing sent, and only the last press, once, within 30 seconds (D-061). It covers the app and Admin too, because the same gap exists there.
 
 **Also.** The first picture on Features was loaded like one far down the page. Now it goes first: 7.5 seconds became 3.2.
 

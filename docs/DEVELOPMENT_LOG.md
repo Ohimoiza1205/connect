@@ -377,7 +377,7 @@ The owner chose to see a hosting plan before anything goes live.
 - Security has a "Ready for a school? Not yet." section (`/security#schools`). Update it when an item is done.
 - No migration, no new dependency. Tests extended in `e2e/check.spec.ts` and `e2e/large-text.spec.ts`.
 
-## 2026-12-23: Website, round 18 (D-060)
+## 2026-12-23: Website, round 18 (D-061)
 
 - `apps/web/src/components/early`: presses and typing before the scripts arrive are remembered and carried out once. In the root layout, so on every page.
 - Features: its first picture loads first. `AutoVideo` with `eager` now also asks for priority.
