@@ -3,6 +3,7 @@ import { Track, type Participant } from "livekit-client";
 import { useState } from "react";
 import { CallIcon } from "./icons";
 import { isModRole, type Permissions, type Waiting } from "./roles";
+import { ReportInCall } from "./report-in-call";
 import { CallAvatar } from "./tile";
 import { permissionAllows } from "./share";
 
@@ -24,13 +25,27 @@ export function PeoplePanel(props: {
   waiting: Waiting[];
   locked: boolean;
   perms: Permissions;
+  code: string;
   onDecide: (id: string, admit: boolean) => void;
   onModerate: (body: ModerateBody) => Promise<void>;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [about, setAbout] = useState<{ id: string; name: string; account: boolean } | null>(null);
   const roleOf = (p: Participant) => p.attributes.role;
   const allowed = (key: (typeof PERMISSION_BOXES)[number]["key"]) =>
     key === "share" ? props.perms.share === "everyone" : props.perms[key];
+  if (about) {
+    const me = props.everyone.find((p) => p.isLocal);
+    return (
+      <ReportInCall
+        name={about.name}
+        code={props.code}
+        identity={about.id}
+        canBlock={about.account && me !== undefined && roleOf(me) !== "guest"}
+        onClose={() => setAbout(null)}
+      />
+    );
+  }
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 text-[0.9375rem]">
       {props.isMod && props.waiting.length > 0 ? (
@@ -111,7 +126,7 @@ export function PeoplePanel(props: {
                       .join(", ")}
                   </span>
                 </span>
-                {canManage ? (
+                {!p.isLocal ? (
                   <button
                     type="button"
                     aria-expanded={open === p.identity}
@@ -123,50 +138,68 @@ export function PeoplePanel(props: {
                   </button>
                 ) : null}
               </div>
-              {canManage && open === p.identity ? (
+              {!p.isLocal && open === p.identity ? (
                 <div className="ml-12 flex flex-wrap gap-x-4">
-                  {mic && !mic.isMuted ? (
-                    <button
-                      type="button"
-                      onClick={() => act("mute", mic.trackSid)}
-                      className="min-h-11 text-[#8ab4f8]"
-                    >
-                      Mute
-                    </button>
-                  ) : null}
-                  {cam && !cam.isMuted ? (
-                    <button
-                      type="button"
-                      onClick={() => act("stop_video", cam.trackSid)}
-                      className="min-h-11 text-[#8ab4f8]"
-                    >
-                      Stop video
-                    </button>
-                  ) : null}
-                  {!props.perms.unmute && r !== "cohost" ? (
-                    <button
-                      type="button"
-                      onClick={() => act(mayTalk ? "revoke_talk" : "allow_talk")}
-                      className="min-h-11 text-[#8ab4f8]"
-                    >
-                      {mayTalk ? "Stop letting talk" : "Allow to talk"}
-                    </button>
-                  ) : null}
-                  {props.isHost && r !== "guest" ? (
-                    <button
-                      type="button"
-                      onClick={() => act(r === "cohost" ? "uncohost" : "cohost")}
-                      className="min-h-11 text-[#8ab4f8]"
-                    >
-                      {r === "cohost" ? "Remove co-host" : "Make co-host"}
-                    </button>
+                  {canManage ? (
+                    <>
+                      {mic && !mic.isMuted ? (
+                        <button
+                          type="button"
+                          onClick={() => act("mute", mic.trackSid)}
+                          className="min-h-11 text-[#8ab4f8]"
+                        >
+                          Mute
+                        </button>
+                      ) : null}
+                      {cam && !cam.isMuted ? (
+                        <button
+                          type="button"
+                          onClick={() => act("stop_video", cam.trackSid)}
+                          className="min-h-11 text-[#8ab4f8]"
+                        >
+                          Stop video
+                        </button>
+                      ) : null}
+                      {!props.perms.unmute && r !== "cohost" ? (
+                        <button
+                          type="button"
+                          onClick={() => act(mayTalk ? "revoke_talk" : "allow_talk")}
+                          className="min-h-11 text-[#8ab4f8]"
+                        >
+                          {mayTalk ? "Stop letting talk" : "Allow to talk"}
+                        </button>
+                      ) : null}
+                      {props.isHost && r !== "guest" ? (
+                        <button
+                          type="button"
+                          onClick={() => act(r === "cohost" ? "uncohost" : "cohost")}
+                          className="min-h-11 text-[#8ab4f8]"
+                        >
+                          {r === "cohost" ? "Remove co-host" : "Make co-host"}
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => act("remove")}
+                        className="min-h-11 text-[#f28b82]"
+                      >
+                        Remove from meeting
+                      </button>
+                    </>
                   ) : null}
                   <button
                     type="button"
-                    onClick={() => act("remove")}
+                    onClick={() => {
+                      setOpen(null);
+                      setAbout({
+                        id: p.identity,
+                        name: p.name ?? "this person",
+                        account: r !== "guest",
+                      });
+                    }}
                     className="min-h-11 text-[#f28b82]"
                   >
-                    Remove from meeting
+                    {r === "guest" ? "Report" : "Block or report"}
                   </button>
                 </div>
               ) : null}

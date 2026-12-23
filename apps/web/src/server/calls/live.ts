@@ -113,6 +113,33 @@ export async function disconnectPerson(userId: string): Promise<number> {
   return calls;
 }
 
+/**
+ * After devices were signed out: their whiteboards close, and a call entered with one of those
+ * sign-ins ends there. What the person has open on other devices goes on.
+ */
+export async function dropSignedOut(userId: string) {
+  const prisma = db();
+  await closeSubjectConnections(userId);
+  const places = await prisma.meetingAttendee.findMany({
+    where: { userId, state: "admitted", sessionId: { not: null } },
+    orderBy: { updatedAt: "desc" },
+    take: 50,
+    select: {
+      id: true,
+      userId: true,
+      sessionId: true,
+      meeting: { select: { id: true, breakoutCount: true } },
+    },
+  });
+  const here = new Set(
+    (await prisma.session.findMany({ where: { userId }, select: { id: true } })).map((s) => s.id),
+  );
+  for (const p of places) {
+    if (here.has(p.sessionId!)) continue;
+    await disconnectAttendee(p.meeting, p);
+  }
+}
+
 /** People with the meeting's whiteboard open ask for access again. */
 export async function closeMeetingBoards(meetingId: string) {
   const board = await db().board.findUnique({ where: { meetingId }, select: { id: true } });
@@ -218,9 +245,15 @@ export async function reconcileRoom(room: string): Promise<number> {
   const allowed = meetingIsOpen(meeting)
     ? await prisma.meetingAttendee.findMany({
         where: { meetingId, id: { in: people.map((p) => p.identity) }, state: "admitted" },
-        select: { id: true, userId: true },
+        select: { id: true, userId: true, sessionId: true },
       })
     : [];
+  const signIns = allowed.map((a) => a.sessionId).filter((x): x is string => Boolean(x));
+  const signedIn = new Set(
+    (await prisma.session.findMany({ where: { id: { in: signIns } }, select: { id: true } })).map(
+      (s) => s.id,
+    ),
+  );
   const paused = new Set(
     (
       await prisma.user.findMany({
@@ -232,7 +265,12 @@ export async function reconcileRoom(room: string): Promise<number> {
       })
     ).map((u) => u.id),
   );
-  const ok = new Set(allowed.filter((a) => !a.userId || !paused.has(a.userId)).map((a) => a.id));
+  const ok = new Set(
+    allowed
+      .filter((a) => !a.userId || !paused.has(a.userId))
+      .filter((a) => !a.sessionId || signedIn.has(a.sessionId))
+      .map((a) => a.id),
+  );
   const strangers = people.filter((p) => !ok.has(p.identity));
   await Promise.all(
     strangers.map((p) => rooms.removeParticipant(room, p.identity).catch(() => undefined)),

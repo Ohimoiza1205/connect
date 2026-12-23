@@ -133,7 +133,7 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     }),
   ]);
 
-  const [memberships, posts, comments, materials] = await Promise.all([
+  const [memberships, posts, comments, materials, removedFrom] = await Promise.all([
     prisma.classMember.findMany({
       where: { userId },
       select: {
@@ -166,6 +166,10 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
         file: { select: { name: true } },
         classroom: { select: { name: true } },
       },
+    }),
+    prisma.classRemoval.findMany({
+      where: { userId },
+      select: { removedAt: true, classroom: { select: { name: true } } },
     }),
   ]);
 
@@ -313,7 +317,7 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
       path: "notes.json",
       data: json({ plans, notes: meetingNotes, todos, daysYouWereThere: visits }),
     },
-    { path: "classes.json", data: json({ memberships, posts, comments, materials }) },
+    { path: "classes.json", data: json({ memberships, posts, comments, materials, removedFrom }) },
     {
       path: "assignments.json",
       data: json({ assignmentsYouSet: assignmentsSet, yourWork: submissions }),

@@ -44,6 +44,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   // Classes (Phase 11): names, members, posts, comments, materials and files are content.
   Classroom: "content",
   ClassMember: "content",
+  ClassRemoval: "content",
   ClassInvite: "content",
   ClassPost: "content",
   ClassComment: "content",

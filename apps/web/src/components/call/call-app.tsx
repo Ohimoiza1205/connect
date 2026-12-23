@@ -192,7 +192,18 @@ export function CallApp(props: {
         invited={props.invited}
         className={props.classroom?.name ?? null}
         onMove={(choices, arrival) => void enter(choices, arrival, 30)}
-        onLeave={(reason) =>
+        onLeave={(reason) => {
+          // Signing out this device from another one also ends the call here (D-063).
+          if (reason === "removed" && !props.isGuest) {
+            void fetch("/api/me/pulse", { cache: "no-store" })
+              .then((r) => {
+                if (r.status !== 401) return;
+                setPhase((p) =>
+                  p.kind === "done" ? { ...p, message: "This device was signed out" } : p,
+                );
+              })
+              .catch(() => undefined);
+          }
           setPhase({
             kind: "done",
             message: {
@@ -206,8 +217,8 @@ export function CallApp(props: {
             rejoin: reason === "left" || reason === "error",
             inside: reason !== "removed",
             lost: reason === "error",
-          })
-        }
+          });
+        }}
       />
     );
   }
@@ -293,6 +304,12 @@ export function CallApp(props: {
               Notes, to-dos and whiteboard
             </Link>
           ) : null}
+          <p className="mt-6 text-sm text-text-2">
+            Did someone make you uncomfortable?{" "}
+            <Link href={props.isGuest ? "/contact" : "/report"} className="text-accent underline">
+              {props.isGuest ? "Write to us" : "Block or report them"}
+            </Link>
+          </p>
         </div>
       </Frame>
     );

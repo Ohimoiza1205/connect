@@ -46,6 +46,7 @@ model User {
   boardMemberships  BoardMember[]
   ownedClasses      Classroom[]
   classMemberships  ClassMember[]
+  classRemovals     ClassRemoval[]
   classPosts        ClassPost[]
   classComments     ClassComment[]
   classMaterials    ClassMaterial[]
@@ -477,26 +478,28 @@ model TipDismissal {
 /// One person's place in a meeting (Phase 08): waiting in the lobby, admitted, denied or removed.
 /// Guests have no userId; their browser holds a random key whose hash is keyHash.
 model MeetingAttendee {
-  id          String   @id
+  id          String    @id
   meetingId   String
-  meeting     Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  meeting     Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
   userId      String?
   displayName String
   /// "host", "cohost" (signed-in people only, Phase 14), "participant" or "guest".
   role        String
   /// "waiting", "admitted", "denied", "removed" or "ended" (was there when the host ended it).
   state       String
-  keyHash     String?  @unique
+  keyHash     String?   @unique
   /// The breakout room this person is in (1 to breakoutCount), or null for the main room.
   breakout    Int?
   /// When this person raised their hand in that breakout room, until it is dealt with (D-055).
   handAt      DateTime?
   /// The host let this person talk while unmuting is turned off for participants.
-  talkAllowed Boolean  @default(false)
+  talkAllowed Boolean   @default(false)
   /// Was removed from an earlier session (D-056): waits for the host, whatever the settings say.
-  askFirst    Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  askFirst    Boolean   @default(false)
+  /// The sign-in used to enter. When that device is signed out, it leaves the call (D-063).
+  sessionId   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   @@unique([meetingId, userId])
   @@index([userId])
@@ -598,6 +601,7 @@ model Classroom {
 
   members     ClassMember[]
   invites     ClassInvite[]
+  removals    ClassRemoval[]
   posts       ClassPost[]
   materials   ClassMaterial[]
   assignments Assignment[]
@@ -621,6 +625,20 @@ model ClassMember {
   @@unique([classId, userId])
   @@index([userId, state])
   @@map("class_member")
+}
+
+/// A person a teacher removed, not one who left (D-063). Until a teacher approves or invites them
+/// again, the class code only lets them ask.
+model ClassRemoval {
+  classId   String
+  classroom Classroom @relation(fields: [classId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  removedAt DateTime  @default(now())
+
+  @@id([classId, userId])
+  @@index([userId])
+  @@map("class_removal")
 }
 
 /// An email invitation to a class. Only the token's hash is stored.
@@ -935,26 +953,32 @@ model UserBlock {
 
 /// A report about a person (COM-05). The excerpt is what the reporter chose to send to staff.
 model UserReport {
-  id         String    @id
+  id            String    @id
   /// Null once that account is erased. The report stays: deleting an account must not delete the
   /// evidence against it, or the case someone else made.
-  reporterId String?
-  reporter   User?     @relation("reporter", fields: [reporterId], references: [id], onDelete: SetNull)
-  targetId   String?
-  target     User?     @relation("reported", fields: [targetId], references: [id], onDelete: SetNull)
+  reporterId    String?
+  reporter      User?     @relation("reporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  targetId      String?
+  target        User?     @relation("reported", fields: [targetId], references: [id], onDelete: SetNull)
   /// "harassment", "spam", "inappropriate", "safety" or "other".
-  reason     String
-  details    String?
+  reason        String
+  details       String?
+  /// Where they met, such as "Class: Chemistry". Names and titles only.
+  place         String?
+  /// The name a person without an account typed, when one of the two had none. Then the id is null
+  /// from the start; otherwise null means that the account was erased.
+  reporterGuest String?
+  targetGuest   String?
   /// Text of the reported message, copied with the reporter's consent.
-  excerpt    String?
+  excerpt       String?
   /// "open" or "closed".
-  status     String    @default("open")
-  createdAt  DateTime  @default(now())
-  closedAt   DateTime?
+  status        String    @default("open")
+  createdAt     DateTime  @default(now())
+  closedAt      DateTime?
   /// "paused" or "no_action", what staff wrote about it, and who decided.
-  outcome    String?
-  note       String?
-  closedById String?
+  outcome       String?
+  note          String?
+  closedById    String?
 
   @@index([status, createdAt])
   @@index([targetId])

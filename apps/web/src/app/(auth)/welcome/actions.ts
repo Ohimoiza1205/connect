@@ -7,7 +7,7 @@ import { serverEnv } from "@/lib/env";
 import { ADULT_AGE, ageFromMonthYear, ageOutcome, todayUtc } from "@/server/age";
 import { audit } from "@/server/audit";
 import { recordSignupConsent } from "@/server/consent";
-import { normaliseEmail, randomToken, sha256 } from "@/server/crypto";
+import { normaliseEmail, sameMailbox, randomToken, sha256 } from "@/server/crypto";
 import { cleanName } from "@/server/auth";
 import { codeKeyPrefix } from "@/server/sign-in-limits";
 import { db } from "@/server/db";
@@ -17,6 +17,9 @@ import { getSession } from "@/server/session";
 
 export type OnboardingResult =
   { ok: true; next: "home" | "guardian" } | { ok: false; error: string };
+
+/** On this browser, a new account can be made again after a day. */
+const TRY_LATER = "connect_try_later";
 
 const aboutSchema = z.object({
   name: z
@@ -81,7 +84,17 @@ export async function completeOnboarding(input: {
 
   const age = ageFromMonthYear({ y: year, m: month }, today);
   const outcome = ageOutcome(age);
-  if (outcome === "too_young") {
+  const jar = await cookies();
+  if (outcome === "too_young" || jar.has(TRY_LATER)) {
+    // Without this, the answer to "you are too young" is another birthday. It holds no date and no
+    // name, and stops only new accounts (D-063).
+    jar.set(TRY_LATER, "1", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/welcome",
+      maxAge: 86_400,
+    });
     await eraseUnderAge(session.user.id, session.user.email);
     // A server redirect, not a client step: clearing the cookies makes Next re-render this
     // route, and without a session the welcome page would send them to sign in instead.
@@ -125,7 +138,7 @@ export async function requestGuardian(
   }
   const email = z.email().safeParse(normaliseEmail(guardianEmail));
   if (!email.success) return { ok: false, error: "Please enter a valid email address." };
-  if (email.data === normaliseEmail(session.user.email)) {
+  if (sameMailbox(email.data, session.user.email)) {
     return { ok: false, error: "Please use your parent or guardian's own email address." };
   }
   const prisma = db();

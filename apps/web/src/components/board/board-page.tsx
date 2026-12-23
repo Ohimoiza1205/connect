@@ -157,7 +157,7 @@ export function BoardPage(props: BoardPageProps) {
             Share
           </Button>
         ) : null}
-        {canDraw || props.canExport ? (
+        {canDraw || props.canExport || props.role !== "owner" ? (
           <Menu
             label="Board menu"
             side="bottom"
@@ -186,6 +186,11 @@ export function BoardPage(props: BoardPageProps) {
                 <MenuButton onClick={() => download("svg")}>Download for printing (SVG)</MenuButton>
               </>
             ) : null}
+            {props.role === "owner" && !props.sharing ? null : (
+              <MenuButton onClick={() => router.push("/report")}>
+                Block or report someone
+              </MenuButton>
+            )}
           </Menu>
         ) : null}
         <input

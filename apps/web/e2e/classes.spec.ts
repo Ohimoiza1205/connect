@@ -138,7 +138,7 @@ test("a teacher runs a class and students join, read, comment and download", asy
   const inviteLink = /(https?:\/\/\S+\/classes\/invite\/\S+)/.exec(mail.text)![1]!;
   await s.page.goto(new URL(inviteLink).pathname);
   await s.page.getByRole("button", { name: "Accept and join" }).click();
-  await expect(s.page.getByText(`This invitation is for ${coEmail}.`)).toBeVisible();
+  await expect(s.page.getByText(/sent to another email address/)).toBeVisible();
   const ctxCo = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
   const co = await ctxCo.newPage();
   await signIn(co, coEmail);

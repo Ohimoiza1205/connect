@@ -10,6 +10,20 @@ export function randomToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
+/**
+ * Whether two addresses surely reach the same person: "ana+mum@..." is ana's own mailbox, and Gmail
+ * ignores dots. A second mailbox cannot be told apart. This is a speed bump, not proof (D-063).
+ */
+export function sameMailbox(a: string, b: string): boolean {
+  const plain = (email: string) => {
+    const [name = "", domain = ""] = normaliseEmail(email).split("@");
+    const own = name.split("+")[0]!;
+    const gmail = domain === "gmail.com" || domain === "googlemail.com";
+    return gmail ? `${own.replaceAll(".", "")}@gmail.com` : `${own}@${domain}`;
+  };
+  return plain(a) === plain(b);
+}
+
 /** Normalise an email address for comparison and hashing. */
 export function normaliseEmail(email: string): string {
   return email.trim().toLowerCase();

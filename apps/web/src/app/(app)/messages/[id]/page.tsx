@@ -137,7 +137,8 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                     Block {other.name}
                   </Button>
                   <p className="text-sm text-text-2">
-                    Blocked people cannot message or call you. They are not told.
+                    Blocked people cannot message, call or invite you. They are not told. You may
+                    still see each other in classes and group meetings.
                   </p>
                 </form>
               )}

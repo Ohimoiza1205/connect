@@ -56,6 +56,19 @@ const faqs: { q: string; a: ReactNode }[] = [
     ),
   },
   {
+    q: "What if someone bothers me?",
+    a: (
+      <>
+        In a call, open People, then the three dots beside their name. Everywhere else, open{" "}
+        <Link href="/report" className="text-accent underline">
+          Block or report someone
+        </Link>
+        . A person reads every report, and the other person is not told. In danger, call your local
+        emergency number first.
+      </>
+    ),
+  },
+  {
     q: "Does the website work with a keyboard and screen reader?",
     a: (
       <>

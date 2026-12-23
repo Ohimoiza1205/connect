@@ -1,4 +1,5 @@
 import "server-only";
+import { blockersOf } from "../messages/service";
 import { moveDay } from "./notebook";
 import { planDay } from "./notebook-rules";
 import { notify } from "../notify/service";
@@ -129,15 +130,6 @@ async function linkAccounts(emails: string[]): Promise<Map<string, string>> {
     select: { id: true, email: true },
   });
   return new Map(users.map((u) => [normaliseEmail(u.email), u.id]));
-}
-
-/** Of these addresses, the ones whose owner blocked the host: they hear nothing, by email either. */
-async function blockersOf(hostId: string, emails: string[]): Promise<Set<string>> {
-  const rows = await db().userBlock.findMany({
-    where: { blockedId: hostId, blocker: { email: { in: emails } } },
-    select: { blocker: { select: { email: true } } },
-  });
-  return new Set(rows.map((r) => normaliseEmail(r.blocker.email)));
 }
 
 /**

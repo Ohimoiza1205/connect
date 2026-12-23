@@ -1,4 +1,5 @@
 import "server-only";
+import { SESSION_GAP_MS } from "../calls/session";
 import { randomUUID } from "node:crypto";
 import type { DirectCall } from "@/generated/prisma/client";
 import { endMeeting } from "../calls/attendees";
@@ -118,6 +119,19 @@ export async function expireCalls(now = new Date()) {
     });
     if (r.count > 0) await tellMissed(c);
   }
+  // Both closed the page instead of hanging up. The call is over, so its link must not stay a
+  // private room for the two (D-063). The once-a-minute check keeps seenLiveAt fresh meanwhile.
+  const quiet = new Date(now.getTime() - SESSION_GAP_MS);
+  const left = await prisma.meeting.findMany({
+    where: {
+      kind: "call",
+      status: { not: "ended" },
+      createdAt: { lt: quiet },
+      OR: [{ seenLiveAt: null }, { seenLiveAt: { lt: quiet } }],
+    },
+    take: 200,
+  });
+  for (const m of left) await endMeeting(m);
 }
 
 async function tellMissed(c: {

@@ -60,9 +60,7 @@ export default async function PrivacySettingsPage() {
           Blocked people
         </h2>
         {blocked.length === 0 ? (
-          <p className="text-text-2">
-            You have not blocked anyone. You can block someone from a conversation in Messages.
-          </p>
+          <p className="text-text-2">You have not blocked anyone.</p>
         ) : (
           <ul className="divide-y divide-border-subtle border-y border-border-subtle">
             {blocked.map((b) => (
@@ -80,6 +78,12 @@ export default async function PrivacySettingsPage() {
             ))}
           </ul>
         )}
+        <Link
+          href="/report"
+          className="inline-flex min-h-12 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
+        >
+          Block or report someone
+        </Link>
       </section>
       <section aria-labelledby="consent-h" className="space-y-3">
         <h2 id="consent-h" className="text-xl font-semibold">

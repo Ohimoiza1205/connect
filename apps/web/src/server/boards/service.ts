@@ -1,4 +1,5 @@
 import "server-only";
+import { blockBetween } from "../messages/service";
 import { randomUUID } from "node:crypto";
 import * as Y from "yjs";
 import type { Board, Prisma } from "@/generated/prisma/client";
@@ -58,7 +59,13 @@ export async function listBoards(userId: string): Promise<BoardListItem[]> {
       where: {
         userId,
         OR: [{ role: null }, { role: { not: "removed" } }],
-        board: { linkAccess: { not: "none" } },
+        board: {
+          linkAccess: { not: "none" },
+          owner: {
+            blocking: { none: { blockedId: userId } },
+            blockedBy: { none: { blockerId: userId } },
+          },
+        },
       },
       orderBy: { openedAt: "desc" },
       take: 200,
@@ -278,9 +285,12 @@ export async function openBoard(
   const member = await prisma.boardMember.findUnique({
     where: { boardId_userId: { boardId, userId: user.id } },
   });
-  const viaLink = roleOf(board, user.id, member?.role ?? null);
+  // A block closes what the two share by link or by name. A class's board stays: a block must not
+  // shut a student out of their lesson (D-063). Unblocking brings the access back by itself.
+  const given = (await blockBetween(board.ownerId, user.id)) ? "removed" : (member?.role ?? null);
+  const viaLink = roleOf(board, user.id, given);
   const classRole = await classRoleForBoard(boardId, user.id);
-  const role = roleOf(board, user.id, member?.role ?? null, classRole);
+  const role = roleOf(board, user.id, given, classRole);
   if (!role) return null;
   // Only opening by link adds the person to the board's list of people.
   const locked = await handedIn(board);
@@ -371,7 +381,8 @@ export async function boardAccessNow(
       where: { boardId_userId: { boardId, userId: subject } },
       select: { role: true },
     });
-    role = roleOf(board, subject, member?.role ?? null, await classRoleForBoard(boardId, subject));
+    const given = (await blockBetween(board.ownerId, subject)) ? "removed" : (member?.role ?? null);
+    role = roleOf(board, subject, given, await classRoleForBoard(boardId, subject));
   }
   if (!role) return "none";
   const locked = !board.meeting && (await handedIn(board));
@@ -457,9 +468,21 @@ export async function saveVersion(opts: {
     },
     select: { id: true, createdAt: true },
   });
-  // Keep the newest manual versions; automatic ones are pruned by the sync server.
+  // Keep the newest of the owner's versions and the newest of everyone else's, apart: someone with
+  // a link must not be able to push out what the owner kept. Automatic ones are pruned by the sync
+  // server.
+  const { ownerId } = await prisma.board.findUniqueOrThrow({
+    where: { id: opts.boardId },
+    select: { ownerId: true },
+  });
   const old = await prisma.boardVersion.findMany({
-    where: { boardId: opts.boardId, kind: { not: "auto" } },
+    where: {
+      boardId: opts.boardId,
+      kind: { not: "auto" },
+      ...(opts.userId === ownerId
+        ? { createdById: ownerId }
+        : { OR: [{ createdById: null }, { createdById: { not: ownerId } }] }),
+    },
     orderBy: { createdAt: "desc" },
     skip: MAX_MANUAL_VERSIONS,
     select: { id: true },
