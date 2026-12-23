@@ -433,6 +433,27 @@ form[aria-busy="true"] button[type="submit"] {
   ) {
   display: none;
 }
+/* "Page 2 of 4", clear of the tools on every size of screen. */
+[data-board-pages] {
+  bottom: 1rem;
+  left: 50%;
+  translate: -50%;
+}
+[data-board-canvas]:has(.App-bottom-bar) [data-board-pages] {
+  bottom: 4.75rem;
+}
+/* A phone on its side has no height to give away: beside the menu button, in the same bar. */
+@media (max-height: 500px) {
+  [data-board-canvas]:has(.App-bottom-bar) [data-board-pages] {
+    bottom: 1rem;
+    left: 27%;
+    border-color: transparent;
+    box-shadow: none;
+  }
+}
+[data-board-canvas]:has(.App-mobile-menu) [data-board-pages] {
+  display: none;
+}
 @media (max-width: 640px) {
   [data-board-canvas] .excalidraw .App-toolbar .ToolIcon__icon {
     width: 2.75rem;

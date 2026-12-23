@@ -51,6 +51,50 @@ export function lookAt(
   return { zoom, scrollX, scrollY: Math.min(middle ?? Infinity, TOP / zoom - top) };
 }
 
+type Drawn = Box & { type: string; locked?: boolean };
+
+/** The pages on a board, in the order of reading: down, and then the next pile to the right. */
+export function pagesOf<T extends Drawn>(drawn: readonly T[]): T[] {
+  const pages = drawn.filter((e) => e.type === "image" && (e.locked || e.height >= 1000));
+  const piles: T[][] = [];
+  for (const p of pages.toSorted((a, b) => a.x - b.x)) {
+    const pile = piles.at(-1);
+    if (pile && p.x - pile[0]!.x < p.width / 2) pile.push(p);
+    else piles.push([p]);
+  }
+  return piles.flatMap((pile) => pile.sort((a, b) => a.y - b.y));
+}
+
+/** The page that somebody reads: the one under the tools, or else the nearest. */
+export function pageInView(pages: readonly Box[], v: View): number {
+  const x = v.width / 2 / v.zoom.value - v.scrollX;
+  const y = Math.min(TOP + 60, v.height / 2) / v.zoom.value - v.scrollY;
+  const away = (at: number, from: number, size: number) => Math.max(from - at, at - from - size, 0);
+  const far = pages.map((p) => away(x, p.x, p.width) + away(y, p.y, p.height));
+  return far.indexOf(Math.min(...far));
+}
+
+/**
+ * A page as wide as the screen, from its top. With `keep`, whoever made it larger keeps that. `left` is the room
+ * that the colours take on a computer.
+ */
+export function lookAtPage(
+  p: Box,
+  v: Omit<View, "scrollX" | "scrollY">,
+  left = SIDE,
+  keep = false,
+) {
+  const wide = Math.max(0.1, Math.min(1, (v.width - left - SIDE) / Math.max(p.width, 1)));
+  const zoom = keep ? Math.max(wide, Math.min(v.zoom.value, 4 * wide)) : wide;
+  const middle = (left + v.width - SIDE) / 2 / zoom - (p.x + p.width / 2);
+  return {
+    zoom,
+    // Larger than the screen: from the left, where the writing starts.
+    scrollX: zoom > wide ? left / zoom - p.x : middle,
+    scrollY: TOP / zoom - p.y,
+  };
+}
+
 /** Moves a board to such a place. */
 export function goTo(
   api: {

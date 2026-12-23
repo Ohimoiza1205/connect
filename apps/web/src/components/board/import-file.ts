@@ -1,6 +1,7 @@
 "use client";
 import { openPdf } from "@/lib/pdf";
-import { goTo, lookAt } from "./view";
+import { panelRoom } from "./page-arrows";
+import { goTo, lookAt, lookAtPage } from "./view";
 import { loadExcalidraw } from "./asset-path";
 import type {
   BinaryFileData,
@@ -141,7 +142,9 @@ export async function importFile(
   api.addFiles(files);
   const added = convertToExcalidrawElements(skeletons);
   api.updateScene({ elements: [...existing, ...added] });
-  const place = lookAt(added, api.getAppState());
+  const v = api.getAppState();
+  const place =
+    pages.length > 1 ? lookAtPage(added[0]!, v, panelRoom(v.width, false)) : lookAt(added, v);
   if (place) goTo(api, place);
   else api.scrollToContent(added, { fitToViewport: true });
   return { ok: true, pages: pages.length, truncated };

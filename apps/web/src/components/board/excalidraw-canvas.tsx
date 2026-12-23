@@ -16,7 +16,8 @@ import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
 import { fixPages, hasFixedPages } from "./pages";
-import { allInView, goTo, lookAt } from "./view";
+import { PageArrows, panelRoom } from "./page-arrows";
+import { allInView, goTo, lookAt, lookAtPage, pagesOf } from "./view";
 
 /** Pointer colours for other people, from the design system's data colours. */
 const COLORS = ["#1d5bd6", "#0f7b5f", "#b4540a", "#8a3ffc", "#c8302a", "#00708a", "#6b6b00"];
@@ -171,7 +172,12 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           requestAnimationFrame(() => {
             if (closed || finish) return;
             const drawn = api.getSceneElements();
-            const place = lookAt(drawn, api.getAppState());
+            const v = api.getAppState();
+            const pages = pagesOf(drawn);
+            const place =
+              pages.length > 1
+                ? lookAtPage(pages[0]!, v, panelRoom(v.width, readOnly))
+                : lookAt(drawn, v);
             if (place) goTo(api, place);
             else if (drawn.length > 0) api.scrollToContent(drawn, { fitToContent: true });
             // An empty board waits for the first stroke, so the pen is ready.
@@ -273,7 +279,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
   return (
     <div
       ref={wrap}
-      className="h-full w-full"
+      className="relative h-full w-full"
       data-board-canvas
       onClick={(e) => {
         // On a phone the panel covers the drawing: with a color picked, it is done.
@@ -340,6 +346,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           {readOnly ? null : <MainMenu.DefaultItems.ChangeCanvasBackground />}
         </MainMenu>
       </Excalidraw>
+      {api ? <PageArrows api={api} readOnly={readOnly} /> : null}
     </div>
   );
 }
