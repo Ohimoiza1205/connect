@@ -31,7 +31,7 @@ async function pageRefused(page: Page, path: string, secret: string) {
 
 async function apiRefused(
   page: Page,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PATCH",
   path: string,
   data?: unknown,
 ): Promise<void> {
@@ -39,7 +39,7 @@ async function apiRefused(
   const res =
     method === "GET"
       ? await page.request.get(path)
-      : await page.request.post(path, { data: data ?? {}, headers: { origin } });
+      : await page.request.fetch(path, { method, data: data ?? {}, headers: { origin } });
   expect(
     { path, status: REFUSED.includes(res.status()) },
     `${method} ${path} -> ${res.status()}`,
@@ -135,6 +135,15 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/lobby`);
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/breakouts`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/breakouts`, { count: 2 });
+  await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/notes`);
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/notes`, {
+    kind: "note",
+    text: "mine now",
+  });
+  await apiRefused(x.page, "PATCH", "/api/me/todos", {
+    id: "00000000-0000-4000-8000-000000000000",
+    action: "done",
+  });
   await apiRefused(x.page, "POST", "/api/jobs/tick");
   await apiRefused(x.page, "GET", "/api/calendar/not-a-real-token");
 

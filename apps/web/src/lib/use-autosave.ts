@@ -38,6 +38,7 @@ export function useAutosave(url: string) {
   return {
     state,
     change: (value: unknown) => saver.change(value),
+    flush: () => saver.flush(),
     settle: () => saver.settle(),
   };
 }

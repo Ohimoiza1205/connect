@@ -1,0 +1,365 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { meetingByCode, type MeetingWithInvites } from "../calls/attendees";
+import { effectiveRole, isModerator, meetingIsOpen } from "../calls/rules";
+import { normaliseEmail } from "../crypto";
+import { db } from "../db";
+import { mayContact } from "../messages/rules";
+import { notesDay, planDay, readableDays } from "./notebook-rules";
+import { utcToZoned } from "./time";
+
+/**
+ * What people write down in a meeting (D-047): the host's plan, notes and to-dos, kept with the
+ * day they belong to. Guests have no account to keep anything for, so they see none of it.
+ */
+
+export const LIMITS = { plan: 2000, note: 1000, todo: 200, notesPerDay: 300, todosPerDay: 100 };
+/** Days shown at once, newest first. */
+const DAYS_SHOWN = 12;
+
+type Viewer = { id: string; name: string; email: string };
+
+export type NotebookTodo = {
+  id: string;
+  text: string;
+  ownerId: string;
+  owner: string;
+  dueOn: string | null;
+  done: boolean;
+  declined: boolean;
+  mine: boolean;
+  /** May tick it: the person doing it, or a host. */
+  mayTick: boolean;
+  /** Someone else gave it to me, so I can say no. */
+  mayDecline: boolean;
+  mayDelete: boolean;
+};
+
+export type NotebookDay = {
+  day: string;
+  plan: string;
+  notes: { id: string; text: string; by: string; mayDelete: boolean }[];
+  todos: NotebookTodo[];
+};
+
+export type NotebookData = {
+  me: string;
+  isMod: boolean;
+  mayWrite: boolean;
+  /** The day new notes go to, and the day the host is planning. */
+  day: string;
+  planDay: string;
+  days: NotebookDay[];
+  /** People a to-do can be given to, me first. */
+  people: { id: string; name: string }[];
+};
+
+export type Access = {
+  meeting: MeetingWithInvites;
+  me: Viewer;
+  isMod: boolean;
+  mayWrite: boolean;
+  range: { from: string; to: string };
+  day: string;
+  planDay: string;
+};
+
+/** What this person may do with a meeting's notes, or null when the meeting is not theirs. */
+export async function notebookAccess(
+  code: string,
+  me: Viewer,
+  now = new Date(),
+): Promise<Access | null> {
+  const m = await meetingByCode(code);
+  if (!m || m.kind === "call") return null;
+  const prisma = db();
+  const email = normaliseEmail(me.email);
+  const [place, invite, member] = await Promise.all([
+    prisma.meetingAttendee.findUnique({
+      where: { meetingId_userId: { meetingId: m.id, userId: me.id } },
+    }),
+    m.invites.some((i) => i.userId === me.id || i.email === email)
+      ? prisma.meetingInvite.findFirst({
+          where: { meetingId: m.id, OR: [{ userId: me.id }, { email }] },
+          select: { createdAt: true },
+        })
+      : null,
+    m.classroom?.id
+      ? prisma.classMember.findFirst({
+          where: { classId: m.classroom.id, userId: me.id, state: "active" },
+          select: { createdAt: true },
+        })
+      : null,
+  ]);
+  const isHost = m.hostId === me.id;
+  // The same line as meetingForViewer: a host's decision outlives an invitation, and a class
+  // meeting belongs to the class.
+  if (!isHost && (place?.state === "removed" || place?.state === "denied")) return null;
+  const came = place?.state === "admitted" || place?.state === "ended" ? place : null;
+  const mod =
+    isHost ||
+    isModerator(
+      effectiveRole(m, { userId: me.id, role: came?.state === "admitted" ? came.role : "" }),
+    );
+  const since = m.classroom ? member?.createdAt : invite?.createdAt;
+  const range = readableDays(
+    {
+      isHost,
+      memberSince: since ?? null,
+      cameFrom: m.classroom ? null : (came?.createdAt ?? null),
+      cameTo: m.classroom ? null : (came?.updatedAt ?? null),
+    },
+    m.timeZone,
+  );
+  if (!range) return null;
+  const day = notesDay(m, now);
+  const open = meetingIsOpen(m);
+  const inCall = place?.state === "admitted" && open && day >= range.from && day <= range.to;
+  return {
+    meeting: m,
+    me,
+    isMod: mod,
+    mayWrite: mod || (inCall && m.chatAllowed),
+    range,
+    day,
+    planDay: planDay(m, now),
+  };
+}
+
+/** Everything this person may read, newest day first. */
+export async function readNotebook(a: Access): Promise<NotebookData> {
+  const prisma = db();
+  const days = await prisma.meetingDay.findMany({
+    where: { meetingId: a.meeting.id, day: { gte: a.range.from, lte: a.range.to } },
+    orderBy: { day: "desc" },
+    take: DAYS_SHOWN,
+    include: {
+      notes: {
+        orderBy: { createdAt: "asc" },
+        select: { id: true, text: true, authorId: true, author: { select: { name: true } } },
+      },
+      todos: { orderBy: { createdAt: "asc" }, include: { owner: { select: { name: true } } } },
+    },
+  });
+  return {
+    me: a.me.id,
+    isMod: a.isMod,
+    mayWrite: a.mayWrite,
+    day: a.day,
+    planDay: a.planDay,
+    days: days
+      .map((d) => ({
+        day: d.day,
+        plan: d.plan,
+        notes: d.notes.map((n) => ({
+          id: n.id,
+          text: n.text,
+          by: n.author.name,
+          mayDelete: a.isMod || n.authorId === a.me.id,
+        })),
+        todos: d.todos
+          // Said no to: only the people who need to give it to someone else still see it.
+          .filter((t) => !t.declinedAt || a.isMod || t.giverId === a.me.id)
+          .map((t) => {
+            const mine = t.ownerId === a.me.id;
+            return {
+              id: t.id,
+              text: t.text,
+              ownerId: t.ownerId,
+              owner: t.owner.name,
+              dueOn: t.dueOn,
+              done: t.doneAt !== null,
+              declined: t.declinedAt !== null,
+              mine,
+              mayTick: !t.declinedAt && (mine || a.isMod),
+              mayDecline: mine && t.giverId !== a.me.id && !t.doneAt && !t.declinedAt,
+              mayDelete: a.isMod || t.giverId === a.me.id,
+            };
+          }),
+      }))
+      .filter((d) => d.plan || d.notes.length || d.todos.length),
+    people: a.mayWrite ? [{ id: a.me.id, name: a.me.name }, ...(await helpers(a))] : [],
+  };
+}
+
+/**
+ * Who else a to-do can be given to. Only a host may give one, to people who came, and only to
+ * someone they could also write to: an adult cannot put a task on the list of a child they share
+ * no class with.
+ */
+async function helpers(a: Access): Promise<{ id: string; name: string }[]> {
+  if (!a.isMod) return [];
+  const prisma = db();
+  const places = await prisma.meetingAttendee.findMany({
+    where: {
+      meetingId: a.meeting.id,
+      userId: { not: a.me.id },
+      state: { in: ["admitted", "ended"] },
+    },
+    orderBy: { updatedAt: "desc" },
+    take: 200,
+    select: { userId: true },
+  });
+  const ids = places.map((p) => p.userId).filter((x): x is string => x !== null);
+  if (ids.length === 0) return [];
+  const [me, users, blocks, shared] = await Promise.all([
+    prisma.user.findUnique({ where: { id: a.me.id }, select: { isMinor: true } }),
+    prisma.user.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true,
+        name: true,
+        isMinor: true,
+        status: true,
+        deletionRequestedAt: true,
+      },
+      orderBy: { name: "asc" },
+    }),
+    prisma.userBlock.findMany({
+      where: {
+        OR: [
+          { blockerId: a.me.id, blockedId: { in: ids } },
+          { blockedId: a.me.id, blockerId: { in: ids } },
+        ],
+      },
+      select: { blockerId: true, blockedId: true },
+    }),
+    prisma.classMember.findMany({
+      where: {
+        userId: { in: ids },
+        state: "active",
+        classroom: { archivedAt: null, members: { some: { userId: a.me.id, state: "active" } } },
+      },
+      select: { userId: true },
+    }),
+  ]);
+  const blocked = new Set(blocks.flatMap((b) => [b.blockerId, b.blockedId]));
+  const classmates = new Set(shared.map((s) => s.userId));
+  return users
+    .filter(
+      (u) =>
+        mayContact({
+          self: false,
+          blockedEitherWay: blocked.has(u.id),
+          otherActive: u.status === "active" && !u.deletionRequestedAt,
+          shareClass: classmates.has(u.id),
+          bothAdults: !me?.isMinor && !u.isMinor,
+        }).ok,
+    )
+    .map((u) => ({ id: u.id, name: u.name }));
+}
+
+async function openDay(meetingId: string, day: string) {
+  return db().meetingDay.upsert({
+    where: { meetingId_day: { meetingId, day } },
+    create: { id: randomUUID(), meetingId, day },
+    update: {},
+    select: { id: true },
+  });
+}
+
+export type Written = "ok" | "forbidden" | "full" | "not_theirs";
+
+export async function savePlan(a: Access, day: string, plan: string): Promise<Written> {
+  if (!a.isMod || (day !== a.day && day !== a.planDay)) return "forbidden";
+  await db().meetingDay.upsert({
+    where: { meetingId_day: { meetingId: a.meeting.id, day } },
+    create: { id: randomUUID(), meetingId: a.meeting.id, day, plan },
+    update: { plan },
+  });
+  return "ok";
+}
+
+export async function addNote(a: Access, text: string): Promise<Written> {
+  if (!a.mayWrite) return "forbidden";
+  const { id: dayId } = await openDay(a.meeting.id, a.day);
+  if ((await db().meetingNote.count({ where: { dayId } })) >= LIMITS.notesPerDay) return "full";
+  await db().meetingNote.create({ data: { id: randomUUID(), dayId, authorId: a.me.id, text } });
+  return "ok";
+}
+
+export async function addTodo(
+  a: Access,
+  t: { text: string; ownerId: string; dueOn: string | null },
+): Promise<Written> {
+  if (!a.mayWrite) return "forbidden";
+  if (t.ownerId !== a.me.id && !(await helpers(a)).some((p) => p.id === t.ownerId))
+    return "not_theirs";
+  const { id: dayId } = await openDay(a.meeting.id, a.day);
+  if ((await db().meetingTodo.count({ where: { dayId } })) >= LIMITS.todosPerDay) return "full";
+  await db().meetingTodo.create({
+    data: { id: randomUUID(), dayId, giverId: a.me.id, ...t },
+  });
+  return "ok";
+}
+
+/** Tick or untick a to-do: the person doing it, or a host of a meeting they can still open. */
+export async function tickTodo(a: Access, id: string, done: boolean): Promise<Written> {
+  const { count } = await db().meetingTodo.updateMany({
+    where: {
+      id,
+      day: { meetingId: a.meeting.id },
+      declinedAt: null,
+      ...(a.isMod ? {} : { ownerId: a.me.id }),
+    },
+    data: { doneAt: done ? new Date() : null },
+  });
+  return count ? "ok" : "forbidden";
+}
+
+/** Delete a note or a to-do: whoever wrote it, or a host. */
+export async function removeEntry(a: Access, kind: "note" | "todo", id: string): Promise<Written> {
+  const prisma = db();
+  const day = { meetingId: a.meeting.id };
+  const { count } =
+    kind === "note"
+      ? await prisma.meetingNote.deleteMany({
+          where: { id, day, ...(a.isMod ? {} : { authorId: a.me.id }) },
+        })
+      : await prisma.meetingTodo.deleteMany({
+          where: { id, day, ...(a.isMod ? {} : { giverId: a.me.id }) },
+        });
+  return count ? "ok" : "forbidden";
+}
+
+/**
+ * My own list. These work without the meeting: someone who was removed from it, or left the
+ * class, can still finish or refuse what is on their list.
+ */
+export async function openTodosFor(userId: string, take = 10) {
+  return db().meetingTodo.findMany({
+    where: { ownerId: userId, doneAt: null, declinedAt: null },
+    orderBy: [{ dueOn: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
+    take,
+    select: {
+      id: true,
+      text: true,
+      dueOn: true,
+      day: { select: { meeting: { select: { id: true, title: true } } } },
+    },
+  });
+}
+
+export async function finishMyTodo(userId: string, id: string, done: boolean): Promise<boolean> {
+  const { count } = await db().meetingTodo.updateMany({
+    where: { id, ownerId: userId, declinedAt: null },
+    data: { doneAt: done ? new Date() : null },
+  });
+  return count > 0;
+}
+
+export async function declineMyTodo(userId: string, id: string): Promise<boolean> {
+  const { count } = await db().meetingTodo.updateMany({
+    where: { id, ownerId: userId, doneAt: null, NOT: { giverId: userId } },
+    data: { declinedAt: new Date() },
+  });
+  return count > 0;
+}
+
+/** Where a date typed by hand must fall: not before the meeting, and within about two years. */
+export function plausibleDue(dueOn: string, timeZone: string, now = new Date()): boolean {
+  const check = new Date(`${dueOn}T12:00:00Z`);
+  if (Number.isNaN(check.getTime()) || check.toISOString().slice(0, 10) !== dueOn) return false;
+  const day = (n: number) => utcToZoned(new Date(now.getTime() + n * 86_400_000), timeZone).date;
+  return dueOn >= day(-1) && dueOn <= day(732);
+}

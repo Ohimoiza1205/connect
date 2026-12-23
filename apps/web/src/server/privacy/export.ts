@@ -27,6 +27,7 @@ export const README = `Your Connect data
 This archive holds the data Connect keeps about you, as of the date in account.json.
 
 account.json         Your profile, sign-in sessions, policies you accepted, settings and blocks.
+notes.json           Notes you wrote in meetings, plans of meetings you host, and your to-dos.
 meetings.json        Meetings you host or were invited to or joined, and recordings you made.
 classes.json         Your classes, posts, comments and materials you added.
 assignments.json     Assignments you set, and your own work, grades and private comments.
@@ -239,6 +240,31 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
     }),
   ]);
 
+  const inMeeting = { select: { day: true, meeting: { select: { title: true } } } } as const;
+  const [plans, meetingNotes, todos] = await Promise.all([
+    prisma.meetingDay.findMany({
+      where: { meeting: { hostId: userId }, plan: { not: "" } },
+      select: { day: true, plan: true, meeting: { select: { title: true } } },
+    }),
+    prisma.meetingNote.findMany({
+      where: { authorId: userId },
+      select: { text: true, createdAt: true, day: inMeeting },
+    }),
+    prisma.meetingTodo.findMany({
+      where: { OR: [{ ownerId: userId }, { giverId: userId }] },
+      select: {
+        text: true,
+        dueOn: true,
+        doneAt: true,
+        declinedAt: true,
+        createdAt: true,
+        owner: { select: { name: true } },
+        giver: { select: { name: true } },
+        day: inMeeting,
+      },
+    }),
+  ]);
+
   const now = new Date();
   const { calendarTokenHash, ...profile } = user;
   const entries: ZipEntry[] = [
@@ -261,6 +287,7 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
         calls,
       }),
     },
+    { path: "notes.json", data: json({ plans, notes: meetingNotes, todos }) },
     { path: "classes.json", data: json({ memberships, posts, comments, materials }) },
     {
       path: "assignments.json",

@@ -488,6 +488,18 @@ Architecture and product decision records. Newest decisions take precedence over
   6. The production setup limits memory and log size, drops Linux capabilities, gives the whiteboard server and worker only the settings they need, stops cleanly, and keeps `/api/internal` and `/api/jobs` off the internet.
 - **Dependencies:** none added.
 
+### D-047 App round 2: meetings that remember, work that saves itself, search
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. Meetings keep a plan, notes and to-dos for each day they take place (`meeting_day`, `meeting_note`, `meeting_todo`, `src/server/meetings/notebook.ts`). People with an account read them if they are the host, were invited, belong to the class (from the day they joined) or were there (those days only). Guests see nothing. With chat turned off, only hosts write.
+  2. Only hosts give to-dos to others, and only to people they could also message (same rule as COM-03, so an adult cannot reach a child they share no class with). The person can say no. To-dos show on Home.
+  3. Notes are kept for 12 months, are in the data download, and are erased with their writer. Privacy policy draft 0.14 asks people to agree again.
+  4. Student answers and grades save themselves. Teachers cannot see text, files or boards of work that was not turned in, on any page or address.
+  5. Search covers a person's own meetings, classes, work, whiteboards and people they already know, plus settings. Never messages or other people's emails, and queries are not kept. A line that names a time becomes a planned meeting, with rules that run in the browser.
+  6. AI summaries of meetings are not built: they cost money and would store speech.
+- **Dependencies:** none added.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

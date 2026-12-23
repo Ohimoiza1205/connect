@@ -31,6 +31,7 @@
 | Authentication | Sessions, device class, IP address, MFA factors | Security | Legitimate interest | Sessions 90 days; security logs 12 months |
 | Consent records | Policy version, timestamp | Legal compliance | Legal obligation | Life of account plus limitation period (to confirm) |
 | Meeting metadata | Meeting IDs, host, participant IDs, join and leave times | Service, host history, operations | Contract / legitimate interest | 12 months |
+| Meeting notes | Plan, notes, to-dos, who wrote them | Service, chosen by people in the meeting | Contract | 12 months after the day they belong to |
 | Meeting media | Audio, video, screen | Real-time delivery only | Contract | Not stored unless recorded |
 | Recordings and transcripts | Video files, captions | User-requested feature | Contract plus participant notice | Local recordings stay on the recorder's computer (D-035); Connect keeps only who recorded and when. Cloud recording retention to decide with REC-02 |
 | Chat and messages | Message text, attachments | Communication | Contract | Meeting chat: with meeting unless saved; DMs: until deleted |

@@ -24,6 +24,7 @@ export const productAreas: ProductArea[] = [
       "Breakout rooms",
       "Screen sharing, with drawing on top",
       "Chat and raised hands",
+      "A plan, notes and to-dos that stay",
       "Background blur, in most browsers",
       "Live captions, in some browsers",
       "Recording, on the host's computer",

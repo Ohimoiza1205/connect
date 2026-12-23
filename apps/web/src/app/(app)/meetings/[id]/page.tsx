@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Avatar } from "@/components/app/avatar";
 import { AppIcon } from "@/components/app/icons";
 import { BackLink } from "@/components/app/back-link";
+import { PageNotebook } from "@/components/meetings/notebook";
 import { ShareLink } from "@/components/meetings/share-link";
 import { Notice } from "@/components/site/page";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { copyableBoards } from "@/server/boards/service";
 import { db } from "@/server/db";
 import { meetingForViewer } from "@/server/meetings/access";
 import { describeWhen } from "@/server/meetings/format";
+import { notebookAccess, readNotebook } from "@/server/meetings/notebook";
 import { meetingLink } from "@/server/meetings/service";
 import { currentOrNextStart, type Recurrence } from "@/server/meetings/time";
 import { requireActiveUser } from "@/server/session";
@@ -48,7 +50,7 @@ export default async function MeetingPage({
       : null;
   const cancelled = m.status === "cancelled";
   const over = cancelled || m.status === "ended" || (m.kind === "scheduled" && m.startsAt && !next);
-  const [names, boards] = await Promise.all([
+  const [names, boards, notebook] = await Promise.all([
     isHost
       ? db().user.findMany({
           where: { id: { in: m.invites.flatMap((i) => (i.byName && i.userId ? [i.userId] : [])) } },
@@ -56,6 +58,7 @@ export default async function MeetingPage({
         })
       : [],
     m.board?.editedAt && !isHost ? copyableBoards(user.id) : [],
+    notebookAccess(m.code, user).then((a) => (a ? readNotebook(a) : null)),
   ]);
   const nameOf = new Map(names.map((n) => [n.id, n.name]));
   const mayKeep = boards.some((b) => b.id === m.board?.id);
@@ -119,6 +122,8 @@ export default async function MeetingPage({
           </div>
         ) : null}
       </div>
+
+      {notebook && !cancelled ? <PageNotebook code={m.code} initial={notebook} /> : null}
 
       {m.board?.editedAt && (isHost || mayKeep) ? (
         <section aria-labelledby="b-h">

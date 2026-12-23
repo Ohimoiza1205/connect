@@ -149,19 +149,16 @@ export function PreJoin(props: {
   const join = () => {
     if (!props.busy && nameOk) props.onJoin({ micOn, camOn, micId, camId, name: name.trim() });
   };
-  const heading = (
-    <div>
-      <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight wrap-anywhere">
-        {props.title}
-      </h1>
-      <p className="mt-1 text-text-2">With {props.hostName}</p>
-    </div>
-  );
-
   return (
-    <div className="mx-auto grid w-full max-w-[62.5rem] gap-x-10 gap-y-5 px-5 py-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-center md:py-10">
-      <div className="md:hidden">{heading}</div>
-      <div>
+    <div className="mx-auto grid w-full max-w-[62.5rem] gap-x-10 gap-y-5 px-5 py-6 md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-[1fr_1fr] md:py-10">
+      {/* One heading, first in reading order: above the picture on a phone, beside it on a computer. */}
+      <div className="md:col-start-2 md:self-end">
+        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight wrap-anywhere">
+          {props.title}
+        </h1>
+        <p className="mt-1 text-text-2">With {props.hostName}</p>
+      </div>
+      <div className="md:col-start-1 md:row-span-2 md:row-start-1 md:self-center">
         <div className="grid aspect-video place-items-center overflow-hidden rounded-xl bg-surface">
           {camOn && !camBlocked ? (
             <video
@@ -218,8 +215,7 @@ export function PreJoin(props: {
           </p>
         ) : null}
       </div>
-      <div className="space-y-5">
-        <div className="max-md:hidden">{heading}</div>
+      <div className="space-y-5 md:col-start-2">
         {problem ? (
           <div
             role="alert"

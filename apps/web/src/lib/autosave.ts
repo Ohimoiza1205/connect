@@ -46,6 +46,12 @@ export class Autosaver {
     });
   }
 
+  /** Saves now and waits until it is done, for something that has to come after it. */
+  async flush() {
+    this.now();
+    while (this.running) await this.running;
+  }
+
   /**
    * For a button that sends the same words itself: drops what is waiting and lets a save on its
    * way finish, so nothing older can arrive after the button's own request.
