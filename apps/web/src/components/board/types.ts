@@ -19,12 +19,14 @@ export type Ticket =
 /** A ticket was refused because nobody is signed in here any more. */
 export class SignedOut extends Error {}
 
-export type SyncStatus = "connecting" | "saved" | "saving" | "offline" | "signed_out" | "view_only";
+export type SyncStatus =
+  "connecting" | "saved" | "saving" | "full" | "offline" | "signed_out" | "view_only";
 
 export const STATUS_TEXT: Record<SyncStatus, string> = {
   connecting: "Connecting…",
   saved: "All changes saved",
   saving: "Saving…",
+  full: "This whiteboard is full, so the last changes are not saved. Take a picture or PDF page off it, or start a new one.",
   offline: "Offline. Changes will be sent when you reconnect.",
   signed_out: "Signed out. Sign in again in another tab, and your changes will be sent.",
   view_only: "View only",

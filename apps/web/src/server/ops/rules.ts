@@ -1,4 +1,5 @@
 import { problemText } from "@/lib/problem";
+
 /**
  * Alert rules (SEC-42, ADM 3.8, D-038). Pure: the alerts job gathers the numbers, these rules
  * decide what is worth a person's attention. Thresholds are deliberately simple and can be tuned
@@ -16,12 +17,20 @@ export const ALERT_RULES = {
   errorsPerHour: 15,
   /** The same problem reported by browsers in one hour. One network counts for at most 5 of them. */
   browserReportsPerHour: 6,
+  /** For calls one network is enough: a school whose calls all fail is one network. */
+  callReportsPerHour: 5,
   /** A backup is made every day. This leaves room for a late one. */
   backupHours: 30,
   /** Minutes the oldest waiting email may be late. Past this, something is wrong. */
   emailBehindMin: 20,
   /** New accounts in one hour, an unusual spike that may be automated sign-ups. */
   signupsPerHour: 200,
+  /** Percent of the server's disk that is free: a warning, then urgent. */
+  diskLow: 20,
+  diskVeryLow: 10,
+  /** Percent of the month's free video minutes that are used: a warning, then urgent. */
+  minutesUsed: 60,
+  minutesNearlyGone: 85,
 } as const;
 
 export type Signals = {
@@ -43,6 +52,12 @@ export type Signals = {
   backupAgeHours: number | null;
   /** The newest test restore did not work. */
   restoreFailed: boolean;
+  /** Percent of the disk that is free. Null where nobody measures it. */
+  diskFree: number | null;
+  /** Whiteboards that the sync server holds in memory because saving them failed. Null: no answer. */
+  boardsUnsaved: number | null;
+  /** Video minutes this month, everybody's together. Null where they have no limit. */
+  callMinutes: { used: number; limit: number } | null;
 };
 
 /**
@@ -73,6 +88,8 @@ export type AlertCandidate = {
   key: string;
   severity: "warning" | "critical";
   message: string;
+  /** Shown in Admin only. */
+  noEmail?: boolean;
 };
 
 export function evaluateRules(s: Signals): AlertCandidate[] {
@@ -126,12 +143,17 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
     });
   }
   for (const r of s.browserReports) {
-    if (r.count < ALERT_RULES.browserReportsPerHour) continue;
+    const enough = r.what.startsWith("call_")
+      ? ALERT_RULES.callReportsPerHour
+      : ALERT_RULES.browserReportsPerHour;
+    if (r.count < enough) continue;
+    const one = r.count < ALERT_RULES.browserReportsPerHour;
     out.push({
       kind: "browser_reports",
-      key: `browser_reports:${r.route}:${r.what}`,
+      key: `browser_reports${one ? "_one_place" : ""}:${r.route}:${r.what}`,
+      noEmail: one,
       severity: "warning",
-      message: `Browsers reported a problem ${r.count} times within an hour: ${problemText(r.what)}, on ${r.route}.`,
+      message: `Browsers reported a problem ${r.count} times within an hour: ${problemText(r.what)}, on ${r.route}.${one ? " They may all come from one place: a school, or one person who tried again." : ""}`,
     });
   }
   if (backupLate(s)) {
@@ -148,6 +170,33 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
       key: "restore_failed",
       severity: "critical",
       message: "The weekly test restore of the backup is not working.",
+    });
+  }
+  if (diskLow(s)) {
+    const urgent = s.diskFree! < ALERT_RULES.diskVeryLow;
+    out.push({
+      // Two keys, so that it is emailed again when it becomes urgent.
+      kind: "disk_low",
+      key: urgent ? "disk_very_low" : "disk_low",
+      severity: urgent ? "critical" : "warning",
+      message: `Only ${s.diskFree}% of the server's disk is free. When it is full, Connect stops.`,
+    });
+  }
+  if (s.boardsUnsaved) {
+    out.push({
+      kind: "boards_unsaved",
+      key: "boards_unsaved",
+      severity: "critical",
+      message: `${s.boardsUnsaved === 1 ? "A whiteboard" : `${s.boardsUnsaved} whiteboards`} cannot be saved. Do not restart the sync server: what people drew is still in its memory, and it keeps trying.`,
+    });
+  }
+  const minutes = minutesLevel(s);
+  if (minutes) {
+    out.push({
+      kind: "call_minutes",
+      key: minutes,
+      severity: minutes === "call_minutes_85" ? "critical" : "warning",
+      message: `About ${s.callMinutes!.used.toLocaleString("en-US")} of ${s.callMinutes!.limit.toLocaleString("en-US")} free video minutes are used this month. When they are gone, LiveKit can stop calls until next month.`,
     });
   }
   if (emailTrouble(s)) {
@@ -174,6 +223,16 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
 const backupLate = (s: Signals) =>
   s.backupAgeHours !== null && s.backupAgeHours >= ALERT_RULES.backupHours;
 
+const DISK_MARGIN = 3;
+const diskLow = (s: Signals) => s.diskFree !== null && s.diskFree < ALERT_RULES.diskLow;
+
+function minutesLevel(s: Signals): "call_minutes_60" | "call_minutes_85" | null {
+  if (!s.callMinutes) return null;
+  const percent = (s.callMinutes.used * 100) / s.callMinutes.limit;
+  if (percent >= ALERT_RULES.minutesNearlyGone) return "call_minutes_85";
+  return percent >= ALERT_RULES.minutesUsed ? "call_minutes_60" : null;
+}
+
 const emailTrouble = (s: Signals) =>
   s.email.failing || s.email.behindMin >= ALERT_RULES.emailBehindMin;
 
@@ -185,6 +244,9 @@ export const clearsItself = (key: string) =>
   key.startsWith("service_down:") ||
   key === "email_failing" ||
   key === "backup_late" ||
+  key.startsWith("disk_") ||
+  key === "boards_unsaved" ||
+  key.startsWith("call_minutes_") ||
   key === "restore_failed";
 
 /** A handled alert stays quiet while the same thing goes on, but not for longer than this. */
@@ -217,6 +279,15 @@ export function autoResolvable(key: string, s: Signals): boolean {
   }
   if (key === "email_failing") return !emailTrouble(s);
   if (key === "backup_late") return !backupLate(s);
+  // Not measured is not solved, and a number going up and down around the line is not news.
+  if (key.startsWith("disk_"))
+    return (
+      s.diskFree !== null &&
+      s.diskFree >=
+        (key === "disk_low" ? ALERT_RULES.diskLow : ALERT_RULES.diskVeryLow) + DISK_MARGIN
+    );
+  if (key === "boards_unsaved") return s.boardsUnsaved === 0;
+  if (key.startsWith("call_minutes_")) return minutesLevel(s) !== key;
   if (key === "restore_failed") return !s.restoreFailed;
   if (key === "job_failures") return s.jobFailures1h < ALERT_RULES.jobFailuresPerHour;
   if (key === "server_errors") return s.errors1h < ALERT_RULES.errorsPerHour;

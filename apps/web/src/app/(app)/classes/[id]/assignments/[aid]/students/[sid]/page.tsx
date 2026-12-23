@@ -8,11 +8,16 @@ import { PrivateCommentForm } from "@/components/classes/assignment-forms";
 import { GradePanel } from "@/components/classes/grade-panel";
 import { GradingStack, type StackPerson } from "@/components/classes/grading-stack";
 import { PrivateComments, WorkItems } from "@/components/classes/work-items";
-import { gradeAction, privateCommentAction } from "@/server/actions/assignments";
+import {
+  gradeAction,
+  privateCommentAction,
+  withdrawWordsAction,
+} from "@/server/actions/assignments";
 import { gradeText, statusTone, whenText } from "@/server/assignments/format";
 import { groupOf, workStatus, type SubmissionState } from "@/server/assignments/rules";
 import {
   assignmentInClass,
+  earlierGrades,
   mayTeacherSee,
   nextToGrade,
   submissionsForTeacher,
@@ -62,7 +67,7 @@ export default async function StudentWorkPage({
   });
   const first = firstName(student.name);
   const pieces = (s?.items ?? []).flatMap((i) => pieceOf(i) ?? []);
-  const given = await returnedMarks(aid, sid);
+  const [given, grades] = await Promise.all([returnedMarks(aid, sid), earlierGrades(aid, sid)]);
   return (
     <div className="space-y-6">
       <Link
@@ -145,8 +150,11 @@ export default async function StudentWorkPage({
           {s?.state === "returned" ? (
             <p className="text-sm text-text-2">
               Returned{s.returnedAt ? ` ${whenText(s.returnedAt, timeZone)}` : ""}
-              {s.returnedGrade !== null ? ` with ${gradeText(s.returnedGrade, a.points)}` : ""}.
-              Changes stay a draft until you return it again.
+              {s.returnedGrade !== null ? ` with ${gradeText(s.returnedGrade, a.points)}` : ""}
+              {grades.now?.by && grades.now.by.name !== user.name
+                ? ` by ${grades.now.by.name}`
+                : ""}
+              . Changes stay a draft until you return it again.
             </p>
           ) : null}
           {archived ? (
@@ -169,6 +177,41 @@ export default async function StudentWorkPage({
               sawWork={Boolean(s && mayTeacherSee(s))}
             />
           )}
+          {grades.before.length > 0 ? (
+            <details className="border-t border-border-subtle pt-4 text-sm">
+              <summary className="cursor-pointer py-1 font-medium">Earlier grades</summary>
+              <ul className="mt-2 space-y-3">
+                {grades.before.map((g) => (
+                  <li key={g.id}>
+                    <p>
+                      {g.grade !== null ? gradeText(g.grade, a.points) : "No grade"}
+                      <span className="text-text-2">
+                        , {whenText(g.at, timeZone)}
+                        {g.by ? `, by ${g.by.name}` : ""}
+                      </span>
+                    </p>
+                    {g.feedback ? (
+                      <>
+                        <p className="wrap-anywhere whitespace-pre-wrap text-text-2">
+                          {g.feedback}
+                        </p>
+                        {archived ? null : (
+                          <form action={withdrawWordsAction.bind(null, id, aid, sid, g.id)}>
+                            <button
+                              type="submit"
+                              className="min-h-11 font-medium text-accent hover:underline"
+                            >
+                              Delete these words
+                            </button>
+                          </form>
+                        )}
+                      </>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
         </section>
         <div className="min-w-0">
           <PrivateComments

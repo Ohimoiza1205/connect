@@ -59,6 +59,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   AssignmentAttachment: "content",
   Submission: "content",
   SubmissionItem: "content",
+  ReturnedGrade: "content",
   SubmissionComment: "content",
   WorkMark: "content",
   // Phase 13: notifications repeat content in their titles; messages, conversations, blocks and
@@ -77,6 +78,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   PushSubscription: "secret",
   // Phase 17: job runs and alerts hold counts and rule messages only.
   JobRun: "metadata",
+  CallMinutes: "metadata",
   OpsAlert: "metadata",
   // D-048: an error's place and class. The email outbox holds sealed messages, so only
   // src/server/email may read it; Admin gets counts from there.

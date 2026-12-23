@@ -50,6 +50,21 @@ export const ALERT_ADVICE: Record<
       "If the server is lost today, the newest work is lost with it. Usually the disk is full.",
     link: { href: "/admin/operations", label: "Open Operations" },
   },
+  disk_low: {
+    advice:
+      "Old backups make room by themselves. If it keeps falling, see what fills the server, or make its disk bigger while everything still works.",
+    link: { href: "/admin/operations", label: "Open Operations" },
+  },
+  boards_unsaved: {
+    advice:
+      "The database refuses to save, most often because the disk is full. Make room, and the whiteboards save themselves.",
+    link: { href: "/admin/operations", label: "Open Operations" },
+  },
+  call_minutes: {
+    advice:
+      "The LiveKit website shows the exact number. A bigger plan costs money; a video server of your own has no limit.",
+    link: { href: "/admin/operations", label: "Open Operations" },
+  },
   restore_failed: {
     advice: "The backups may not be usable. Make a new one and test it before you need it.",
     link: { href: "/admin/operations", label: "Open Operations" },

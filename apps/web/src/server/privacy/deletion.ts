@@ -3,7 +3,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { DELETION_GRACE_DAYS, ERASING, WITHDRAWN_DAYS } from "../account";
 import { audit } from "../audit";
 import { deletingMeetings, disconnectPerson } from "../calls/live";
-import { transferOwnership } from "../classes/service";
+import { CAN_TAKE_OVER } from "../classes/leaving";
+import { keepBoardsOf, transferOwnership } from "../classes/service";
 import { db } from "../db";
 import { forgetAddress } from "../email/outbox";
 import { graduate } from "../guardian-age";
@@ -14,8 +15,8 @@ const DAY = 24 * 60 * 60 * 1000;
 export const UNAPPROVED_MINOR_DAYS = 30;
 
 /**
- * Before erasing a teacher, hand each class they own to its longest-serving co-teacher, with the
- * class's boards and files, so students keep their class. Classes with no co-teacher are erased
+ * Before erasing a teacher, hand each class they own to its longest-serving co-teacher, so students
+ * keep their class. Classes with no co-teacher are erased
  * with the account (the privacy policy says class data lasts until the owner deletes it).
  */
 async function handOverClasses(userId: string) {
@@ -23,47 +24,70 @@ async function handOverClasses(userId: string) {
   const owned = await prisma.classroom.findMany({ where: { ownerId: userId } });
   for (const c of owned) {
     const next = await prisma.classMember.findFirst({
-      where: { classId: c.id, role: "coteacher", state: "active" },
+      where: { classId: c.id, ...CAN_TAKE_OVER },
       orderBy: { createdAt: "asc" },
     });
     if (!next || !(await transferOwnership(c, next.userId))) continue;
-    // Boards and files the leaving teacher shared in this class move to the new owner.
-    const [materials, attachments] = await Promise.all([
-      prisma.classMaterial.findMany({
-        where: { classId: c.id, authorId: userId },
-        select: { id: true, boardId: true, fileId: true },
-      }),
-      prisma.assignmentAttachment.findMany({
-        where: { assignment: { classId: c.id } },
-        select: { boardId: true, fileId: true },
-      }),
-    ]);
-    const boardIds = [...materials, ...attachments].map((x) => x.boardId).filter(Boolean);
-    const fileIds = [...materials, ...attachments].map((x) => x.fileId).filter(Boolean);
-    await prisma.$transaction([
-      prisma.board.updateMany({
-        where: { id: { in: boardIds as string[] }, ownerId: userId },
-        data: { ownerId: next.userId },
-      }),
-      prisma.storedFile.updateMany({
-        where: { id: { in: fileIds as string[] }, ownerId: userId },
-        data: { ownerId: next.userId },
-      }),
-      prisma.classMaterial.updateMany({
-        where: { classId: c.id, authorId: userId },
-        data: { authorId: next.userId },
-      }),
-      prisma.assignment.updateMany({
-        where: { classId: c.id, authorId: userId },
-        data: { authorId: next.userId },
-      }),
-    ]);
     await audit("class_ownership_transferred", {
       actorKind: "system",
       targetId: c.id,
       meta: { reason: "owner_account_erased" },
     });
   }
+}
+
+/** In place of an announcement whose author is gone, above the answers that others wrote. */
+const POST_GONE = "(The person who wrote this has left Connect. The answers are kept.)";
+
+/**
+ * What a teacher made for a class belongs to the class: its assignments, with everything students
+ * handed in and every grade, its materials, and the files on them. They pass to the class's owner,
+ * also in classes this teacher left long ago. Of a whiteboard the class keeps a copy as it is now:
+ * older versions and things that were wiped off are the teacher's own. What they wrote under their
+ * own name (announcements, comments, messages) goes with them, but answers by others stay.
+ */
+async function leaveWorkToClasses(userId: string) {
+  const prisma = db();
+  const theirs = { board: { ownerId: userId } };
+  const [m, t] = await Promise.all([
+    prisma.classMaterial.findMany({
+      where: theirs,
+      select: { classroom: { select: { id: true, ownerId: true } } },
+    }),
+    prisma.assignmentAttachment.findMany({
+      where: theirs,
+      select: { assignment: { select: { classroom: { select: { id: true, ownerId: true } } } } },
+    }),
+  ]);
+  const classes = new Map(
+    [...m.map((x) => x.classroom), ...t.map((x) => x.assignment.classroom)].map((c) => [
+      c.id,
+      c.ownerId,
+    ]),
+  );
+  for (const [id, ownerId] of classes)
+    if (ownerId !== userId) await keepBoardsOf(id, userId, ownerId);
+  await prisma.$transaction([
+    prisma.$executeRaw`
+      UPDATE stored_file f SET "ownerId" = c."ownerId"
+      FROM class_material m JOIN classroom c ON c.id = m."classId"
+      WHERE m."fileId" = f.id AND f."ownerId" = ${userId}`,
+    prisma.$executeRaw`
+      UPDATE stored_file f SET "ownerId" = c."ownerId"
+      FROM assignment_attachment t JOIN assignment a ON a.id = t."assignmentId"
+        JOIN classroom c ON c.id = a."classId"
+      WHERE t."fileId" = f.id AND f."ownerId" = ${userId}`,
+    prisma.$executeRaw`
+      UPDATE class_material m SET "authorId" = c."ownerId"
+      FROM classroom c WHERE c.id = m."classId" AND m."authorId" = ${userId}`,
+    prisma.$executeRaw`
+      UPDATE assignment a SET "authorId" = c."ownerId"
+      FROM classroom c WHERE c.id = a."classId" AND a."authorId" = ${userId}`,
+    prisma.$executeRaw`
+      UPDATE class_post p SET "authorId" = c."ownerId", body = ${POST_GONE}
+      FROM classroom c WHERE c.id = p."classId" AND p."authorId" = ${userId} AND c."ownerId" <> ${userId}
+        AND EXISTS (SELECT 1 FROM class_comment r WHERE r."postId" = p.id AND r."authorId" <> ${userId})`,
+  ]);
 }
 
 type ErasureReason = "requested" | "unapproved_minor" | "parent_declined" | "parent_withdrew";
@@ -90,6 +114,7 @@ export async function claimForErasure(
 /** Erase one account and everything that belongs only to it (database cascades do the rest). */
 export async function eraseAccount(userId: string, reason: ErasureReason) {
   await handOverClasses(userId);
+  await leaveWorkToClasses(userId);
   const prisma = db();
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
   if (!user) return;

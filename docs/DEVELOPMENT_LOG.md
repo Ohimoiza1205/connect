@@ -475,3 +475,12 @@ The owner chose to see a hosting plan before anything goes live.
 - Join button on every page around the start of a meeting: `src/lib/soon.ts`, `src/server/home/soon.ts`, `/api/me/next`, `src/components/app/soon.tsx`.
 - Two page widths, 16 looks for people, `MemberMenu` in a class, calendar columns, selects, class tabs.
 - No migration. Tests: `src/lib/soon.test.ts`, `e2e/soon.spec.ts`.
+
+## 2026-12-23: Security and reliability, rounds 13 and 14 (D-068)
+
+- Round 13: the app's round 8 read as an attacker. One person's meetings can send 600 emails a day in all, and people who were sent away are not called back.
+- Round 14: class work outlives its teacher, unsaved whiteboards are kept and retried, whiteboard versions thin out with age, returned grades leave a trace, disk space and free video minutes are watched, old backups make room.
+- New alerts: disk, unsaved whiteboards, video minutes, each with advice in Admin and in `docs/RUNBOOKS.md`.
+- `docs/GO_LIVE.md`: the server keeps using its deploy key, so `deploy/update.sh` can fetch.
+- Migration `20261223260000_nothing_silent` (`returned_grade`, `call_minutes`). New optional setting `LIVEKIT_MONTHLY_MINUTES`.
+- Tests: `e2e/kept-work.spec.ts`, `apps/collab/src/server.test.ts`, `src/lib/backup-script.test.ts`, more in `src/server/ops/rules.test.ts`.

@@ -58,6 +58,8 @@ export function GradePanel({
         error:
           "What you wrote on the work is not saved, so nothing was returned. Try again in a moment, or load the page again.",
       };
+    // Another teacher's newer grade is never replaced by a page that did not show it.
+    if (draft.basedOn) data.set("stamp", draft.basedOn);
     goingOn(data.get("intent") === "return_next");
     return action(prev, data);
   };

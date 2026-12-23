@@ -7,6 +7,7 @@ import { drainEmails } from "@/server/email/outbox";
 import { once, runReminders } from "@/server/jobs/reminders";
 import { runAlerts } from "@/server/ops/alerts";
 import { sendSignupDigest } from "@/server/ops/digest";
+import { countCallMinute } from "@/server/ops/call-minutes";
 import { JOB_HISTORY_DAYS, recordJob } from "@/server/ops/jobs";
 import { eraseDueAccounts } from "@/server/privacy/deletion";
 import { runRetention } from "@/server/privacy/retention";
@@ -52,6 +53,7 @@ export async function POST(req: Request) {
     }
   };
   await run("access", async () => ({ disconnected: await reconcileRooms() }));
+  await run("call_minutes", async () => ({ minutes: await countCallMinute(now) }));
   await run("tick", () => runReminders(now));
   await run("email", () => drainEmails());
   await run("erasure", async () => ({ erased: await eraseDueAccounts(now) }));
