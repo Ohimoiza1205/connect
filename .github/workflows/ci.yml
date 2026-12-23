@@ -14,15 +14,15 @@ concurrency:
 
 jobs:
   checks:
-    # The browser tests take longer than one job may, so each part runs a third of them.
+    # The browser tests take longer than one job may, so each part runs a quarter of them.
     # Everything that needs doing once is done in part 1.
-    name: Lint, types, unit tests, build, end-to-end (part ${{ matrix.part }} of 3)
+    name: Lint, types, unit tests, build, end-to-end (part ${{ matrix.part }} of 4)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:17-alpine
@@ -91,12 +91,14 @@ jobs:
       - name: Start a LiveKit media server (development mode)
         run: docker run -d --name livekit --network host livekit/livekit-server:v1.14.1 --dev --bind 127.0.0.1 --node-ip 127.0.0.1
 
+      # GitHub's machines already have what a browser needs. Installing it again took six minutes
+      # on a slow day, enough to push a part over its limit.
       - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --only-shell chromium
         working-directory: apps/web
 
       - name: End-to-end and accessibility tests
-        run: npm run test:e2e -w @connect/web -- --shard=${{ matrix.part }}/3
+        run: npm run test:e2e -w @connect/web -- --shard=${{ matrix.part }}/4
 
       - name: Upload Playwright report
         if: failure()

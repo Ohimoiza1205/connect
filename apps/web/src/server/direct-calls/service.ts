@@ -31,13 +31,20 @@ export async function startDirectCall(
   // They are ringing this person at the same moment: pick up instead of ringing back.
   const theirs = await ringingFrom(calleeId, caller.id);
   if (theirs) return pickUp(theirs, sessionId);
-  // A new call replaces any call this person is still ringing.
+  // A new call replaces any call this person is still ringing. Someone else who was called
+  // missed that call; the same person is about to be called again.
   const before = await prisma.directCall.updateManyAndReturn({
-    where: { callerId: caller.id, state: "ringing" },
+    where: { callerId: caller.id, calleeId, state: "ringing" },
     data: { state: "cancelled" },
     select: { id: true },
   });
   for (const b of before) alertOver(b.id);
+  const others = await prisma.directCall.updateManyAndReturn({
+    where: { callerId: caller.id, state: "ringing" },
+    data: { state: "missed" },
+    select: { id: true, calleeId: true, callerId: true },
+  });
+  for (const o of others) await tellMissed({ ...o, caller });
   const meeting = await withUniqueCode((code) =>
     prisma.meeting.create({
       data: {
@@ -286,26 +293,34 @@ type CallRow = Pick<DirectCall, "id" | "callerId" | "calleeId" | "state" | "crea
 /** One call in words, from this person's side. Calls that never became one are left out. */
 function callLine(c: CallRow, me: string): CallLine | null {
   const mine = c.callerId === me;
+  // It stopped ringing by itself, and nothing has written that down yet.
+  const over = c.createdAt.getTime() < Date.now() - RING_SECONDS * 1000;
+  const state = c.state === "ringing" && over ? "missed" : c.state;
   const text =
-    c.state === "accepted"
+    state === "accepted"
       ? mine
         ? "You called"
         : "Called you"
-      : c.state === "ringing"
+      : state === "ringing"
         ? "Calling"
-        : c.state === "missed" || c.state === "declined"
+        : state === "missed" || state === "declined"
           ? mine
             ? "You called, no answer"
-            : c.state === "missed"
+            : state === "missed"
               ? "Missed call"
               : "You declined a call"
           : null;
   if (!text) return null;
-  return { id: c.id, at: c.createdAt, text, missed: !mine && c.state === "missed" };
+  return { id: c.id, at: c.createdAt, text, missed: !mine && state === "missed" };
 }
 
-/** The calls between two people, oldest first. */
-export async function callsBetween(me: string, other: string, take = 100): Promise<CallLine[]> {
+/** The calls between two people since a moment, oldest first. */
+export async function callsBetween(
+  me: string,
+  other: string,
+  since = new Date(0),
+  take = 1000,
+): Promise<CallLine[]> {
   if (!other) return [];
   const rows = await db().directCall.findMany({
     where: {
@@ -313,6 +328,7 @@ export async function callsBetween(me: string, other: string, take = 100): Promi
         { callerId: me, calleeId: other },
         { callerId: other, calleeId: me },
       ],
+      createdAt: { gte: since },
     },
     orderBy: { createdAt: "desc" },
     take,
@@ -323,17 +339,20 @@ export async function callsBetween(me: string, other: string, take = 100): Promi
 
 /** The newest call with each person, for the list in Messages. */
 export async function latestCalls(me: string): Promise<Map<string, CallLine>> {
-  const rows = await db().directCall.findMany({
-    where: { OR: [{ callerId: me }, { calleeId: me }], state: { not: "cancelled" } },
-    orderBy: { createdAt: "desc" },
-    take: 300,
-    select: CALL_SELECT,
-  });
+  // One row for each person, however often one of them calls.
+  const rows = await db().$queryRaw<CallRow[]>`
+    SELECT DISTINCT ON (other) id, "callerId", "calleeId", state, "createdAt"
+    FROM (
+      SELECT *, "calleeId" AS other FROM "direct_call" WHERE "callerId" = ${me}
+      UNION ALL
+      SELECT *, "callerId" AS other FROM "direct_call" WHERE "calleeId" = ${me}
+    ) c
+    WHERE state <> 'cancelled'
+    ORDER BY other, "createdAt" DESC`;
   const latest = new Map<string, CallLine>();
   for (const c of rows) {
-    const other = c.callerId === me ? c.calleeId : c.callerId;
-    const line = latest.has(other) ? null : callLine(c, me);
-    if (line) latest.set(other, line);
+    const line = callLine(c, me);
+    if (line) latest.set(c.callerId === me ? c.calleeId : c.callerId, line);
   }
   return latest;
 }

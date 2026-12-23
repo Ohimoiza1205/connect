@@ -7,14 +7,18 @@ import { audit } from "@/server/audit";
 import {
   createBoard,
   deleteBoard,
+  giveBoard,
   openBoard,
   renameBoard,
   setLinkAccess,
   setMemberRole,
   setViewersCanExport,
 } from "@/server/boards/service";
+import type { FormResult } from "@/components/classes/action-form";
+import { serverEnv } from "@/lib/env";
+import { contactDecision, openConversation, sendMessage } from "@/server/messages/service";
 import { canOnBoard, type BoardAction } from "@/server/policy";
-import { NEW_ITEMS_PER_HOUR } from "@/server/limits";
+import { NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
 import { consume } from "@/server/rate";
 import { requireActiveUser } from "@/server/session";
 
@@ -69,6 +73,31 @@ export async function setViewersCanExportAction(boardId: string, value: boolean)
   await authorise(boardId, "change_permissions");
   await setViewersCanExport(boardId, value);
   revalidatePath(`/boards/${boardId}`);
+}
+
+/**
+ * Gives the board to someone they can already write to, and tells that person in their
+ * conversation. Who may write to whom (children, blocks) is decided there.
+ */
+export async function giveBoardAction(boardId: string, userId: string): Promise<FormResult> {
+  const { user, board } = await authorise(boardId, "change_permissions");
+  if (board.meetingId || !/^[\w-]{10,64}$/.test(userId)) notFound();
+  if (!(await consume(`give-board:${user.id}`, 40, 3600))) return { error: SLOW_DOWN };
+  const decision = await contactDecision(user.id, userId);
+  if (!decision.ok) return { error: decision.reason };
+  const c = await openConversation(user.id, userId);
+  const sent = await sendMessage(c.id, user, userId, {
+    body: `${board.title}\n${serverEnv().APP_URL}/boards/${boardId}`,
+  });
+  if (!sent.ok) return { error: sent.reason };
+  await giveBoard(boardId, userId);
+  await audit("board_sharing_changed", {
+    actorId: user.id,
+    targetId: boardId,
+    meta: { member: "editor" },
+  });
+  revalidatePath(`/boards/${boardId}`);
+  return { ok: "Shared.", at: Date.now() };
 }
 
 const memberRole = z.enum(["link", "editor", "viewer", "removed"]);

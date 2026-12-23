@@ -134,7 +134,12 @@ export function alertCall(callId: string, ringSeconds: number) {
     // Calling again and again still rings in the app, but not on a locked screen.
     if (!(await consume(`alert:${pair}`, 3, 600))) return;
     if (!(await consume(`alert-day:${pair}`, 10, 86_400))) return;
-    await db().directCall.update({ where: { id: call.id }, data: { alertedAt: new Date() } });
+    // Only while it still rings: whoever ends it after this finds the mark and takes it off again.
+    const marked = await db().directCall.updateMany({
+      where: { id: call.id, state: "ringing" },
+      data: { alertedAt: new Date() },
+    });
+    if (marked.count === 0) return;
     const left = ringSeconds - (Date.now() - call.createdAt.getTime()) / 1000;
     const message = { t: "ring", call: call.id, name: plain(call.caller.name) } as const;
     await Promise.allSettled(devices.map((d) => post(d, message, left, "high")));

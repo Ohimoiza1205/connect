@@ -161,23 +161,6 @@ export function getDeltaOperationsForElements<E extends SyncElement>(
   };
 }
 
-/** New files become appends; files that disappeared become deletes. */
-export function getDeltaOperationsForAssets<A>(
-  lastKnownFileIds: ReadonlySet<string>,
-  files: Readonly<Record<string, A>>,
-): { operations: AssetOperation<A>[]; lastKnownFileIds: Set<string> } {
-  const operations: AssetOperation<A>[] = [];
-  const now = new Set<string>();
-  for (const id of Object.keys(files)) {
-    now.add(id);
-    if (!lastKnownFileIds.has(id)) operations.push({ type: "append", id, asset: files[id] });
-  }
-  for (const id of lastKnownFileIds) {
-    if (!now.has(id)) operations.push({ type: "delete", id });
-  }
-  return { operations, lastKnownFileIds: now };
-}
-
 /** Element entries in the shared array: { pos: sort key, el: Excalidraw element }. */
 export type YElement = Y.Map<unknown>;
 
@@ -279,4 +262,24 @@ export function sameElements(
     if (a[i].id !== b[i].id || a[i].version !== b[i].version) return false;
   }
   return true;
+}
+
+/** A saved board without the pictures that were taken off it (see apps/collab/src/server.ts). */
+export function withoutErased(state: Uint8Array): Uint8Array {
+  const doc = new Y.Doc();
+  try {
+    Y.applyUpdate(doc, state);
+    const assets = doc.getMap("assets");
+    const shown = new Set(
+      yjsToElements(doc.getArray<YElement>("elements")).map(
+        (e) => (e as { fileId?: string | null }).fileId,
+      ),
+    );
+    const erased = [...assets.keys()].filter((id) => !shown.has(id));
+    if (erased.length === 0) return state;
+    doc.transact(() => erased.forEach((id) => assets.delete(id)));
+    return Y.encodeStateAsUpdate(doc);
+  } finally {
+    doc.destroy();
+  }
 }

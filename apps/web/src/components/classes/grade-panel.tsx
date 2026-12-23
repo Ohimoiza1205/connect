@@ -1,10 +1,17 @@
 "use client";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { saveText } from "@/lib/autosave";
+import { marksAreSafe } from "@/lib/marks-gate";
 import { useDraft } from "@/lib/use-draft";
 import { OtherWords, SignedOut, keepWords } from "./draft-notes";
 import { ActionForm, type FormResult } from "./action-form";
+
+/** The page that opens now is the one after "Return and next". */
+let comesNext = false;
+const goingOn = (yes: boolean) => {
+  comesNext = yes;
+};
 
 type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
 
@@ -42,10 +49,26 @@ export function GradePanel({
     initial: { grade, feedback },
   });
   const notes = useRef<HTMLTextAreaElement>(null);
+  const box = useRef<HTMLInputElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
+  /** What is written on the pages goes back with the grade, so it has to be there first. */
+  const send: Action = async (prev, data) => {
+    if (!(await marksAreSafe()))
+      return {
+        error:
+          "What you wrote on the work is not saved, so nothing was returned. Try again in a moment, or load the page again.",
+      };
+    goingOn(data.get("intent") === "return_next");
+    return action(prev, data);
+  };
+  // After "Return and next" the hands stay on the keyboard. On a phone that would open the keys.
+  useEffect(() => {
+    if (comesNext && window.matchMedia("(hover: hover)").matches) box.current?.focus();
+    goingOn(false);
+  }, []);
   const change = (part: Partial<typeof value>) => draft.set({ ...value, ...part });
   return (
-    <ActionForm className="space-y-4" resetOnSuccess={false} action={keepWords(draft, action)}>
+    <ActionForm className="space-y-4" resetOnSuccess={false} action={keepWords(draft, send)}>
       {sawWork ? <input type="hidden" name="seen" value="work" /> : null}
       <div
         className="space-y-4"
@@ -64,6 +87,7 @@ export function GradePanel({
             <div className="mt-1.5 flex items-baseline gap-2">
               <input
                 data-kept
+                ref={box}
                 id="grade"
                 name="grade"
                 inputMode="decimal"

@@ -97,6 +97,10 @@ test("reports are checked and limited, whoever sends them", async ({ request, ba
       headers: { origin: baseURL!, "x-forwarded-for": from, "user-agent": "nobody", ...headers },
     });
   const began = new Date();
+  // Counts are kept by the hour, so a run earlier in this hour is already in there.
+  const counted = async (since: Date) =>
+    (await reported(since)).filter((r) => r.route === "/people/[id]");
+  const before = (await counted(new Date(new Date().setUTCMinutes(0, 0, 0))))[0]?.count ?? 0;
   expect((await send({}, { origin: "https://evil.example" })).status()).toBe(403);
 
   // Words, addresses and markup do not get in; nonsense gets the same answer as a good report.
@@ -106,11 +110,10 @@ test("reports are checked and limited, whoever sends them", async ({ request, ba
   expect((await send({ ...bad, page: "x".repeat(3000) })).status()).toBe(204);
 
   await send({ ...bad, page: "/people/last" }, { "user-agent": "Firefox/140.0" });
-  const mine = async () => (await reported(began)).filter((r) => r.route === "/people/[id]");
   await expect
-    .poll(mine)
+    .poll(() => counted(began))
     // Nine came from one network, five count, and a sixth in another browser is the same problem.
-    .toEqual([{ route: "/people/[id]", name: "Other, Other", count: 5, digest: null }]);
+    .toEqual([{ route: "/people/[id]", name: "Other, Other", count: before + 5, digest: null }]);
   expect(JSON.stringify(await reported(began))).not.toMatch(/ana|ill|<b>/);
 });
 

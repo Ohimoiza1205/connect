@@ -4,7 +4,12 @@ import { notFound } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { ShareLesson } from "@/components/classes/share-lesson";
 import { AddMaterial } from "@/components/classes/material-forms";
-import { addBoardAction, addLinkAction, deleteMaterialAction } from "@/server/actions/classes";
+import {
+  addBoardAction,
+  addLinkAction,
+  deleteMaterialAction,
+  newMaterialBoardAction,
+} from "@/server/actions/classes";
 import { dueText, statusTone } from "@/server/assignments/format";
 import { workStatus, type SubmissionState } from "@/server/assignments/rules";
 import { listAssignments } from "@/server/assignments/service";
@@ -51,7 +56,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
           take: 100,
         })
       : [],
-    listAssignments(c.id),
+    listAssignments(c.id, role),
     teacher
       ? db().classMember.count({ where: { classId: c.id, role: "student", state: "active" } })
       : 0,
@@ -116,6 +121,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
                         <p className="text-sm text-text-2">
                           {dueText(a.dueAt, timeZone)}
                           {a.points ? `. ${a.points} points` : ". Not graded"}
+                          {a.publishedAt ? "" : ". Saved for later, only you see it"}
                         </p>
                       </div>
                       {teacher ? (
@@ -141,6 +147,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
           classId={c.id}
           addLink={addLinkAction.bind(null, c.id)}
           addBoard={addBoardAction.bind(null, c.id)}
+          newBoard={newMaterialBoardAction.bind(null, c.id)}
           boards={boards}
           allowedText={ALLOWED_TEXT}
           maxMb={MAX_FILE_BYTES / 1024 / 1024}

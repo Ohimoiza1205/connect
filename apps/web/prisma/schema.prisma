@@ -477,26 +477,26 @@ model TipDismissal {
 /// One person's place in a meeting (Phase 08): waiting in the lobby, admitted, denied or removed.
 /// Guests have no userId; their browser holds a random key whose hash is keyHash.
 model MeetingAttendee {
-  id          String   @id
+  id          String    @id
   meetingId   String
-  meeting     Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  meeting     Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
   userId      String?
   displayName String
   /// "host", "cohost" (signed-in people only, Phase 14), "participant" or "guest".
   role        String
   /// "waiting", "admitted", "denied", "removed" or "ended" (was there when the host ended it).
   state       String
-  keyHash     String?  @unique
+  keyHash     String?   @unique
   /// The breakout room this person is in (1 to breakoutCount), or null for the main room.
   breakout    Int?
   /// When this person raised their hand in that breakout room, until it is dealt with (D-055).
   handAt      DateTime?
   /// The host let this person talk while unmuting is turned off for participants.
-  talkAllowed Boolean  @default(false)
+  talkAllowed Boolean   @default(false)
   /// Was removed from an earlier session (D-056): waits for the host, whatever the settings say.
-  askFirst    Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  askFirst    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   @@unique([meetingId, userId])
   @@index([userId])
@@ -549,6 +549,8 @@ model BoardMember {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Set by the owner: "editor", "viewer" or "removed". Null follows the link setting.
   role      String?
+  /// Given by the owner by name: it does not need the link.
+  direct    Boolean  @default(false)
   createdAt DateTime @default(now())
   /// Last time this person opened the board, for "Shared with you" ordering.
   openedAt  DateTime @default(now())
@@ -742,6 +744,8 @@ model Assignment {
   dueAt        DateTime?
   /// When false, work cannot be turned in after the due time (ASG-03).
   allowLate    Boolean   @default(true)
+  /// When it was given to the class. Null while only the teachers see it.
+  publishedAt  DateTime? @default(now())
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -815,10 +819,27 @@ model SubmissionItem {
   boardId      String?
   board        Board?      @relation(fields: [boardId], references: [id], onDelete: Cascade)
   createdAt    DateTime    @default(now())
+  marks        WorkMark?
 
   @@index([submissionId])
   @@index([boardId])
   @@map("submission_item")
+}
+
+/// What a teacher wrote on one handed-in file, picture or whiteboard: notes, ticks and lines.
+model WorkMark {
+  itemId        String         @id
+  item          SubmissionItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  /// The teacher's, private until the work is returned.
+  draft         Json
+  /// Which version of a whiteboard was marked; null for files, which do not change.
+  draftBasis    String?
+  /// What the student was given back.
+  returned      Json?
+  returnedBasis String?
+  updatedAt     DateTime       @updatedAt
+
+  @@map("work_mark")
 }
 
 /// Private comments between the student and the class's teachers (ASG-05).

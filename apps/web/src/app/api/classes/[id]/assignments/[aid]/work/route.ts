@@ -28,7 +28,7 @@ export async function POST(req: Request, ctx: Ctx) {
   if (!session) return json({ error: "forbidden" }, 403);
   const { id, aid } = await ctx.params;
   const view = await classFor(id, session.user.id, "submit_work");
-  const assignment = view ? await assignmentInClass(aid, id) : null;
+  const assignment = view ? await assignmentInClass(aid, id, view.role) : null;
   if (!assignment) return json({ error: "Not found." }, 404);
   if (!editable(await submissionFor(aid, session.user.id))) {
     return json({ error: "This work is turned in. Take it back first to change it." }, 409);
@@ -61,7 +61,7 @@ async function forStudent(ctx: Ctx) {
   if (!session) return { error: json({ error: "signed_out" }, 401) };
   const { id, aid } = await ctx.params;
   const view = await classFor(id, session.user.id, "submit_work");
-  const assignment = view ? await assignmentInClass(aid, id) : null;
+  const assignment = view ? await assignmentInClass(aid, id, view.role) : null;
   if (!assignment) return { error: json({ error: "not_found" }, 404) };
   return { aid, userId: session.user.id };
 }

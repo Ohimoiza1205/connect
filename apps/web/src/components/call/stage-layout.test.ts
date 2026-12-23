@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestFit, bringIntoView, keepOrder } from "./stage-layout";
+import { bestFit, bringIntoView, keepOrder, shapeFor } from "./stage-layout";
 
 describe("bestFit", () => {
   it("fills a wide screen with three over two for five people", () => {
@@ -13,6 +13,12 @@ describe("bestFit", () => {
   it("stacks people on a phone held upright", () => {
     expect(bestFit(3, 366, 740).cols).toBe(1);
     expect(bestFit(6, 366, 640).cols).toBe(2);
+  });
+  it("shows six people on an upright phone as squares, two by two", () => {
+    const f = bestFit(6, 366, 740, shapeFor(6, 366, 740));
+    expect(f).toEqual({ cols: 2, width: 179, height: 179 });
+    expect(shapeFor(3, 366, 740)).toBeGreaterThan(1);
+    expect(shapeFor(6, 844, 330)).toBeGreaterThan(1);
   });
   it("never overflows its box", () => {
     for (let n = 1; n <= 25; n++) {

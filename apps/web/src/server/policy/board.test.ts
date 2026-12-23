@@ -22,6 +22,11 @@ describe("boardRoleFor", () => {
     expect(boardRoleFor({ ...none, memberRole: "viewer", linkAccess: "edit" })).toBe("viewer");
     expect(boardRoleFor({ ...none, memberRole: "editor", linkAccess: "view" })).toBe("editor");
     expect(boardRoleFor({ ...none, memberRole: "removed", linkAccess: "edit" })).toBeNull();
+    // Given by name: the link does not matter, being removed does.
+    expect(boardRoleFor({ ...none, memberRole: "editor" })).toBeNull();
+    expect(boardRoleFor({ ...none, memberRole: "editor", direct: true })).toBe("editor");
+    expect(boardRoleFor({ ...none, memberRole: "viewer", direct: true })).toBe("viewer");
+    expect(boardRoleFor({ ...none, memberRole: "removed", direct: true })).toBeNull();
   });
 });
 

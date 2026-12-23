@@ -29,7 +29,7 @@ async function assignmentFor(browser: Browser) {
   await teacher.goto(`${classUrl}/assignments/new`);
   await teacher.getByLabel("Title", { exact: true }).fill("Lab report");
   await teacher.getByLabel("Points").fill("10");
-  await teacher.getByRole("button", { name: "Create assignment" }).click();
+  await teacher.getByRole("button", { name: "Assign", exact: true }).click();
   await expect(teacher.getByRole("heading", { level: 2, name: "Lab report" })).toBeVisible();
   return { teacher, student, classUrl, url: teacher.url() };
 }

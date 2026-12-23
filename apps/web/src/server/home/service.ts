@@ -89,6 +89,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
       // A student's own open work: due within a week, or up to two weeks late and still accepted.
       prisma.assignment.findMany({
         where: {
+          publishedAt: { not: null },
           dueAt: { gte: new Date(now.getTime() - 14 * DAY), lt: new Date(now.getTime() + 7 * DAY) },
           classroom: {
             archivedAt: null,
@@ -149,9 +150,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
       await Promise.all(
         upcoming
           .filter((m) => m.kind === "instant" && now.getTime() - m.start.getTime() > 10 * 60_000)
-          .map(async (m) =>
-            (await whoIsHere({ id: m.id, breakoutCount: 0 })).people === 0 ? m.id : null,
-          ),
+          .map(async (m) => ((await whoIsHere(m)).people === 0 ? m.id : null)),
       )
     ).filter((id) => id !== null),
   );

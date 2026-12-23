@@ -52,6 +52,7 @@ async function meetingsFor(user: { id: string; email: string }, from: Date, to: 
 async function dueFor(userId: string, from: Date, to: Date) {
   return db().assignment.findMany({
     where: {
+      publishedAt: { not: null },
       dueAt: { gte: from, lt: to },
       classroom: { archivedAt: null, members: { some: { userId, state: "active" } } },
     },

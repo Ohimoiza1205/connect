@@ -16,6 +16,7 @@ export function AddMaterial(props: {
   classId: string;
   addLink: Action;
   addBoard: Action;
+  newBoard: () => Promise<void>;
   boards: { id: string; title: string }[];
   allowedText: string;
   maxMb: number;
@@ -71,31 +72,36 @@ export function AddMaterial(props: {
               </Field>
               <Button type="submit">Add link</Button>
             </ActionForm>
-          ) : props.boards.length === 0 ? (
-            <p className="text-text-2">
-              You have no boards yet. Make one under Whiteboards, then add it here.
-            </p>
           ) : (
-            <ActionForm action={props.addBoard} className="max-w-xl space-y-3">
-              <Field
-                label="Board"
-                htmlFor="boardId"
-                hint="Teachers can edit it. Students can view it."
-              >
-                <select
-                  id="boardId"
-                  name="boardId"
-                  className="h-12 w-full rounded-lg border border-border-strong bg-raised px-3.5"
-                >
-                  {props.boards.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.title}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Button type="submit">Add board</Button>
-            </ActionForm>
+            <div className="space-y-5">
+              <form action={props.newBoard}>
+                <Button type="submit" variant="secondary" size="lg">
+                  New whiteboard
+                </Button>
+              </form>
+              {props.boards.length === 0 ? null : (
+                <ActionForm action={props.addBoard} className="max-w-xl space-y-3">
+                  <Field
+                    label="Or one you have"
+                    htmlFor="boardId"
+                    hint="Teachers can edit it. Students can view it."
+                  >
+                    <select
+                      id="boardId"
+                      name="boardId"
+                      className="h-12 w-full rounded-lg border border-border-strong bg-raised px-3.5"
+                    >
+                      {props.boards.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.title}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Button type="submit">Add board</Button>
+                </ActionForm>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -165,7 +171,7 @@ export function FileUpload({
           name="file"
           type="file"
           required
-          className="block w-full text-sm"
+          className="block w-full cursor-pointer rounded-lg border border-border-strong bg-raised pr-3 file:mr-3 file:min-h-11 file:cursor-pointer file:border-0 file:border-r file:border-solid file:border-border-strong file:bg-surface file:px-4 file:font-medium"
         />
       </Field>
       {withTitle ? (

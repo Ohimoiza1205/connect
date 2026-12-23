@@ -1,16 +1,10 @@
 import { parseGrade } from "@/server/assignments/rules";
-import {
-  assignmentInClass,
-  autosaveGrade,
-  gradeDraft,
-  isStudentOf,
-  submissionFor,
-} from "@/server/assignments/service";
+import { autosaveGrade, gradeDraft, submissionFor } from "@/server/assignments/service";
+import { forTeacher } from "@/server/assignments/teacher-request";
 import { readJson } from "@/server/body";
 import { json, sameOrigin } from "@/server/calls/http";
-import { classFor, clip } from "@/server/classes/service";
+import { clip } from "@/server/classes/service";
 import { consume } from "@/server/rate";
-import { getActiveSession } from "@/server/session";
 import { stampOf } from "@/server/stamp";
 
 type Ctx = { params: Promise<{ id: string; aid: string; sid: string }> };
@@ -18,22 +12,9 @@ type Ctx = { params: Promise<{ id: string; aid: string; sid: string }> };
 /** 10,000 characters, each at most a few bytes. */
 const MAX_BYTES = 50_000;
 
-/** The assignment and student, for a teacher of the class. */
-async function forTeacher(ctx: Ctx) {
-  const session = await getActiveSession();
-  if (!session) return { error: json({ error: "signed_out" }, 401) };
-  const { id, aid, sid } = await ctx.params;
-  const view = await classFor(id, session.user.id, "grade");
-  const assignment = view ? await assignmentInClass(aid, id) : null;
-  if (!assignment || !(await isStudentOf(id, sid))) {
-    return { error: json({ error: "not_found" }, 404) };
-  }
-  return { assignment, sid, userId: session.user.id };
-}
-
 /** The grade and feedback as they are stored now. */
 export async function GET(_req: Request, ctx: Ctx) {
-  const r = await forTeacher(ctx);
+  const r = await forTeacher(ctx.params);
   if ("error" in r) return r.error;
   const value = gradeDraft(await submissionFor(r.assignment.id, r.sid));
   return json({ value, stamp: stampOf(value) });
@@ -42,7 +23,7 @@ export async function GET(_req: Request, ctx: Ctx) {
 /** Keeps a grade and feedback as a draft while the teacher writes. The student sees nothing yet. */
 export async function PATCH(req: Request, ctx: Ctx) {
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
-  const r = await forTeacher(ctx);
+  const r = await forTeacher(ctx.params);
   if ("error" in r) return r.error;
   const body = (await readJson(req, MAX_BYTES)) as {
     grade?: unknown;

@@ -8,7 +8,7 @@ import { copyBoard } from "@/server/boards/service";
 import { normaliseEmail } from "@/server/crypto";
 import { parseClassInput } from "@/server/classes/code";
 import { endMeeting } from "@/server/calls/attendees";
-import { whoIsHere } from "@/server/calls/presence";
+import { occupied } from "@/server/calls/session";
 import { db } from "@/server/db";
 import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
 import { parseJoinInput } from "@/server/meetings/code";
@@ -245,21 +245,24 @@ export async function dismissTip(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
-/** Settings switch to bring tips back. */
-/** Ends the meetings this person started with one press and that nobody is in any more. */
-export async function endEmptyMeetings() {
+/**
+ * Ends meetings this person started with one press and that nobody is in any more. Only the ones
+ * the page showed them, and never one that somebody is in after all.
+ */
+export async function endEmptyMeetings(ids: string[]) {
   const { user } = await requireActiveUser();
+  const shown = z.array(z.uuid()).max(100).safeParse(ids);
+  if (!shown.success) return;
   const open = await db().meeting.findMany({
-    where: { hostId: user.id, kind: "instant", status: "scheduled" },
-    orderBy: { createdAt: "desc" },
-    take: 100,
+    where: { id: { in: shown.data }, hostId: user.id, kind: "instant", status: "scheduled" },
   });
   for (const m of open) {
-    if ((await whoIsHere(m)).people === 0) await endMeeting(m);
+    if (!(await occupied(m))) await endMeeting(m);
   }
   revalidatePath("/", "layout");
 }
 
+/** Settings switch to bring tips back. */
 export async function setTips(on: boolean) {
   const { user } = await requireActiveUser();
   on = on === true;

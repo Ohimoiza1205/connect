@@ -20,6 +20,17 @@ export function initialsOf(name: string): string {
 
 /** "Algebra II" becomes "Alg". Initials would make it "AI", and "Physics 101" a "P1". */
 export function classLetters(name: string): string {
-  const letters = [...(name.trim().split(/\s+/)[0] ?? "")].filter((c) => /[\p{L}\p{N}]/u.test(c));
+  const words = name.trim().split(/\s+/);
+  // "Year 10 Maths" is 10M: three classes that all say "Yea" cannot be told apart.
+  const level = /^(year|grade|class|form|set|period|block|room|level|jss|sss|primary)$/i.test(
+    words[0] ?? "",
+  )
+    ? /^\d{1,2}(?=\D?$)/.exec(words[1] ?? "")?.[0]
+    : undefined;
+  if (level) {
+    const subject = words.slice(2).join("").match(/\p{L}/u)?.[0];
+    return subject ? level + subject.toUpperCase() : words[0]![0]!.toUpperCase() + level;
+  }
+  const letters = [...(words[0] ?? "")].filter((c) => /[\p{L}\p{N}]/u.test(c));
   return (letters[0] ?? "?").toUpperCase() + letters.slice(1, 3).join("").toLowerCase();
 }

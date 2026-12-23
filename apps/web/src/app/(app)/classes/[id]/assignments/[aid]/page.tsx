@@ -2,15 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/app/avatar";
-import { PrivateCommentForm, RemindForm } from "@/components/classes/assignment-forms";
+import { AssignForm, PrivateCommentForm, RemindForm } from "@/components/classes/assignment-forms";
 import { AddWork, AnswerForm } from "@/components/classes/student-work";
 import { AddMaterial } from "@/components/classes/material-forms";
+import { ReadWork } from "@/components/classes/marked-work";
+import { countNotes, notesOf } from "@/lib/marks";
+import { pieceOf } from "@/lib/piece";
 import { PrivateComments, WorkItems } from "@/components/classes/work-items";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   addAttachmentBoardAction,
   addAttachmentLinkAction,
   addWorkLinkAction,
+  assignAction,
+  newAttachmentBoardAction,
   copyWorkBoardAction,
   newWorkBoardAction,
   privateCommentAction,
@@ -37,6 +42,7 @@ import {
   submissionFor,
   submissionsForTeacher,
 } from "@/server/assignments/service";
+import { returnedMarks } from "@/server/assignments/marks";
 import { copyableBoards } from "@/server/boards/service";
 import { ALLOWED_TEXT, MAX_FILE_BYTES } from "@/server/classes/files";
 import { classForMember } from "@/server/classes/service";
@@ -56,7 +62,7 @@ export default async function AssignmentPage({
   const { user } = await requireActiveUser();
   const { id, aid } = await params;
   const view = await classForMember(id, user.id);
-  const a = view ? await assignmentInClass(aid, id) : null;
+  const a = view ? await assignmentInClass(aid, id, view.role) : null;
   if (!view || !a) notFound();
   const { classroom: c, role } = view;
   const teacher = role !== "student";
@@ -103,6 +109,9 @@ export default async function AssignmentPage({
   );
   return teacher ? (
     <div className="space-y-8">
+      {a.publishedAt || archived ? null : (
+        <AssignForm action={assignAction.bind(null, c.id, a.id)} />
+      )}
       {intro}
       <TeacherView classId={c.id} assignment={a} archived={archived} userId={user.id} />
     </div>
@@ -162,6 +171,7 @@ async function TeacherView({
           uploadUrl={`/api/classes/${classId}/assignments/${a.id}/attachments`}
           addLink={addAttachmentLinkAction.bind(null, classId, a.id)}
           addBoard={addAttachmentBoardAction.bind(null, classId, a.id)}
+          newBoard={newAttachmentBoardAction.bind(null, classId, a.id)}
           boards={boards}
           allowedText={ALLOWED_TEXT}
           maxMb={MAX_MB}
@@ -177,6 +187,18 @@ async function TeacherView({
               {rows.length === 0
                 ? "No students in this class yet."
                 : `${handedIn} of ${rows.length} turned in.`}
+              {handedIn > 0 && waiting === 0 ? (
+                <>
+                  {" "}
+                  {handedIn === 1 ? "It is" : "All of it is"} returned.{" "}
+                  <Link
+                    href={`/classes/${classId}/grades`}
+                    className="font-medium text-accent hover:underline"
+                  >
+                    See the grades
+                  </Link>
+                </>
+              ) : null}
             </p>
           </div>
           {toGrade && !archived ? (
@@ -264,6 +286,8 @@ async function StudentView({
   const canTurnIn = !archived && mayTurnIn(a, now);
   const canUnsubmit = !archived && mayUnsubmit(a, facts, now);
   const items = s?.items ?? [];
+  const marked = await returnedMarks(a.id, userId);
+  const comments = [...marked.values()].reduce((n, m) => n + notesOf(m.marks).length, 0);
   const boards = canEdit ? await copyableBoards(userId) : [];
   const back = s?.state === "returned";
   // What the teacher said stays in view while the student improves the work.
@@ -299,11 +323,21 @@ async function StudentView({
                 {answered.returnedFeedback}
               </p>
             ) : null}
+            {comments > 0 ? (
+              <p className="font-medium">{countNotes(comments)} on your work</p>
+            ) : null}
           </div>
         ) : null}
         {!canEdit && s?.text ? <p className="whitespace-pre-wrap">{s.text}</p> : null}
+        {items.map((i) => {
+          const m = marked.get(i.id);
+          const piece = m && pieceOf(i);
+          return piece ? (
+            <ReadWork key={i.id} piece={piece} marks={m.marks} there={m.there} />
+          ) : null;
+        })}
         <WorkItems
-          items={items}
+          items={canEdit ? items : items.filter((i) => !(marked.has(i.id) && pieceOf(i)))}
           label="Your work"
           remove={
             canEdit ? (itemId) => removeWorkItemAction.bind(null, classId, a.id, itemId) : undefined

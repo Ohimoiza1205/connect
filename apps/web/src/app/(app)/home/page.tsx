@@ -31,17 +31,29 @@ export default async function HomePage() {
   const timeZone = user.timeZone ?? "UTC";
   const push = pushEnv();
   const now = new Date();
-  const [home, me] = await Promise.all([
+  const [home, me, joined, planned] = await Promise.all([
     homeFor(user, now),
     db().user.findUnique({
       where: { id: user.id },
       select: { tipsOff: true, tipDismissals: { select: { tipId: true } } },
+    }),
+    db().meetingAttendee.findFirst({
+      where: { userId: user.id, role: { not: "host" }, state: "admitted" },
+      select: { id: true },
+    }),
+    db().meeting.findFirst({
+      where: { hostId: user.id, kind: "scheduled" },
+      select: { id: true },
     }),
   ]);
   const tip = pickTip(
     "home",
     new Set(me?.tipDismissals.map((d) => d.tipId) ?? []),
     me?.tipsOff ?? false,
+    new Set([
+      ...(joined || home.classes.some((c) => c.role === "student") ? ["home-join-by-code"] : []),
+      ...(planned ? ["home-schedule-invites"] : []),
+    ]),
   );
   const date = new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -52,6 +64,12 @@ export default async function HomePage() {
   const soon = home.next !== null && Date.parse(home.next.start) - now.getTime() <= 10 * 60_000;
 
   const live = home.classes.filter((c) => home.news.get(c.id)?.live);
+  // With no meeting ahead, the work that presses most is what the page is about.
+  const lead =
+    home.next || live.length > 0
+      ? undefined
+      : home.needs.find((n) => n.kind === "late" || n.kind === "due" || n.kind === "grade");
+  const needs = home.needs.filter((n) => n !== lead);
   return (
     <div className="space-y-8">
       <div
@@ -95,6 +113,8 @@ export default async function HomePage() {
                 Start a meeting and send the link to anyone, or use a code you were given.
               </p>
             </>
+          ) : lead ? (
+            <LeadWork n={lead} now={now} timeZone={timeZone} />
           ) : live.length > 0 ? null : (
             <p className="text-[1.75rem] leading-tight font-semibold tracking-tight">
               No meetings coming up
@@ -134,8 +154,8 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {home.needs.length > 0 ? (
-          <NeedsYou needs={home.needs} now={now} timeZone={timeZone}>
+        {needs.length > 0 ? (
+          <NeedsYou needs={needs} now={now} timeZone={timeZone}>
             {push && !user.isMinor && home.needs.some((n) => n.kind === "call") ? (
               <CallAlertOffer userId={user.id} serverKey={push.publicKey} />
             ) : null}
@@ -159,6 +179,36 @@ export default async function HomePage() {
         )}
       </div>
     </div>
+  );
+}
+
+/** The most pressing piece of work, said the way the next meeting is. */
+function LeadWork({ n, now, timeZone }: { n: Need; now: Date; timeZone: string }) {
+  const due = n.at ? dueWords(new Date(n.at), now, timeZone) : "Waiting for you";
+  return (
+    <section aria-labelledby="lead-h">
+      <p
+        className={cn("text-base font-semibold", n.kind === "late" ? "text-danger" : "text-text-2")}
+      >
+        {due}
+      </p>
+      <h2 id="lead-h" className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight">
+        <Link href={n.href} className="hover:underline">
+          {n.title}
+        </Link>
+      </h2>
+      <p className="mt-1 text-text-2">{n.detail}</p>
+      <Link
+        href={n.href}
+        className={cn(
+          buttonVariants({ variant: "secondary", size: "lg" }),
+          "mt-5 w-full sm:w-auto sm:min-w-36",
+        )}
+      >
+        {n.kind === "grade" ? "Grade" : "Open"}
+        <span className="sr-only"> {n.title}</span>
+      </Link>
+    </section>
   );
 }
 

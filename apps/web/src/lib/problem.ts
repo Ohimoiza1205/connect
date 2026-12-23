@@ -41,9 +41,9 @@ const ERRORS = new Set([
 /** The words in our own addresses. Everything else is an id, a code or a name. */
 export const PAGE_WORDS = new Set(
   (
-    "about accessibility account admin answer appearance assignments audit boards brakes calendar " +
-    "classes classwork contact continue done edit features goodbye grades guardian help home " +
-    "invite join legal live m meetings messages new notes notifications operations people " +
+    "about accessibility account admin answer appearance assignments audit boards brakes calendar check " +
+    "classes classwork contact continue done draw edit features goodbye grades guardian help home " +
+    "invite join keep legal live m meetings messages new notes notifications operations people " +
     "policy-update privacy profile reports search security settings sign-in sign-up signups staff status " +
     "students suspended todos too-young unsubscribe usage users versions waiting welcome work"
   ).split(" "),

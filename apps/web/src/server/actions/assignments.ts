@@ -1,16 +1,18 @@
 "use server";
-import { notify } from "@/server/notify/service";
+import { notify, settleNews } from "@/server/notify/service";
 import { classPeople } from "@/server/notify/people";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { FormResult } from "@/components/classes/action-form";
+import { countNotes } from "@/lib/marks";
 import { mayTurnIn, parsePoints, parseGrade } from "@/server/assignments/rules";
 import {
   addAttachment,
   addPrivateComment,
   addWorkItem,
+  assignNow,
   assignmentInClass,
   createAssignment,
   isStudentOf,
@@ -48,7 +50,9 @@ async function authorise(classId: string, assignmentId: string | null, action: C
   const { user } = await requireActiveUser();
   const view = await classFor(classId, user.id, action);
   if (!view) notFound();
-  const assignment = assignmentId ? await assignmentInClass(assignmentId, classId) : null;
+  const assignment = assignmentId
+    ? await assignmentInClass(assignmentId, classId, view.role)
+    : null;
   if (assignmentId && !assignment) notFound();
   return { user, view, assignment };
 }
@@ -89,26 +93,53 @@ function readAssignment(fd: FormData, timeZone: string): AssignmentInput | { err
 
 const zoneOf = (tz: string | null | undefined) => (tz && isTimeZone(tz) ? tz : "UTC");
 
-export async function createAssignmentAction(
+/**
+ * Keeps a new assignment for its teachers, or changes the one that was kept a moment ago. The
+ * class sees it once `assignAction` gives it out.
+ */
+export async function keepAssignmentAction(
   classId: string,
-  _prev: FormResult,
+  assignmentId: string | null,
   fd: FormData,
-): Promise<FormResult> {
-  const { user, view } = await authorise(classId, null, "create_assignment");
+): Promise<{ id: string } | { error: string }> {
+  const { user, assignment } = await authorise(classId, assignmentId, "create_assignment");
   const input = readAssignment(fd, zoneOf(user.timeZone));
   if ("error" in input) return input;
+  if (assignment) {
+    await updateAssignment(assignment.id, input);
+    return { id: assignment.id };
+  }
   if (!(await consume(`new-assignment:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) {
     return { error: SLOW_DOWN };
   }
   const a = await createAssignment(classId, user.id, input);
-  await notify(await classPeople(classId, "students"), {
-    type: "assignment_new",
-    title: `New assignment in ${view.classroom.name}: ${a.title}`,
-    href: pathOf(classId, a.id),
-    actorId: user.id,
-  });
   refresh(classId);
-  redirect(pathOf(classId, a.id));
+  return { id: a.id };
+}
+
+/** Gives the work to the class and tells the students, once. */
+export async function assignAction(classId: string, assignmentId: string): Promise<FormResult> {
+  const { user, view, assignment } = await authorise(classId, assignmentId, "create_assignment");
+  if (await assignNow(assignmentId)) {
+    await notify(await classPeople(classId, "students"), {
+      type: "assignment_new",
+      title: `New assignment in ${view.classroom.name}: ${assignment!.title}`,
+      href: pathOf(classId, assignmentId),
+      actorId: user.id,
+    });
+  }
+  refresh(classId, assignmentId);
+  return { ok: "Assigned. Your class has been told.", at: Date.now() };
+}
+
+/** A new whiteboard on an assignment, opened at once: a place to explain or to draw together. */
+export async function newAttachmentBoardAction(classId: string, assignmentId: string) {
+  const { user, assignment } = await authorise(classId, assignmentId, "create_assignment");
+  if (!(await consume(`new-board:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) return;
+  const board = await createBoard(user.id, assignment!.title);
+  await addAttachment(assignmentId, { kind: "board", title: board.title, boardId: board.id });
+  refresh(classId, assignmentId);
+  redirect(`/boards/${board.id}`);
 }
 
 export async function updateAssignmentAction(
@@ -354,7 +385,7 @@ export async function gradeAction(
   if ("error" in g) return g;
   const intent = fd.get("intent");
   const returnIt = intent === "return" || intent === "return_next";
-  const outcome = await saveGrade(
+  const { result, notes } = await saveGrade(
     assignmentId,
     studentId,
     g.grade,
@@ -362,7 +393,7 @@ export async function gradeAction(
     returnIt,
     fd.get("seen") === "work",
   );
-  if (outcome === "taken_back") {
+  if (result === "taken_back") {
     refresh(classId, assignmentId);
     return {
       error:
@@ -370,11 +401,21 @@ export async function gradeAction(
     };
   }
   if (returnIt) {
+    await settleNews(
+      user.id,
+      "work_turned_in",
+      `${pathOf(classId, assignmentId)}/students/${studentId}`,
+    );
     await notify([studentId], {
       type: "work_returned",
       title: `${assignment!.title} was returned to you`,
       body:
-        g.grade !== null && assignment!.points ? `Grade: ${g.grade}/${assignment!.points}` : null,
+        [
+          g.grade !== null && assignment!.points ? `Grade: ${g.grade}/${assignment!.points}` : "",
+          notes > 0 ? `${countNotes(notes)} on your work` : "",
+        ]
+          .filter(Boolean)
+          .join(". ") || null,
       href: pathOf(classId, assignmentId),
       actorId: user.id,
     });

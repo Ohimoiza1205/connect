@@ -1,5 +1,5 @@
 "use client";
-import { startTransition, useOptimistic } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { cn } from "@/lib/cn";
 import type { Letters } from "@/lib/theme";
 
@@ -18,6 +18,8 @@ export function LettersPicker({
   save: (value: string) => Promise<void>;
 }) {
   const [chosen, choose] = useOptimistic(letters);
+  const [failed, setFailed] = useState(false);
+  const [, startTransition] = useTransition();
   return (
     <fieldset>
       <legend className="mb-3 font-semibold">Text size</legend>
@@ -38,8 +40,13 @@ export function LettersPicker({
               checked={chosen === c.value}
               onChange={() =>
                 startTransition(async () => {
+                  setFailed(false);
                   choose(c.value);
-                  await save(c.value);
+                  try {
+                    await save(c.value);
+                  } catch {
+                    setFailed(true);
+                  }
                 })
               }
               className="sr-only"
@@ -51,6 +58,9 @@ export function LettersPicker({
           </label>
         ))}
       </div>
+      <p role="status" className="mt-2 text-sm text-danger empty:hidden">
+        {failed ? "Not saved. Check your connection." : ""}
+      </p>
     </fieldset>
   );
 }

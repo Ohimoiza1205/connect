@@ -14,7 +14,7 @@ export type Tool = {
 };
 
 const toolClass =
-  "relative flex h-14 shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-xs whitespace-nowrap hover:bg-white/10 [@media(max-height:480px)]:h-11 [@media(max-height:480px)]:gap-0";
+  "relative flex h-14 shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-xs whitespace-nowrap hover:bg-white/10 flat:h-11 flat:gap-0";
 
 export function ToolButton(props: Tool & { className?: string }) {
   return (
@@ -24,7 +24,7 @@ export function ToolButton(props: Tool & { className?: string }) {
       aria-keyshortcuts={props.keys}
       title={props.keys ? `${props.label} (${props.keys.replace("Control", "Ctrl")})` : undefined}
       onClick={props.onClick}
-      className={`${toolClass} min-w-12 flex-1 md:w-[4.75rem] md:flex-none ${
+      className={`${toolClass} min-w-12 flex-1 @3xl/bar:w-[4.75rem] @3xl/bar:flex-none ${
         props.warn
           ? "bg-[#5c2b29] text-[#f6aea9] hover:bg-[#6d3532]"
           : props.pressed
@@ -39,9 +39,11 @@ export function ToolButton(props: Tool & { className?: string }) {
   );
 }
 
-function Badge({ n }: { n: number }) {
+function Badge({ n, className = "" }: { n: number; className?: string }) {
   return (
-    <span className="absolute top-1 left-1/2 ml-1.5 min-w-4.5 rounded-full bg-[#8ab4f8] px-1 text-center text-[0.6875rem] leading-4.5 font-semibold text-[#10243f]">
+    <span
+      className={`${className} absolute top-1 left-1/2 ml-1.5 min-w-4.5 rounded-full bg-[#8ab4f8] px-1 text-center text-[0.6875rem] leading-4.5 font-semibold text-[#10243f]`}
+    >
       {n}
       <span className="sr-only"> new</span>
     </span>
@@ -56,6 +58,7 @@ export function ToolMenu({
   icon,
   label,
   badge,
+  badgeClass = "",
   className,
   children,
   align = "center",
@@ -63,6 +66,7 @@ export function ToolMenu({
   icon: IconName;
   label: string;
   badge?: number;
+  badgeClass?: string;
   className?: string;
   align?: "center" | "end";
   children: ReactNode;
@@ -98,17 +102,17 @@ export function ToolMenu({
     };
   }, [open]);
   return (
-    <div ref={root} className="relative flex min-w-12 max-md:flex-1">
+    <div ref={root} className="relative flex min-w-12 @max-3xl/bar:flex-1">
       <button
         ref={button}
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`${toolClass} min-w-12 flex-1 md:w-[4.75rem] md:flex-none ${className ?? ""} ${open && !className ? "bg-white/10" : ""}`}
+        className={`${toolClass} min-w-12 flex-1 @3xl/bar:w-[4.75rem] @3xl/bar:flex-none ${className ?? ""} ${open && !className ? "bg-white/10" : ""}`}
       >
         <CallIcon name={icon} size={24} />
         <span>{label}</span>
-        {badge ? <Badge n={badge} /> : null}
+        {badge ? <Badge n={badge} className={badgeClass} /> : null}
       </button>
       {open ? (
         <div
@@ -119,7 +123,7 @@ export function ToolMenu({
               button.current?.focus();
             }
           }}
-          className={`z-30 max-h-[70dvh] overflow-y-auto border border-[#44474c] bg-[#2d2f33] p-2 shadow-[0_8px_30px_rgba(0,0,0,0.5)] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-xl max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:absolute md:bottom-full md:mb-2 md:w-72 md:rounded-xl ${align === "end" ? "md:right-0" : "md:left-1/2 md:-translate-x-1/2"}`}
+          className={`z-30 max-h-[70dvh] overflow-y-auto border border-[#44474c] bg-[#2d2f33] p-2 shadow-[0_8px_30px_rgba(0,0,0,0.5)] @max-3xl/bar:fixed @max-3xl/bar:inset-x-0 @max-3xl/bar:bottom-0 @max-3xl/bar:rounded-t-xl @max-3xl/bar:pb-[calc(0.5rem+env(safe-area-inset-bottom))] @3xl/bar:absolute @3xl/bar:bottom-full @3xl/bar:mb-2 @3xl/bar:w-72 @3xl/bar:rounded-xl ${align === "end" ? "@3xl/bar:right-0" : "@3xl/bar:left-1/2 @3xl/bar:-translate-x-1/2"}`}
         >
           {children}
         </div>
