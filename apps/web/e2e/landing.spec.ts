@@ -145,6 +145,44 @@ test.describe("home page (D-044)", () => {
     await expect(call.locator('[data-cue="true"]')).toHaveCount(1);
   });
 
+  test("the family gets more room for a moment, once", async ({ page }) => {
+    test.skip(!isWide(page), "one shared stage on wide screens only");
+    await page.goto("/");
+    const call = stage(page, 0);
+    await call.getByRole("button", { name: "Bottom right quarter, shade" }).press("Enter");
+    await expect(call).toHaveAttribute("data-cheer", "true", { timeout: 8000 });
+    await expect(call).not.toHaveAttribute("data-cheer", "true", { timeout: 6000 });
+    const quarter = call.getByRole("button", { name: "Bottom right quarter, shade" });
+    await quarter.press("Enter");
+    await quarter.press("Enter");
+    await page.waitForTimeout(600);
+    await expect(call).not.toHaveAttribute("data-cheer", "true");
+  });
+
+  test("keyboard focus is never hidden behind the header or the pinned board", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("#main").evaluate((el) => {
+      el.tabIndex = -1;
+      el.focus();
+    });
+    const hidden: string[] = [];
+    for (const key of ["Tab", "Shift+Tab"]) {
+      for (let i = 0; i < 34; i++) {
+        await page.keyboard.press(key);
+        await page.waitForTimeout(40);
+        const covered = await page.evaluate(() => {
+          const el = document.activeElement;
+          if (!(el instanceof HTMLElement) || !el.closest(".lesson")) return null;
+          const r = el.getBoundingClientRect();
+          const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return top && (el.contains(top) || top.contains(el)) ? null : el.innerText || el.tagName;
+        });
+        if (covered) hidden.push(`${key}: ${covered}`);
+      }
+    }
+    expect(hidden).toEqual([]);
+  });
+
   test("on a phone the board stays pinned while the steps scroll", async ({ page }) => {
     test.skip(isWide(page), "phones only");
     await page.goto("/");
@@ -183,6 +221,7 @@ test.describe("home page (D-044)", () => {
     await page.goto("/");
     const end = page.locator(".keepsake");
     await expect(end.getByRole("heading", { name: "Your turn to draw." })).toBeVisible();
+    await end.getByRole("button", { name: "Shade", exact: true }).click();
     await end.getByRole("button", { name: "Top right quarter, shade" }).press("Enter");
     await expect(end.getByRole("heading", { name: "You made this." })).toBeVisible();
     await showStep(page, 0);

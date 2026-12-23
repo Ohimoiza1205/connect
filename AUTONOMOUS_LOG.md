@@ -74,6 +74,21 @@ What was debated, decided, built and checked during the unattended work that sta
 
 **Joined up.** This branch now contains the security (PR 15) and app (PR 16) work, so the claim that a call's board can be handed in is true in the same code. Merge 15, then 16, then 14.
 
+### Round 5 (2026-12-23)
+
+Two fresh reviewers, a design critic and a tester, went over rounds 1 to 4. What they found and what changed:
+
+- **Going Back lost the drawing.** It is now restored when you come back, for the same hour. Changing it forgets the saved copy, and so does signing out.
+- **Faces were cut off on phones** by the shadow under the pinned board. The shadow now shows only while the board is pinned.
+- **The best moment was too quiet.** When you shade the last quarter, the family's picture grows for three and a half seconds while they react, once per visit. It does not move when video is paused or reduced motion is on.
+- **The last board said "You made this." after only pressing Clear.** It now needs a real mark. It opens with the pen and a small "Draw here".
+- **Keyboard focus could hide** under the header or the pinned board. A test now walks the whole lesson both ways and checks.
+- Tablets show the work and the comment side by side, Status rows line up, and the phone header has one loud button fewer.
+
+**Not done.** The critic's boldest idea is to film our own family and class, so the people react to the same drawing. It needs a budget, a filming day and signed consent, so it is for the owner.
+
+**Checked.** Unit tests, lint, types and build pass. Landing and kept-drawing: 52 passed. Website, accessibility and access control: 101 passed, 2 failed, both for one cause in the new meeting join screen (its heading is in the page twice), handed to the app work. Performance: home page at or under its budget.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23

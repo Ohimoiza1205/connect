@@ -475,6 +475,9 @@ button.site-link {
   width: 42%;
   grid-template-rows: minmax(0, 2.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
 }
+.stage[data-cheer] .stage-face :is(video, img) {
+  object-position: 50% 18%;
+}
 .stage[data-wide][data-cheer] .stage-board {
   width: calc(58% - 34px);
 }

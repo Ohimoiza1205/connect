@@ -6,6 +6,7 @@ import { finishWelcome, latestCode, signOut, testEmail } from "./helpers";
 async function drawAndKeep(page: Page) {
   await page.goto("/");
   const end = page.locator(".keepsake");
+  await end.getByRole("button", { name: "Shade", exact: true }).click();
   await end.getByRole("button", { name: "Top right quarter, shade" }).press("Enter");
   await end.getByRole("button", { name: "Pen" }).click();
   const board = end.locator(".drawing");
@@ -42,6 +43,19 @@ test("a drawing made before signing up becomes the first whiteboard", async ({ p
   }
   await page.goto("/boards");
   await expect(page.getByRole("link", { name: /Shade three quarters/ })).toHaveCount(1);
+});
+
+test("going back to the home page does not lose the drawing", async ({ page }) => {
+  await drawAndKeep(page);
+  await page.goBack();
+  const end = page.locator(".keepsake");
+  await expect(end.getByRole("heading", { name: "You made this." })).toBeVisible();
+  await expect(end.locator(".pen-ink path")).toHaveCount(1);
+  await page.goForward();
+  await signUp(page, testEmail("back"), "Bo Back");
+  await expect(page.getByRole("img", { name: /with 1 pen line/ })).toBeVisible();
+  await page.getByRole("button", { name: "Not mine, remove it" }).click();
+  await expect(page.getByRole("heading", { name: "No drawing is waiting here" })).toBeFocused();
 });
 
 test("the next person on this computer does not get the drawing", async ({ page }) => {
