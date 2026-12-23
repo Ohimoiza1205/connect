@@ -6,6 +6,7 @@ import { z } from "zod";
 import { audit } from "@/server/audit";
 import { copyBoard } from "@/server/boards/service";
 import { normaliseEmail } from "@/server/crypto";
+import { parseClassInput } from "@/server/classes/code";
 import { db } from "@/server/db";
 import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
 import { parseJoinInput } from "@/server/meetings/code";
@@ -45,10 +46,13 @@ export async function joinByCode(
   formData: FormData,
 ): Promise<MeetingFormState> {
   await requireActiveUser();
-  const code = parseJoinInput(String(formData.get("code") ?? ""));
+  const typed = String(formData.get("code") ?? "");
+  const code = parseJoinInput(typed);
+  const classCode = code ? null : parseClassInput(typed);
+  if (classCode) redirect(`/classes/join/${classCode}`);
   if (!code) {
     return {
-      error: "That does not look like a meeting link or code. Codes look like abc-defg-hij.",
+      error: "That does not look like a link or code. A meeting code looks like abc-defg-hij, a class code like k7mq2zp.",
     };
   }
   redirect(`/m/${code}`);

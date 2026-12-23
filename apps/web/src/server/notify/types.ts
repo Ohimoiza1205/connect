@@ -8,6 +8,7 @@ export const NOTIFICATION_TYPES = {
   meeting_invite: { label: "Meeting invitations", email: false },
   meeting_waiting: { label: "Someone waiting to join your meeting", email: false },
   meeting_reminder: { label: "Reminders before meetings", email: true },
+  class_live: { label: "A class meeting has started", email: false },
   class_post: { label: "Class announcements", email: false },
   class_request: { label: "Requests to join your classes", email: true },
   assignment_new: { label: "New assignments", email: true },

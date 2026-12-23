@@ -6,6 +6,7 @@ import {
   LIMITS,
   addNote,
   addTodo,
+  mayOpenPlan,
   notebookAccess,
   plausibleDue,
   readNotebook,
@@ -52,7 +53,7 @@ export async function GET(req: Request, ctx: Ctx) {
   // One day's plan with its stamp, for the box the host is about to write in.
   const day = new URL(req.url).searchParams.get("plan");
   if (day === null) return json(await readNotebook(r.access));
-  return r.access.isMod && DAY.test(day)
+  return r.access.isMod && DAY.test(day) && mayOpenPlan(r.access, day)
     ? json(await readPlan(r.access, day))
     : json({ error: "forbidden" }, 403);
 }

@@ -4,6 +4,7 @@ import type { Classroom, ClassMember } from "@/generated/prisma/client";
 import { serverEnv } from "@/lib/env";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { db } from "../db";
+import { liveClassesFor } from "./live";
 import { queueEmails } from "../email/outbox";
 import { classInviteEmail } from "../mail";
 import { newMeetingCode } from "../meetings/code";
@@ -94,10 +95,19 @@ export async function waitingForGrade(teacherId: string, take = 300) {
     LIMIT ${take}`;
 }
 
-/** What is next in each class: the student's nearest due work, or work waiting for a grade. */
+export type ClassNews = {
+  due?: { title: string; at: Date };
+  toGrade: number;
+  /** Work that came back in the last three days. */
+  returned?: { title: string; grade: number | null; points: number | null; at: Date };
+  /** The code of the class meeting, while people are in it. */
+  live?: string;
+};
+
+/** What is next in each class: a meeting that is on, work to grade, work returned, work due. */
 export async function classNews(userId: string, now = new Date()) {
   const prisma = db();
-  const [due, toGrade] = await Promise.all([
+  const [due, toGrade, returned, live] = await Promise.all([
     prisma.assignment.findMany({
       where: {
         dueAt: { gte: now },
@@ -112,14 +122,41 @@ export async function classNews(userId: string, now = new Date()) {
       select: { classId: true, title: true, dueAt: true },
     }),
     waitingForGrade(userId),
+    prisma.submission.findMany({
+      where: {
+        studentId: userId,
+        state: "returned",
+        returnedAt: { gte: new Date(now.getTime() - 3 * 86_400_000) },
+        assignment: {
+          classroom: { archivedAt: null, members: { some: { userId, state: "active" } } },
+        },
+      },
+      orderBy: { returnedAt: "desc" },
+      take: 100,
+      select: {
+        returnedAt: true,
+        returnedGrade: true,
+        assignment: { select: { classId: true, title: true, points: true } },
+      },
+    }),
+    liveClassesFor(userId, now),
   ]);
-  const news = new Map<string, { due?: { title: string; at: Date }; toGrade: number }>();
+  const news = new Map<string, ClassNews>();
   const of = (id: string) => {
     if (!news.has(id)) news.set(id, { toGrade: 0 });
     return news.get(id)!;
   };
   for (const a of due) of(a.classId).due ??= { title: a.title, at: a.dueAt! };
   for (const a of toGrade) of(a.classId).toGrade += a.count;
+  for (const s of returned) {
+    of(s.assignment.classId).returned ??= {
+      title: s.assignment.title,
+      grade: s.returnedGrade,
+      points: s.assignment.points,
+      at: s.returnedAt!,
+    };
+  }
+  for (const c of live) of(c.id).live = c.code;
   return news;
 }
 

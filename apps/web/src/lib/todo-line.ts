@@ -1,3 +1,4 @@
+import { firstName } from "./names";
 import { planFrom } from "./plan-line";
 
 /**
@@ -18,8 +19,8 @@ export function todoFrom(
   const names: { id: string; name: string }[] = [
     { id: meId, name: "I" },
     ...people.flatMap((p) => {
-      const first = p.name.split(" ")[0]!;
-      const shared = people.filter((o) => o.name.split(" ")[0] === first).length > 1;
+      const first = firstName(p.name);
+      const shared = people.filter((o) => firstName(o.name) === first).length > 1;
       return shared || first === p.name ? [p] : [p, { id: p.id, name: first }];
     }),
   ];

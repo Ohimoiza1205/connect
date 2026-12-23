@@ -10,12 +10,12 @@ export function JoinBox() {
     <form action={action} className="flex min-w-0 flex-1 flex-col gap-1">
       <div className="flex gap-2">
         <label htmlFor="join-code" className="sr-only">
-          Meeting link or code
+          Meeting or class code, or link
         </label>
         <input
           id="join-code"
           name="code"
-          placeholder="Meeting link or code"
+          placeholder="Code or link"
           autoComplete="off"
           aria-invalid={state.error ? true : undefined}
           aria-describedby={state.error ? "join-error" : undefined}

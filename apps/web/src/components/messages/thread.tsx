@@ -1,4 +1,5 @@
 "use client";
+import { firstName } from "@/lib/names";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -404,7 +405,7 @@ function Composer({
           maxLength={4000}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={`Write to ${name.split(/\s+/)[0]}`}
+          placeholder={`Write to ${firstName(name)}`}
           enterKeyHint="send"
           className="min-h-12 min-w-0 flex-1 resize-none rounded-lg border border-border-strong bg-raised px-3.5 py-2.5 outline-none focus:border-accent focus:ring-3 focus:ring-accent/20"
           onPaste={(e) => {

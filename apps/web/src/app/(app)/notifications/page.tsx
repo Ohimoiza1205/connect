@@ -17,6 +17,7 @@ const ICON: Record<NotificationType, AppIconName> = {
   meeting_invite: "meetings",
   meeting_waiting: "person",
   meeting_reminder: "calendar",
+  class_live: "meetings",
   class_post: "classes",
   class_request: "person",
   assignment_new: "work",

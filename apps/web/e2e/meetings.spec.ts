@@ -139,10 +139,10 @@ test("a passcode is asked before the lobby, and wrong ones are refused", async (
 
 test("join box accepts links and codes and explains bad input", async ({ browser }) => {
   const host = await person(browser, "joinbox", "Jo Box");
-  await host.page.getByLabel("Meeting link or code").fill("not a code");
+  await host.page.getByLabel("Meeting or class code, or link").fill("not a code");
   await host.page.getByRole("button", { name: "Join", exact: true }).click();
   await expect(host.page.getByText(/does not look like a meeting link or code/)).toBeVisible();
-  await host.page.getByLabel("Meeting link or code").fill("https://connect.app/m/ABC-DEFG-HIJ");
+  await host.page.getByLabel("Meeting or class code, or link").fill("https://connect.app/m/ABC-DEFG-HIJ");
   await host.page.getByRole("button", { name: "Join", exact: true }).click();
   await expect(host.page).toHaveURL(/\/m\/abc-defg-hij$/);
   await expect(

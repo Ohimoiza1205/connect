@@ -10,6 +10,7 @@ const PulseContext = createContext<Live>({
   notifications: 0,
   messages: 0,
   messagesAt: null,
+  live: [],
   clearCall: () => {},
 });
 

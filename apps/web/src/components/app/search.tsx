@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { pressedCall } from "@/lib/call-intent";
 import { cn } from "@/lib/cn";
 import { handOver, planFrom, type Plan } from "@/lib/plan-line";
 import { newBoard } from "@/server/actions/boards";
@@ -254,7 +255,10 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
         h.kind !== "person"
           ? go(h.href)
           : calling
-            ? act(() => startCallAction(h.id))
+            ? act(() => {
+                pressedCall(true);
+                return startCallAction(h.id);
+              })
             : async () => {
                 const data = new FormData();
                 data.set("to", h.id);

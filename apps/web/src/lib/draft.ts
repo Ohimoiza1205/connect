@@ -68,6 +68,9 @@ export class Draft<T> {
   flush() {
     return this.saver.flush();
   }
+  get value() {
+    return this.view.value;
+  }
   settle() {
     return this.saver.settle();
   }
@@ -79,12 +82,13 @@ export class Draft<T> {
   resume() {
     this.saver.change(this.view.value);
   }
-  /** A button handed the words over itself. */
-  done() {
-    this.touched = false;
-    this.basis = this.view.value;
+  /** A button handed these words over itself. More may have been typed while it did. */
+  done(handed: T) {
+    this.touched = !same(handed, this.view.value);
+    this.basis = handed;
     this.stamp = null;
-    this.forget();
+    if (this.touched) this.saver.change(this.view.value);
+    else this.forget();
     void this.load();
   }
 
@@ -111,6 +115,9 @@ export class Draft<T> {
       if (this.touched) {
         if (!same(value, this.basis) && !same(value, this.view.value))
           this.show({ other: value, state: "stale" });
+        // Words kept from before, and more typed before they could be shown.
+        else if (kept && !same(kept.value, this.view.value) && !same(kept.value, value))
+          this.show({ other: kept.value, state: "stale" });
       } else if (kept && !same(kept.value, value)) {
         if (kept.stamp === stamp) {
           this.show({ value: kept.value });

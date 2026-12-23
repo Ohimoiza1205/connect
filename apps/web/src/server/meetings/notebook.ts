@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { meetingByCode, rememberVisit, type MeetingWithInvites } from "../calls/attendees";
+import { isConnected } from "../calls/live";
 import { effectiveRole, isModerator, meetingIsOpen } from "../calls/rules";
 import { normaliseEmail } from "../crypto";
 import { db } from "../db";
@@ -118,7 +119,8 @@ export async function notebookAccess(
     open &&
     there.length > 0 &&
     !there.includes(day) &&
-    now.getTime() - came.updatedAt.getTime() < 12 * 3_600_000
+    now.getTime() - came.updatedAt.getTime() < 12 * 3_600_000 &&
+    (await isConnected(m, came.id))
   ) {
     await rememberVisit(m, me.id);
     there.push(day);
@@ -276,6 +278,10 @@ async function openDay(meetingId: string, day: string) {
 }
 
 export type Written = "ok" | "forbidden" | "full" | "not_theirs";
+
+/** The plan of a day they can see, or one they are about to write. */
+export const mayOpenPlan = (a: Access, day: string) =>
+  day === a.day || day === a.planDay || mayReadDay(a.readable, day);
 
 /** The plan of one day as it is stored, with its stamp (see lib/draft.ts). */
 export async function readPlan(a: Access, day: string) {

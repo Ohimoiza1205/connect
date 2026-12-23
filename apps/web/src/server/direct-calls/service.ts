@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { endMeeting } from "../calls/attendees";
 import { db } from "../db";
 import { withUniqueCode } from "../meetings/service";
 import { contactDecision } from "../messages/service";
@@ -59,14 +60,34 @@ export async function expireCalls(now = new Date()) {
       where: { id: c.id, state: "ringing" },
       data: { state: "missed" },
     });
-    if (r.count === 0) continue;
-    await notify([c.calleeId], {
-      type: "missed_call",
-      title: `Missed call from ${c.caller.name}`,
-      href: "/messages",
-      actorId: c.callerId,
-    });
+    if (r.count > 0) await tellMissed(c);
   }
+}
+
+const tellMissed = (c: { calleeId: string; callerId: string; caller: { name: string } }) =>
+  notify([c.calleeId], {
+    type: "missed_call",
+    title: `Missed call from ${c.caller.name}`,
+    href: "/messages",
+    actorId: c.callerId,
+  });
+
+/** Hanging up ends a call for both people, like on a phone. Before an answer, it stops the ringing. */
+export async function hangUp(meetingId: string, userId: string): Promise<boolean> {
+  const prisma = db();
+  const call = await prisma.directCall.findFirst({
+    where: { meetingId, OR: [{ callerId: userId }, { calleeId: userId }] },
+    include: { caller: { select: { name: true } } },
+  });
+  const meeting = call && (await prisma.meeting.findUnique({ where: { id: meetingId } }));
+  if (!call || meeting?.kind !== "call") return false;
+  const rang = await prisma.directCall.updateMany({
+    where: { id: call.id, state: "ringing" },
+    data: { state: "missed" },
+  });
+  if (rang.count > 0) await tellMissed(call);
+  if (meeting.status !== "ended") await endMeeting(meeting);
+  return true;
 }
 
 /** The call ringing for this person right now, if any. */

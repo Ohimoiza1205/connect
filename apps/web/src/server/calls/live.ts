@@ -72,6 +72,10 @@ export async function revokeMeetingAccess(meetingId: string, userIds: string[]) 
       state: { in: ["waiting", "admitted", "ended"] },
     },
   });
+  // Having been there once no longer opens it.
+  await prisma.meetingVisit.deleteMany({
+    where: { meetingId, userId: { in: userIds, not: meeting.hostId } },
+  });
   await Promise.all(gone.map((a) => disconnectAttendee(meeting, a)));
 }
 

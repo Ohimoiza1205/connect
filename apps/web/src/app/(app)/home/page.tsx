@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { KeepFresh } from "@/components/app/keep-fresh";
 import { Avatar } from "@/components/app/avatar";
+import { CallButton } from "@/components/call/call-button";
 import { AppIcon, type AppIconName } from "@/components/app/icons";
 import { TodoRow } from "@/components/app/todo-row";
 import { DayLine, NextUpPanel } from "@/components/app/today";
@@ -9,11 +10,13 @@ import { JoinBox } from "@/components/meetings/join-box";
 import { TipCard } from "@/components/meetings/tip-card";
 import { Notice } from "@/components/site/page";
 import { buttonVariants } from "@/components/ui/button";
+import { ClassRow, byNews } from "@/components/classes/class-row";
+import { RefreshOnLive } from "@/components/classes/live";
+import { firstName } from "@/lib/names";
 import { cn } from "@/lib/cn";
 import { dayWord, dueWords } from "@/lib/relative-time";
 import { DELETION_GRACE_DAYS } from "@/server/account";
 import { cancelDeletion } from "@/server/actions/account";
-import { startCallAction } from "@/server/actions/calls";
 import { startInstantMeeting } from "@/server/actions/meetings";
 import { serverEnv } from "@/lib/env";
 import { db } from "@/server/db";
@@ -50,6 +53,7 @@ export default async function HomePage() {
   }).format(now);
   const soon = home.next !== null && Date.parse(home.next.start) - now.getTime() <= 10 * 60_000;
 
+  const live = home.classes.filter((c) => home.news.get(c.id)?.live);
   return (
     <div className="space-y-8">
       {deletionDate ? (
@@ -79,14 +83,31 @@ export default async function HomePage() {
       <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_1fr]">
         <div>
           <KeepFresh until={home.staleAt} />
+          <RefreshOnLive />
           <h1 className="mb-6 text-base font-medium text-text-2">
             <time dateTime={now.toISOString()}>{date}</time>
           </h1>
+          {live.map((c) => (
+            <section key={c.id} aria-label={`${c.name} is meeting now`} className="mb-10">
+              <p className="text-base font-semibold text-accent">Meeting now</p>
+              <h2 className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight">
+                <Link href={`/classes/${c.id}`} className="hover:underline">
+                  {c.name}
+                </Link>
+              </h2>
+              <a
+                href={`/m/${home.news.get(c.id)!.live}`}
+                className={cn(buttonVariants({ size: "lg" }), "mt-5 w-full sm:w-auto sm:min-w-36")}
+              >
+                Join class
+              </a>
+            </section>
+          ))}
           {home.next ? (
             <NextUpPanel next={home.next} timeZone={timeZone} serverNow={now.toISOString()} />
           ) : home.isNew ? (
             <Begin name={user.name} />
-          ) : (
+          ) : live.length > 0 ? null : (
             <p className="text-[1.75rem] leading-tight font-semibold tracking-tight">
               No meetings coming up
             </p>
@@ -125,9 +146,10 @@ export default async function HomePage() {
         {home.needs.length > 0 ? (
           <NeedsYou needs={home.needs} now={now} timeZone={timeZone} />
         ) : null}
-        {home.people.length > 0 ? (
-          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-2">
-            <CallSomeone people={home.people} />
+        {home.people.length > 0 || home.classes.length > 0 ? (
+          <div className="space-y-10 lg:col-start-2 lg:row-span-2 lg:row-start-2">
+            {home.people.length > 0 ? <CallSomeone people={home.people} /> : null}
+            {home.classes.length > 0 ? <Classes home={home} now={now} timeZone={timeZone} /> : null}
           </div>
         ) : null}
 
@@ -166,7 +188,7 @@ function Begin({ name }: { name: string }) {
   return (
     <section aria-labelledby="begin-h">
       <h2 id="begin-h" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
-        Welcome, {name.split(/\s+/)[0]}
+        Welcome, {firstName(name)}
       </h2>
       <p className="mt-1 text-text-2">
         Press New meeting to talk to anyone: you get a link to send them. Or start here.
@@ -192,6 +214,27 @@ function Begin({ name }: { name: string }) {
   );
 }
 
+function Classes({ home, now, timeZone }: { home: HomeData; now: Date; timeZone: string }) {
+  const rows = byNews(home.classes, home.news, now, timeZone);
+  return (
+    <section aria-labelledby="classes-h">
+      <div className="flex items-baseline justify-between gap-3">
+        <SectionTitle id="classes-h">Classes</SectionTitle>
+        {rows.length > 4 ? (
+          <Link href="/classes" className="text-sm font-medium text-accent hover:underline">
+            All {rows.length}
+          </Link>
+        ) : null}
+      </div>
+      <ul className="mt-1">
+        {rows.slice(0, 4).map((r) => (
+          <ClassRow key={r.c.id} {...r} small />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function CallSomeone({ people }: { people: HomeData["people"] }) {
   return (
     <section aria-labelledby="call-h">
@@ -204,15 +247,13 @@ function CallSomeone({ people }: { people: HomeData["people"] }) {
           >
             <Avatar id={p.id} name={p.name} size={40} />
             <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-            <form action={startCallAction.bind(null, p.id)}>
-              <button
-                type="submit"
-                className={cn(buttonVariants({ variant: "secondary" }), "h-11 px-3.5")}
-              >
-                <AppIcon name="phone" size={18} />
-                Call<span className="sr-only"> {p.name}</span>
-              </button>
-            </form>
+            <CallButton
+              personId={p.id}
+              className={cn(buttonVariants({ variant: "secondary" }), "h-11 px-3.5")}
+            >
+              <AppIcon name="phone" size={18} />
+              Call<span className="sr-only"> {p.name}</span>
+            </CallButton>
           </li>
         ))}
       </ul>

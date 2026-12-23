@@ -3,7 +3,6 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { CallApp } from "@/components/call/call-app";
-import { CallerStatus } from "@/components/call/caller-status";
 import { MeetingShell } from "@/components/call/shell";
 import { PasscodeForm } from "@/components/meetings/passcode-form";
 import { Notice } from "@/components/site/page";
@@ -33,6 +32,12 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
   const hostName = host?.name ?? "the host";
 
   const user = session?.user ?? null;
+  // A call between two people is named after the other one.
+  const callee = m.kind === "call" ? m.invites[0]?.userId : null;
+  const otherId = callee && user ? (user.id === m.hostId ? callee : m.hostId) : null;
+  const other = otherId
+    ? await db().user.findUnique({ where: { id: otherId }, select: { id: true, name: true } })
+    : null;
   const c = m.classroom;
   const myClass =
     c?.id && c.name && c.members.some((x) => x.userId === user?.id)
@@ -62,7 +67,6 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
         : null;
       return (
         <>
-          {m.kind === "call" && user?.id === m.hostId ? <CallerStatus meetingId={m.id} /> : null}
           <CallApp
             code={code}
             title={m.title}
@@ -72,7 +76,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
             userId={user?.id ?? null}
             meetingId={m.id}
             classroom={myClass}
-            direct={m.kind === "call"}
+            other={other}
             invited={user?.id === m.hostId ? m.invites.length : 0}
             peopleHere={route === "join" ? (await whoIsHere(m)).people : 0}
             goesToLobby={route === "lobby"}
@@ -125,7 +129,9 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
           {route === "cancelled"
             ? "The host cancelled this meeting. If you think this is a mistake, ask them for a new link."
             : route === "ended"
-              ? "This meeting has ended."
+              ? m.kind === "call"
+                ? "This call has ended."
+                : "This meeting has ended."
               : "The host has locked this meeting, so nobody new can join right now."}
         </p>
       )}

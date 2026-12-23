@@ -169,9 +169,12 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
   await expect(s.page).toHaveURL(/\/m\//);
   const ring = t.page.getByRole("alertdialog", { name: "Sam Student is calling" });
   await expect(ring).toBeVisible({ timeout: 15_000 });
+  // One press was enough for the caller: already in the call, watching it ring.
+  await expect(s.page.getByRole("heading", { name: "Tara Teacher" })).toBeVisible();
+  await expect(s.page.getByRole("button", { name: "End call" })).toBeVisible();
   await ring.getByRole("button", { name: "Decline" }).click();
   await expect(ring).toHaveCount(0);
-  await expect(s.page.getByText("Tara Teacher can't talk right now.")).toBeVisible({
+  await expect(s.page.getByText("Tara can't talk right now")).toBeVisible({
     timeout: 15_000,
   });
 

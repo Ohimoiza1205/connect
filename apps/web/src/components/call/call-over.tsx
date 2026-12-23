@@ -1,0 +1,49 @@
+"use client";
+import { takeFocus } from "@/lib/take-focus";
+import Link from "next/link";
+import { useActionState } from "react";
+import { Avatar } from "@/components/app/avatar";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
+import { startConversationAction } from "@/server/actions/messages";
+import { CallButton } from "./call-button";
+import type { Other } from "./calling";
+
+/** After a call between two people: call again, write, or go Home. */
+export function CallOver({ other, lost }: { other: Other; lost?: boolean }) {
+  const [state, write] = useActionState(startConversationAction, {});
+  const size = "h-13 w-full text-lg";
+  return (
+    <main
+      id="main"
+      className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-6 px-5 py-12 text-center"
+    >
+      <Avatar id={other.id} name={other.name} size={112} />
+      <div>
+        <h1
+          ref={takeFocus}
+          tabIndex={-1}
+          className="text-[1.75rem] leading-tight font-semibold tracking-tight outline-none"
+        >
+          {lost ? "The connection was lost" : "Call ended"}
+        </h1>
+        <p className="mt-1 text-lg wrap-anywhere text-text-2">{other.name}</p>
+      </div>
+      <div className="w-full space-y-3 [&_form]:w-full">
+        <CallButton personId={other.id} className={cn(buttonVariants(), size)}>
+          Call again
+        </CallButton>
+        <form action={write}>
+          <input type="hidden" name="to" value={other.id} />
+          <button type="submit" className={cn(buttonVariants({ variant: "secondary" }), size)}>
+            Send a message
+          </button>
+        </form>
+        {state.error ? <p role="alert">{state.error}</p> : null}
+        <Link href="/home" className={cn(buttonVariants({ variant: "ghost" }), size)}>
+          Back to Home
+        </Link>
+      </div>
+    </main>
+  );
+}

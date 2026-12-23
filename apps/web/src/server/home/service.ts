@@ -6,7 +6,9 @@ import { utcToZoned, zonedToUtc } from "../meetings/time";
 import { mayTurnIn } from "../assignments/rules";
 import { dueMoment } from "../meetings/notebook-rules";
 import { openTodosFor } from "../meetings/notebook";
-import { waitingForGrade } from "../classes/service";
+import { waitingForGrade, classNews, listClasses, type ClassNews } from "../classes/service";
+import type { ClassItem } from "@/components/classes/class-row";
+import { whoIsHere } from "../calls/presence";
 import { peopleFor, type Person } from "./people";
 
 const DAY = 86_400_000;
@@ -52,6 +54,8 @@ export type HomeData = {
   tomorrow: DayItem[];
   needs: Need[];
   people: Person[];
+  classes: ClassItem[];
+  news: Map<string, ClassNews>;
   boards: { id: string; title: string; editedAt: string }[];
   /** Nothing here yet: show the ways to begin instead of empty lists. */
   isNew: boolean;
@@ -71,7 +75,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
   };
   const [dayStart, tomorrowStart, dayAfter] = [plus(0), plus(1), plus(2)];
 
-  const [upcoming, events, due, grading, unread, people, boards, classes, todos] =
+  const [upcoming, events, due, grading, unread, people, boards, classList, news, todos] =
     await Promise.all([
       upcomingFor(me, now),
       calendarFor(me, dayStart, dayAfter),
@@ -110,14 +114,16 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
         )
       ORDER BY c."lastMessageAt" DESC
       LIMIT 3`,
-      peopleFor(me),
+      // A child rings a teacher from the class or a conversation, not with one press on Home.
+      me.isMinor ? [] : peopleFor(me),
       prisma.board.findMany({
         where: { ownerId: me.id },
         orderBy: { updatedAt: "desc" },
         take: 3,
         select: { id: true, title: true, editedAt: true, createdAt: true },
       }),
-      prisma.classMember.count({ where: { userId: me.id } }),
+      listClasses(me.id),
+      classNews(me.id, now),
       openTodosFor(me),
     ]);
 
@@ -129,7 +135,21 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
         upcoming.map((m) => m.hostId),
       )
     : null;
-  const first = upcoming.find((m) => m.isHost || !known || known.has(m.hostId));
+  // A meeting started with one press is over once everyone has left, even if nobody ended it.
+  const gone = new Set(
+    (
+      await Promise.all(
+        upcoming
+          .filter((m) => m.kind === "instant" && now.getTime() - m.start.getTime() > 10 * 60_000)
+          .map(async (m) =>
+            (await whoIsHere({ id: m.id, breakoutCount: 0 })).people === 0 ? m.id : null,
+          ),
+      )
+    ).filter((id) => id !== null),
+  );
+  const first = upcoming.find(
+    (m) => !gone.has(m.id) && (m.isHost || !known || known.has(m.hostId)),
+  );
   const next: NextUp | null = first
     ? {
         title: first.title,
@@ -212,12 +232,19 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
     tomorrow: day(tomorrowStart, dayAfter),
     needs,
     people,
+    classes: classList.filter((c) => !c.archived && !c.pending),
+    news,
     boards: boards.map((b) => ({
       id: b.id,
       title: b.title,
       editedAt: (b.editedAt ?? b.createdAt).toISOString(),
     })),
-    isNew: !next && events.length === 0 && people.length === 0 && boards.length === 0 && !classes,
+    isNew:
+      !next &&
+      events.length === 0 &&
+      people.length === 0 &&
+      boards.length === 0 &&
+      classList.length === 0,
   };
 }
 

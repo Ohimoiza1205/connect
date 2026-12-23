@@ -1,4 +1,5 @@
 "use client";
+import { firstName } from "@/lib/names";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { Avatar } from "@/components/app/avatar";
@@ -62,7 +63,7 @@ export function GradingStack({
                 <span
                   className={`w-full truncate text-center text-xs ${on ? "font-semibold" : "text-text-2"}`}
                 >
-                  {p.name.split(" ")[0]}
+                  {firstName(p.name)}
                 </span>
               </Link>
             </li>
