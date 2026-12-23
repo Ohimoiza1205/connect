@@ -80,6 +80,9 @@ export async function openConversation(meId: string, otherId: string) {
     .catch(async () => prisma.conversation.findUniqueOrThrow({ where: { pairKey: key } }));
 }
 
+/** Stands in for someone whose account was erased; their side of the conversation is gone. */
+const GONE = { id: "", name: "Deleted account", status: "deleted" };
+
 /** A conversation the person is in, with the other person, or null. */
 export async function conversationFor(id: string, userId: string) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
@@ -90,7 +93,7 @@ export async function conversationFor(id: string, userId: string) {
     },
   });
   if (!c) return null;
-  const other = c.members.find((m) => m.userId !== userId)!.user;
+  const other = c.members.find((m) => m.userId !== userId)?.user ?? GONE;
   const mine = c.members.find((m) => m.userId === userId)!;
   return { conversation: c, other, lastReadAt: mine.lastReadAt };
 }
@@ -110,7 +113,7 @@ export async function listConversations(userId: string) {
     const last = c.messages[0] ?? null;
     return {
       id: c.id,
-      other: c.members.find((m) => m.userId !== userId)!.user,
+      other: c.members.find((m) => m.userId !== userId)?.user ?? GONE,
       last,
       unread: Boolean(
         last && last.authorId !== userId && (!mine.lastReadAt || last.createdAt > mine.lastReadAt),
@@ -124,7 +127,7 @@ export async function messagesIn(conversationId: string, take = 200) {
     where: { conversationId },
     orderBy: { createdAt: "desc" },
     take,
-    include: { file: { select: { id: true, name: true, sizeBytes: true } } },
+    include: { file: { select: { id: true, name: true, sizeBytes: true, mime: true } } },
   });
   return rows.reverse();
 }

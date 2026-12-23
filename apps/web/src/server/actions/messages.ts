@@ -15,6 +15,7 @@ import {
   fileReport,
   openConversation,
   sendMessage,
+  markConversationRead,
   setBlocked,
   userByEmail,
 } from "@/server/messages/service";
@@ -40,16 +41,16 @@ export async function startConversationAction(
   const to = text(fd, "to").trim();
   const email = text(fd, "email").trim();
   let otherId: string | null = null;
+  // One answer for every address that cannot be reached, so nobody can probe who has an account.
+  const nobody = "No one can be reached at that address. They may not have an account yet.";
   if (USER_ID.test(to)) otherId = to;
   else if (email) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Check the email address." };
     otherId = (await userByEmail(email))?.id ?? null;
-    if (!otherId) {
-      return { error: "No one can be reached at that address. They may not have an account yet." };
-    }
+    if (!otherId) return { error: nobody };
   } else return { error: "Choose a person or type their email address." };
   const decision = await contactDecision(user.id, otherId);
-  if (!decision.ok) return { error: decision.reason };
+  if (!decision.ok) return { error: USER_ID.test(to) ? decision.reason : nobody };
   const c = await openConversation(user.id, otherId);
   redirect(`/messages/${c.id}`);
 }
@@ -74,14 +75,21 @@ export async function sendMessageAction(
   }
   const r = await sendMessage(conversationId, user, other.id, { body });
   if (!r.ok) return { error: r.reason };
-  revalidatePath(`/messages/${conversationId}`);
+  revalidatePath("/messages", "layout");
   return { ok: "Sent.", at: Date.now() };
+}
+
+/** Called once the conversation is really on screen, not when it is merely loaded. */
+export async function markReadAction(conversationId: string) {
+  const { user } = await authorise(conversationId);
+  await markConversationRead(conversationId, user.id);
+  revalidatePath("/messages", "layout");
 }
 
 export async function deleteMessageAction(conversationId: string, messageId: string) {
   const { user } = await authorise(conversationId);
   await deleteMessage(conversationId, user.id, messageId);
-  revalidatePath(`/messages/${conversationId}`);
+  revalidatePath("/messages", "layout");
 }
 
 export async function blockAction(conversationId: string, blocked: boolean) {

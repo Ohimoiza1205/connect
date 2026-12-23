@@ -11,6 +11,9 @@ export const USER_QUOTA_BYTES = 500 * 1024 * 1024;
 export const ALLOWED_TEXT =
   "PDF, pictures (PNG, JPEG, GIF, WebP), Word, Excel, PowerPoint and plain text or CSV files";
 
+/** The same list for the browser's file picker. It only helps people choose; bytes decide. */
+export const ACCEPT = ".pdf,.png,.jpg,.jpeg,.gif,.webp,.docx,.xlsx,.pptx,.txt,.csv,.md";
+
 const OFFICE: Record<string, string> = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

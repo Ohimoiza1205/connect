@@ -174,7 +174,10 @@ function CallSomeone({ people }: { people: HomeData["people"] }) {
       <SectionTitle id="call-h">Call someone</SectionTitle>
       <ul className="mt-2">
         {people.map((p, i) => (
-          <li key={p.id} className={cn("flex min-h-15 items-center gap-3", i > 2 && "max-lg:hidden")}>
+          <li
+            key={p.id}
+            className={cn("flex min-h-15 items-center gap-3", i > 2 && "max-lg:hidden")}
+          >
             <Avatar id={p.id} name={p.name} size={40} />
             <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
             <form action={startCallAction.bind(null, p.id)}>

@@ -19,9 +19,12 @@ async function theme() {
 
 export async function generateViewport(): Promise<Viewport> {
   const chosen = await theme();
-  if (chosen === "light") return { themeColor: "#ffffff" };
-  if (chosen === "dark") return { themeColor: "#111317" };
+  // The on-screen keyboard makes the page shorter, so a message box stays above it.
+  const base: Viewport = { interactiveWidget: "resizes-content" };
+  if (chosen === "light") return { ...base, themeColor: "#ffffff" };
+  if (chosen === "dark") return { ...base, themeColor: "#111317" };
   return {
+    ...base,
     themeColor: [
       { media: "(prefers-color-scheme: light)", color: "#ffffff" },
       { media: "(prefers-color-scheme: dark)", color: "#111317" },
