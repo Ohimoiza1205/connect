@@ -7,6 +7,7 @@ import {
   openPeople,
   randomIp,
   signIn,
+  sql,
   testEmail,
 } from "./helpers";
 
@@ -187,5 +188,37 @@ test("the host sees who is still missing, and tells them once", async ({ browser
     return ((await res.json()) as { hits: { kind: string; title: string }[] }).hits;
   });
   expect(found).toMatchObject([{ kind: "person", title: "Ines Moreau" }]);
+
+  // Someone the host sends away is not called back by the same button.
+  await sql(
+    `UPDATE meeting_attendee SET state = 'removed' WHERE "userId" = (SELECT id FROM "user" WHERE email = $1)`,
+    [inesMail],
+  );
+  await ines.goto("about:blank");
+  await expect
+    .poll(async () => {
+      const res = await host.request.get(`/api/meetings/${code}/missing`);
+      return ((await res.json()) as { missing: { name: string }[] }).missing.map((m) => m.name);
+    })
+    .toEqual([lateMail]);
+
+  // One person cannot use up everybody's email for the day: it has an end, for changes too.
+  await sql(`DELETE FROM rate_bucket WHERE key LIKE 'remind-missing%'`);
+  await sql(
+    `INSERT INTO rate_bucket (key, count, "expiresAt")
+     SELECT 'meeting-mail:' || "hostId", 600, now() + interval '1 hour' FROM meeting WHERE code = $1
+     ON CONFLICT (key) DO UPDATE SET count = 600`,
+    [code],
+  );
+  const full = await host.evaluate(
+    async (c) => (await fetch(`/api/meetings/${c}/missing`, { method: "POST" })).status,
+    code,
+  );
+  expect(full).toBe(429);
+  const [m] = await sql<{ id: string }>(`SELECT id FROM meeting WHERE code = $1`, [code]);
+  await host.goto(`/meetings/${m!.id}/edit`);
+  await host.getByLabel("Title").fill("Budget hour, again");
+  await host.getByRole("button", { name: /^Save/ }).click();
+  await expect(host.getByText(/had a lot of emails from you today/)).toBeVisible();
   for (const p of [host, ines]) await p.context().close();
 });

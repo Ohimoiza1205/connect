@@ -910,3 +910,15 @@ The other half was about people, and older than this round. Pages that refresh b
 **Found by our own tests.** The first version of the waiting page never said that it was waiting: "not replaced" in the database leaves out what is empty.
 
 **Left.** A child with a second mailbox can still be their own parent. No email can rule that out.
+
+### Round 13: the app's newest features, read as an attacker
+
+The app thread asked for four things to be attacked: "who is missing" emails, busy times, dates of repeating meetings and search in notes. Read line by line, with the running app beside it.
+
+**Held.** Search asks the notebook itself which days someone may read. Busy times are only the person's own. The list of who is missing goes to the host alone, does not show who has an account before they came, and counts people who blocked the host as if they had been told.
+
+**Did not hold.**
+- Email. Every limit was for one meeting, and the day's email is shared by all of Connect. Two meetings with 200 people each and 20 changes a day are 8,000 emails, where a free mailbox sends 500. One person could have silenced everybody's reminders and invitations (sign-in codes have their own reserve). Now one person's meetings can send 600 such emails a day, over all meetings, then changes wait until tomorrow. Cancelling always works.
+- Someone the host had sent away, or refused at the door, was "missing" and got the friendly email to come back. Accounts that are paused or waiting for a parent did too.
+
+**Turned down.** Refusing a change before counting whether it sends any email: fixing a spelling mistake in a big meeting would use up the day. The count is taken afterwards, so the last change may go over.

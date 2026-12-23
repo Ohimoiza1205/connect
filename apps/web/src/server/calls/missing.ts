@@ -1,6 +1,8 @@
 import "server-only";
 import { normaliseEmail } from "../crypto";
 import { db } from "../db";
+import { MEETING_MAIL_PER_DAY } from "../limits";
+import { reserve } from "../rate";
 import { queueEmails } from "../email/outbox";
 import { hostWaitsEmail } from "../mail";
 import { blockersOf } from "../messages/service";
@@ -38,22 +40,43 @@ export async function missingFrom(m: MeetingWithInvites): Promise<Missing[]> {
     select: { id: true, email: true },
   });
   const accountOf = new Map(late.map((u) => [normaliseEmail(u.email), u.id]));
+  // Someone the host sent away is not missing, and is not asked back by an email to everybody.
+  const away = new Set(
+    places.filter((p) => p.state === "removed" || p.state === "denied").map((p) => p.userId),
+  );
   const present = new Set(
     places.filter((p) => here.has(p.id) || p.state === "waiting").map((p) => p.userId),
   );
   return invites.flatMap((i, n) => {
     const userId = i.userId ?? accountOf.get(i.email) ?? null;
-    if (userId && (present.has(userId) || userId === m.hostId)) return [];
+    if (userId && (present.has(userId) || away.has(userId) || userId === m.hostId)) return [];
     return [{ id: i.id, name: shown[n]?.name ?? i.email, email: i.email, userId }];
   });
 }
 
-/** Tells everyone who is missing that the host is there now. Everyone gets the same email. */
+/**
+ * Tells everyone who is missing that the host is there now. Everyone gets the same email. Null when
+ * the host has written to too many people today.
+ */
 export async function remindMissing(
   m: MeetingWithInvites,
   host: { id: string; name: string },
-): Promise<number> {
+): Promise<number | null> {
   const missing = await missingFrom(m);
+  if (!(await reserve(`meeting-mail:${host.id}`, MEETING_MAIL_PER_DAY, 86_400, missing.length)))
+    return null;
+  // An account that is paused, or whose parent took back permission, cannot come.
+  const closed = new Set(
+    (
+      await db().user.findMany({
+        where: {
+          email: { in: missing.map((p) => p.email) },
+          OR: [{ status: { not: "active" } }, { deletionRequestedAt: { not: null } }],
+        },
+        select: { email: true },
+      })
+    ).map((u) => normaliseEmail(u.email)),
+  );
   const silent = await blockersOf(
     host.id,
     missing.map((p) => p.email),
@@ -61,7 +84,7 @@ export async function remindMissing(
   await Promise.all([
     queueEmails(
       missing
-        .filter((p) => !silent.has(p.email))
+        .filter((p) => !silent.has(p.email) && !closed.has(p.email))
         .map((p) => ({
           kind: "meeting_waits" as const,
           about: `meeting:${m.id}`,
