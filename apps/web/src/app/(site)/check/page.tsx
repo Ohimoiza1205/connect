@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function CheckPage() {
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 pt-10 pb-24 sm:pt-16 lg:px-8">
+    <div className="keepsake-page mx-auto w-full max-w-7xl px-5 pt-10 pb-24 sm:pt-16 lg:px-8">
       <h1 className="site-h1 max-w-4xl">Check your camera and sound.</h1>
       <p className="mt-4 mb-8 text-[1.0625rem] text-text-2 sm:mb-10 sm:text-[1.1875rem]">
         See and hear yourself the way they will.

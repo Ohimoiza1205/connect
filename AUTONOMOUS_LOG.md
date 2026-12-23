@@ -295,6 +295,14 @@ Chrome's and Safari's engines had been tried, Firefox never. A current Firefox (
 
 **Checked.** Camera check suite 40 passed, with a test for this case.
 
+### Round 21 (2026-12-23): very large monitors, and phones held sideways
+
+**Found.** At 2560 pixels wide the site used just over half the screen and the people were tiny. The step for big screens stopped at 1600, and it also cancelled the new "Larger" text setting. On a phone held sideways "Draw something for someone" opened with its title off the screen and a board taller than the display, and the first button on Home was cut off.
+
+**Done.** Two more steps for large monitors (137.5% from 2080 wide, 200% on a 4K screen that is not scaled), multiplied by the size chosen in Settings. Distances inside the sample screens are in rem as well, so the homework card keeps its shape. On a sideways phone: smaller titles, the menu scrolls away instead of taking a sixth of the screen, and the board fits.
+
+**Checked.** Website suites 245 passed, with two new tests, and screenshots of ten views at 2560, 1920 and 844 x 390.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23

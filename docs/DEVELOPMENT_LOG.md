@@ -396,3 +396,8 @@ The owner chose to see a hosting plan before anything goes live.
 - Closing a tip in a call goes through `/api/me/tips`. Leaving the page while recording asks first.
 - Rules for migrations, checked by `src/lib/migrations.test.ts`. No migration.
 - Tests: `e2e/update.spec.ts`, `src/lib/keep-static.test.ts`.
+
+## 2026-12-23: Website, round 21
+
+- `site.css`: size steps for large monitors that respect the text size setting, a layout for phones held sideways, distances in rem.
+- No migration, no new dependency. Tests in `e2e/large-text.spec.ts`.

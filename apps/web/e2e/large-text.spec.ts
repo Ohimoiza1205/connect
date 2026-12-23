@@ -87,3 +87,40 @@ for (const percent of [150, 200]) {
     await browser.close();
   });
 }
+
+test("the site grows with a large monitor, and with the size chosen in Settings", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "large screens only");
+  const share = () =>
+    page
+      .locator("header nav, header > div")
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().width / innerWidth);
+  await page.setViewportSize({ width: 2560, height: 1300 });
+  await page.goto("/");
+  expect(await share()).toBeGreaterThan(0.65);
+  const size = () =>
+    page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  expect(await size()).toBeCloseTo(22, 0);
+  await page.evaluate(() => document.documentElement.classList.add("letters-larger"));
+  expect(await size()).toBeCloseTo(28.6, 0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test("a phone held sideways shows what a page is about and what to do", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones only");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Start a meeting" }).first()).toBeInViewport({
+    ratio: 1,
+  });
+  await page.goto("/draw");
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+  const board = await page.locator(".keepsake-board").boundingBox();
+  expect(board!.height).toBeLessThan(390 - 60);
+});

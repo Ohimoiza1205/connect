@@ -1,10 +1,27 @@
 /* Public website (D-044). Loaded by the (site) layout only, so none of it reaches the app.
    Blue always means "you": actions, and whatever the visitor draws. */
 
-/* Big desktop screens: the whole website grows a little instead of floating in white. */
+/* Big desktop screens: the whole website grows instead of floating in white. Every size here is in
+   rem, so one number moves all of it. The size chosen in Settings still counts on top. */
+html.letters-large {
+  --letters: 1.15;
+}
+html.letters-larger {
+  --letters: 1.3;
+}
 @media (min-width: 100rem) and (min-height: 56.25rem) {
   html:has(.site-light) {
-    font-size: 112.5%;
+    font-size: calc(112.5% * var(--letters, 1));
+  }
+}
+@media (min-width: 130rem) and (min-height: 68rem) {
+  html:has(.site-light) {
+    font-size: calc(137.5% * var(--letters, 1));
+  }
+}
+@media (min-width: 200rem) and (min-height: 105rem) {
+  html:has(.site-light) {
+    font-size: calc(200% * var(--letters, 1));
   }
 }
 
@@ -43,7 +60,7 @@ html:has(.site-light) {
   min-height: 2.75rem;
   padding: 0 1.125rem;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: var(--c-accent);
   color: var(--c-on-accent);
   font-weight: 550;
@@ -190,7 +207,7 @@ button.site-link {
   }
   .lesson-stop.lesson-hero {
     justify-content: flex-start;
-    padding-top: max(0px, (100svh - 4rem - var(--stage-h)) / 2 - 2.5rem - 38px);
+    padding-top: max(0px, (100svh - 4rem - var(--stage-h)) / 2 - 2.5rem - 2.375rem);
   }
   .lesson .site-h1 {
     font-size: clamp(2.5rem, 3.9vw, 3.5rem);
@@ -208,7 +225,7 @@ button.site-link {
   position: relative;
   overflow: hidden;
   border: 1px solid var(--c-border-subtle);
-  border-radius: 16px;
+  border-radius: 1rem;
   background: var(--c-surface);
   box-shadow: 0 24px 48px -24px rgb(20 23 28 / 0.18);
   font-size: 0.9375rem;
@@ -217,8 +234,8 @@ button.site-link {
 .stage:not([data-wide]) {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: 0.625rem;
+  padding: 0.75rem;
 }
 /* Classwork is a page, not a call: the frame turns white like the class page in the app. */
 .stage {
@@ -232,13 +249,13 @@ button.site-link {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 36px;
+  gap: 0.75rem;
+  min-height: 2.25rem;
 }
 .stage-switch {
   display: flex;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: #e7eaef;
 }
 @media (max-width: 29.9375rem) {
@@ -250,10 +267,10 @@ button.site-link {
   }
 }
 .stage-switch button {
-  min-height: 30px;
-  padding: 0 11px;
+  min-height: 1.875rem;
+  padding: 0 0.6875rem;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 0.375rem;
   font-size: 0.8438rem;
   font-weight: 550;
   color: var(--c-text-2);
@@ -266,7 +283,7 @@ button.site-link {
 .stage-faces {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 0.5rem;
 }
 /* The faces keep one height, so the person who reacts can grow without moving the page. */
 .stage:not([data-wide]) .stage-faces {
@@ -284,7 +301,7 @@ button.site-link {
 .stage-face {
   position: relative;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: #dfe3ea;
   aspect-ratio: 1;
 }
@@ -300,12 +317,12 @@ button.site-link {
 }
 .stage-name {
   position: absolute;
-  bottom: 5px;
-  left: 5px;
-  max-width: calc(100% - 10px);
+  bottom: 0.3125rem;
+  left: 0.3125rem;
+  max-width: calc(100% - 0.625rem);
   overflow: hidden;
-  padding: 1px 6px;
-  border-radius: 5px;
+  padding: 1px 0.375rem;
+  border-radius: 0.3125rem;
   background: rgb(20 23 28 / 0.72);
   color: #fff;
   font-size: min(0.75rem, 4vw);
@@ -317,7 +334,7 @@ button.site-link {
   position: absolute;
   inset: 0;
   border: 3px solid #1e7f4f;
-  border-radius: 8px;
+  border-radius: 0.5rem;
 }
 .stage-you {
   display: grid;
@@ -333,7 +350,7 @@ button.site-link {
 .stage-board {
   overflow: hidden;
   border: 1px solid var(--c-border-subtle);
-  border-radius: 10px;
+  border-radius: 0.625rem;
   background: #fff;
 }
 .stage:not([data-wide]) .stage-board {
@@ -375,24 +392,24 @@ button.site-link {
   overflow: hidden;
   aspect-ratio: 16 / 9;
   margin-top: 1rem;
-  border-radius: 8px;
+  border-radius: 0.5rem;
 }
 .stage-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: 0.5rem 0.75rem;
 }
 .stage-tool,
 .stage-leave {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 0 12px;
+  gap: 0.375rem;
+  min-height: 2.375rem;
+  padding: 0 0.75rem;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   font-weight: 550;
   color: var(--c-text-2);
 }
@@ -400,7 +417,7 @@ button.site-link {
 @media (max-width: 29.9375rem) {
   .stage-tool,
   .stage-leave {
-    padding: 0 8px;
+    padding: 0 0.5rem;
   }
   .stage-leave svg {
     display: none;
@@ -424,10 +441,10 @@ button.site-link {
   background: #a82620;
 }
 .stage-class {
-  padding: 8px 6px 4px;
+  padding: 0.5rem 0.375rem 0.25rem;
 }
 .stage-side {
-  padding: 4px 6px 8px;
+  padding: 0.25rem 0.375rem 0.5rem;
 }
 
 /* Wide: one stage, every part placed by hand, the board moving between steps. The old parts are
@@ -441,7 +458,7 @@ button.site-link {
   --stage-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .stage[data-wide]:is([data-stop="2"], [data-stop="3"]) {
-  height: min(var(--stage-h), calc(var(--homework) + 154px));
+  height: min(var(--stage-h), calc(var(--homework) + 9.625rem));
 }
 .stage[data-wide] > :is(.stage-title, .stage-class, .stage-faces, .stage-bar, .stage-side) {
   position: absolute;
@@ -462,19 +479,19 @@ button.site-link {
     visibility 0s;
 }
 .stage[data-wide] .stage-title {
-  inset: 6px 12px auto 18px;
+  inset: 0.375rem 0.75rem auto 1.125rem;
 }
 .stage[data-wide] .stage-bar {
-  inset: auto 12px 8px 12px;
+  inset: auto 0.75rem 0.5rem 0.75rem;
   flex-wrap: nowrap;
-  min-height: 44px;
+  min-height: 2.75rem;
 }
 .stage[data-wide] .stage-faces {
-  inset: 50px 12px 62px auto;
+  inset: 3.125rem 0.75rem 3.875rem auto;
   width: 24%;
   grid-template-columns: none;
   grid-template-rows: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 0.625rem;
 }
 .stage[data-wide] .stage-face {
   transition: transform 420ms var(--stage-ease);
@@ -500,14 +517,14 @@ button.site-link {
   aspect-ratio: auto;
 }
 .stage[data-wide] .stage-class {
-  top: 24px;
-  left: 28px;
+  top: 1.5rem;
+  left: 1.75rem;
   padding: 0;
 }
 .stage[data-wide] .stage-side {
-  top: 126px;
-  right: 24px;
-  width: calc(38% - 76px);
+  top: 7.875rem;
+  right: 1.5rem;
+  width: calc(38% - 4.75rem);
   padding: 0;
 }
 .stage[data-wide] .stage-side[data-on="false"] {
@@ -515,10 +532,10 @@ button.site-link {
 }
 .stage[data-wide] .stage-board {
   position: absolute;
-  top: 50px;
-  left: 12px;
-  width: calc(76% - 34px);
-  height: calc(100% - 112px);
+  top: 3.125rem;
+  left: 0.75rem;
+  width: calc(76% - 2.125rem);
+  height: calc(100% - 7rem);
   transition:
     top 420ms var(--stage-ease),
     left 420ms var(--stage-ease),
@@ -526,13 +543,13 @@ button.site-link {
     height 420ms var(--stage-ease);
 }
 .stage[data-wide][data-stop="1"] .stage-board {
-  width: calc(100% - 24px);
+  width: calc(100% - 1.5rem);
 }
 .stage[data-wide]:is([data-stop="2"], [data-stop="3"]) .stage-board {
-  top: 126px;
-  left: 28px;
+  top: 7.875rem;
+  left: 1.75rem;
   width: 62%;
-  height: min(var(--homework), calc(var(--stage-h) - 154px));
+  height: min(var(--homework), calc(var(--stage-h) - 9.625rem));
 }
 
 /* Phones held upright: the call is laid straight onto the page, and its board stays at the top
@@ -552,7 +569,7 @@ button.site-link {
     margin-top: 2.75rem;
   }
   .lesson-hero :is(.stage-faces, .stage-bar) {
-    margin-top: 10px;
+    margin-top: 0.625rem;
   }
   .lesson-hero .stage-slot {
     position: sticky;
@@ -560,7 +577,7 @@ button.site-link {
     top: var(--pin);
     display: block;
     aspect-ratio: 344 / 412;
-    margin-top: 10px;
+    margin-top: 0.625rem;
     pointer-events: none;
   }
   .lesson .lesson-hero .stage-slot > .stage-board {
@@ -581,8 +598,8 @@ button.site-link {
   }
   .lesson .lesson-hero .stage-slot:not([data-at="0"]) .stage-stamp {
     position: absolute;
-    top: 10px;
-    right: 12px;
+    top: 0.625rem;
+    right: 0.75rem;
     display: block;
     font-size: 0.8125rem;
     font-weight: 550;
@@ -592,10 +609,10 @@ button.site-link {
   .lesson .lesson-hero .stage-slot:not([data-at="0"])::after {
     content: "";
     position: absolute;
-    top: calc(var(--pinned) + 9px);
-    right: -20px;
-    left: -20px;
-    height: 20px;
+    top: calc(var(--pinned) + 0.5625rem);
+    right: -1.25rem;
+    left: -1.25rem;
+    height: 1.25rem;
     background: linear-gradient(#fff, rgb(255 255 255 / 0));
   }
   .lesson-stop + .lesson-stop {
@@ -646,8 +663,8 @@ button.site-link {
   .stage:not([data-wide]):is([data-stop="2"], [data-stop="3"]) {
     display: grid;
     grid-template-columns: 3fr 2fr;
-    gap: 14px 20px;
-    padding: 20px;
+    gap: 0.875rem 1.25rem;
+    padding: 1.25rem;
   }
   .stage:not([data-wide]):is([data-stop="2"], [data-stop="3"]) .stage-class {
     grid-column: 1 / -1;
@@ -762,7 +779,7 @@ button.site-link {
 :is(.drawing, .pad):has(.pen-surface:focus-visible) {
   outline: 3px solid #1d5bd6;
   outline-offset: -3px;
-  border-radius: 10px;
+  border-radius: 0.625rem;
 }
 .pen-hand {
   display: none;
@@ -870,8 +887,8 @@ button.site-link {
   flex: 1;
   overflow: hidden;
   border: 1px solid var(--c-border-subtle);
-  border-radius: 16px;
-  padding: 12px;
+  border-radius: 1rem;
+  padding: 0.75rem;
 }
 .door-host {
   min-height: 24rem;
@@ -891,10 +908,10 @@ button.site-link {
   aspect-ratio: auto;
 }
 .door-tiles .stage-face:nth-child(1) {
-  margin-right: 5px;
+  margin-right: 0.3125rem;
 }
 .door-tiles .stage-face:nth-child(2) {
-  margin-left: 5px;
+  margin-left: 0.3125rem;
 }
 .door-arrival {
   grid-column: 1 / -1;
@@ -907,7 +924,7 @@ button.site-link {
   grid-template-rows: 1fr 1.25fr;
 }
 .door-tiles[data-in="true"] .door-arrival {
-  margin-top: 10px;
+  margin-top: 0.625rem;
   opacity: 1;
 }
 /* Wide, low tiles keep the faces, which are near the top of the picture. */
@@ -919,14 +936,14 @@ button.site-link {
 }
 .door-knock {
   position: absolute;
-  inset: auto 24px 24px;
+  inset: auto 1.5rem 1.5rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
+  gap: 0.75rem;
+  padding: 0.75rem;
   border: 1px solid var(--c-border-subtle);
-  border-radius: 12px;
+  border-radius: 0.75rem;
   background: #fff;
   box-shadow: 0 16px 36px -12px rgb(20 23 28 / 0.4);
   opacity: 0;
@@ -949,11 +966,11 @@ button.site-link {
   display: flex;
   height: 2.75rem;
   align-items: center;
-  gap: 7px;
+  gap: 0.4375rem;
 }
 .door-waiting span {
-  width: 9px;
-  height: 9px;
+  width: 0.5625rem;
+  height: 0.5625rem;
   border-radius: 50%;
   background: var(--c-accent);
   animation: waiting 1.2s ease-in-out 5 both;
@@ -981,20 +998,20 @@ button.site-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 0.75rem;
+  margin-bottom: 0.875rem;
 }
 .views-switch {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 4px;
-  border-radius: 12px;
+  padding: 0.25rem;
+  border-radius: 0.75rem;
   background: #eceff4;
 }
 .views-switch button {
   min-height: 2.75rem;
   padding: 0 1.125rem;
-  border-radius: 9px;
+  border-radius: 0.5625rem;
   color: var(--c-text-2);
   font-weight: 550;
 }
@@ -1008,16 +1025,16 @@ button.site-link {
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: 1rem;
 }
 .views-frame > * {
   grid-area: 1 / 1;
 }
 .views-call {
   display: grid;
-  gap: 12px;
+  gap: 0.75rem;
   grid-template-columns: minmax(0, 1fr);
-  padding: 14px;
+  padding: 0.875rem;
   align-content: start;
   background: var(--c-surface);
   transition:
@@ -1026,7 +1043,7 @@ button.site-link {
 }
 .views-faces {
   display: grid;
-  gap: 8px;
+  gap: 0.5rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .views-faces .stage-face {
@@ -1035,7 +1052,7 @@ button.site-link {
 .views-board {
   overflow: hidden;
   border: 1px solid var(--c-border-subtle);
-  border-radius: 10px;
+  border-radius: 0.625rem;
   background: #fff;
   aspect-ratio: 1.15;
 }
@@ -1143,15 +1160,15 @@ button.site-link {
 .practice {
   overflow: hidden;
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: 1rem;
 }
 .practice-top {
   display: flex;
   flex-wrap: wrap;
   min-height: 3.75rem;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px 8px 20px;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem 0.5rem 1.25rem;
   border-bottom: 1px solid var(--c-border-subtle);
   background: var(--c-surface);
   color: var(--c-text-2);
@@ -1163,7 +1180,7 @@ button.site-link {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
-  padding: 20px;
+  padding: 1.25rem;
 }
 .practice-picture {
   scroll-margin: 5.5rem 0 1rem;
@@ -1171,7 +1188,7 @@ button.site-link {
   display: grid;
   overflow: hidden;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 0.75rem;
   background: var(--c-accent-subtle);
   aspect-ratio: 16 / 10;
 }
@@ -1181,13 +1198,13 @@ button.site-link {
 .practice-message {
   display: flex;
   align-items: flex-end;
-  gap: 10px;
-  padding: 16px;
+  gap: 0.625rem;
+  padding: 1rem;
 }
 .practice-bubble {
-  padding: 14px 18px;
+  padding: 0.875rem 1.125rem;
   border: 1px solid var(--c-border-subtle);
-  border-radius: 18px 18px 18px 5px;
+  border-radius: 1.125rem 1.125rem 1.125rem 0.3125rem;
   background: #fff;
   font-size: 1.1875rem;
 }
@@ -1219,7 +1236,7 @@ button.site-link {
   min-height: 3.25rem;
   padding: 0 1.125rem;
   border: 1px solid var(--c-border-strong);
-  border-radius: 10px;
+  border-radius: 0.625rem;
   background: #fff;
   color: var(--c-text);
   font-weight: 550;
@@ -1232,7 +1249,7 @@ button.site-link {
 .practice-tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0.5rem;
 }
 .practice-tools button[data-leave] {
   border-color: transparent;
@@ -1274,14 +1291,14 @@ button.site-link {
 }
 .practice-you {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  right: 0.75rem;
+  bottom: 0.75rem;
   display: grid;
   width: 34%;
   overflow: hidden;
   place-items: center;
   border: 3px solid #fff;
-  border-radius: 12px;
+  border-radius: 0.75rem;
   background: var(--c-accent-subtle);
   aspect-ratio: 16 / 11;
 }
@@ -1291,28 +1308,28 @@ button.site-link {
 }
 .practice-muted {
   position: absolute;
-  top: 5px;
-  right: 5px;
-  padding: 1px 6px;
-  border-radius: 5px;
+  top: 0.3125rem;
+  right: 0.3125rem;
+  padding: 1px 0.375rem;
+  border-radius: 0.3125rem;
   background: #c8302a;
   color: #fff;
   font-size: 0.75rem;
   line-height: 1.5;
 }
 .practice-name {
-  bottom: 12px;
-  left: 12px;
+  bottom: 0.75rem;
+  left: 0.75rem;
   font-size: 0.875rem;
 }
 .practice-dots {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 4px;
-  padding: 0 20px 20px;
+  gap: 0.25rem;
+  padding: 0 1.25rem 1.25rem;
 }
 .practice-dots li {
-  height: 4px;
+  height: 0.25rem;
   border-radius: 2px;
   background: var(--c-border-subtle);
   transition: background-color 200ms;
@@ -1326,10 +1343,10 @@ button.site-link {
     gap: 2.5rem;
     min-height: 33rem;
     align-items: center;
-    padding: 24px;
+    padding: 1.5rem;
   }
   .practice-dots {
-    padding: 0 24px 24px;
+    padding: 0 1.5rem 1.5rem;
   }
 }
 
@@ -1374,7 +1391,7 @@ button.site-link {
 .check-countdown {
   position: absolute;
   inset: auto 0 0;
-  height: 8px;
+  height: 0.5rem;
   background: var(--c-accent);
   transform-origin: left;
   animation: check-countdown 4s linear both;
@@ -1387,10 +1404,10 @@ button.site-link {
 .check-level {
   position: relative;
   width: 100%;
-  height: 14px;
+  height: 0.875rem;
   overflow: hidden;
   border: 1px solid var(--c-border-strong);
-  border-radius: 7px;
+  border-radius: 0.4375rem;
 }
 .check-level span {
   position: absolute;
@@ -1424,14 +1441,14 @@ button.site-link {
     margin-left: auto;
   }
   .practice-message {
-    padding: 10px;
+    padding: 0.625rem;
   }
   .practice-message > span {
     width: 2.25rem;
     height: 2.25rem;
   }
   .practice-bubble {
-    padding: 12px 14px;
+    padding: 0.75rem 0.875rem;
     font-size: 1rem;
   }
   .practice .practice-you {
@@ -1494,7 +1511,7 @@ button.site-link {
   overflow: hidden;
   aspect-ratio: 512 / 412;
   border: 1px solid var(--c-border-subtle);
-  border-radius: 16px;
+  border-radius: 1rem;
   background: #fff;
   box-shadow: 0 24px 48px -24px rgb(20 23 28 / 0.18);
 }
@@ -1507,6 +1524,37 @@ button.site-link {
   .keepsake {
     grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
     gap: 4rem;
+  }
+}
+/* A phone on its side: what a page is about and what to do there fit on the first screen. */
+@media (max-height: 29.9375rem) and (min-width: 35rem) and (max-width: 63.9375rem) {
+  .site-light > header {
+    position: static;
+  }
+  .site-light .site-h1 {
+    font-size: 2.125rem;
+  }
+  .page-intro {
+    padding-block: 1.25rem;
+  }
+  .page-intro .site-h1 + p {
+    margin-top: 0.75rem;
+  }
+  .check .practice-side {
+    align-self: start;
+  }
+  .keepsake-page {
+    padding-block: 1rem 3rem;
+  }
+  .keepsake {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: 2rem;
+  }
+  .keepsake-frame {
+    order: 0;
+    max-width: calc((100svh - 5rem) * 512 / 412);
+    min-width: 0;
   }
 }
 
@@ -1593,12 +1641,12 @@ button.site-link {
   .site-button-small,
   .marking tbody button,
   .marking-points button {
-    min-height: 44px;
+    min-height: 2.75rem;
   }
   .marking-points button,
   .pad-colour {
-    width: 44px;
-    height: 44px;
+    width: 2.75rem;
+    height: 2.75rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1623,7 +1671,7 @@ button.site-link {
   position: relative;
   overflow: hidden;
   border: 1px solid var(--c-border-subtle);
-  border-radius: 16px;
+  border-radius: 1rem;
   background-color: var(--c-surface);
 }
 .demo-bar {
@@ -1631,7 +1679,7 @@ button.site-link {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0.5rem;
   margin-top: 0.875rem;
 }
 .demo figcaption {
@@ -1641,12 +1689,12 @@ button.site-link {
 }
 .demo-caption {
   position: absolute;
-  bottom: 18px;
+  bottom: 1.125rem;
   left: 50%;
   width: max-content;
-  max-width: calc(100% - 32px);
-  padding: 8px 14px;
-  border-radius: 8px;
+  max-width: calc(100% - 2rem);
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.5rem;
   background: rgb(20 23 28 / 0.82);
   color: #fff;
   font-size: 1.0625rem;
@@ -1660,7 +1708,7 @@ button.site-link {
   width: 29%;
   padding: 1.5%;
   border: 2px dashed #a9bfec;
-  border-radius: 12px;
+  border-radius: 0.75rem;
   color: var(--c-text-2);
   font-size: 0.8125rem;
   font-weight: 550;
@@ -1684,7 +1732,7 @@ button.site-link {
 .room-person {
   position: absolute;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 0.625rem;
   transition: all 620ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .pad {
@@ -1721,15 +1769,15 @@ button.site-link {
 }
 .pad-colour {
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 2.375rem;
+  height: 2.375rem;
   place-items: center;
   border: 2px solid transparent;
   border-radius: 50%;
 }
 .pad-colour span:first-child {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   border-radius: 50%;
   forced-color-adjust: none;
 }
@@ -1748,7 +1796,7 @@ button.site-link {
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--c-border-subtle);
-  border-radius: 16px;
+  border-radius: 1rem;
 }
 .marking table {
   align-self: start;
@@ -1756,25 +1804,25 @@ button.site-link {
   text-align: left;
 }
 .marking caption {
-  padding: 18px 20px 10px;
+  padding: 1.125rem 1.25rem 0.625rem;
   font-size: 1.125rem;
   font-weight: 600;
   text-align: left;
 }
 .marking thead th {
-  padding: 6px 20px;
+  padding: 0.375rem 1.25rem;
   color: var(--c-muted);
   font-size: 0.8125rem;
   font-weight: 500;
 }
 .marking tbody :is(th, td) {
-  padding: 0 20px;
-  height: 52px;
+  padding: 0 1.25rem;
+  height: 3.25rem;
   border-top: 1px solid var(--c-border-subtle);
   font-weight: 400;
 }
 .marking tbody button {
-  min-height: 36px;
+  min-height: 2.25rem;
   font-weight: 550;
   color: var(--c-accent);
   text-decoration: underline;
@@ -1787,7 +1835,7 @@ button.site-link {
 .marking-work {
   display: grid;
   gap: 1.25rem;
-  padding: 20px;
+  padding: 1.25rem;
   border-top: 1px solid var(--c-border-subtle);
   background: var(--c-surface);
 }
@@ -1796,20 +1844,20 @@ button.site-link {
   max-width: 20rem;
   aspect-ratio: 344 / 412;
   border: 1px solid var(--c-border-subtle);
-  border-radius: 10px;
+  border-radius: 0.625rem;
   background: #fff;
 }
 .marking-points {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0.375rem;
   margin-top: 1.25rem;
 }
 .marking-points button {
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   border: 1px solid var(--c-border-strong);
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: #fff;
   font-weight: 550;
 }
@@ -1820,7 +1868,7 @@ button.site-link {
 }
 @media (max-width: 23.6875rem) {
   .marking :is(thead th, tbody th, tbody td) {
-    padding-inline: 12px;
+    padding-inline: 0.75rem;
   }
 }
 @media (min-width: 40rem) {
@@ -1892,7 +1940,7 @@ button.site-link {
   .marking tbody tr {
     display: flex;
     flex-wrap: wrap;
-    padding: 0.5rem 20px;
+    padding: 0.5rem 1.25rem;
     border-top: 1px solid var(--c-border-subtle);
     gap: 0 0.75rem;
   }
@@ -1913,13 +1961,13 @@ button.site-link {
 .todo-people {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 0.75rem;
 }
 .todo-face {
   position: relative;
   overflow: hidden;
   border: 3px solid transparent;
-  border-radius: 12px;
+  border-radius: 0.75rem;
   background: var(--c-accent-subtle);
   aspect-ratio: 16 / 10;
   transition: border-color 160ms;
@@ -1966,7 +2014,7 @@ button.site-link {
 }
 .todo-line {
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
   margin-top: 0.5rem;
 }
 .todo-line input {
@@ -1975,7 +2023,7 @@ button.site-link {
   height: 3.25rem;
   padding: 0 1rem;
   border: 1px solid var(--c-border-strong);
-  border-radius: 10px;
+  border-radius: 0.625rem;
   background: #fff;
   font-size: 1.125rem;
 }
@@ -2018,7 +2066,7 @@ button.site-link {
 }
 @media (max-width: 39.9375rem) {
   .todo-people {
-    gap: 8px;
+    gap: 0.5rem;
   }
   .todo-line input {
     padding: 0 0.75rem;

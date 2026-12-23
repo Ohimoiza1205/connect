@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function DrawPage() {
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 pt-10 pb-24 sm:pt-16 lg:px-8">
+    <div className="keepsake-page mx-auto w-full max-w-7xl px-5 pt-10 pb-24 sm:pt-16 lg:px-8">
       <PassThePen />
     </div>
   );
