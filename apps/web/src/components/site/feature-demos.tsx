@@ -8,6 +8,7 @@ import { AutoVideo } from "./auto-video";
 import { Drawing } from "./lesson/drawing";
 import { penPath, type Point, type Slices } from "./lesson/drawing-model";
 import { scenes } from "./lesson/scenes";
+import { usePenKeys } from "./lesson/use-pen-keys";
 import { clips } from "./media";
 import { PauseButton } from "./pause-button";
 
@@ -180,15 +181,29 @@ export function PadDemo() {
     setLive(null);
   }
 
+  const keys = usePenKeys({
+    start: { x: 600, y: 380 },
+    bounds: { left: 12, right: 1188, top: 12, bottom: 548 },
+    step: 14,
+    busy: () => pointer.current !== null,
+    onLine: (line) => setLive({ d: penPath(line), colour: colour.value, width: 4 }),
+    onLift: (line) => {
+      setLines((l) => [...l.slice(-199), { d: penPath(line), colour: colour.value, width: 4 }]);
+      setLive(null);
+    },
+  });
+
   return (
     <figure className="demo">
       <div className="demo-stage demo-pad">
         <svg
           ref={svg}
           viewBox="0 0 1200 560"
-          role="img"
+          role="group"
           aria-label={
-            lines.length ? `Your drawing, ${lines.length} lines` : "An empty board to draw on"
+            lines.length
+              ? `Your drawing, ${lines.length} ${lines.length === 1 ? "line" : "lines"}`
+              : "An empty board to draw on"
           }
           className="pad"
           onPointerDown={down}
@@ -207,6 +222,23 @@ export function PadDemo() {
           {[...lines, ...(live ? [live] : [])].map((l, i) => (
             <path key={i} d={l.d} stroke={l.colour} strokeWidth={l.width} />
           ))}
+          <rect
+            width={1200}
+            height={560}
+            fill="transparent"
+            className="pen-surface"
+            {...keys.surface}
+          />
+          {keys.hand ? (
+            <circle
+              aria-hidden="true"
+              cx={keys.hand.at.x}
+              cy={keys.hand.at.y}
+              r={keys.hand.down ? 8 : 12}
+              className="pen-hand"
+              data-down={keys.hand.down || undefined}
+            />
+          ) : null}
         </svg>
       </div>
       <div className="demo-bar">

@@ -158,7 +158,7 @@ The Security page follows the new staff table (D-050), which shows only the last
 **Looked at:** every website page at phone size, and the newest app work against what the site says. The Help practice still follows the real join screen.
 
 - "Draw something for someone" opened on a homework sheet. It now opens on a blank page. A drawing sent from the home page keeps its circle.
-- **The pen works by keyboard** on every board on the site: arrows move it (two together go diagonally, Shift goes faster), Space puts it down and lifts it. Freehand drawing is exempt in WCAG 2.1.1, so this is more than the rule asks for. It is the difference between watching and taking part.
+- **The pen works by keyboard** on the home page and `/draw` (the pad on Features followed in round 13): arrows move it (two together go diagonally, Shift goes faster), Space puts it down and lifts it. Freehand drawing is exempt in WCAG 2.1.1, so this is more than the rule asks for. It is the difference between watching and taking part.
 - **Left as it is:** the full list on Features is long on a phone. Folding it away would hide the one place that says exactly what is built.
 
 **Checks:** 475 unit tests, 173 website tests, accessibility, access and speed suites.
@@ -183,6 +183,14 @@ Every test so far used Chrome's engine. People on an iPad use Safari's. WebKit 2
 - **Found:** `upgrade-insecure-requests` makes WebKit ask for `https://localhost`, so a production build tested at `http://localhost` has no styles or scripts there. The live site is not affected. The security track fixed it (b1ae356), and it was confirmed in WebKit at `http://localhost`.
 - **Not covered:** a real iPhone or iPad, touch in WebKit, the file made by "Save drawing", Firefox, and the signed-in app.
 - On phones, the empty stretch under "The board stays" is shorter.
+
+### Round 13 (2026-12-23): the accessibility page, line by line
+
+The page had fallen behind the product, and round 10 had claimed too much.
+
+- It said the pen needs a mouse, which stopped being true in round 10. It also said the app follows the device's dark mode. Since D-045 the app is light unless the person chooses otherwise.
+- **Round 10 said "every board on the site". The pad on Features was not one of them.** It has its own code, and nobody had tried it. Both now share `use-pen-keys.ts`, and a test covers the pad.
+- The page now names the gap that is left: freehand drawing on the real whiteboard needs a mouse, finger or stylus.
 
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 

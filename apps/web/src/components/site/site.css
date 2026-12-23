@@ -741,7 +741,7 @@ button.site-link {
 .pen-surface:focus-visible {
   outline: none;
 }
-.drawing:has(.pen-surface:focus-visible) {
+:is(.drawing, .pad):has(.pen-surface:focus-visible) {
   outline: 3px solid #1d5bd6;
   outline-offset: -3px;
   border-radius: 10px;

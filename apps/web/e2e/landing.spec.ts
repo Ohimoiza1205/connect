@@ -323,7 +323,7 @@ test.describe("features page samples (D-044)", () => {
     await page.getByRole("button", { name: "Open rooms" }).click();
     await expect(page.getByRole("button", { name: "Bring everyone back" })).toBeVisible();
 
-    const pad = page.getByRole("img", { name: "An empty board to draw on" });
+    const pad = page.getByRole("group", { name: "An empty board to draw on" });
     await pad.scrollIntoViewIfNeeded();
     const box = await pad.boundingBox();
     if (!box) throw new Error("pad missing");
@@ -331,7 +331,7 @@ test.describe("features page samples (D-044)", () => {
     await page.mouse.down();
     await page.mouse.move(box.x + 140, box.y + 90, { steps: 6 });
     await page.mouse.up();
-    await expect(page.getByRole("img", { name: "Your drawing, 1 lines" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Your drawing, 1 line" })).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(pad).toBeVisible();
 

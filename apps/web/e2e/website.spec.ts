@@ -300,3 +300,20 @@ test("a sentence on Features becomes a to-do for the right person", async ({ pag
   const axe = await new AxeBuilder({ page }).include(".todo").withTags(WCAG_TAGS).analyze();
   expect(axe.violations).toEqual([]);
 });
+
+test("the drawing pad works by keyboard", async ({ page }) => {
+  await page.goto("/features");
+  const pad = page.getByRole("application", { name: /^Pen, lifted/ });
+  await pad.press("Space");
+  const drawing = page.getByRole("application", { name: /^Pen, drawing/ });
+  for (const key of ["ArrowRight", "Shift+ArrowUp", "ArrowLeft"]) await drawing.press(key);
+  await drawing.press("Space");
+  await expect(page.getByRole("group", { name: "Your drawing, 1 line" })).toBeVisible();
+  // Leaving in the middle of a line keeps it.
+  await pad.press("Space");
+  await drawing.press("ArrowDown");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("group", { name: "Your drawing, 2 lines" })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("group", { name: "Your drawing, 1 line" })).toBeVisible();
+});

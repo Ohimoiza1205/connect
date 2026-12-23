@@ -14,16 +14,10 @@ import {
   type Slices,
   type Stroke,
 } from "./drawing-model";
+import { usePenKeys } from "./use-pen-keys";
 import type { Scene } from "./scenes";
 
 const SLICE_NAMES = ["Top right", "Bottom right", "Bottom left", "Top left"];
-
-const ARROWS: Record<string, readonly [number, number]> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
-};
 
 type Interactive = {
   tool: "shade" | "pen";
@@ -123,48 +117,17 @@ export function Drawing({
     }
   }, [pen]);
 
-  // The pen by keyboard: arrows move it, two together go diagonally, Space puts it down and up.
-  const [hand, setHand] = useState<{ at: Point; down: boolean } | null>(null);
-  const held = useRef(new Set<string>());
-  function penKey(e: KeyboardEvent) {
-    if (!hand || pointer.current !== null) return;
-    if (e.key === " " || e.key === "Enter") {
-      e.preventDefault();
-      if (e.repeat) return;
-      if (hand.down) return lift();
-      points.current = [hand.at];
-      setLive(penPath(points.current));
-      setHand({ ...hand, down: true });
-      return;
-    }
-    if (!(e.key in ARROWS) || e.altKey || e.ctrlKey || e.metaKey) return;
-    e.preventDefault();
-    held.current.add(e.key);
-    const step = e.shiftKey ? 24 : 8;
-    let { x, y } = hand.at;
-    for (const key of held.current) {
-      x += ARROWS[key]![0] * step;
-      y += ARROWS[key]![1] * step;
-    }
-    const at = {
-      x: Math.min(compact ? 368 : 542, Math.max(compact ? 32 : 38, x)),
-      y: Math.min(422, Math.max(18, y)),
-    };
-    if (hand.down) {
-      points.current.push(at);
-      setLive(penPath(points.current));
-    }
-    setHand({ at, down: hand.down });
-  }
-  function lift(leaving = false) {
-    if (hand?.down) {
-      interactive?.onStroke(points.current);
-      points.current = [];
+  const keys = usePenKeys({
+    start: { x: compact ? 200 : plain ? 290 : 440, y: plain ? 260 : 300 },
+    bounds: { left: compact ? 32 : 38, right: compact ? 368 : 542, top: 18, bottom: 422 },
+    step: 8,
+    busy: () => pointer.current !== null,
+    onLine: (line) => setLive(penPath(line)),
+    onLift: (line) => {
+      interactive?.onStroke(line);
       setLive("");
-    }
-    held.current.clear();
-    setHand(leaving || !hand ? null : { at: hand.at, down: false });
-  }
+    },
+  });
 
   function onKey(e: KeyboardEvent, i: number) {
     if (e.key !== "Enter" && e.key !== " ") return;
@@ -325,18 +288,7 @@ export function Drawing({
           height={BOARD.height}
           fill="transparent"
           className="pen-surface"
-          role="application"
-          tabIndex={0}
-          aria-label={`Pen, ${hand?.down ? "drawing" : "lifted"}. Arrow keys move it, Space puts it down or lifts it.`}
-          onFocus={() =>
-            setHand({
-              at: { x: compact ? 200 : plain ? 290 : 440, y: plain ? 260 : 300 },
-              down: false,
-            })
-          }
-          onBlur={() => lift(true)}
-          onKeyDown={penKey}
-          onKeyUp={(e) => held.current.delete(e.key)}
+          {...keys.surface}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -344,14 +296,14 @@ export function Drawing({
         />
       ) : null}
 
-      {pen && hand ? (
+      {pen && keys.hand ? (
         <circle
           aria-hidden="true"
-          cx={hand.at.x}
-          cy={hand.at.y}
-          r={hand.down ? 5 : 8}
+          cx={keys.hand.at.x}
+          cy={keys.hand.at.y}
+          r={keys.hand.down ? 5 : 8}
           className="pen-hand"
-          data-down={hand.down || undefined}
+          data-down={keys.hand.down || undefined}
         />
       ) : null}
 

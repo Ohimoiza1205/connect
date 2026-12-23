@@ -30,7 +30,10 @@ export default function AccessibilityPage() {
               change.
             </li>
             <li>All colour pairs in our design were checked for contrast.</li>
-            <li>The app follows your system settings for dark mode and reduced motion.</li>
+            <li>
+              The app follows your system setting for reduced motion. It is light unless you choose
+              dark, or your device&apos;s setting, in Settings.
+            </li>
             <li>
               Every page of this website starts with a &quot;Skip to content&quot; link and works
               without a mouse.
@@ -43,9 +46,9 @@ export default function AccessibilityPage() {
               site yet, and no independent audit has been done.
             </li>
             <li>
-              The website has small working samples of Connect. All of them work with a keyboard,
-              except free drawing with the pen, which needs a mouse, finger or stylus. Nothing on
-              the website depends on it.
+              The small samples on this website all work with a keyboard, the pen too: arrow keys
+              move it, Space puts it down. Freehand drawing on the real whiteboard still needs a
+              mouse, finger or stylus.
             </li>
           </ul>
           <h2 className="text-xl font-semibold text-text">Tell us about a barrier</h2>
