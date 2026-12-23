@@ -25,6 +25,22 @@ test("a form is still filled in after a reload, and empty once it was sent", asy
   await page.getByLabel("Start time").fill("17:00");
   await expect(page.getByText(/ at 5:00 in the afternoon$/)).toBeVisible();
   await page.getByLabel("Repeat").selectOption("weekly");
+  await page.getByLabel("Invite people").fill("maria@example.test,");
+  await page.getByText("Security", { exact: true }).click();
+  await page.getByLabel("Everyone except you").check();
+  // A refused form is still kept when the person looks at another page.
+  await page.getByLabel("Date").fill("2020-01-05");
+  await page.getByRole("button", { name: "Schedule meeting" }).click();
+  await expect(page.getByText(/already passed/)).toBeVisible();
+  await page.getByRole("link", { name: "Meetings" }).first().click();
+  await expect(page).toHaveURL(/\/meetings$/);
+  await page.goto("/meetings/new");
+  await expect(page.getByText("We kept what you wrote.")).toBeVisible();
+  await expect(page.getByLabel("Everyone except you")).toBeChecked();
+  await expect(page.getByRole("button", { name: "Remove maria@example.test" })).toBeVisible();
+  await page
+    .getByLabel("Date")
+    .fill(new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
   await page.reload();
   await expect(page.getByText("We kept what you wrote.")).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveValue("Sunday call");

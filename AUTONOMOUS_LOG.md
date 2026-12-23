@@ -241,6 +241,41 @@ Turned down: letting absent pupils copy the board themselves (a teacher should l
 
 **Checked:** 520 unit tests. In the browser: meetings, classes, search, notes, calls, safety, access rules, accounts, whiteboards and accessibility on a computer, and the main pages on a phone.
 
+### Round 9, 2026-12-23: "I can't come", and the first hour of someone who is 68
+
+**Reviewed by.** One tester who tried to break round 8 (14 defects, 13 proved), and one reviewer who lived the first hour of Joseph, 68, on a phone: an invitation from his daughter, a call, a whiteboard with his grandson (14 worst moments). When the round was built, another tester attacked it (9 defects, all proved). All of these are fixed.
+
+**Debate: answering an invitation.** A designer who also spoke for the architecture, and a security engineer who was also the sceptic, with sources.
+
+| Proposal | Challenge | Outcome |
+| --- | --- | --- |
+| Yes, maybe and no, as in other calendars | Research on meetings found that about 40% of people who accepted were not there. A list of "yes" is a promise nobody keeps, and "maybe" helps nobody plan | One answer only: "I can't come". Silence is not a no |
+| A reason with it | It asks for an excuse, and an excuse may be about health or family | No reason. There is a message box for people who want to say more |
+| Everyone sees who comes | A child or an employee is then judged by people who are not the host | Only the host sees it, also not a co-host |
+| An email to the host for each answer | Google added a switch to stop exactly those emails in August 2026 | One quiet line in Connect, no email |
+| A link in the email that answers at one press | Security scanners open every link in a mail and would answer for people | The link opens a page. Only the button on it answers |
+| Hide it when one blocked the other | Hiding it tells the host about the block, and so does showing nothing new | What was said before the block stays, what is said after it is not shown |
+| Keep the answer when the time moves | "I can't on Tuesday at 10" says nothing about Thursday | It is dropped, and the email about the new time says "please say so again" |
+
+**The first hour, what was found and done.**
+
+| Finding | What was done |
+| --- | --- |
+| Joseph pressed "Call back" too early. He stood on "Call ended", and his daughter's next call did not ring there | It rings on the pages before and after a call too |
+| Back on the phone threw him out of the call | It closes what is open first, then asks "End the call?" |
+| A guest saw a camera picture, and the box for the name was below the edge | The name comes first |
+| Reload emptied the form for a meeting | Forms for a new meeting, class and assignment are kept in the tab, by person, without the passcode, and forgotten when sent |
+| "auq-xkdm-anv" cannot be said on the phone | Each letter with a word. Typing it back works with spaces and full stops, "This has 9 letters. A meeting code has 10" says what is wrong, and what was typed stays |
+| He wrote "Sundy" and found no way to correct it | "Take back" stands beside his newest message, and puts the words back in the box. Editing was not built: the other person may have read it |
+| Choosing a colour covered half the whiteboard with twelve settings | A phone shows five colours and three thicknesses, finger size, and closes when one is chosen |
+| 5:00 in the date field was in the morning | "Sunday, December 27, at 5:00 in the afternoon" stands below it |
+| He moved every Sunday when he meant one | It says so before saving, names what would be lost, and leads to "Move just one date" |
+| Without internet he read "Something went wrong" | "You have no internet right now", and it goes on by itself |
+
+**Turned down for now:** an icon "Call Anna" on the phone's home screen (needs a real phone to try), and a family drawing that waits on Home (sharing without a meeting needs its own debate).
+
+**Checked:** 531 unit tests. In the browser, on a computer: the new first-hour suite, meetings, calls, direct calls, messages, whiteboards, search, notes, classes, assignments, grading, alerts, accounts. On a phone: the first hour, calls, messages, meetings. GitHub has started no checks since 15:37 UTC because of a limit on the account, so all of this ran in the build container.
+
 ## Security and admin
 
 ### Round 1, 2026-12-23: closing the holes

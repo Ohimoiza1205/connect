@@ -395,3 +395,12 @@ The owner chose to see a hosting plan before anything goes live.
 - Privacy policy 0.17 and terms 0.2 (drafts).
 - Tests: `e2e/parent.spec.ts`, more in `accounts`, `restore`, `a11y`.
 - Open: D-OPEN-21.
+
+## 2026-12-23: "I can't come", and the first hour on a phone, round 9 of the app (D-067)
+
+- `src/server/meetings/absence.ts`, page `/invitation/[id]`, "Can't come" for the host on the meeting, in lists and in the call.
+- `src/lib/keep-form.tsx` keeps new meetings, classes and assignments through a reload. `src/lib/spell.ts` reads codes out.
+- Calls ring before and after a call, Back asks first, "Take back" on the newest message, a small color panel on phones.
+- `src/server/meetings/vtimezone.ts`: calendar files carry their time zone.
+- Migration `20261223250000_cant_come`.
+- Tests: `e2e/first-hour.spec.ts`, more in `e2e/meetings.spec.ts`.

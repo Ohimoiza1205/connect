@@ -25,6 +25,7 @@ const way = buttonVariants({
  */
 export function NewAssignment({
   classId,
+  me,
   timeZone,
   boards,
   allowedText,
@@ -35,6 +36,7 @@ export function NewAssignment({
   assign,
 }: {
   classId: string;
+  me: string;
   timeZone: string;
   boards: { id: string; title: string }[];
   allowedText: string;
@@ -146,7 +148,12 @@ export function NewAssignment({
         void run(new FormData(e.currentTarget), button?.value !== "later");
       }}
     >
-      <KeepForm id={`assignment:${classId}`} also="Files have to be added again." />
+      <KeepForm
+        id={`assignment:${classId}`}
+        me={me}
+        answer={error}
+        also="Files, links and whiteboards have to be added again."
+      />
       <AssignmentFields timeZone={timeZone}>
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2.5">

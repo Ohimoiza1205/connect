@@ -1,5 +1,6 @@
 "use client";
-import { useId, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { KEPT, type Values } from "@/lib/keep-form";
 import { Avatar } from "@/components/app/avatar";
 
 export type Pickable = { id: string; name: string };
@@ -28,6 +29,30 @@ export function InvitePeople({
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
   const [said, setSaid] = useState("");
+
+  const root = useRef<HTMLDivElement>(null);
+  // Who was picked before a reload comes back with the rest of the form (see KeepForm).
+  const back = useEffectEvent((kept: Values) => {
+    const ids = [kept.people ?? []].flat() as string[];
+    setPicked(people.filter((p) => ids.includes(p.id)));
+    const typed = String(kept.invitees ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    setEmails(typed.filter((s) => EMAIL.test(s)));
+    setText(typed.filter((s) => !EMAIL.test(s)).join(" "));
+  });
+  useEffect(() => {
+    const form = root.current?.closest("form");
+    const onKept = (e: Event) => back((e as CustomEvent<Values>).detail);
+    form?.addEventListener(KEPT, onKept);
+    return () => form?.removeEventListener(KEPT, onKept);
+  }, []);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) first.current = false;
+    else root.current?.dispatchEvent(new Event("input", { bubbles: true }));
+  }, [picked, emails]);
 
   const q = text.trim().toLowerCase();
   const chosen = new Set(picked.map((p) => p.id));
@@ -74,7 +99,7 @@ export function InvitePeople({
   );
 
   return (
-    <div className="space-y-1.5">
+    <div ref={root} className="space-y-1.5" data-keep-lists="people invitees">
       <label htmlFor="invitees" className="block text-[0.9375rem] font-medium">
         Invite people
       </label>

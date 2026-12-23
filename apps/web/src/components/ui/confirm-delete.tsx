@@ -55,7 +55,7 @@ export function ConfirmDelete({
         }}
         // Once it is on its way it cannot be called back, so nothing here pretends that it can.
         onCancel={(e) => busy && e.preventDefault()}
-        className="dialog m-auto w-[min(24rem,calc(100%-2rem))] rounded-xl border border-border bg-raised p-0 text-left text-text"
+        className="dialog m-auto w-[min(24rem,calc(100%-2rem))] rounded-xl border border-border bg-raised p-0 text-left text-base font-normal text-text"
       >
         <form
           action={async () => {
