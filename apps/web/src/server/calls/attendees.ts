@@ -193,6 +193,14 @@ export async function enterMeeting(opts: {
   if (attendee.state === "removed" || attendee.state === "denied") {
     return { response: { kind: "refused", reason: attendee.state } };
   }
+  // Coming back to a link that never ended counts as being there again: notes and retention both
+  // go by when someone was last in the meeting.
+  if (existing?.state === "admitted" && Date.now() - existing.updatedAt.getTime() > 600_000) {
+    await prisma.meetingAttendee.updateMany({
+      where: { id: attendee.id, state: "admitted" },
+      data: { updatedAt: new Date() },
+    });
+  }
 
   if (attendee.state !== "admitted") {
     const { hostSide } = await whoIsHere(m);

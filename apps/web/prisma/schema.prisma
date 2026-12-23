@@ -63,6 +63,9 @@ model User {
   reportsAbout      UserReport[]          @relation("reported")
   callsMade         DirectCall[]          @relation("caller")
   callsReceived     DirectCall[]          @relation("callee")
+  meetingNotes      MeetingNote[]
+  meetingTodos      MeetingTodo[]         @relation("todoOwner")
+  todosGiven        MeetingTodo[]         @relation("todoGiver")
 
   /// SHA-256 of the secret in the person's private calendar feed address (CAL-03). Null when off.
   calendarTokenHash String? @unique
@@ -351,6 +354,7 @@ model Meeting {
   invites    MeetingInvite[]
   attendees  MeetingAttendee[]
   recordings MeetingRecording[]
+  days       MeetingDay[]
   board      Board?
   /// Set for a class's standing meeting (Phase 11).
   classroom  Classroom?
@@ -375,6 +379,64 @@ model MeetingInvite {
   @@index([userId])
   @@index([email])
   @@map("meeting_invite")
+}
+
+/// What people wrote down about one day of a meeting (D-047): the plan, notes and to-dos. A repeating
+/// or class meeting has one row for each day. Content: staff tooling never reads it.
+model MeetingDay {
+  id        String   @id
+  meetingId String
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  /// YYYY-MM-DD in the meeting's time zone.
+  day       String
+  /// Written by the host, one point on each line.
+  plan      String   @default("")
+  updatedAt DateTime @updatedAt
+
+  notes MeetingNote[]
+  todos MeetingTodo[]
+
+  @@unique([meetingId, day])
+  @@index([day])
+  @@map("meeting_day")
+}
+
+/// One written line. Never edited: the author or a host can delete it.
+model MeetingNote {
+  id        String     @id
+  dayId     String
+  day       MeetingDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime   @default(now())
+
+  @@index([dayId, createdAt])
+  @@index([authorId])
+  @@map("meeting_note")
+}
+
+/// Something one person will do after the meeting.
+model MeetingTodo {
+  id         String     @id
+  dayId      String
+  day        MeetingDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  ownerId    String
+  owner      User       @relation("todoOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  giverId    String?
+  giver      User?      @relation("todoGiver", fields: [giverId], references: [id], onDelete: SetNull)
+  text       String
+  /// YYYY-MM-DD, or null when no day was set.
+  dueOn      String?
+  doneAt     DateTime?
+  /// The owner said it is not for them. It leaves their list and the host sees it.
+  declinedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([dayId, createdAt])
+  @@index([ownerId, doneAt])
+  @@index([giverId])
+  @@map("meeting_todo")
 }
 
 /// Feature tips a person has closed (D-026). Turning tips off is User.tipsOff.
@@ -974,19 +1036,19 @@ model EmailJob {
 /// Unexpected server errors, counted per hour and place (D-048), so Admin can show that something
 /// is broken. Never the message: it can hold what someone typed.
 model ErrorCount {
-  id         String   @id @default(cuid())
+  id     String   @id @default(cuid())
   /// Start of the hour.
-  hour       DateTime
+  hour   DateTime
   /// The route file, such as /classes/[id], never the address that was opened.
-  route      String
+  route  String
   /// "render", "route", "action" or "proxy"
-  kind       String
+  kind   String
   /// Error class, such as TypeError, with a database error code when there is one.
-  name       String
-  count      Int      @default(1)
+  name   String
+  count  Int      @default(1)
   /// The code people see on the error page, from the newest one. The full error is in the logs.
-  digest     String?
-  lastAt     DateTime @default(now())
+  digest String?
+  lastAt DateTime @default(now())
 
   @@unique([hour, route, kind, name])
   @@index([lastAt])

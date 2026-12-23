@@ -13,6 +13,8 @@ export type CallMessage =
   | { t: "cc"; on: boolean }
   /** "Your sound plays here", sent once to someone who starts to talk. ok: false when blocked. */
   | { t: "heard"; ok: boolean }
+  /** The meeting's notes changed: read them again. Carries no text, so nothing can be faked. */
+  | { t: "notes" }
   /** A caption of the sender's own speech, made on their device (REC-04). */
   | { t: "cap"; id: string; text: string; final: boolean };
 
@@ -34,6 +36,7 @@ export function parseCallMessage(bytes: Uint8Array): CallMessage | null {
       const text = v.text.trim().slice(0, 2000);
       return text ? { t: "chat", id: v.id.slice(0, 40), text } : null;
     }
+    if (v.t === "notes") return { t: "notes" };
     if (v.t === "hand" && typeof v.up === "boolean") return { t: "hand", up: v.up };
     if (v.t === "board" && typeof v.open === "boolean") return { t: "board", open: v.open };
     if (v.t === "ann") return parseStroke(v);

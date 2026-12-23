@@ -8,7 +8,7 @@ This review checks the built product against `SECURITY.md` (SEC-xx) and `PRIVACY
 
 | ID | Status | Where or what is left |
 | --- | --- | --- |
-| PRIV-01 | Built (draft) | Privacy policy 0.13 draft at `/legal/privacy`. Owner: lawyer review before real users. |
+| PRIV-01 | Built (draft) | Privacy policy 0.14 draft at `/legal/privacy`. Owner: lawyer review before real users. |
 | PRIV-02 | Built | `consent_record` at sign-up; Phase 16 adds the policy change flow (`/policy-update`) that asks for agreement again when a version marked `reacceptFrom` is newer than what the person accepted. |
 | PRIV-03 | Built | Settings, Privacy, "Download my data": a zip with JSON, boards as `.excalidraw` files and original uploads. Fresh sign-in needed, one download per 10 minutes, audited (`data_exported`). |
 | PRIV-04 | Built | Delete account with a 30-day grace period, then erased by the jobs tick (`account_erased`). Classes pass to a co-teacher when there is one. |

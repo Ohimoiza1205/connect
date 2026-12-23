@@ -66,3 +66,17 @@ test("settle lets nothing older arrive after the button's own request", async ()
   await vi.advanceTimersByTimeAsync(30_000);
   expect(t.sent).toEqual(["a"]);
 });
+
+test("flush sends the last words at once and waits for them", async () => {
+  const t = setup(["saved", "saved"], 1000);
+  t.saver.change("a");
+  t.saver.now();
+  t.saver.change("ab");
+  let done = false;
+  void t.saver.flush().then(() => (done = true));
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(done).toBe(false);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(done).toBe(true);
+  expect(t.sent).toEqual(["a", "ab"]);
+});

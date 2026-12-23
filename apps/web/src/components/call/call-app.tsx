@@ -195,7 +195,7 @@ export function CallApp(props: {
               href={`/meetings/${props.meetingId}`}
               className="mt-4 inline-flex min-h-11 items-center font-medium text-accent hover:underline"
             >
-              Meeting details and whiteboard
+              Notes, to-dos and whiteboard
             </Link>
           ) : null}
         </div>

@@ -39,6 +39,32 @@ Work done without the owner present, one section per track. Each entry says what
 - *Ending a meeting deleted the record of who was there*, so nobody could look back. Accounts are kept as "ended"; guests are still forgotten.
 - *Colours instead of profile pictures.* Pictures need storage, moderation and a policy for children. A stable colour with initials gives most of the recognition for none of the risk.
 
+### Round 2, 2026-12-23: finish what is there, and remember
+
+**Critique.** Fresh reviewers who had not seen the first round took the running app apart: a designer with only the pictures, a tester with only the code, and a critic playing three people who had never used it. They proved 13 defects, all fixed (among them: someone removed from a class could still open its old meetings, a calendar file showed the host's address, nobody was told when a guest was waiting) and named the weakest places: the call, handing in and grading, no search, whiteboards on a phone, and that a meeting leaves nothing behind.
+
+**Debate.**
+
+| Proposal | Challenge | Outcome |
+| --- | --- | --- |
+| The call shows who is speaking with moving rings | The owner called an earlier call screen too playful | No motion. Two people fill the screen, more share it evenly, and people without a camera get their colour |
+| Tell people that others can hear them | Tester: that is the first question in every call | A quiet line, sent by the other person's own browser, so it is only said when it is true |
+| Save schoolwork while the student types | Security: then the teacher watches a child think | It saves by itself, and teachers see nothing at all until it is turned in |
+| Search over messages too | Security: private text ends up in logs, and results from someone who blocked you hurt | Names, titles and settings only. Sent in the body of the request, never logged |
+| Understand "Algebra tomorrow 4pm with Maya" with a language model | Everything has to be free, and private | Plain rules that run on the person's own device |
+| Meeting summaries made by AI from the sound | Costs money, stores speech, and records children | Not built. People write down what matters, in one line |
+| Notes for everyone in the call | Security: guests come and go; a child must not get tasks from an adult they do not know | Accounts only. Only hosts give to-dos to others, only to someone they could also write to, and that person can say no |
+| Someone who came once to a weekly meeting reads all its notes | Security: they would see what was said before and after | They read the days they were there. Class members read from the day they joined |
+
+**The idea worth keeping: a meeting that remembers.** The host writes a plan. In the call there is one line to write on, and "Samuel will bring the stopwatch by Friday" becomes a to-do for Samuel with the right day. It waits on Samuel's Home, where one press finishes it. The next time the same meeting starts, what is still open is on top.
+
+**Decisions made while building.**
+
+- *A test caught lost words.* Leaving the plan box called the function that throws away unsaved text (made for buttons that send the same words themselves). There is now a separate one that saves first.
+- *A plain signal instead of the note itself* goes to the others in the call, and they read it from the server. So nobody can fake a note in someone else's name.
+- *Calling someone rings at once.* A reviewer wanted "are you sure?" first. Kept as it is: every phone works this way, and hanging up is one press.
+- *One page heading.* The page before a call had its title twice, once for each screen size. The accessibility test counts them, and it is now one heading that moves.
+
 ## Security and admin
 
 ### Round 1, 2026-12-23: closing the holes

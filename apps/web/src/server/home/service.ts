@@ -4,6 +4,8 @@ import { db } from "../db";
 import { upcomingFor } from "../meetings/service";
 import { utcToZoned, zonedToUtc } from "../meetings/time";
 import { mayTurnIn } from "../assignments/rules";
+import { dueMoment } from "../meetings/notebook-rules";
+import { openTodosFor } from "../meetings/notebook";
 import { waitingForGrade } from "../classes/service";
 import { peopleFor, type Person } from "./people";
 
@@ -32,12 +34,14 @@ export type DayItem = {
 
 export type Need = {
   key: string;
-  kind: "grade" | "due" | "late" | "message";
+  kind: "grade" | "due" | "late" | "message" | "todo";
   title: string;
   detail: string;
   href: string;
   /** Set when the time matters, so the page can say "today" or "in 2 days". */
   at: string | null;
+  /** Set for a to-do, which is ticked off right here. */
+  todo?: { id: string; late: boolean };
 };
 
 export type HomeData = {
@@ -67,31 +71,32 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
   };
   const [dayStart, tomorrowStart, dayAfter] = [plus(0), plus(1), plus(2)];
 
-  const [upcoming, events, due, grading, unread, people, boards, classes] = await Promise.all([
-    upcomingFor(me, now),
-    calendarFor(me, dayStart, dayAfter),
-    // A student's own open work: due within a week, or up to two weeks late and still accepted.
-    prisma.assignment.findMany({
-      where: {
-        dueAt: { gte: new Date(now.getTime() - 14 * DAY), lt: new Date(now.getTime() + 7 * DAY) },
-        classroom: {
-          archivedAt: null,
-          members: { some: { userId: me.id, state: "active", role: "student" } },
+  const [upcoming, events, due, grading, unread, people, boards, classes, todos] =
+    await Promise.all([
+      upcomingFor(me, now),
+      calendarFor(me, dayStart, dayAfter),
+      // A student's own open work: due within a week, or up to two weeks late and still accepted.
+      prisma.assignment.findMany({
+        where: {
+          dueAt: { gte: new Date(now.getTime() - 14 * DAY), lt: new Date(now.getTime() + 7 * DAY) },
+          classroom: {
+            archivedAt: null,
+            members: { some: { userId: me.id, state: "active", role: "student" } },
+          },
+          submissions: { none: { studentId: me.id, state: { not: "draft" } } },
         },
-        submissions: { none: { studentId: me.id, state: { not: "draft" } } },
-      },
-      select: {
-        id: true,
-        title: true,
-        dueAt: true,
-        allowLate: true,
-        classroom: { select: { id: true, name: true } },
-      },
-      orderBy: { dueAt: "asc" },
-      take: 20,
-    }),
-    waitingForGrade(me.id, 20),
-    prisma.$queryRaw<{ id: string; name: string }[]>`
+        select: {
+          id: true,
+          title: true,
+          dueAt: true,
+          allowLate: true,
+          classroom: { select: { id: true, name: true } },
+        },
+        orderBy: { dueAt: "asc" },
+        take: 20,
+      }),
+      waitingForGrade(me.id, 20),
+      prisma.$queryRaw<{ id: string; name: string }[]>`
       SELECT c.id, u.name
       FROM "conversation_member" me
       JOIN "conversation" c ON c.id = me."conversationId"
@@ -105,15 +110,16 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
         )
       ORDER BY c."lastMessageAt" DESC
       LIMIT 3`,
-    peopleFor(me),
-    prisma.board.findMany({
-      where: { ownerId: me.id },
-      orderBy: { updatedAt: "desc" },
-      take: 3,
-      select: { id: true, title: true, editedAt: true, createdAt: true },
-    }),
-    prisma.classMember.count({ where: { userId: me.id } }),
-  ]);
+      peopleFor(me),
+      prisma.board.findMany({
+        where: { ownerId: me.id },
+        orderBy: { updatedAt: "desc" },
+        take: 3,
+        select: { id: true, title: true, editedAt: true, createdAt: true },
+      }),
+      prisma.classMember.count({ where: { userId: me.id } }),
+      openTodosFor(me.id),
+    ]);
 
   // For under-18s, an invitation from outside their classes stays in the lists but is never
   // pushed to the top of the page.
@@ -165,6 +171,18 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
       href: `/messages/${c.id}`,
       at: null,
     })),
+    ...todos.map((t) => {
+      const due = t.dueOn ? dueMoment(t.dueOn, timeZone) : null;
+      return {
+        key: `todo:${t.id}`,
+        kind: "todo" as const,
+        title: t.text,
+        detail: t.day.meeting.title,
+        href: `/meetings/${t.day.meeting.id}`,
+        at: due?.toISOString() ?? null,
+        todo: { id: t.id, late: due !== null && due < now },
+      };
+    }),
     ...grading.map((a) => ({
       ...need("grade", { ...a, classroom: { id: a.classId } }, a.className, null),
       title: `${a.count} to grade: ${a.title}`,
@@ -173,6 +191,16 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
       .filter((a) => a.dueAt! >= now)
       .map((a) => need("due", a, a.classroom.name, a.dueAt!.toISOString())),
   ];
+
+  // What is late, then who is waiting, then today, then grading, then the days after.
+  const rank = (n: Need) => {
+    if (n.kind === "message") return 1;
+    if (n.kind === "grade") return 3;
+    if (!n.at) return 5;
+    const at = new Date(n.at);
+    return at < now ? 0 : at < tomorrowStart ? 2 : 4;
+  };
+  needs.sort((a, b) => rank(a) - rank(b) || (a.at ?? "").localeCompare(b.at ?? ""));
 
   return {
     next,

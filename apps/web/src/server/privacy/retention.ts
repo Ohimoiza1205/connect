@@ -84,6 +84,11 @@ export async function runRetention(now = new Date()) {
     where: { finishedAt: { lt: cutoff(now, RETENTION.emailRecordDays) } },
   });
 
+  // A repeating or class meeting lives on, but what was written on one of its days does not.
+  const meetingDays = await prisma.meetingDay.deleteMany({
+    where: { day: { lt: cutoff(now, RETENTION.meetingDays).toISOString().slice(0, 10) } },
+  });
+
   const errors = await prisma.errorCount.deleteMany({
     where: { hour: { lt: cutoff(now, RETENTION.errorCountDays) } },
   });
@@ -133,5 +138,6 @@ export async function runRetention(now = new Date()) {
     emails: emails.count,
     errors: errors.count,
     meetings,
+    meetingDays: meetingDays.count,
   };
 }

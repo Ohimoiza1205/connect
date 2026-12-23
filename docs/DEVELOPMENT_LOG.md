@@ -271,3 +271,13 @@ The owner chose to see a hosting plan before anything goes live.
 - New alerts: email not going out, failed pages, late backups, failed test restore.
 - `deploy/`: backups that check themselves and are restored weekly, memory and log limits, health checks for every service, internal addresses closed to the internet. Built and started in Docker.
 - Migrations: `20261223100000_email_outbox`, `20261223110000_error_count`.
+
+## 2026-12-23: App, round 2 (D-047)
+
+- Meetings: plan, notes and to-dos (`src/server/meetings/notebook.ts`, `/api/meetings/[code]/notes`, `/api/me/todos`), in the call, on the meeting page and on Home. Migration `20261223130000_meeting_notebook`.
+- Call screen rebuilt around people, with a More menu, a host's waiting notice and clear leaving.
+- Schoolwork: autosave (`src/lib/autosave.ts`), drafts private to the student, grading one after another, a gradebook that can be filtered and used with arrow keys, reminders to students who have not handed in.
+- Search and planning by typing (`src/server/search`, `src/lib/plan-line.ts`), and a not-found page inside the app.
+- Whiteboard page: one row of controls, and a drawing opens fitted to the screen.
+- Fixed 13 defects found by fresh reviewers.
+- Tests: `e2e/notebook.spec.ts`, `e2e/search.spec.ts`, and unit tests for autosave, planning lines, to-do lines, note days and search ranking.

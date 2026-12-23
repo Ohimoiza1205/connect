@@ -24,6 +24,7 @@ import {
   type CallMessage,
 } from "./layout";
 import { PeoplePanel } from "./people-panel";
+import { CallNotebook } from "@/components/meetings/notebook";
 import { isModRole, type Permissions, type Waiting } from "./roles";
 import { BreakoutPanel } from "./rooms-panel";
 import { bringIntoView, keepOrder } from "./stage-layout";
@@ -62,6 +63,7 @@ const PANEL_TITLES = {
   people: "People",
   effects: "Background and sound",
   rooms: "Breakout rooms",
+  notes: "Notes",
 } as const;
 type PanelId = keyof typeof PANEL_TITLES;
 
@@ -163,6 +165,9 @@ export function InCall(props: {
   const [showTip, setShowTip] = useState(false);
   const [chat, setChat] = useState<ChatLine[]>([]);
   const [unread, setUnread] = useState(0);
+  /** Counts changes to the meeting's notes made by others here. */
+  const [notesVersion, setNotesVersion] = useState(0);
+  const [newNotes, setNewNotes] = useState(false);
   const [hands, setHands] = useState<Set<string>>(new Set());
   const [banner, setBanner] = useState<string | null>(null);
   const [waiting, setWaiting] = useState<Waiting[]>([]);
@@ -377,6 +382,9 @@ export function InCall(props: {
           });
         } else if (msg.t === "cap") {
           addCaption(participant.name ?? "Someone", msg.id, msg.text, msg.final);
+        } else if (msg.t === "notes") {
+          setNotesVersion((n) => n + 1);
+          if (panelRef.current !== "notes") setNewNotes(true);
         } else if (msg.t === "heard") {
           if (heardDone.current) return;
           const who = participant.name ?? "Someone";
@@ -788,6 +796,12 @@ export function InCall(props: {
     setPanel((p) => (p === "chat" ? "none" : "chat"));
     setUnread(0);
   }
+  function toggleNotes() {
+    setPanel((p) => (p === "notes" ? "none" : "notes"));
+    setNewNotes(false);
+  }
+  // Guests have no account to keep notes for, and a direct call is only a conversation.
+  const keepsNotes = !props.direct && role !== "guest";
   const handUp = hands.has(local.identity);
   // On a phone People is inside More, so the button shows that someone is waiting.
   const narrowBadge =
@@ -1059,6 +1073,14 @@ export function InCall(props: {
             </div>
             {panel === "chat" ? (
               <ChatPanel lines={chat} onSend={sendChat} canSend={perms.chat || isMod} />
+            ) : panel === "notes" ? (
+              <div className="dark flex min-h-0 flex-1 flex-col text-text">
+                <CallNotebook
+                  code={props.code}
+                  version={notesVersion}
+                  onChanged={() => void sendMessage(room, { t: "notes" }).catch(() => undefined)}
+                />
+              </div>
             ) : panel === "rooms" && isMod ? (
               <BreakoutPanel
                 code={props.code}
@@ -1247,6 +1269,15 @@ export function InCall(props: {
                 className="md:hidden"
               />
             ) : null}
+            {keepsNotes ? (
+              <MenuItem
+                icon="notes"
+                label="Notes"
+                badge={newNotes ? 1 : 0}
+                onClick={toggleNotes}
+                className="lg:hidden"
+              />
+            ) : null}
             <MenuItem
               icon="cc"
               label="Captions"
@@ -1306,6 +1337,16 @@ export function InCall(props: {
           )}
         </div>
         <div className="flex flex-1 items-center justify-end gap-1 max-md:hidden">
+          {keepsNotes ? (
+            <ToolButton
+              icon="notes"
+              label="Notes"
+              pressed={panel === "notes"}
+              badge={newNotes ? 1 : 0}
+              onClick={toggleNotes}
+              className="max-lg:hidden"
+            />
+          ) : null}
           <ToolButton
             icon="chat"
             label="Chat"

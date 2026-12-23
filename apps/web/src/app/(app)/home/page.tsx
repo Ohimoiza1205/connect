@@ -3,6 +3,7 @@ import Link from "next/link";
 import { KeepFresh } from "@/components/app/keep-fresh";
 import { Avatar } from "@/components/app/avatar";
 import { AppIcon, type AppIconName } from "@/components/app/icons";
+import { TodoRow } from "@/components/app/todo-row";
 import { DayLine, NextUpPanel } from "@/components/app/today";
 import { JoinBox } from "@/components/meetings/join-box";
 import { TipCard } from "@/components/meetings/tip-card";
@@ -75,7 +76,7 @@ export default async function HomePage() {
         </Notice>
       ) : null}
 
-      <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
+      <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_1fr]">
         <div>
           <KeepFresh until={home.staleAt} />
           <h1 className="mb-6 text-base font-medium text-text-2">
@@ -92,34 +93,45 @@ export default async function HomePage() {
           )}
         </div>
 
-        <div className="space-y-10 lg:row-span-2">
-          <section aria-label="Start or join" className="space-y-2.5">
-            <form action={startInstantMeeting}>
-              <button
-                type="submit"
-                className={cn(
-                  buttonVariants({ variant: soon ? "secondary" : "primary", size: "lg" }),
-                  "w-full",
-                )}
-              >
-                <AppIcon name="meetings" size={22} />
-                New meeting
-              </button>
-            </form>
-            <Link
-              href="/meetings/new"
-              className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full")}
+        {/* On a phone: the next meeting, two buttons, what is waiting, then people to call. */}
+        <section
+          aria-label="Start or join"
+          className="grid grid-cols-2 gap-2.5 self-start lg:col-start-2 lg:grid-cols-1"
+        >
+          <form action={startInstantMeeting}>
+            <button
+              type="submit"
+              className={cn(
+                buttonVariants({ variant: soon ? "secondary" : "primary", size: "lg" }),
+                "w-full",
+              )}
             >
-              <AppIcon name="calendar" />
-              Schedule
-            </Link>
+              <AppIcon name="meetings" size={22} />
+              New meeting
+            </button>
+          </form>
+          <Link
+            href="/meetings/new"
+            className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full")}
+          >
+            <AppIcon name="calendar" />
+            Schedule
+          </Link>
+          <div className="col-span-full">
             <JoinBox />
-          </section>
-          <CallSomeone people={home.people} />
-        </div>
+          </div>
+        </section>
 
-        <div className="space-y-10">
+        {home.needs.length > 0 ? (
           <NeedsYou needs={home.needs} now={now} timeZone={timeZone} />
+        ) : null}
+        {home.people.length > 0 ? (
+          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-2">
+            <CallSomeone people={home.people} />
+          </div>
+        ) : null}
+
+        <div className="space-y-10 lg:col-start-1">
           <Day home={home} now={now} timeZone={timeZone} />
           <Boards boards={home.boards} now={now} timeZone={timeZone} />
           {tip ? <TipCard tip={tip} /> : null}
@@ -181,7 +193,6 @@ function Begin({ name }: { name: string }) {
 }
 
 function CallSomeone({ people }: { people: HomeData["people"] }) {
-  if (people.length === 0) return null;
   return (
     <section aria-labelledby="call-h">
       <SectionTitle id="call-h">Call someone</SectionTitle>
@@ -214,52 +225,76 @@ const NEED_ICON: Record<Need["kind"], AppIconName> = {
   due: "work",
   grade: "check",
   message: "messages",
+  todo: "check",
 };
 
 function NeedsYou({ needs, now, timeZone }: { needs: Need[]; now: Date; timeZone: string }) {
-  if (needs.length === 0) return null;
-  const shown = needs.slice(0, 6);
+  const rest = needs.slice(5);
+  // One more is shown rather than hidden behind a press.
+  const shown = rest.length > 1 ? needs.slice(0, 5) : needs;
+  const rows = (list: Need[]) =>
+    list.map((n) => (
+      <li key={n.key}>
+        <NeedRow n={n} now={now} timeZone={timeZone} />
+      </li>
+    ));
   return (
     <section aria-labelledby="needs-h">
       <SectionTitle id="needs-h">Needs you</SectionTitle>
-      <ul className="mt-2">
-        {shown.map((n) => (
-          <li key={n.key}>
-            <Link
-              href={n.href}
-              className="-mx-3 flex min-h-15 items-center gap-4 rounded-md px-3 py-2 hover:bg-surface"
-            >
-              <AppIcon
-                name={NEED_ICON[n.kind]}
-                size={22}
-                className={n.kind === "late" ? "text-danger" : "text-accent"}
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{n.title}</span>
-                {n.detail ? (
-                  <span className="block truncate text-sm text-text-2">{n.detail}</span>
-                ) : null}
-              </span>
-              {n.at ? (
-                <span
-                  className={cn(
-                    "text-right text-sm",
-                    n.kind === "late" ? "font-medium text-danger" : "text-text-2",
-                  )}
-                >
-                  {dueWords(new Date(n.at), now, timeZone)}
-                </span>
-              ) : (
-                <AppIcon name="chevronRight" className="text-muted" />
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {needs.length > shown.length ? (
-        <p className="mt-1 text-sm text-text-2">And {needs.length - shown.length} more.</p>
+      <ul className="mt-2">{rows(shown)}</ul>
+      {rest.length > 1 ? (
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center font-medium text-accent hover:underline group-open:hidden">
+            Show {rest.length} more
+          </summary>
+          <ul>{rows(rest)}</ul>
+        </details>
       ) : null}
     </section>
+  );
+}
+
+function NeedRow({ n, now, timeZone }: { n: Need; now: Date; timeZone: string }) {
+  if (n.todo) {
+    return (
+      <TodoRow
+        id={n.todo.id}
+        late={n.todo.late}
+        title={n.title}
+        from={n.detail}
+        href={n.href}
+        due={n.at ? dayWord(new Date(n.at), now, timeZone) : null}
+      />
+    );
+  }
+  const due = n.at ? dueWords(new Date(n.at), now, timeZone) : null;
+  const tone = n.kind === "late" ? "font-medium text-danger" : "text-text-2";
+  return (
+    <Link
+      href={n.href}
+      className="-mx-3 flex min-h-15 items-center gap-4 rounded-md px-3 py-2 hover:bg-surface"
+    >
+      <AppIcon
+        name={NEED_ICON[n.kind]}
+        size={22}
+        className={n.kind === "late" ? "text-danger" : "text-accent"}
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium">{n.title}</span>
+        {n.detail || due ? (
+          <span className="block truncate text-sm text-text-2">
+            {/* On a phone the day goes under the title, so the title keeps the whole width. */}
+            {due ? <span className={cn("sm:hidden", tone)}>{due}. </span> : null}
+            {n.detail}
+          </span>
+        ) : null}
+      </span>
+      {due ? (
+        <span className={cn("text-right text-sm max-sm:hidden", tone)}>{due}</span>
+      ) : (
+        <AppIcon name="chevronRight" className="text-muted" />
+      )}
+    </Link>
   );
 }
 
