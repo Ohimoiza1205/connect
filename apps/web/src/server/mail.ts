@@ -278,20 +278,32 @@ export function meetingInviteEmail(
     when: string;
     /** The meeting moved: the time this person was told before. */
     oldWhen?: string | null;
+    /** The person was invited before, and something else about it is new. */
+    changed?: boolean;
+    /** Only one date of a repeating meeting moved. */
+    oneDate?: boolean;
+    /** That date had been cancelled, and takes place after all. */
+    back?: boolean;
     passcode: boolean;
     link: string;
     code: string;
     ics: string;
   },
 ): Email {
-  const what = m.oldWhen
-    ? `${m.host} moved this meeting to a new time.`
-    : `${m.host} invited you to a Connect meeting.`;
-  const was = m.oldWhen ? [`It was ${m.oldWhen}`] : [];
+  const what = m.back
+    ? `This meeting takes place after all. ${m.host} had cancelled this date.`
+    : m.oldWhen
+      ? m.oneDate
+        ? `${m.host} moved this meeting, this once. The other dates stay as they are.`
+        : `${m.host} moved this meeting to a new time.`
+      : m.changed
+        ? `${m.host} changed this meeting. The time is the same.`
+        : `${m.host} invited you to a Connect meeting.`;
+  const was = m.oldWhen && !m.back ? [`It was ${m.oldWhen}`] : [];
   const ask = m.passcode ? [`You will be asked for a passcode. ${m.host} can give it to you.`] : [];
   return {
     to,
-    subject: `${m.oldWhen ? "New time" : "Invitation"}: ${m.title} (${m.when})`,
+    subject: `${m.back ? "On again" : m.oldWhen ? "New time" : m.changed ? "Changed" : "Invitation"}: ${m.title} (${m.when})`,
     text: [
       what,
       [m.title, m.when, ...was].join("\n"),
@@ -317,13 +329,27 @@ export function meetingInviteEmail(
 
 export function meetingCancelledEmail(
   to: string,
-  m: { title: string; host: string; when: string; ics: string },
+  m: {
+    title: string;
+    host: string;
+    when: string;
+    ics: string;
+    /** The meeting goes on without this person. */
+    uninvited?: boolean;
+    /** Only one date of a repeating meeting does not take place. */
+    oneDate?: boolean;
+  },
 ): Email {
+  const what = m.uninvited
+    ? `${m.host} took you off the list for this meeting. You do not need to come.`
+    : m.oneDate
+      ? `${m.host} cancelled this meeting for one date. The other dates stay as they are.`
+      : `${m.host} cancelled this meeting.`;
   return {
     to,
-    subject: `Cancelled: ${m.title} (${m.when})`,
-    text: `${m.host} cancelled this meeting.\n\n${m.title}\n${m.when}`,
-    html: layout([`${m.host} cancelled this meeting.`, m.title, m.when]),
+    subject: `${m.uninvited ? "No longer invited" : "Cancelled"}: ${m.title} (${m.when})`,
+    text: `${what}\n\n${m.title}\n${m.when}`,
+    html: layout([what, m.title, m.when]),
     icalEvent: { method: "CANCEL", content: m.ics },
   };
 }

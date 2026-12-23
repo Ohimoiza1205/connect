@@ -12,14 +12,15 @@ import { Notice } from "@/components/site/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogButton } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
-import { cancelMeetingAction, keepBoardAction } from "@/server/actions/meetings";
+import { cancelMeetingAction, keepBoardAction, leaveOutDate } from "@/server/actions/meetings";
 import { copyableBoards, keptBoard } from "@/server/boards/service";
 import { db } from "@/server/db";
 import { meetingForViewer } from "@/server/meetings/access";
-import { describeWhen } from "@/server/meetings/format";
+import { describeDay, describeWhen } from "@/server/meetings/format";
+import { nextOf, occurrenceOn, plainStart } from "@/server/meetings/series";
 import { notebookAccess, readNotebook } from "@/server/meetings/notebook";
 import { meetingLink } from "@/server/meetings/service";
-import { currentOrNextStart, type Recurrence } from "@/server/meetings/time";
+import type { Recurrence } from "@/server/meetings/time";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Meeting" };
@@ -30,15 +31,29 @@ const LOBBY_TEXT: Record<string, string> = {
   nobody: "Anyone with the link joins directly",
 };
 
+/** Who got an email about what was just saved, from the counts in the address. */
+function savedText(saved: string): string | null {
+  const counts = /^(\d{1,3})-(\d{1,3})-(\d{1,3})$/.exec(saved);
+  if (!counts) return null;
+  const [invited, changed, removed] = counts.slice(1).map(Number) as [number, number, number];
+  const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
+  const parts = [
+    invited ? `${people(invited)} got an invitation.` : "",
+    changed ? `${people(changed)} got an email about the change.` : "",
+    removed ? `${people(removed)} ${removed === 1 ? "was" : "were"} told not to come.` : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" ") : null;
+}
+
 /** One meeting (MEET-05): when, how to get in, who is asked, and what is left of it after. */
 export default async function MeetingPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string }>;
+  searchParams: Promise<{ saved?: string; late?: string }>;
 }) {
-  const [{ id }, { saved }] = await Promise.all([params, searchParams]);
+  const [{ id }, { saved, late }] = await Promise.all([params, searchParams]);
   const { user } = await requireActiveUser();
   const found = await meetingForViewer(id, user);
   if (!found) notFound();
@@ -46,10 +61,18 @@ export default async function MeetingPage({
   const viewerZone = user.timeZone ?? m.timeZone;
   const link = meetingLink(m.code);
   const recurrence = m.recurrence as Recurrence;
-  const next =
-    m.kind === "scheduled" && m.startsAt
-      ? currentOrNextStart(m.startsAt, m.durationMin, recurrence, m.timeZone)
-      : null;
+  const next = m.kind === "scheduled" ? nextOf(m) : null;
+  // Single dates that are still to come and are not like the others.
+  const now = new Date();
+  const odd =
+    m.status === "scheduled" && recurrence !== "none"
+      ? m.changes.flatMap((c) => {
+          const plain = plainStart(m, c.day);
+          const end = (c.startsAt ?? plain)?.getTime() ?? 0;
+          if (!plain || end + (c.durationMin ?? m.durationMin) * 60_000 < now.getTime()) return [];
+          return [{ day: c.day, plain, is: occurrenceOn(m, c.day) }];
+        })
+      : [];
   const cancelled = m.status === "cancelled";
   const over = cancelled || m.status === "ended" || (m.kind === "scheduled" && m.startsAt && !next);
   const [names, boards, notebook, kept] = await Promise.all([
@@ -89,9 +112,17 @@ export default async function MeetingPage({
         {saved ? (
           <div className="mb-6">
             <Notice tone="success" title="Saved">
-              {m.invites.length > 0
-                ? `Invitations were sent to ${m.invites.length} ${m.invites.length === 1 ? "person" : "people"}.`
-                : "Send the link below to the people you want to join."}
+              {savedText(saved) ??
+                (m.invites.length > 0
+                  ? "Nothing changed for the people you invited, so nobody got an email."
+                  : "Send the link to the people you want to join.")}
+            </Notice>
+          </div>
+        ) : null}
+        {late ? (
+          <div className="mb-6">
+            <Notice tone="warning" title="Not changed">
+              That date is over, or was changed very often today.
             </Notice>
           </div>
         ) : null}
@@ -105,9 +136,9 @@ export default async function MeetingPage({
               : m.classroom
                 ? "Class meeting"
                 : next
-                  ? describeWhen(next, m.durationMin, viewerZone, recurrence, new Date())
+                  ? describeWhen(next.start, next.durationMin, viewerZone, recurrence, now)
                   : m.startsAt
-                    ? `Ended. It was ${describeWhen(m.startsAt, m.durationMin, viewerZone, "none", new Date())}`
+                    ? `Ended. It was ${describeWhen(m.startsAt, m.durationMin, viewerZone, "none", now)}`
                     : ""}
         </p>
         <h1 className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight">
@@ -125,6 +156,30 @@ export default async function MeetingPage({
               : `, ${m.invites.length} invited`
             : ""}
         </p>
+        {odd.length > 0 ? (
+          <ul aria-label="Dates that are different" className="mt-3 space-y-1">
+            {odd.map((o) => (
+              <li key={o.day} className="flex flex-wrap items-center gap-x-3">
+                <span>
+                  {o.is
+                    ? `${describeDay(o.plain, viewerZone)} is moved to ${describeWhen(o.is.start, o.is.durationMin, viewerZone, "none", now)}`
+                    : `Not on ${describeDay(o.plain, viewerZone)}`}
+                </span>
+                {isHost && o.plain > now ? (
+                  <form action={leaveOutDate.bind(null, m.id, o.day, false)}>
+                    <button
+                      type="submit"
+                      aria-label={`Put ${describeDay(o.plain, viewerZone)} back as usual`}
+                      className="min-h-11 font-medium text-accent hover:underline"
+                    >
+                      Put it back
+                    </button>
+                  </form>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {!over ? (
           <div className="mt-6 flex flex-wrap gap-2.5">
             <Link href={`/m/${m.code}`} className={buttonVariants({ size: "lg" })}>
@@ -264,12 +319,25 @@ export default async function MeetingPage({
                     ? "Everyone you invited gets an email, and it leaves their calendar."
                     : "The link stops working."}
               </p>
-              <form action={cancelMeetingAction}>
-                <input type="hidden" name="id" value={m.id} />
-                <Button type="submit" variant="danger" size="lg">
-                  {m.kind === "scheduled" ? "Cancel meeting" : "Close link"}
-                </Button>
-              </form>
+              <div className="flex flex-wrap gap-2.5">
+                {next && recurrence !== "none" ? (
+                  <form action={leaveOutDate.bind(null, m.id, next.day, true)}>
+                    <Button type="submit" size="lg">
+                      Only {describeDay(next.start, viewerZone)}
+                    </Button>
+                  </form>
+                ) : null}
+                <form action={cancelMeetingAction}>
+                  <input type="hidden" name="id" value={m.id} />
+                  <Button type="submit" variant="danger" size="lg">
+                    {m.kind !== "scheduled"
+                      ? "Close link"
+                      : recurrence === "none"
+                        ? "Cancel meeting"
+                        : "Every date"}
+                  </Button>
+                </form>
+              </div>
             </DialogButton>
           </section>
         ) : null}

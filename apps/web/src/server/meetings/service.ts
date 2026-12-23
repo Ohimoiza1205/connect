@@ -14,8 +14,17 @@ import { queueEmails } from "../email/outbox";
 import { meetingCancelledEmail, meetingInviteEmail } from "../mail";
 import { newMeetingCode } from "./code";
 import { describeWhen } from "./format";
-import { buildIcs } from "./ics";
-import { currentOrNextStart, type Recurrence } from "./time";
+import { buildIcs, changesFor, type IcsChange } from "./ics";
+import {
+  nextOf,
+  occurrenceOn,
+  occurrencesOf,
+  plainStart,
+  sameSeries,
+  type DateChange,
+  type Occurrence,
+} from "./series";
+import { utcToZoned, type Recurrence } from "./time";
 
 const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
@@ -90,6 +99,11 @@ export interface ScheduleInput {
   people?: { id: string; email: string }[];
 }
 
+type WithChanges = Meeting & { changes?: DateChange[] };
+
+/** Who heard about a change by email, for the page to say so. */
+export type Told = { invited: number; changed: number; removed: number };
+
 export type Host = { id: string; name: string; email: string };
 
 /** The address calendar files show when the person should not learn the host's own. */
@@ -99,7 +113,13 @@ function connectAddress(): string {
 }
 
 /** `hideHost`: people picked by name were never told an address, and must not learn one here. */
-function icsFor(m: Meeting, host: Host, attendees: string[], hideHost = false) {
+function icsFor(
+  m: WithChanges,
+  host: Host,
+  attendees: string[],
+  hideHost = false,
+  only?: IcsChange,
+) {
   return {
     id: m.id,
     title: m.title,
@@ -111,16 +131,35 @@ function icsFor(m: Meeting, host: Host, attendees: string[], hideHost = false) {
     link: meetingLink(m.code),
     organizer: { name: host.name, email: hideHost ? connectAddress() : host.email },
     attendees,
+    changes: changesFor(m),
+    only,
   };
 }
 
-function whenOf(m: Meeting): string {
-  return describeWhen(
-    m.startsAt ?? m.createdAt,
-    m.durationMin,
-    m.timeZone,
-    m.recurrence as Recurrence,
+/** The date a meeting is spoken of by: the one that is on or comes next, else its last known. */
+function spokenOf(m: WithChanges, now = new Date()): Occurrence {
+  return (
+    nextOf(m, now) ?? {
+      day: "",
+      start: m.startsAt ?? m.createdAt,
+      durationMin: m.durationMin,
+      moved: false,
+    }
   );
+}
+
+function whenOf(m: WithChanges, timeZone = m.timeZone): string {
+  const next = spokenOf(m);
+  return describeWhen(next.start, next.durationMin, timeZone, m.recurrence as Recurrence);
+}
+
+/** The clock each of these people reads, for those who have an account. */
+async function clocksOf(emails: string[]): Promise<Map<string, string>> {
+  const users = await db().user.findMany({
+    where: { email: { in: emails }, timeZone: { not: null } },
+    select: { email: true, timeZone: true },
+  });
+  return new Map(users.map((u) => [normaliseEmail(u.email), u.timeZone!]));
 }
 
 async function linkAccounts(emails: string[]): Promise<Map<string, string>> {
@@ -133,14 +172,48 @@ async function linkAccounts(emails: string[]): Promise<Map<string, string>> {
 }
 
 /**
- * Create or update a scheduled meeting, then send calendar invitations: new and existing
- * invitees get the updated invite, removed invitees get a cancellation.
+ * A repeating meeting gets a new time from its next date on. The dates it was held on stay in
+ * everyone's calendar as they were, and single changes to dates that no longer exist go.
+ */
+async function startAgainFrom(previous: WithChanges, startsAt: Date, timeZone: string, now: Date) {
+  if (previous.recurrence === "none") return;
+  const prisma = db();
+  const newDay = utcToZoned(startsAt, timeZone).date;
+  const held = occurrencesOf(previous, new Date(now.getTime() - KEEP_DATES_MS), now, 200).filter(
+    (o) => o.day < newDay && o.start.getTime() + o.durationMin * 60_000 <= now.getTime(),
+  );
+  await prisma.$transaction([
+    prisma.meetingChange.deleteMany({
+      where: {
+        meetingId: previous.id,
+        OR: [{ startsAt: null }, { startsAt: { gt: now } }, { day: { gte: newDay } }],
+      },
+    }),
+    prisma.meetingChange.createMany({
+      data: held.map((o) => ({
+        meetingId: previous.id,
+        day: o.day,
+        startsAt: o.start,
+        durationMin: o.durationMin,
+      })),
+      skipDuplicates: true,
+    }),
+  ]);
+}
+
+/** How far back a calendar shows the dates of a repeat that was changed since. */
+const KEEP_DATES_MS = 120 * 24 * 3_600_000;
+
+/**
+ * Create or update a scheduled meeting, then send calendar invitations. New people are invited.
+ * People already invited hear of it only when something they can see is different. People taken
+ * off the list are told that they need not come.
  */
 export async function saveScheduledMeeting(
   host: Host,
   input: ScheduleInput,
   existingId?: string,
-): Promise<Meeting> {
+): Promise<{ meeting: Meeting; told: Told }> {
   const prisma = db();
   const typed = new Set(input.invitees.map(normaliseEmail));
   const picked = new Set((input.people ?? []).map((p) => normaliseEmail(p.email)));
@@ -165,29 +238,35 @@ export async function saveScheduledMeeting(
     ...(passcodeHash === undefined ? {} : { passcodeHash }),
   };
 
-  let meeting: Meeting;
+  let meeting: WithChanges;
   let removed: string[] = [];
   let before: string[] = [];
-  /** The time people were told before, when it is another one now. */
-  let oldWhen: string | null = null;
-  let previous: Meeting | null = null;
+  let retimed = false;
+  let previous: WithChanges | null = null;
   const byName = new Set([...picked].filter((e) => !typed.has(e)));
   if (existingId) {
     const current = await prisma.meeting.findFirst({
       where: { id: existingId, hostId: host.id, status: "scheduled", kind: "scheduled" },
-      include: { invites: true },
+      include: { invites: true, changes: true },
     });
     if (!current) throw new Error("not_found");
     previous = current;
     before = current.invites.map((i) => i.email);
     for (const i of current.invites) if (i.byName) byName.add(i.email);
     removed = before.filter((e) => !invitees.includes(e));
+    retimed = !sameSeries(current, input);
+    const now = new Date();
+    if (retimed) await startAgainFrom(current, input.startsAt, input.timeZone, now);
     meeting = await prisma.meeting.update({
       where: { id: existingId },
-      data: { ...data, icsSequence: { increment: 1 } },
+      data: {
+        ...data,
+        // The form shows the next date. When nothing moved, the meeting keeps its first one.
+        ...(retimed ? {} : { startsAt: current.startsAt }),
+        icsSequence: { increment: 1 },
+      },
+      include: { changes: true },
     });
-    if (whenOf(current) !== whenOf(meeting)) oldWhen = whenOf(current);
-    const now = new Date();
     await moveDay(meeting.id, planDay(current, now), planDay(meeting, now));
     await prisma.meetingInvite.deleteMany({
       where: { meetingId: meeting.id, email: { in: removed } },
@@ -219,9 +298,13 @@ export async function saveScheduledMeeting(
   // People who blocked the host hear nothing from them, by email either. The host is not told.
   const silent = await blockersOf(host.id, [...invitees, ...removed]);
 
-  const when = whenOf(meeting);
+  const clocks = await clocksOf([...invitees, ...removed]);
+  const added = invitees.filter((e) => !before.includes(e));
+  // A new lobby rule is nothing to write to forty people about. A new time or name is.
+  const stayed =
+    retimed || previous?.title !== meeting.title ? invitees.filter((e) => before.includes(e)) : [];
   await queueEmails(
-    invitees
+    [...added, ...stayed]
       .filter((e) => !silent.has(e))
       .map((to) => ({
         kind: "meeting_invite" as const,
@@ -229,10 +312,12 @@ export async function saveScheduledMeeting(
         email: meetingInviteEmail(to, {
           title: meeting.title,
           host: host.name,
-          when,
+          when: whenOf(meeting, clocks.get(to)),
           link: meetingLink(meeting.code),
           code: meeting.code,
-          oldWhen: before.includes(to) ? oldWhen : null,
+          oldWhen:
+            retimed && previous && before.includes(to) ? whenOf(previous, clocks.get(to)) : null,
+          changed: before.includes(to),
           passcode: meeting.passcodeHash !== null,
           // Each person's file names only them: guests do not get each other's addresses.
           ics: buildIcs(icsFor(meeting, host, [to], byName.has(to)), "REQUEST"),
@@ -240,15 +325,20 @@ export async function saveScheduledMeeting(
       })),
   );
   // In-app notice for people with accounts who were newly invited (they also get the email).
-  const added = invitees.filter((e) => !before.includes(e));
   // The meeting page is the same for all of these, so an earlier notice never tells an old time.
   const told = (emails: string[]) =>
     emails.map((e) => accounts.get(e)).filter((x): x is string => Boolean(x));
-  if (oldWhen) {
-    await notify(told(before.filter((e) => invitees.includes(e))), {
+  const next = spokenOf(meeting);
+  const time = {
+    start: next.start,
+    durationMin: next.durationMin,
+    recurrence: meeting.recurrence,
+  };
+  if (retimed && previous) {
+    await notify(told(stayed), {
       type: "meeting_invite",
       title: `New time for ${meeting.title}`,
-      body: `${when}. It was ${oldWhen}.`,
+      when: { ...time, was: spokenOf(previous).start },
       href: `/m/${meeting.code}`,
       actorId: host.id,
     });
@@ -256,7 +346,7 @@ export async function saveScheduledMeeting(
   await notify(told(added), {
     type: "meeting_invite",
     title: `${host.name} invited you to ${meeting.title}`,
-    body: when,
+    when: time,
     href: `/m/${meeting.code}`,
     actorId: host.id,
   });
@@ -271,19 +361,145 @@ export async function saveScheduledMeeting(
         email: meetingCancelledEmail(to, {
           title: theirs.title,
           host: host.name,
-          when: whenOf(theirs),
+          when: whenOf(theirs, clocks.get(to)),
+          uninvited: true,
           ics: buildIcs(icsFor(theirs, host, [to], byName.has(to)), "CANCEL"),
         }),
       })),
   );
-  return meeting;
+  return {
+    meeting,
+    // People who blocked the host are counted, so that the count never tells on them.
+    told: { invited: added.length, changed: stayed.length, removed: removed.length },
+  };
+}
+
+/**
+ * One date of a repeating meeting, moved to another time or (`to` is null) left out. The other
+ * dates stay as they are. Moving it to where the repeat has it puts everything back.
+ */
+export async function changeOneDate(
+  host: Host,
+  id: string,
+  day: string,
+  to: { startsAt: Date; durationMin: number } | null,
+): Promise<{ ok: true; told: number } | { ok: false; why: "not_found" | "past" | "same" }> {
+  const prisma = db();
+  const m = await prisma.meeting.findFirst({
+    where: {
+      id,
+      hostId: host.id,
+      status: "scheduled",
+      kind: "scheduled",
+      recurrence: { not: "none" },
+    },
+    include: { invites: true, changes: true },
+  });
+  const plain = m && plainStart(m, day);
+  if (!m || !plain) return { ok: false, why: "not_found" };
+  const now = new Date();
+  const was = occurrenceOn(m, day);
+  const endOf = (o: { start: Date; durationMin: number }) =>
+    o.start.getTime() + o.durationMin * 60_000;
+  if (endOf(was ?? { start: plain, durationMin: m.durationMin }) <= now.getTime())
+    return { ok: false, why: "past" };
+  if (to && to.startsAt.getTime() < now.getTime() - 5 * 60_000) return { ok: false, why: "past" };
+  if (
+    to ? was?.start.getTime() === to.startsAt.getTime() && was.durationMin === to.durationMin : !was
+  )
+    return { ok: false, why: "same" };
+
+  const asEver =
+    to && to.startsAt.getTime() === plain.getTime() && to.durationMin === m.durationMin;
+  const values = { startsAt: to?.startsAt ?? null, durationMin: to?.durationMin ?? null };
+  await (asEver
+    ? prisma.meetingChange.deleteMany({ where: { meetingId: id, day } })
+    : prisma.meetingChange.upsert({
+        where: { meetingId_day: { meetingId: id, day } },
+        create: { meetingId: id, day, ...values },
+        update: values,
+      }));
+  const after = await prisma.meeting.update({
+    where: { id },
+    data: { icsSequence: { increment: 1 } },
+    include: { changes: true },
+  });
+  await moveDay(id, planDay(m, now), planDay(after, now));
+
+  const emails = m.invites.map((i) => i.email);
+  const [silent, clocks, accounts] = await Promise.all([
+    blockersOf(host.id, emails),
+    clocksOf(emails),
+    linkAccounts(emails),
+  ]);
+  const only = {
+    was: plain,
+    startsAt: to?.startsAt ?? null,
+    durationMin: to?.durationMin ?? m.durationMin,
+  };
+  const said = (o: { start: Date; durationMin: number }, email: string) =>
+    describeWhen(o.start, o.durationMin, clocks.get(email) ?? m.timeZone);
+  const old = was ?? { start: plain, durationMin: m.durationMin };
+  await queueEmails(
+    m.invites
+      .filter((i) => !silent.has(i.email))
+      .map(({ email, byName }) => {
+        const ics = buildIcs(icsFor(after, host, [email], byName, only), to ? "REQUEST" : "CANCEL");
+        return to
+          ? {
+              kind: "meeting_invite" as const,
+              about: `meeting:${id}`,
+              email: meetingInviteEmail(email, {
+                title: m.title,
+                host: host.name,
+                when: said({ start: to.startsAt, durationMin: to.durationMin }, email),
+                oldWhen: said(old, email),
+                oneDate: true,
+                back: !was,
+                link: meetingLink(m.code),
+                code: m.code,
+                passcode: m.passcodeHash !== null,
+                ics,
+              }),
+            }
+          : {
+              kind: "meeting_cancelled" as const,
+              about: `meeting:${id}`,
+              email: meetingCancelledEmail(email, {
+                title: m.title,
+                host: host.name,
+                when: said(old, email),
+                oneDate: true,
+                ics,
+              }),
+            };
+      }),
+  );
+  await notify([...accounts.values()], {
+    type: "meeting_invite",
+    title: !to
+      ? `${m.title} is cancelled for one date`
+      : was
+        ? `${m.title} is at another time once`
+        : `${m.title} takes place after all`,
+    when: to
+      ? {
+          start: to.startsAt,
+          durationMin: to.durationMin,
+          was: was && was.start.getTime() !== to.startsAt.getTime() ? was.start : null,
+        }
+      : { start: old.start, durationMin: old.durationMin },
+    href: `/m/${m.code}`,
+    actorId: host.id,
+  });
+  return { ok: true, told: m.invites.length };
 }
 
 export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
   const prisma = db();
   const meeting = await prisma.meeting.findFirst({
     where: { id, hostId: host.id, status: "scheduled" },
-    include: { invites: true },
+    include: { invites: true, changes: true },
   });
   if (!meeting) return false;
   const updated = await prisma.meeting.update({
@@ -300,11 +516,16 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
       host.id,
       meeting.invites.map((i) => i.email),
     );
-    const when = whenOf(meeting);
+    const next = spokenOf(meeting);
+    const clocks = await clocksOf(meeting.invites.map((i) => i.email));
     await notify([...(await linkAccounts(meeting.invites.map((i) => i.email))).values()], {
       type: "meeting_invite",
       title: `${meeting.title} was cancelled`,
-      body: when,
+      when: {
+        start: next.start,
+        durationMin: next.durationMin,
+        recurrence: meeting.recurrence,
+      },
       href: `/m/${meeting.code}`,
       actorId: host.id,
     });
@@ -317,7 +538,7 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
           email: meetingCancelledEmail(to, {
             title: meeting.title,
             host: host.name,
-            when,
+            when: whenOf(meeting, clocks.get(to)),
             ics: buildIcs(icsFor(updated, host, [to], byName), "CANCEL"),
           }),
         })),
@@ -336,7 +557,7 @@ async function wasUsed(meetingId: string, hostId: string): Promise<boolean> {
 
 /** The .ics file a host or invitee can download. */
 export function meetingIcs(
-  meeting: Meeting,
+  meeting: WithChanges,
   host: Host,
   attendees: string[],
   hideHost: boolean,
@@ -399,7 +620,7 @@ export async function upcomingFor(
     where: {
       AND: [open, { OR: [{ hostId: user.id }, { id: { in: invited.map((i) => i.meetingId) } }] }],
     },
-    include: { host: { select: { name: true } } },
+    include: { host: { select: { name: true } }, changes: true },
     take: 500,
     orderBy: [{ recurrence: "asc" }, { startsAt: "asc" }],
   });
@@ -412,15 +633,16 @@ export async function upcomingFor(
   const out: UpcomingMeeting[] = [];
   for (const m of rows) {
     let start: Date | null;
+    let durationMin = m.durationMin;
     if (m.kind === "instant") {
       start =
         m.hostId === user.id && now.getTime() - m.createdAt.getTime() < 8 * 3_600_000
           ? m.createdAt
           : null;
     } else {
-      start = m.startsAt
-        ? currentOrNextStart(m.startsAt, m.durationMin, m.recurrence as Recurrence, m.timeZone, now)
-        : null;
+      const next = nextOf(m, now);
+      start = next?.start ?? null;
+      durationMin = next?.durationMin ?? durationMin;
     }
     if (!start) continue;
     out.push({
@@ -429,7 +651,7 @@ export async function upcomingFor(
       title: m.title,
       kind: m.kind,
       start,
-      durationMin: m.durationMin,
+      durationMin,
       recurrence: m.recurrence as Recurrence,
       isHost: m.hostId === user.id,
       hostId: m.hostId,

@@ -39,6 +39,16 @@ export function describeWhen(
   return `${day}, ${time.format(start)} to ${endText}${repeat ? `, ${repeat}` : ""}`;
 }
 
+/** "Mon, Dec 28": a date to point at. */
+export function describeDay(d: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  }).format(d);
+}
+
 export function repeatLabel(recurrence: Recurrence): string {
   return REPEAT_TEXT[recurrence] || "does not repeat";
 }

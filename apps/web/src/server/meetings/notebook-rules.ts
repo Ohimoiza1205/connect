@@ -1,15 +1,11 @@
-import { occurrencesBetween, utcToZoned, zonedToUtc, type Recurrence } from "./time";
+import { nextOf, occurrencesOf, type Series } from "./series";
+import { utcToZoned, zonedToUtc } from "./time";
 
 /** Which day a meeting's notes belong to, and whose they are to read (D-047). Pure functions. */
 
 const HOUR = 3_600_000;
 
-export type MeetingTimes = {
-  startsAt: Date | null;
-  durationMin: number;
-  recurrence: string;
-  timeZone: string;
-};
+export type MeetingTimes = Series;
 
 /**
  * The day notes written now go to. A one-off meeting has one day, however late it runs. A
@@ -20,18 +16,15 @@ export function notesDay(m: MeetingTimes, now: Date): string {
   // A call without a set time that runs past midnight stays on the day it began.
   if (!m.startsAt) return utcToZoned(new Date(now.getTime() - 4 * HOUR), zone).date;
   if (m.recurrence === "none") return utcToZoned(m.startsAt, zone).date;
-  const around = occurrencesBetween(
-    m.startsAt,
-    m.durationMin,
-    m.recurrence as Recurrence,
-    zone,
+  const around = occurrencesOf(
+    m,
     new Date(now.getTime() - 12 * HOUR),
     new Date(now.getTime() + 8 * 24 * HOUR),
-  );
+  ).map((o) => o.start);
   const recent = around.filter(
     (s) => s.getTime() <= now.getTime() + HOUR && now.getTime() - s.getTime() < 12 * HOUR,
   );
-  const start = recent.at(-1) ?? around.find((s) => s > now) ?? m.startsAt;
+  const start = recent.at(-1) ?? around.find((s) => s > now) ?? nextOf(m, now)?.start ?? m.startsAt;
   return utcToZoned(start, zone).date;
 }
 
@@ -39,16 +32,8 @@ export function notesDay(m: MeetingTimes, now: Date): string {
 export function planDay(m: MeetingTimes, now: Date): string {
   const today = notesDay(m, now);
   if (!m.startsAt || m.recurrence === "none") return today;
-  const [next] = occurrencesBetween(
-    m.startsAt,
-    m.durationMin,
-    m.recurrence as Recurrence,
-    m.timeZone,
-    now,
-    new Date(now.getTime() + 8 * 24 * HOUR),
-    1,
-  );
-  return next ? utcToZoned(next, m.timeZone).date : today;
+  const next = nextOf(m, now);
+  return next ? utcToZoned(next.start, m.timeZone).date : today;
 }
 
 /**

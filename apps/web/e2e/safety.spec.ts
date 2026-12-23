@@ -224,7 +224,7 @@ test("a meeting cannot be used to keep writing to a child who left the class", a
     await adult.page.getByRole("option", { name: /Kira Kid/ }).click({ timeout: 1000 });
   }).toPass();
   await adult.page.getByRole("button", { name: /^(Save|Schedule|Send)/ }).click();
-  await expect(adult.page.getByText("Invitations were sent to 1 person.")).toBeVisible();
+  await expect(adult.page.getByText("1 person got an invitation.")).toBeVisible();
   const meeting = adult.page.url().split("?")[0]!;
 
   await child.page.goto(url);

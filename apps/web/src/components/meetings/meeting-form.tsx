@@ -5,6 +5,7 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import { Field, Select, TextInput } from "@/components/auth/parts";
 import { AppIcon } from "@/components/app/icons";
 import { Button } from "@/components/ui/button";
+import { DURATIONS, durationLabel } from "./durations";
 import { InvitePeople, type Pickable } from "./invite-people";
 import { saveMeeting, type MeetingFormState } from "@/server/actions/meetings";
 
@@ -25,14 +26,6 @@ export interface MeetingFormValues {
   screenShare: string;
   hasPasscode: boolean;
 }
-
-const DURATIONS = [15, 30, 45, 60, 90, 120, 180];
-const durationLabel = (m: number) =>
-  m < 60
-    ? `${m} minutes`
-    : m % 60 === 0
-      ? `${m / 60} hour${m === 60 ? "" : "s"}`
-      : `${Math.floor(m / 60)} h ${m % 60} min`;
 
 /** Schedule or edit a meeting (F5). Security options follow D-025. */
 export function MeetingForm({

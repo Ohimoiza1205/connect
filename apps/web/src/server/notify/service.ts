@@ -6,11 +6,14 @@ import { queueEmails } from "../email/outbox";
 import { notificationEmail } from "../mail";
 import { NOTIFICATION_TYPES, emailOn, type NotificationType } from "./types";
 import { unsubscribeSignature } from "./unsubscribe";
+import { timeText, type NewsTime } from "./when";
 
 export type NewNotification = {
   type: NotificationType;
   title: string;
   body?: string | null;
+  /** A time the news is about, which takes the place of the body, on each reader's own clock. */
+  when?: NewsTime;
   /** A path inside Connect. */
   href: string;
   /** Who caused it. They are never notified about their own action. */
@@ -56,6 +59,7 @@ export async function notify(
     select: {
       id: true,
       email: true,
+      timeZone: true,
       notificationPrefs: { where: { type: n.type }, select: { type: true, email: true } },
     },
   });
@@ -89,6 +93,10 @@ export async function notify(
       title,
       body,
       href: n.href,
+      aboutAt: n.when?.start,
+      aboutMin: n.when?.durationMin,
+      aboutRepeat: n.when?.recurrence,
+      wasAt: n.when?.was,
     })),
   });
 
@@ -103,7 +111,7 @@ export async function notify(
       kind,
       email: notificationEmail(p.email, {
         title,
-        body,
+        body: n.when ? timeText(n.when, p.timeZone ?? "UTC") : body,
         link,
         typeLabel: NOTIFICATION_TYPES[n.type].label,
         unsubscribe: unsubscribeLink(p.id, n.type),

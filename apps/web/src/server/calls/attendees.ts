@@ -9,6 +9,7 @@ import { closeSubjectConnections } from "../boards/collab";
 import { tellClass } from "../classes/live";
 import { hasPass } from "../meetings/pass";
 import { joinRoute, type JoinRoute, type LobbySetting } from "../policy";
+import type { DateChange, Series } from "../meetings/series";
 import { notesDay } from "../meetings/notebook-rules";
 import { consume } from "../rate";
 import { closeMeeting, disconnectAttendee, isConnected } from "./live";
@@ -33,6 +34,8 @@ import { MAX_WAITING, enterStep, type AttendeeState, type EnterResult } from "./
 export type Viewer = { id: string; name: string; email: string } | null;
 
 export type MeetingWithInvites = Meeting & {
+  /** Single dates of a repeating meeting that were moved or left out (D-065). */
+  changes?: DateChange[];
   invites: { email: string; userId: string | null }[];
   /** For a class meeting (Phase 11): the class's active members count as invited. */
   classroom?: {
@@ -57,6 +60,7 @@ export async function meetingByCode(code: string): Promise<MeetingWithInvites | 
     where: { code },
     include: {
       invites: { select: { email: true, userId: true } },
+      changes: true,
       host: { select: { status: true } },
       classroom: {
         select: {
@@ -350,10 +354,7 @@ async function mayBeInCall(meetingId: string, userId: string | undefined): Promi
 }
 
 /** Keeps the day someone was here, which is what lets them read its notes later (D-047). */
-export async function rememberVisit(
-  m: Pick<Meeting, "id" | "kind" | "startsAt" | "durationMin" | "recurrence" | "timeZone">,
-  userId: string,
-) {
+export async function rememberVisit(m: Pick<Meeting, "id" | "kind"> & Series, userId: string) {
   if (m.kind === "call") return;
   await db().meetingVisit.createMany({
     data: [{ meetingId: m.id, userId, day: notesDay(m, new Date()) }],
