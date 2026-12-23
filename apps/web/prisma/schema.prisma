@@ -947,7 +947,7 @@ model EmailJob {
   id         String    @id @default(cuid())
   /// "sign_in_code", "meeting_invite", "notification" and so on. See src/server/email/rules.ts.
   kind       String
-  /// "queued", "sent" or "failed"
+  /// "queued", "sent", "refused" (the address does not work) or "failed"
   state      String    @default("queued")
   /// Sealed JSON of the email. Null once it is sent or given up on, and for sign-in codes.
   payload    String?
@@ -955,6 +955,9 @@ model EmailJob {
   toHash     String
   /// Makes queueing safe to repeat: the same key is never queued twice.
   dedupeKey  String?   @unique
+  /// What it is about, for one person. A newer email with the same subject replaces a waiting one,
+  /// so nobody gets "Cancelled" and then the old invitation.
+  topic      String?
   attempts   Int       @default(0)
   createdAt  DateTime  @default(now())
   /// Not before this time. Also the lease while a worker is sending it.
@@ -967,6 +970,7 @@ model EmailJob {
 
   @@index([state, nextAt])
   @@index([toHash])
+  @@index([topic])
   @@index([finishedAt])
   @@map("email_job")
 }

@@ -19,14 +19,18 @@ export type Email = {
 /** Where the development outbox writes emails (one JSON object per line). */
 export const OUTBOX_FILE = path.join(process.cwd(), ".outbox", "emails.jsonl");
 
-let transporter: Transporter | undefined;
+/** quick: someone is waiting for a sign-in code. patient: from the outbox, where nobody is. */
+const transporters: { quick?: Transporter; patient?: Transporter } = {};
+
+/** As many emails as the outbox sends at once. */
+const CONNECTIONS = 3;
 
 /**
  * Send an email and wait for the mail server's answer. Only src/server/email uses this: everything
  * else hands its email to queueEmails there, or a sign-in code to sendNow. In development and tests EMAIL_TRANSPORT=outbox writes it to a local file
  * instead, so no real email is sent. Production must use SMTP (validated in env.ts).
  */
-export async function sendEmail(email: Email): Promise<void> {
+export async function sendEmail(email: Email, queued?: { id: string }): Promise<void> {
   const env = serverEnv();
   if (env.EMAIL_TRANSPORT === "outbox") {
     await mkdir(path.dirname(OUTBOX_FILE), { recursive: true });
@@ -37,24 +41,29 @@ export async function sendEmail(email: Email): Promise<void> {
     return;
   }
   if (!env.SMTP_URL) throw new Error("SMTP_URL is not set, so email cannot be sent.");
-  // A few connections kept open, and an answer in seconds when the mail server hangs: a sign-in
-  // waits for this.
-  transporter ??= nodemailer.createTransport({
+  const pace = queued ? "patient" : "quick";
+  const transporter = (transporters[pace] ??= nodemailer.createTransport({
     url: env.SMTP_URL,
     pool: true,
-    maxConnections: 3,
+    maxConnections: CONNECTIONS,
     maxMessages: 50,
     connectionTimeout: 8_000,
     greetingTimeout: 8_000,
-    socketTimeout: 15_000,
+    // Some servers check an email for a minute before they confirm it. Giving up on them early
+    // would send it again.
+    socketTimeout: queued ? 120_000 : 15_000,
     dnsTimeout: 5_000,
     disableFileAccess: true,
     disableUrlAccess: true,
-  } as SMTPPool.Options);
+  } as SMTPPool.Options));
   const { icalEvent, headers, ...rest } = email;
   await transporter.sendMail({
     from: env.EMAIL_FROM,
     ...rest,
+    // The same for every try, so mail apps can tell that a second copy is the same email.
+    ...(queued
+      ? { messageId: `<${queued.id}@${env.EMAIL_FROM.match(/@([\w.-]+)/)?.[1] ?? "connect"}>` }
+      : {}),
     ...(headers ? { headers } : {}),
     ...(icalEvent
       ? {

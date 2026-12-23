@@ -110,7 +110,7 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
       kind: "restore_failed",
       key: "restore_failed",
       severity: "critical",
-      message: "The newest backup could not be restored in the weekly test.",
+      message: "The weekly test restore of the backup is not working.",
     });
   }
   if (emailTrouble(s)) {

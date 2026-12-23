@@ -19,7 +19,7 @@ const app = `http://localhost:${APP_PORT}`;
 test.describe.configure({ mode: "serial", timeout: 90_000 });
 
 /** A mail server small enough to misbehave on purpose: who the address is decides the answer. */
-function mailServer(delivered: string[], mode: { quota: boolean }): Server {
+function mailServer(delivered: string[], mode: { quota: boolean; sender: boolean }): Server {
   return createServer((socket) => {
     let to = "";
     let inData = false;
@@ -39,6 +39,8 @@ function mailServer(delivered: string[], mode: { quota: boolean }): Server {
           inData = false;
           delivered.push(to);
           say("250 2.0.0 ok");
+        } else if (/^MAIL/i.test(line) && mode.sender) {
+          say("550 5.7.60 not allowed to send as this sender");
         } else if (/^RCPT/i.test(line)) {
           to = /<(.+?)>/.exec(line)?.[1] ?? "";
           if (mode.quota) say("550 5.4.5 Daily user sending limit exceeded");
@@ -90,7 +92,7 @@ test("email is kept, retried and never sent twice when the mail server fails", a
   let logs = "";
   const db = new Client({ connectionString: url.toString() });
   const delivered: string[] = [];
-  const mode = { quota: false };
+  const mode = { quota: false, sender: false };
   const smtp = mailServer(delivered, mode);
   try {
     execFileSync("npx", ["prisma", "migrate", "deploy"], { cwd: WEB, env, stdio: "pipe" });
@@ -173,11 +175,32 @@ test("email is kept, retried and never sent twice when the mail server fails", a
     expect(delivered).toEqual(["ok@example.com"]);
     expect(await row("ok@example.com")).toEqual({ state: "sent", payload: null, error: null });
     expect(await row("gone@example.com")).toEqual({
-      state: "failed",
+      state: "refused",
       payload: null,
       error: "EENVELOPE 550 5.1.1",
     });
     expect(await row("busy@example.com")).toMatchObject({ state: "queued" });
+
+    // One mistyped address does not mean that email is broken.
+    await db.query("DELETE FROM email_job WHERE kind = 'sign_in_code'");
+    await queue("gone.too@example.com");
+    await tick();
+    await expect
+      .poll(
+        async () => {
+          const res = await request.get(`${app}/api/health/ready`);
+          return ((await res.json()) as { services: Record<string, string> }).services.email;
+        },
+        { timeout: 10_000 },
+      )
+      .toBe("ok");
+
+    // Refusing our own sender keeps the email: it is a setting that can be put right.
+    mode.sender = true;
+    await queue("kept@example.com");
+    await tick();
+    expect(await row("kept@example.com")).toMatchObject({ state: "queued" });
+    mode.sender = false;
 
     // The provider's daily limit looks like a bad address, and is not.
     mode.quota = true;

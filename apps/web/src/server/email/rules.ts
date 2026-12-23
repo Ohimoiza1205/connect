@@ -35,9 +35,17 @@ export function retryAt(attempts: number, now: Date): Date {
   return new Date(now.getTime() + min * 60_000);
 }
 
+/** Tries for an email the server keeps refusing for a reason of its own, such as a spam rule. */
+const MAX_REFUSALS = 6;
+/** Tries when the server took the email but never confirmed: it may have arrived each time. */
+const MAX_UNCONFIRMED = 3;
+
 export type Failure = {
-  /** address: this email can never arrive. later: try it again. server: nothing can go out now. */
-  kind: "address" | "later" | "server";
+  /**
+   * address: this email can never arrive. later: try it again. server: nothing can go out now.
+   * give_up: tried often enough.
+   */
+  kind: "address" | "later" | "server" | "give_up";
   reason: string;
 };
 
@@ -47,8 +55,14 @@ const FIXED = /^[A-Z]{3,20}$/;
  * What a mail server error means. The reason is made from codes only: the server's own words often
  * repeat the address, which must not end up in logs.
  */
-export function classifyFailure(error: unknown): Failure {
-  const e = (error ?? {}) as { code?: unknown; responseCode?: unknown; response?: unknown };
+export function classifyFailure(error: unknown, attempts = 1): Failure {
+  const e = (error ?? {}) as {
+    code?: unknown;
+    responseCode?: unknown;
+    response?: unknown;
+    command?: unknown;
+    message?: unknown;
+  };
   const code = typeof e.code === "string" && FIXED.test(e.code) ? e.code : "UNKNOWN";
   const status = typeof e.responseCode === "number" ? e.responseCode : null;
   const detail =
@@ -58,9 +72,17 @@ export function classifyFailure(error: unknown): Failure {
   const reason = [code, status, detail].filter(Boolean).join(" ");
   // The provider's daily or hourly sending limit (Gmail answers 550 5.4.5): not the address.
   if (detail === "5.4.5" || detail === "4.7.0" || status === 421) return { kind: "server", reason };
-  if (code === "EENVELOPE" || code === "EMESSAGE") {
-    return { kind: status !== null && status >= 500 ? "address" : "later", reason };
+  // The connection was fine and then went quiet, possibly after the email was taken.
+  if (code === "ETIMEDOUT" && e.message === "Timeout") {
+    return { kind: attempts >= MAX_UNCONFIRMED ? "give_up" : "later", reason };
   }
-  // No connection, a refused sign-in, a timeout, or something we do not know.
+  if (code === "EENVELOPE" || code === "EMESSAGE") {
+    const refused = status !== null && status >= 500;
+    if (refused && e.command === "RCPT TO") return { kind: "address", reason };
+    // Our own sender was refused: every email would be, so keep them until it is put right.
+    if (refused && e.command === "MAIL FROM") return { kind: "server", reason };
+    return { kind: refused && attempts >= MAX_REFUSALS ? "give_up" : "later", reason };
+  }
+  // No connection, a refused sign-in, or something we do not know.
   return { kind: "server", reason };
 }

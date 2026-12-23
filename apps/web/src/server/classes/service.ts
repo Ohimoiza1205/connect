@@ -255,6 +255,8 @@ export async function inviteByEmail(
     await queueEmails([
       {
         kind: "class_invite",
+        // Sending again makes a new link and ends the old one.
+        about: `class:${view.classroom.id}`,
         email: classInviteEmail(email, {
           className: view.classroom.name,
           teacher: inviter.name,

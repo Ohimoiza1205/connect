@@ -16,13 +16,13 @@ What was debated, decided, built and checked during the unattended work that sta
 
 **Debate.** Proposal: one lesson whose drawing travels from call to board to homework to feedback.
 
-| Question | For | Against | Outcome |
-| --- | --- | --- | --- |
-| Fractions in the hero | Instantly understood, one tap completes it | Says "schools only" to a team lead or a grandparent | Family call first, with Team and Class one tap away and the same circle in all three |
-| Visitor's own camera in the empty seat | The moment people would remember | A blocked prompt would also block their first real call; children visit this page | No camera |
-| Replay of every pen stroke | Lovely to play with | The product keeps versions, not strokes | Three versions, like the app |
-| A mark for the answer | Closes the loop | Suggests Connect marks work by itself | A comment that describes the board, labelled as a sample |
-| "50 people", "nobody walks in uninvited" | Strong lines | Not measured; hosts can switch the lobby off | Reworded or moved to stated goals |
+| Question                                 | For                                        | Against                                                                           | Outcome                                                                              |
+| ---------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Fractions in the hero                    | Instantly understood, one tap completes it | Says "schools only" to a team lead or a grandparent                               | Family call first, with Team and Class one tap away and the same circle in all three |
+| Visitor's own camera in the empty seat   | The moment people would remember           | A blocked prompt would also block their first real call; children visit this page | No camera                                                                            |
+| Replay of every pen stroke               | Lovely to play with                        | The product keeps versions, not strokes                                           | Three versions, like the app                                                         |
+| A mark for the answer                    | Closes the loop                            | Suggests Connect marks work by itself                                             | A comment that describes the board, labelled as a sample                             |
+| "50 people", "nobody walks in uninvited" | Strong lines                               | Not measured; hosts can switch the lobby off                                      | Reworded or moved to stated goals                                                    |
 
 **Built.** D-044.
 
@@ -47,12 +47,12 @@ What was debated, decided, built and checked during the unattended work that sta
 
 **Debate.** A designer was asked what is still weakest and whether phones should get a pinned stage. A sceptic was asked whether the drawing should follow the visitor into a new account.
 
-| Question | Position | Outcome |
-| --- | --- | --- |
-| Pin the stage on phones | Designer first said yes, then argued against it: the call is taller than a small phone and a pinned pen traps scrolling | Pin only the board. It is live in the call, shrinks and becomes a picture once the steps begin, so scrolling always works |
-| Does shading the last quarter pay off? | No: it draws well but nobody in the call notices | The footage already has the answer. Grandma and Grandpa wave, and in the Team call Daniel laughs and signals OK. No new footage, no words |
-| Weakest page | Features: 24 equal fragments under good samples | Samples first, then one plain list of everything |
-| Carry the drawing into a new account | For: the page promises one drawing that travels, then stops at a picture. Against: shared school computers, a new input from the open internet, privacy wording | Yes, but only by the visitor's own choice, in the same tab, for one hour. That is round 4 |
+| Question                               | Position                                                                                                                                                        | Outcome                                                                                                                                   |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Pin the stage on phones                | Designer first said yes, then argued against it: the call is taller than a small phone and a pinned pen traps scrolling                                         | Pin only the board. It is live in the call, shrinks and becomes a picture once the steps begin, so scrolling always works                 |
+| Does shading the last quarter pay off? | No: it draws well but nobody in the call notices                                                                                                                | The footage already has the answer. Grandma and Grandpa wave, and in the Team call Daniel laughs and signals OK. No new footage, no words |
+| Weakest page                           | Features: 24 equal fragments under good samples                                                                                                                 | Samples first, then one plain list of everything                                                                                          |
+| Carry the drawing into a new account   | For: the page promises one drawing that travels, then stops at a picture. Against: shared school computers, a new input from the open internet, privacy wording | Yes, but only by the visitor's own choice, in the same tab, for one hour. That is round 4                                                 |
 
 **Also fixed.** Shading before Sam had finished froze his half of the work. The visitor's changes are now kept apart from his.
 
@@ -108,6 +108,8 @@ Two fresh reviewers, a design critic and a tester, went over rounds 1 to 4. What
 
 **Claims corrected** after checking them against the code: "sticky notes" (the board has no such tool), "everything staff do goes into a log" (looking at lists does not), "report a message" (you report a person), and "keyboard and screen reader support throughout" (no manual screen reader pass yet). The privacy draft (0.15) now lists what staff see about a call and an account.
 
+**Checked.** Website, landing, kept-drawing, access control, email and meeting tests pass, and so do unit tests and the performance budget. The accessibility sweep has the same one failure as in round 5 (two headings on the meeting join screen), waiting for the app work.
+
 **Passed on to the security work.** The Admin table shows full join codes, a test there would miss an added title, and opening lists is not logged.
 
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
@@ -118,14 +120,14 @@ Two fresh reviewers, a design critic and a tester, went over rounds 1 to 4. What
 
 **Debate, pass 1.** Four reviewers with different jobs and different models read the code, the screenshots and a draft plan.
 
-| Proposal | Challenge | Outcome |
-| --- | --- | --- |
-| A ring that fills up as a meeting approaches, as the product's signature | Designer: "gimmicky as a system", it reads as a timer and has no honest starting point | Dropped. The ring stays for loading, for signing in and for joining |
-| Home as a dashboard | Designer: use the logo's dot instead. The dot is you, on a line through the day, and every meeting is a gap in the line | Accepted |
-| Attendance with durations in meeting recaps | Security: that is surveillance of pupils and staff | Durations will not be shown |
-| Anonymous class pulse over the call's data channel | Security and architect: every browser can see the sender, so it is not anonymous | Has to go through the server, counts only |
-| Search that finds people | Security: must never be a directory. Only classmates and people you already talk to, never emails | Accepted as a rule |
-| Live updates over a new socket | Architect: one merged request every few seconds is enough on one server and has less to break | Accepted |
+| Proposal                                                                 | Challenge                                                                                                               | Outcome                                                             |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| A ring that fills up as a meeting approaches, as the product's signature | Designer: "gimmicky as a system", it reads as a timer and has no honest starting point                                  | Dropped. The ring stays for loading, for signing in and for joining |
+| Home as a dashboard                                                      | Designer: use the logo's dot instead. The dot is you, on a line through the day, and every meeting is a gap in the line | Accepted                                                            |
+| Attendance with durations in meeting recaps                              | Security: that is surveillance of pupils and staff                                                                      | Durations will not be shown                                         |
+| Anonymous class pulse over the call's data channel                       | Security and architect: every browser can see the sender, so it is not anonymous                                        | Has to go through the server, counts only                           |
+| Search that finds people                                                 | Security: must never be a directory. Only classmates and people you already talk to, never emails                       | Accepted as a rule                                                  |
+| Live updates over a new socket                                           | Architect: one merged request every few seconds is enough on one server and has less to break                           | Accepted                                                            |
 
 **Debate, pass 2.** A sceptic argued as a 68 year old father, a teacher with 120 students and a 13 year old.
 
@@ -141,11 +143,11 @@ Two fresh reviewers, a design critic and a tester, went over rounds 1 to 4. What
 
 **Decisions made while building.**
 
-- *Inviting by name leaks addresses.* The first version stored the classmate's email on the invite, and the host's page listed it. A flag now marks invites picked by name, and the address is left out of the host's page, their download and everyone's calendar file.
-- *A deleted account in a conversation* crashed the page. The conversation now stays, with "Deleted account" and no way to write.
-- *Handing in a copy, not the original.* A student could keep drawing on a board after turning it in, and a meeting's board belongs to the teacher. A copy solves both.
-- *Ending a meeting deleted the record of who was there*, so nobody could look back. Accounts are kept as "ended"; guests are still forgotten.
-- *Colours instead of profile pictures.* Pictures need storage, moderation and a policy for children. A stable colour with initials gives most of the recognition for none of the risk.
+- _Inviting by name leaks addresses._ The first version stored the classmate's email on the invite, and the host's page listed it. A flag now marks invites picked by name, and the address is left out of the host's page, their download and everyone's calendar file.
+- _A deleted account in a conversation_ crashed the page. The conversation now stays, with "Deleted account" and no way to write.
+- _Handing in a copy, not the original._ A student could keep drawing on a board after turning it in, and a meeting's board belongs to the teacher. A copy solves both.
+- _Ending a meeting deleted the record of who was there_, so nobody could look back. Accounts are kept as "ended"; guests are still forgotten.
+- _Colours instead of profile pictures._ Pictures need storage, moderation and a policy for children. A stable colour with initials gives most of the recognition for none of the risk.
 
 ## Security and admin
 
@@ -155,50 +157,50 @@ Two fresh reviewers, a design critic and a tester, went over rounds 1 to 4. What
 
 **What an attacker could do before this round**
 
-| Finding | Now |
-| --- | --- |
-| Send a `next-router-prefetch` header and skip the proxy, and with it the security headers and the Admin address allowlist | The proxy runs for every page request |
-| A paused person could finish onboarding again and become active | Onboarding refuses anyone who is not waiting for it, checked in the same database statement that writes |
-| Guess sign-in and Admin codes without limit by asking for new ones, or race the counter with parallel requests | Tries are counted before they are checked, in one database statement, for each address and network |
-| Lock someone out of sign-in by requesting codes for their address, or replace the code they were about to type | Limits count the network asking, a browser used before has its own allowance, and asking again sends the same code while it lasts |
-| Fake `X-Forwarded-For` to get a fresh allowance on every request | The address is read from the right, past our own proxy only (`TRUSTED_PROXY_COUNT`) |
-| Call sign-in endpoints we never use, for example to rename an account without our checks | Only the endpoints Connect uses exist |
-| Learn who is staff, who has an account or who is under 18 from different error messages | One answer for every refusal |
-| Keep co-host powers after losing the teacher role, and stay in the class call after being removed | Roles are worked out from the class on every request. Removal deletes the place, ends the call connection and closes the boards |
-| Keep a whiteboard or call open after being paused | Both are closed at once, and checked again every minute |
-| Un-pausing a 12-year-old counted as a parent's approval | They go back to waiting for the parent |
-| Cancel a deletion that staff had started | Only staff can stop it |
-| Change homework on a whiteboard after handing it in | Read-only until the work is taken back |
-| Send any amount of data to a JSON route, or thousands of invitation emails | Bodies are cut off while reading. Invitations are counted by recipient |
-| A database restart stopped the whiteboard server | Lost connections are logged and replaced |
+| Finding                                                                                                                   | Now                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Send a `next-router-prefetch` header and skip the proxy, and with it the security headers and the Admin address allowlist | The proxy runs for every page request                                                                                             |
+| A paused person could finish onboarding again and become active                                                           | Onboarding refuses anyone who is not waiting for it, checked in the same database statement that writes                           |
+| Guess sign-in and Admin codes without limit by asking for new ones, or race the counter with parallel requests            | Tries are counted before they are checked, in one database statement, for each address and network                                |
+| Lock someone out of sign-in by requesting codes for their address, or replace the code they were about to type            | Limits count the network asking, a browser used before has its own allowance, and asking again sends the same code while it lasts |
+| Fake `X-Forwarded-For` to get a fresh allowance on every request                                                          | The address is read from the right, past our own proxy only (`TRUSTED_PROXY_COUNT`)                                               |
+| Call sign-in endpoints we never use, for example to rename an account without our checks                                  | Only the endpoints Connect uses exist                                                                                             |
+| Learn who is staff, who has an account or who is under 18 from different error messages                                   | One answer for every refusal                                                                                                      |
+| Keep co-host powers after losing the teacher role, and stay in the class call after being removed                         | Roles are worked out from the class on every request. Removal deletes the place, ends the call connection and closes the boards   |
+| Keep a whiteboard or call open after being paused                                                                         | Both are closed at once, and checked again every minute                                                                           |
+| Un-pausing a 12-year-old counted as a parent's approval                                                                   | They go back to waiting for the parent                                                                                            |
+| Cancel a deletion that staff had started                                                                                  | Only staff can stop it                                                                                                            |
+| Change homework on a whiteboard after handing it in                                                                       | Read-only until the work is taken back                                                                                            |
+| Send any amount of data to a JSON route, or thousands of invitation emails                                                | Bodies are cut off while reading. Invitations are counted by recipient                                                            |
+| A database restart stopped the whiteboard server                                                                          | Lost connections are logged and replaced                                                                                          |
 
 **Debate.** The plan went to an architect, a security engineer, a designer and a skeptic before any code.
 
-| Proposal | Challenge | Outcome |
-| --- | --- | --- |
-| End access by adding a "disconnect" call wherever access is removed | Architect: someone will forget one, and a lost request leaves the person in | Both: the call for speed, and a check every minute that compares who is connected with who may be |
-| Very short media passes and a new room after each removal | Skeptic: it breaks reconnecting on weak school wifi, for everyone, to stop one person | Rejected |
-| Hash-chained audit log | Security: whoever can rewrite the rows can rewrite the chain; it impresses and protects nothing here | Dropped |
-| Recovery codes for Admin | Skeptic: one owner, one more secret to lose; the server already has `admin:invite-owner --force` | Dropped, belongs in the runbook |
-| Passkeys now | Security: they are tied to the web address, and Connect does not have its permanent one | Wait for the domain |
-| Redis for limits | Architect: one more service on a free server for counters Postgres handles in one statement | Postgres table `rate_bucket` |
-| Remember roles when people join a call | Security: that is how removed teachers kept their powers | Only a co-host the host picked by hand is stored |
+| Proposal                                                            | Challenge                                                                                            | Outcome                                                                                           |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| End access by adding a "disconnect" call wherever access is removed | Architect: someone will forget one, and a lost request leaves the person in                          | Both: the call for speed, and a check every minute that compares who is connected with who may be |
+| Very short media passes and a new room after each removal           | Skeptic: it breaks reconnecting on weak school wifi, for everyone, to stop one person                | Rejected                                                                                          |
+| Hash-chained audit log                                              | Security: whoever can rewrite the rows can rewrite the chain; it impresses and protects nothing here | Dropped                                                                                           |
+| Recovery codes for Admin                                            | Skeptic: one owner, one more secret to lose; the server already has `admin:invite-owner --force`     | Dropped, belongs in the runbook                                                                   |
+| Passkeys now                                                        | Security: they are tied to the web address, and Connect does not have its permanent one              | Wait for the domain                                                                               |
+| Redis for limits                                                    | Architect: one more service on a free server for counters Postgres handles in one statement          | Postgres table `rate_bucket`                                                                      |
+| Remember roles when people join a call                              | Security: that is how removed teachers kept their powers                                             | Only a co-host the host picked by hand is stored                                                  |
 
 **Checked.** New unit tests for roles, account states, addresses, body limits and the whiteboard server. `e2e/hardening.spec.ts` replays the attacks against the running app, including a real call where only the database says someone was removed.
 
 **A fresh reviewer then attacked the result** and found eleven more problems, reproducing most of them. Three claims in the first version of this log were wrong because of them, and are true only now.
 
-| Finding | Now |
-| --- | --- |
+| Finding                                                                                                                                                                        | Now                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The minute check looked only at a person's place in the call, so people stayed in calls of archived classes, and a deleted class's call carried on where nobody could reach it | One rule for "is this meeting open" is used for joining, boards and the check. Deleted meetings are remembered for an hour and their rooms closed |
-| Joining and being removed at the same moment could leave the removed person in | The place is checked again after it is taken (0 of 60 rounds, was 3 of 60) |
-| Strangers on several networks could still use up all of someone's sign-in codes for the hour | A browser that has signed in as that person before has its own allowance. The same for Admin. An IPv6 connection counts as one network |
-| Nobody, staff included, could stop a deletion that staff had started | "Keep the account" in Admin, with a reason, in the audit log |
-| A friend with the link could change handed-in homework, and a student who left the class lost control of their own board | Locked for everyone while it is handed in, free again when it can no longer be taken back |
-| A teacher who handed over a class kept its meeting whiteboard | It moves to the new owner |
-| Fixing the time of a 200-person meeting twice in a day hit the invitation limit | Only new people count; one meeting can be changed 20 times a day |
-| Two tabs could tell someone they had been removed when they had not | The answer comes from what the database says |
-| One failing job stopped the ones after it, the access check included | Each job runs on its own |
+| Joining and being removed at the same moment could leave the removed person in                                                                                                 | The place is checked again after it is taken (0 of 60 rounds, was 3 of 60)                                                                        |
+| Strangers on several networks could still use up all of someone's sign-in codes for the hour                                                                                   | A browser that has signed in as that person before has its own allowance. The same for Admin. An IPv6 connection counts as one network            |
+| Nobody, staff included, could stop a deletion that staff had started                                                                                                           | "Keep the account" in Admin, with a reason, in the audit log                                                                                      |
+| A friend with the link could change handed-in homework, and a student who left the class lost control of their own board                                                       | Locked for everyone while it is handed in, free again when it can no longer be taken back                                                         |
+| A teacher who handed over a class kept its meeting whiteboard                                                                                                                  | It moves to the new owner                                                                                                                         |
+| Fixing the time of a 200-person meeting twice in a day hit the invitation limit                                                                                                | Only new people count; one meeting can be changed 20 times a day                                                                                  |
+| Two tabs could tell someone they had been removed when they had not                                                                                                            | The answer comes from what the database says                                                                                                      |
+| One failing job stopped the ones after it, the access check included                                                                                                           | Each job runs on its own                                                                                                                          |
 
 **Left open on purpose**
 
@@ -211,15 +213,30 @@ Two fresh reviewers, a design critic and a tester, went over rounds 1 to 4. What
 
 **Debate**
 
-| Question | For and against | Decision |
-| --- | --- | --- |
-| A queue service (Redis, or a hosted one) for email | Architect: another service to run, back up and pay for, for a few hundred emails a day | One Postgres table |
-| Put sign-in codes in the queue as well | Skeptic: someone is looking at the screen. Security: it would store codes | Sent directly, only the outcome is recorded |
-| What to do at Gmail's 500 emails a day | Skeptic: one big school invitation would lock everyone out of sign-in until tomorrow | Other email stops at 80 percent of the day |
-| Keep the sent emails, to answer "did it arrive?" | Security: a copy of everything people wrote to each other | Kind and time only, for 7 days |
-| Trust that the backup works | Skeptic: a backup nobody has restored is a hope | A test restore every week, with an alert |
-| Send error details to an outside service | Security: messages can hold names and links, and it is one more company to name in the policy | Our own count, by route and class |
+| Question                                           | For and against                                                                               | Decision                                    |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| A queue service (Redis, or a hosted one) for email | Architect: another service to run, back up and pay for, for a few hundred emails a day        | One Postgres table                          |
+| Put sign-in codes in the queue as well             | Skeptic: someone is looking at the screen. Security: it would store codes                     | Sent directly, only the outcome is recorded |
+| What to do at Gmail's 500 emails a day             | Skeptic: one big school invitation would lock everyone out of sign-in until tomorrow          | Other email stops at 80 percent of the day  |
+| Keep the sent emails, to answer "did it arrive?"   | Security: a copy of everything people wrote to each other                                     | Kind and time only, for 7 days              |
+| Trust that the backup works                        | Skeptic: a backup nobody has restored is a hope                                               | A test restore every week, with an alert    |
+| Send error details to an outside service           | Security: messages can hold names and links, and it is one more company to name in the policy | Our own count, by route and class           |
 
 **Checked.** `e2e/email.spec.ts` starts its own copy of the app with a mail server that refuses, stalls and runs out of quota. The backup script ran against a real Postgres with a wrong password and with a damaged schema. The whole production setup was built and started in Docker, which showed one more mistake: the first backup ran before the tables existed, so a new server would have had an empty copy for its first day. It now waits.
 
-**Next.** A fresh reviewer for this round. Then round 3: a new Admin.
+**A fresh reviewer then attacked the result** and proved ten problems. We replayed the reviewer's scripts after fixing them.
+
+| Finding                                                                                                  | Now                                                                                          |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Failed tries used up the daily email limit: after a two-hour outage nothing went out for most of a day   | The limit counts what was really sent                                                        |
+| The limit started afresh at a fixed time, so twice as much could go out around it                        | Any 24 hours, as mail providers count                                                        |
+| Backups could not be copied off the server by the person our own steps name                              | They belong to that user, and nobody else can read them                                      |
+| The "backups are late" alert closed itself after 14 days, and never opened when backups had never worked | The last good result is kept, and a server that should have backups says so when it has none |
+| Two mistyped addresses raised "Email is not going out"                                                   | A bad address says nothing about email                                                       |
+| When the provider refuses our own sender, every waiting email was thrown away                            | It is kept until the setting is right                                                        |
+| A mail server that confirms slowly got the same email every hour for three days                          | Two minutes of patience, the same message number on each try, three tries at most            |
+| "Cancelled" could arrive before the invitation it cancels                                                | A newer email about a meeting replaces the waiting one                                       |
+| A test restore that could not start told nobody                                                          | It is recorded as failed, and a missing one is noticed                                       |
+| A stopped copy stayed on the disk for good, and the restore steps would send old email again             | Removed at the next run; the runbook says what to do                                         |
+
+**Next.** Round 3: a new Admin.

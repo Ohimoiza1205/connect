@@ -25,9 +25,9 @@ Where to look first, for every incident: **Admin, Operations** (`/admin/operatio
 3. Restoring from our own backups (single server, `deploy/`), newest first: stop what writes, `docker compose -f deploy/compose.yml --env-file deploy/.env stop web worker collab`, then
    `docker compose -f deploy/compose.yml --env-file deploy/.env exec backup sh -c 'ls -1t /backups'` to pick a file, and
    `docker compose -f deploy/compose.yml --env-file deploy/.env exec backup sh -c 'createdb -h postgres -U connect restored && pg_restore -h postgres -U connect -d restored --no-owner --exit-on-error /backups/FILE'`.
-   Look inside `restored` first. Only then rename the databases (`ALTER DATABASE connect RENAME TO connect_old`, `ALTER DATABASE restored RENAME TO connect`, connected to `postgres`) and start the services. Keep `connect_old` until you are sure.
+   Look inside `restored` first, and run `DELETE FROM email_job WHERE state = 'queued'` in it, or email that was waiting at that time goes out a second time. Only then rename the databases (`ALTER DATABASE connect RENAME TO connect_old`, `ALTER DATABASE restored RENAME TO connect`, connected to `postgres`) and start the services. Keep `connect_old` until you are sure.
    With a hosted database instead: use the provider's point-in-time recovery to a new database, check it, then point `DATABASE_URL` at it and redeploy. Never run `prisma migrate reset` against a shared database.
-4. After a restore, accounts erased since the restore point come back. Re-run erasure: the jobs tick erases every account whose grace period has ended, but accounts erased early on request need the audit log (`account_erased`) to find them; erase those again by hand and note it in the audit log.
+4. After a restore, accounts erased since the restore point come back. Re-run erasure: the jobs tick erases every account whose grace period has ended, but accounts erased early on request need the audit log (`account_erased`) to find them. Read it in the old database (`connect_old`), the restored one does not have the newest entries; erase those again by hand and note it in the audit log.
 
 ## 4. Whiteboards do not sync
 

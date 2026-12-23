@@ -1,5 +1,5 @@
 import "server-only";
-import { accountsEnv } from "@/lib/env";
+import { accountsEnv, serverEnv } from "@/lib/env";
 import { db } from "../db";
 import { emailState, queueEmails } from "../email/outbox";
 import { opsAlertEmail } from "../mail";
@@ -8,6 +8,8 @@ import { log } from "./log";
 import { autoResolvable, evaluateRules, type Signals } from "./rules";
 
 const MIN = 60_000;
+/** The test restore runs every week. Two days of room. */
+const RESTORE_HOURS = 9 * 24;
 /** A network counts as known if that person signed in from it in this many days. */
 const KNOWN_NETWORK_DAYS = 90;
 /** Who gets alert emails: these roles, when not removed. */
@@ -28,6 +30,8 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
     errors,
     backup,
     restore,
+    firstRun,
+    backupTries,
   ] = await Promise.all([
     prisma.auditEvent.count({
       where: { action: "staff_sign_in_failed", createdAt: { gte: ago(15) } },
@@ -51,6 +55,8 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
       orderBy: { startedAt: "desc" },
     }),
     prisma.jobRun.findFirst({ where: { name: "restore_check" }, orderBy: { startedAt: "desc" } }),
+    prisma.jobRun.findFirst({ orderBy: { startedAt: "asc" }, select: { startedAt: true } }),
+    prisma.jobRun.count({ where: { name: "backup" } }),
   ]);
 
   const newNetworkSignIns: Signals["newNetworkSignIns"] = [];
@@ -84,6 +90,10 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
   const servicesDown = [media, collab]
     .filter((c) => c.state === "down")
     .map((c) => ({ name: c.name, label: c.label }));
+  // A development computer has no backups. On a server that should have them, none at all counts from
+  // the first job it ran, so backups that never worked are noticed too.
+  const backupDue = backupTries > 0 || Boolean(serverEnv().BACKUPS_EXPECTED);
+  const hoursSince = (d: Date | undefined) => (d ? (now.getTime() - d.getTime()) / 3_600_000 : 0);
   return {
     staffFailures15m,
     exports1h,
@@ -93,9 +103,8 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
     servicesDown,
     email,
     errors1h: errors._sum.count ?? 0,
-    // Only where backups run at all: a development computer has none.
-    backupAgeHours: backup ? (now.getTime() - backup.startedAt.getTime()) / 3_600_000 : null,
-    restoreFailed: restore?.ok === false,
+    backupAgeHours: backupDue ? hoursSince(backup?.startedAt ?? firstRun?.startedAt) : null,
+    restoreFailed: restore ? !restore.ok || hoursSince(restore.startedAt) > RESTORE_HOURS : false,
   };
 }
 
