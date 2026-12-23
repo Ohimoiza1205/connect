@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { Pages, PageTitle, statusLabel, Table, When } from "@/components/admin/ui";
+import { count, Pages, PageTitle, statusLabel, Table, When } from "@/components/admin/ui";
 import { listUsers } from "@/server/admin/queries";
 import { requireStaff } from "@/server/admin/staff-auth";
 import { auditView } from "@/server/audit";
@@ -50,7 +50,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
         ))}
       </nav>
       <p className="mb-3 text-sm text-text-2" role="status">
-        {result.total} {result.total === 1 ? "person" : "people"}
+        {count(result.total)} {result.total === 1 ? "person" : "people"}
         {q ? (
           <>
             {" "}

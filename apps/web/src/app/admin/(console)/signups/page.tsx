@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PageTitle, Section, Table } from "@/components/admin/ui";
+import { count, PageTitle, Section, Table } from "@/components/admin/ui";
 import { signupAnalytics } from "@/server/admin/queries";
 import { requireStaff } from "@/server/admin/staff-auth";
 import { classroomStats, usageStats } from "@/server/ops/operations";
@@ -35,50 +35,52 @@ export default async function SignupsPage() {
           ].map(([step, n]) => (
             <tr key={step}>
               <td>{step}</td>
-              <td className="tabular-nums">{n}</td>
+              <td className="tabular-nums">{count(Number(n))}</td>
               <td className="tabular-nums">{pct(Number(n), a.total)}</td>
             </tr>
           ))}
         </Table>
         <p className="mt-3 text-sm text-text-2">
-          {a.google} of {a.total} sign in with Google, the others with an emailed code.
+          {count(a.google)} of {count(a.total)} sign in with Google, the others with an emailed
+          code.
         </p>
       </Section>
       <Section title="What people made">
         <Table head={["Kind", "Last 30 days"]} label="What people made">
           <tr>
             <td>Meetings</td>
-            <td className="tabular-nums">{usage.meetings}</td>
+            <td className="tabular-nums">{count(usage.meetings)}</td>
           </tr>
           <tr>
             <td>Whiteboards</td>
-            <td className="tabular-nums">{usage.boards}</td>
+            <td className="tabular-nums">{count(usage.boards)}</td>
           </tr>
           <tr>
             <td>Messages</td>
-            <td className="tabular-nums">{usage.messages}</td>
+            <td className="tabular-nums">{count(usage.messages)}</td>
           </tr>
           <tr>
             <td>Recordings, kept on the host&apos;s computer</td>
-            <td className="tabular-nums">{usage.recordings}</td>
+            <td className="tabular-nums">{count(usage.recordings)}</td>
           </tr>
           <tr>
             <td>Classes</td>
-            <td className="tabular-nums">{classes.newClasses}</td>
+            <td className="tabular-nums">{count(classes.newClasses)}</td>
           </tr>
         </Table>
         <p className="mt-3 text-sm text-text-2">
-          {classes.classes} classes are active and {classes.archived} archived. {classes.teachers}{" "}
-          teachers and {classes.students} students share {classes.assignments} assignments.{" "}
-          {classes.turnedIn} of {classes.submissions} started pieces of work were turned in.
+          {count(classes.classes)} classes are active and {count(classes.archived)} archived.{" "}
+          {count(classes.teachers)} teachers and {count(classes.students)} students share{" "}
+          {count(classes.assignments)} assignments. {count(classes.turnedIn)} of{" "}
+          {count(classes.submissions)} started pieces of work were turned in.
         </p>
       </Section>
-      <Section title={`New accounts per day (${last30} in 30 days, UTC)`}>
+      <Section title={`New accounts per day (${count(last30)} in 30 days, UTC)`}>
         <ol className="space-y-1" aria-label="Accounts created per day, oldest first">
           {a.perDay.map((d) => (
             <li
               key={d.day}
-              className="grid grid-cols-[4.5rem_minmax(0,1fr)_2rem] items-center gap-3 text-sm"
+              className="grid grid-cols-[4.5rem_minmax(0,1fr)_3rem] items-center gap-3 text-sm"
             >
               <span className="text-text-2">{day.format(new Date(`${d.day}T00:00:00Z`))}</span>
               <span className="h-3 rounded-sm bg-surface">
@@ -87,7 +89,7 @@ export default async function SignupsPage() {
                   style={{ width: `${(d.count / max) * 100}%` }}
                 />
               </span>
-              <span className="text-right tabular-nums">{d.count}</span>
+              <span className="text-right tabular-nums">{count(d.count)}</span>
             </li>
           ))}
         </ol>

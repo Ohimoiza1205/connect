@@ -184,14 +184,21 @@ export function formatBytes(bytes: number): string {
   return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
 }
 
+const grouped = new Intl.NumberFormat("en-US");
+/** 20,028 instead of 20028. */
+export const count = (n: number) => grouped.format(n);
+
 export function Pages({
   page,
   pages,
   link,
+  words = ["Newer", "Older"],
 }: {
   page: number;
   pages: number;
   link: (page: number) => string;
+  /** What the page before and the page after are called. */
+  words?: readonly [string, string];
 }) {
   if (pages <= 1) return null;
   const step = "inline-flex h-10 items-center rounded-md border border-border-strong px-4";
@@ -199,15 +206,15 @@ export function Pages({
     <nav aria-label="Pages" className="mt-6 flex items-center gap-4 text-sm">
       {page > 1 ? (
         <Link href={link(page - 1)} className={step}>
-          Newer
+          {words[0]}
         </Link>
       ) : null}
       <span className="text-text-2 tabular-nums">
-        Page {page} of {pages}
+        Page {page} of {count(pages)}
       </span>
       {page < pages ? (
         <Link href={link(page + 1)} className={step}>
-          Older
+          {words[1]}
         </Link>
       ) : null}
     </nav>

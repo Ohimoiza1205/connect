@@ -5,14 +5,14 @@ import { resolveAlert } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { DayLines } from "@/components/admin/day-lines";
 import { LiveRefresh } from "@/components/admin/live-refresh";
-import { When } from "@/components/admin/ui";
+import { count as grouped, When } from "@/components/admin/ui";
 import { requireStaff } from "@/server/admin/staff-auth";
 import { today, type NeedsYou } from "@/server/admin/today";
 import { canStaff } from "@/server/policy/staff";
 
 export const metadata: Metadata = { title: "Today" };
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const count = (n: number, one: string, many: string) => `${grouped(n)} ${n === 1 ? one : many}`;
 
 function Item({ item }: { item: NeedsYou }) {
   return (
