@@ -312,9 +312,10 @@ test("a sentence on Features becomes a to-do for the right person", async ({ pag
 
 test("the drawing pad works by keyboard", async ({ page }) => {
   await page.goto("/features");
-  const pad = page.getByRole("application", { name: /^Pen, lifted/ });
+  const figure = page.locator(".demo", { has: page.locator(".pad") });
+  const pad = figure.getByRole("application", { name: /^Pen, lifted/ });
   await pad.press("Space");
-  const drawing = page.getByRole("application", { name: /^Pen, drawing/ });
+  const drawing = figure.getByRole("application", { name: /^Pen, drawing/ });
   for (const key of ["ArrowRight", "Shift+ArrowUp", "ArrowLeft"]) await drawing.press(key);
   await drawing.press("Space");
   await expect(page.getByRole("group", { name: "Your drawing, 1 line" })).toBeVisible();
@@ -323,6 +324,37 @@ test("the drawing pad works by keyboard", async ({ page }) => {
   await drawing.press("ArrowDown");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("group", { name: "Your drawing, 2 lines" })).toBeVisible();
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.getByRole("group", { name: "Your drawing, 1 line" })).toBeVisible();
+});
+
+test("the sample class: tick the work, return it, and a change has to be returned again", async ({
+  page,
+}) => {
+  await page.goto("/features");
+  const sample = page.locator(".marking");
+  const ink = sample.locator(".pen-ink path");
+  await sample.getByRole("button", { name: "Mei", exact: true }).click();
+  await expect(ink).toHaveCount(0);
+  const board = sample.locator("svg.drawing");
+  await board.scrollIntoViewIfNeeded();
+  await board.click({ position: { x: 150, y: 120 } });
+  await expect(ink).toHaveCount(1);
+  await sample.getByRole("button", { name: "Return to Mei" }).click();
+  const row = sample.getByRole("row", { name: /^Mei/ });
+  await expect(row).toContainText("3/5");
+
+  await sample.getByRole("button", { name: "Undo" }).click();
+  await expect(ink).toHaveCount(0);
+  await expect(row).toContainText("Turned in");
+  // The other pupils' work is untouched.
+  await sample.getByRole("button", { name: "Leo", exact: true }).click();
+  await expect(ink).toHaveCount(1);
+});
+
+test("the main button explains why it asks for an account", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Start a meeting" }).first().click();
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await expect(page.getByText("Your guests do not: they just open your link.")).toBeVisible();
 });

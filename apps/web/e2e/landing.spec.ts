@@ -63,6 +63,8 @@ test.describe("home page (D-044)", () => {
     await stage(page, 1)
       .getByRole("button", { name: /Blank board/ })
       .click();
+    // To press a button near the pinned board, Playwright may scroll on into the next step.
+    await showStep(page, 1);
     await expect(boardAt(page, 1).getByRole("img", { name: /nothing shaded/ })).toBeVisible();
 
     await showStep(page, 2);
@@ -351,7 +353,7 @@ test.describe("features page samples (D-044)", () => {
     await page.mouse.move(box.x + 140, box.y + 90, { steps: 6 });
     await page.mouse.up();
     await expect(page.getByRole("group", { name: "Your drawing, 1 line" })).toBeVisible();
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
     await expect(pad).toBeVisible();
 
     await page.getByRole("button", { name: "Mei" }).click();

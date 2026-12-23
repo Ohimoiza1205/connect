@@ -336,6 +336,16 @@ The designer's three ideas from round 23, built and looked at on a desktop, a ta
 - **Feedback looked like homework with a small picture added.** The last step now belongs to the teacher: Mrs Hale takes the large place and the drawing moves beside her, with the comment under it. Both boards are still the same element, so the drawing travels.
 - Features has a link from its sample pad to `/draw`.
 
+### Round 25 (2026-12-23): catch up with the app
+
+The app and security tracks built things that the website either did not show or no longer described exactly. Read against their logs and code.
+
+- **Writing on homework.** The sample class on Features now has Tick and Pen on the pupil's work, like the app. Marks go with the points: change one and the work has to be returned again. In Tick mode a finger still scrolls the page, because a board that catches a thumb is a trap on a phone.
+- **"Start a meeting" asked for an account without a word.** Named by three visitors in two rounds. The sign-up page now says that the person who starts needs one and the guests do not. After "Keep your drawing" it says that the drawing becomes the first whiteboard. Both use the line the app already had for people who arrive with a link. Turned down: a page in between, which is one more thing to press.
+- **"Nobody is watching you read this"** left something out since browsers report broken pages (D-061). It now says what is sent, and that it never says who.
+- Features names two new things: handing the pen to one person, and homework that is given out when it is ready.
+- Found by the tests: the new tools did not fit at 200% text on a phone, and two buttons called "Undo" on one page cannot be told apart by ear. Both fixed.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23

@@ -21,6 +21,8 @@ const SLICE_NAMES = ["Top right", "Bottom right", "Bottom left", "Top left"];
 
 type Interactive = {
   tool: "shade" | "pen";
+  /** The pen only marks the place that is tapped, so a finger can still scroll the page. */
+  tap?: boolean;
   onSlice: (i: number) => void;
   onStroke: (points: readonly Point[]) => void;
   onPenDown?: (down: boolean) => void;
@@ -94,7 +96,7 @@ export function Drawing({
     if (e.buttons === 0) return up(e); // released somewhere we could not see
     const p = toBoard(e);
     const last = points.current[points.current.length - 1]!;
-    if (!p || Math.hypot(p.x - last.x, p.y - last.y) < 2.5) return;
+    if (!p || interactive?.tap || Math.hypot(p.x - last.x, p.y - last.y) < 2.5) return;
     points.current.push(p);
     setLive(penPath(points.current));
   }
@@ -102,6 +104,11 @@ export function Drawing({
     if (pointer.current !== e.pointerId) return;
     interactive?.onStroke(points.current);
     reset();
+  }
+  /** The page scrolls under a tap: nothing was meant to be marked. */
+  function cancel(e: PointerEvent) {
+    if (!interactive?.tap) up(e);
+    else if (pointer.current === e.pointerId) reset();
   }
   function reset() {
     pointer.current = null;
@@ -139,7 +146,7 @@ export function Drawing({
     <svg
       ref={svg}
       viewBox={compact ? "28 14 344 412" : "34 14 512 412"}
-      data-pen={pen || undefined}
+      data-pen={(pen && !interactive?.tap) || undefined}
       className="drawing block size-full"
       {...(interactive
         ? { role: "group", "aria-label": plain ? "Blank page" : `Whiteboard: ${scene.board}` }
@@ -292,7 +299,7 @@ export function Drawing({
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
-          onPointerCancel={up}
+          onPointerCancel={cancel}
         />
       ) : null}
 

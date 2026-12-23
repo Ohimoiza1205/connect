@@ -125,7 +125,10 @@ export function Lesson() {
               Video calls with a shared whiteboard and a classroom built in. Free, with no time
               limit.
             </p>
-            <Link href="/sign-up" className="site-button site-button-lg mt-8 max-sm:w-full">
+            <Link
+              href="/sign-up?for=meeting"
+              className="site-button site-button-lg mt-8 max-sm:w-full"
+            >
               Start a meeting
             </Link>
             <div className="mt-7">

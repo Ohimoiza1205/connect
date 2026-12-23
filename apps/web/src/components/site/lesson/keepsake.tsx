@@ -77,7 +77,7 @@ export function Keepsake() {
               </button>
             </>
           ) : (
-            <Link href="/sign-up" className="site-button site-button-lg max-sm:w-full">
+            <Link href="/sign-up?for=meeting" className="site-button site-button-lg max-sm:w-full">
               Start a meeting
             </Link>
           )}

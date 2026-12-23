@@ -32,6 +32,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
         mode="sign-up"
         googleEnabled={Boolean(env.GOOGLE_CLIENT_ID)}
         next={next}
+        toMeet={params.for === "meeting"}
         problem={typeof params.error === "string" ? params.error : undefined}
       />
     </>

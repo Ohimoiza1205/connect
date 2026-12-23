@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 const promises = [
   {
     title: "Nobody is watching you read this.",
-    text: "No third-party scripts, analytics, trackers or ads. Even the fonts and videos come from Connect itself.",
+    text: "No third-party scripts, analytics, trackers or ads. Even the fonts and videos come from Connect itself. If a page breaks, your browser tells our own server which kind of page and what went wrong, never who you are.",
   },
   {
     title: "There is no password to steal.",

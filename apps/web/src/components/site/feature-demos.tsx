@@ -304,12 +304,33 @@ function commentFor(i: number, points: number) {
   return points < 2 ? "Let us look at this one together." : "Nearly. Look at the circle again.";
 }
 
+/** A tick as a teacher writes it, with its corner where the pen came down. */
+const tick = (at: Point): Point[] =>
+  [
+    [-13, -11],
+    [-7, -5],
+    [0, 4],
+    [9, -14],
+    [22, -34],
+  ].map(([x, y]) => ({ x: at.x + x!, y: at.y + y! }));
+const MAX_MARKS = 60;
+/** One piece of work is already ticked, so the board says what it is for. */
+const MARKS: (readonly Point[])[][] = [[tick({ x: 262, y: 312 })], [], []];
+
 /** The teacher's side of the homework from the home page: open work, give points, return it. */
 export function MarkingDemo() {
   const [open, setOpen] = useState(0);
   const [points, setPoints] = useState(FIRST);
   const [returned, setReturned] = useState([false, false, false]);
+  const [marks, setMarks] = useState(MARKS);
+  const [tool, setTool] = useState<"Tick" | "Pen">("Tick");
   const work = WORK[open]!;
+
+  /** Changing anything means it has to be returned again, as in Connect. */
+  function mark(change: (now: (readonly Point[])[]) => (readonly Point[])[]) {
+    setMarks((m) => m.map((v, i) => (i === open ? change(v) : v)));
+    setReturned((r) => r.map((v, i) => (i === open ? false : v)));
+  }
 
   return (
     <figure className="demo">
@@ -342,8 +363,52 @@ export function MarkingDemo() {
           </tbody>
         </table>
         <div className="marking-work">
-          <div className="marking-board">
-            <Drawing scene={scenes.family} slices={work.slices} strokes={[]} compact />
+          <div className="min-w-0">
+            <div className="marking-board">
+              <Drawing
+                scene={scenes.family}
+                slices={work.slices}
+                strokes={marks[open]!.map((points, id) => ({ id, points, d: penPath(points) }))}
+                compact
+                interactive={{
+                  tool: "pen",
+                  tap: tool === "Tick",
+                  onSlice: () => {},
+                  onStroke: (points) =>
+                    mark((now) =>
+                      now.length < MAX_MARKS
+                        ? [...now, tool === "Tick" ? tick(points[points.length - 1]!) : points]
+                        : now,
+                    ),
+                }}
+              />
+            </div>
+            <div
+              role="group"
+              aria-label={`Write on ${work.name}'s whiteboard`}
+              className="mt-2 flex flex-wrap gap-1"
+            >
+              {(["Tick", "Pen"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  className="stage-tool"
+                  aria-pressed={tool === t}
+                  onClick={() => setTool(t)}
+                >
+                  {t}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="stage-tool"
+                aria-label="Undo mark"
+                disabled={marks[open]!.length === 0}
+                onClick={() => mark((now) => now.slice(0, -1))}
+              >
+                Undo
+              </button>
+            </div>
           </div>
           <div>
             <p className="font-semibold">{work.name}&apos;s whiteboard</p>
@@ -375,7 +440,7 @@ export function MarkingDemo() {
         </div>
       </div>
       <figcaption>
-        A sample class. Students see their points and your comment only once you return the work.
+        A sample class. Tick and write on the work itself. Students see it only once you return it.
       </figcaption>
     </figure>
   );

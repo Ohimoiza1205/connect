@@ -39,6 +39,7 @@ export const productAreas: ProductArea[] = [
     items: [
       "Pen, shapes, text and notes",
       "Everyone's pointer, with their name",
+      "Hand the pen to one person while the rest watch",
       "Earlier versions, ready to restore",
       "PDFs and pictures to write on",
       "Save as PNG or SVG",
@@ -53,8 +54,9 @@ export const productAreas: ProductArea[] = [
     items: [
       "Join with a link or class code",
       "Announcements and materials",
-      "Homework with due dates, saved while they write",
+      "Homework with due dates, given out when you are ready",
       "Whiteboards as homework",
+      "Tick and write on handed-in work",
       "Points and written feedback",
       "Private comments",
       "Grades as a spreadsheet",
