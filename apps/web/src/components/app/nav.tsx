@@ -189,6 +189,25 @@ export function MenuLink({ href, label, icon }: Place) {
   );
 }
 
+/** A choice that does something on the page itself. */
+export function MenuButton(props: {
+  onClick: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      data-menu-button
+      disabled={props.disabled}
+      onClick={props.onClick}
+      className={cn(menuItem, "whitespace-nowrap disabled:opacity-45")}
+    >
+      {props.children}
+    </button>
+  );
+}
+
 export function MenuSubmit({ label, icon }: { label: string; icon: AppIconName }) {
   return (
     <button type="submit" className={menuItem}>
@@ -261,6 +280,10 @@ export function Menu({
       {open ? (
         <div
           id={id}
+          // Choosing something closes the list.
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("button[data-menu-button]")) setOpen(false);
+          }}
           className={cn(
             "menu-in absolute z-40 min-w-52 rounded-lg border border-border bg-raised p-1.5 shadow-[0_8px_28px_rgba(20,23,28,0.14)]",
             side === "top" ? "bottom-full mb-2" : "top-full mt-1",

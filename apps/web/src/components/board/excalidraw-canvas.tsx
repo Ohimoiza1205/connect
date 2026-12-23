@@ -51,6 +51,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     let unsynced = 0;
     let status: WebSocketStatus = WebSocketStatus.Connecting;
     let synced = false;
+    let fitted = false;
     const report = () => {
       const s: SyncStatus =
         status === WebSocketStatus.Disconnected
@@ -89,6 +90,14 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
       onSynced: ({ state }) => {
         synced = state;
         report();
+        if (state && !fitted) {
+          fitted = true;
+          // Open on the whole drawing, whatever the size of the screen; never larger than life.
+          requestAnimationFrame(() => {
+            const drawn = api.getSceneElements();
+            if (drawn.length > 0) api.scrollToContent(drawn, { fitToContent: true });
+          });
+        }
       },
       onUnsyncedChanges: ({ number }) => {
         unsynced = number;

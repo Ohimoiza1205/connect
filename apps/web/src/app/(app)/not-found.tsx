@@ -9,7 +9,7 @@ export default function NotFound() {
   return (
     <div className="max-w-lg pt-6 lg:pt-14">
       <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
-        This page is not here for you
+        We could not open this page
       </h1>
       <p className="mt-2 text-text-2">
         It may have been deleted, or you may not have access to it. If someone sent you the link,

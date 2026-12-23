@@ -146,7 +146,7 @@ test("one line becomes a meeting, and settings are found by plain words", async 
   // A page that is gone still looks like the app.
   const gone = await page.goto("/classes/00000000-0000-4000-8000-000000000000");
   expect(gone?.status()).toBe(404);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page is not here for you");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("We could not open this page");
   await page.getByRole("link", { name: "Back to Home" }).click();
   await expect(page).toHaveURL(/\/home$/);
   await p.ctx.close();

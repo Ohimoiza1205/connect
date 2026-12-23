@@ -319,7 +319,7 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-raised p-0 text-text backdrop:bg-black/25 sm:mx-auto sm:mt-[12vh] sm:h-auto sm:max-h-[70vh] sm:max-w-xl sm:rounded-xl sm:border sm:border-border sm:shadow-[0_16px_60px_rgba(20,23,28,0.2)]"
+      className="m-0 h-dvh max-h-none w-full max-w-none bg-raised p-0 text-text backdrop:bg-black/25 sm:mx-auto sm:mt-[12vh] sm:h-fit sm:max-h-[70vh] sm:max-w-xl sm:rounded-xl sm:border sm:border-border sm:shadow-[0_16px_60px_rgba(20,23,28,0.2)]"
     >
       <div className="flex h-full flex-col sm:max-h-[70vh]">
         <div className="flex items-center gap-2 border-b border-border-subtle pr-2 pl-4">
