@@ -1,3 +1,4 @@
+import { problemText } from "@/lib/problem";
 /**
  * Alert rules (SEC-42, ADM 3.8, D-038). Pure: the alerts job gathers the numbers, these rules
  * decide what is worth a person's attention. Thresholds are deliberately simple and can be tuned
@@ -13,6 +14,8 @@ export const ALERT_RULES = {
   jobFailuresPerHour: 3,
   /** Unexpected server errors in one hour. */
   errorsPerHour: 15,
+  /** The same problem reported by browsers in one hour. One network counts for at most 5 of them. */
+  browserReportsPerHour: 6,
   /** A backup is made every day. This leaves room for a late one. */
   backupHours: 30,
   /** Minutes the oldest waiting email may be late. Past this, something is wrong. */
@@ -34,11 +37,36 @@ export type Signals = {
   email: { behindMin: number; failing: boolean; waiting: number };
   /** Pages and requests that failed unexpectedly. */
   errors1h: number;
+  /** Problems that browsers reported, most first. Anyone can send a report. */
+  browserReports: { route: string; what: string; count: number }[];
   /** Hours since the last good backup. Null where backups do not run. */
   backupAgeHours: number | null;
   /** The newest test restore did not work. */
   restoreFailed: boolean;
 };
+
+/**
+ * One problem in several browsers is one problem. Hours are not added up: a network counts for 5 in
+ * each, so 5 before and 5 after the full hour would look like two networks.
+ */
+export function mostReported(
+  rows: { hour: Date; route: string; name: string; count: number }[],
+): Signals["browserReports"] {
+  const hours = new Map<string, { route: string; what: string; count: number }>();
+  for (const r of rows) {
+    const what = r.name.split(", ")[0]!;
+    const key = `${r.hour.getTime()}|${r.route}|${what}`;
+    const seen = hours.get(key);
+    if (seen) seen.count += r.count;
+    else hours.set(key, { route: r.route, what, count: r.count });
+  }
+  const best = new Map<string, { route: string; what: string; count: number }>();
+  for (const h of hours.values()) {
+    const key = `${h.route}|${h.what}`;
+    if ((best.get(key)?.count ?? 0) < h.count) best.set(key, h);
+  }
+  return [...best.values()].sort((a, b) => b.count - a.count);
+}
 
 export type AlertCandidate = {
   kind: string;
@@ -95,6 +123,15 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
       key: "server_errors",
       severity: "warning",
       message: `${s.errors1h} pages or requests failed within an hour.`,
+    });
+  }
+  for (const r of s.browserReports) {
+    if (r.count < ALERT_RULES.browserReportsPerHour) continue;
+    out.push({
+      kind: "browser_reports",
+      key: `browser_reports:${r.route}:${r.what}`,
+      severity: "warning",
+      message: `Browsers reported a problem ${r.count} times within an hour: ${problemText(r.what)}, on ${r.route}.`,
     });
   }
   if (backupLate(s)) {

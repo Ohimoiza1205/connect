@@ -397,6 +397,12 @@ The owner chose to see a hosting plan before anything goes live.
 - Rules for migrations, checked by `src/lib/migrations.test.ts`. No migration.
 - Tests: `e2e/update.spec.ts`, `src/lib/keep-static.test.ts`.
 
+## 2026-12-23: Problems in browsers, round 10 (D-061)
+
+- `src/instrumentation-client.ts`, `src/lib/problem.ts`, `src/lib/report-problem.ts`, `/api/problems`, `src/server/ops/problems.ts`. Hanging up while a call connects no longer ends in "disconnected".
+- New list in Admin, Operations: "Reported by browsers". New alert `browser_reports`. No migration.
+- Tests: `e2e/problems.spec.ts`, `src/lib/problem.test.ts`.
+
 ## 2026-12-23: Website, round 21
 
 - `site.css`: size steps for large monitors that respect the text size setting, a layout for phones held sideways, distances in rem.

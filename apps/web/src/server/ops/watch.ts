@@ -2,6 +2,7 @@ import "server-only";
 import { collabEnv } from "@/lib/env";
 import { roomService } from "../calls/media";
 import { db } from "../db";
+import { BROWSER } from "./errors";
 import { HOURS, watchLines, type Line } from "./watch-rules";
 
 /**
@@ -34,7 +35,10 @@ export async function lastDay(now = new Date()): Promise<{
     }),
     prisma.errorCount.groupBy({
       by: ["hour"],
-      where: { hour: { gte: new Date(since.getTime() - 3_600_000) } },
+      where: {
+        kind: { not: BROWSER },
+        hour: { gte: new Date(since.getTime() - 3_600_000) },
+      },
       _sum: { count: true },
     }),
   ]);
@@ -61,11 +65,17 @@ export async function lastDay(now = new Date()): Promise<{
   };
 }
 
-/** What broke, by place, in the last 24 hours. For the Service page. */
-export async function recentErrors(now = new Date()) {
+/**
+ * What broke, by place, in the last 24 hours. For the Service page. Our own server's errors, or
+ * what browsers reported: those can be made up by anyone, so they are never shown as one list.
+ */
+export async function recentErrors(from: "server" | "browser", now = new Date()) {
   return db().errorCount.groupBy({
     by: ["route", "kind", "name"],
-    where: { lastAt: { gte: new Date(now.getTime() - HOURS * 3_600_000) } },
+    where: {
+      kind: from === "browser" ? BROWSER : { not: BROWSER },
+      lastAt: { gte: new Date(now.getTime() - HOURS * 3_600_000) },
+    },
     _sum: { count: true },
     _max: { lastAt: true, digest: true },
     orderBy: { _sum: { count: "desc" } },

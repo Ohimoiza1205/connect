@@ -70,6 +70,8 @@ test("a class that starts meeting says so to its students, and keeps its notes o
   await teacher.getByRole("button", { name: "Add", exact: true }).click();
   await expect(teacher.getByText("Bring goggles")).toBeVisible();
   await teacher.getByRole("button", { name: "Close panel" }).click();
+  // Alone, "Leave" just leaves. The student has to have arrived.
+  await expect(teacher.getByText("Sam Student").first()).toBeAttached({ timeout: 20_000 });
   await endForEveryone(teacher);
 
   await student.goto(classUrl);

@@ -10,6 +10,8 @@ import { jobStatus } from "@/server/ops/jobs";
 import { alertList, storageStats } from "@/server/ops/operations";
 import { namesFor } from "@/server/admin/queries";
 import { clearsItself } from "@/server/ops/rules";
+import { problemText } from "@/lib/problem";
+import { recentProblems } from "@/server/ops/problems";
 import { recentErrors } from "@/server/ops/watch";
 import { canStaff } from "@/server/policy/staff";
 
@@ -76,11 +78,12 @@ export default async function OperationsPage() {
   const staff = await requireStaff("view_operations");
   const can = (a: Parameters<typeof canStaff>[1]) => canStaff(staff.role, a).allowed;
   const now = new Date();
-  const [checks, jobs, alerts, errors, storage] = await Promise.all([
+  const [checks, jobs, alerts, errors, reports, storage] = await Promise.all([
     allChecks(now),
     jobStatus(now),
     alertList(),
-    recentErrors(now),
+    recentErrors("server", now),
+    recentProblems(now),
     storageStats(),
   ]);
   const names = await namesFor(storage.top.map((t) => t.userId));
@@ -191,6 +194,38 @@ export default async function OperationsPage() {
                   <When date={e._max.lastAt} />
                 </td>
                 <td className="font-mono text-xs">{e._max.digest ?? "None"}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Section>
+
+      <Section title="Reported by browsers (24 hours)">
+        <p className="mb-3 max-w-prose text-sm text-text-2">
+          Pages, calls and whiteboards that failed on the person&apos;s own device, where our server
+          sees nothing. Anyone can send such a report, so one alone proves little.
+        </p>
+        {reports.length === 0 ? (
+          <p className="text-sm text-text-2">None.</p>
+        ) : (
+          <Table head={["Where", "What", "Times", "Last", "Place in our code"]} label="Reports">
+            {reports.map((e) => (
+              <tr key={`${e.route}-${e.name}`}>
+                <td className="font-mono text-xs break-all">{e.route}</td>
+                <td>{problemText(e.name)}</td>
+                <td className="tabular-nums">{e._sum.count}</td>
+                <td>
+                  <When date={e._max.lastAt} />
+                </td>
+                <td className="font-mono text-xs break-all">
+                  {e.at ?? "None"}
+                  {e.code ? (
+                    <details className="mt-1">
+                      <summary>Show the code</summary>
+                      <code>{e.code}</code>
+                    </details>
+                  ) : null}
+                </td>
               </tr>
             ))}
           </Table>

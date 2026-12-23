@@ -1,5 +1,7 @@
 "use client";
 import {
+  ConnectionError,
+  ConnectionErrorReason,
   ConnectionQuality,
   ConnectionState,
   DisconnectReason,
@@ -10,6 +12,7 @@ import {
   type Participant,
 } from "livekit-client";
 import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
+import { reportFailure } from "@/lib/report-problem";
 import { AlonePanel } from "./alone-panel";
 import { Calling, type Other } from "./calling";
 import { ChatPanel, type ChatLine } from "./chat-panel";
@@ -229,6 +232,7 @@ export function InCall(props: {
 
   useEffect(() => {
     let alive = true;
+    let joined = false;
     const update = () => alive && refresh();
     room
       .on(RoomEvent.ParticipantConnected, (p) => {
@@ -466,7 +470,10 @@ export function InCall(props: {
         if (reason === DisconnectReason.PARTICIPANT_REMOVED) onLeave("removed");
         else if (reason === DisconnectReason.ROOM_DELETED) onLeave("ended");
         else if (reason === DisconnectReason.CLIENT_INITIATED) onLeave("left");
-        else onLeave("error");
+        else {
+          if (joined) reportFailure("call_dropped");
+          onLeave("error");
+        }
       });
 
     let awaySince = 0;
@@ -503,6 +510,7 @@ export function InCall(props: {
     async function start() {
       try {
         await room.connect(props.admitted.url, props.admitted.token);
+        joined = true;
         if (room.remoteParticipants.size > 0) setHadCompany(true);
         if (!inBreakout && boardIsOpen(room.metadata)) setBoardOpen(true);
         setAnnounce(inBreakout ? `You are in Room ${breakout.room}` : "You are in the meeting");
@@ -532,8 +540,13 @@ export function InCall(props: {
           setRememberEffect(true);
         }
         update();
-      } catch {
-        if (alive) onLeave("error");
+      } catch (e) {
+        if (!alive) return;
+        const why = e instanceof ConnectionError ? e.reason : null;
+        // They hung up before the call had started.
+        if (why === ConnectionErrorReason.Cancelled) return onLeave("left");
+        if (why !== ConnectionErrorReason.LeaveRequest) reportFailure("call_connect");
+        onLeave("error");
       }
     }
     void start();
@@ -589,13 +602,42 @@ export function InCall(props: {
     (input ?? aside.current?.querySelector("h2"))?.focus();
   }, [panel]);
 
+  // Someone sends sound or a picture, and it does not get here. The call looks fine to our server,
+  // so only this page can tell (D-061). Two looks in a row: a track takes a moment to arrive.
+  useEffect(() => {
+    let missing = new Set<string>();
+    const timer = setInterval(() => {
+      const now = new Set<string>();
+      if (room.state === ConnectionState.Connected) {
+        for (const p of room.remoteParticipants.values()) {
+          for (const t of p.trackPublications.values()) {
+            // A picture may rest while nobody sees it. Sound never stops: silence is sent too.
+            const nothing =
+              !t.track || (t.kind === Track.Kind.Audio && t.track.currentBitrate === 0);
+            if (t.isDesired && !t.isMuted && nothing) now.add(t.trackSid);
+          }
+        }
+      }
+      if ([...now].some((sid) => missing.has(sid))) reportFailure("call_silent");
+      missing = now;
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [room]);
+
   // Keep the chosen background on the camera, also after the camera is turned off and on.
   const cameraTrack = room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
   useEffect(() => {
     if (!cameraTrack || !effectsSupported()) return;
-    applyEffect(cameraTrack, effect).catch(() =>
-      setEffectError("Background effects could not start on this device."),
-    );
+    let current = true;
+    applyEffect(cameraTrack, effect).catch((e: unknown) => {
+      setEffectError("Background effects could not start on this device.");
+      // Turning the camera off or leaving meanwhile also ends up here, and is no failure.
+      const stopped = e instanceof Error && e.name === "TrackInvalidError";
+      if (current && !stopped) reportFailure("camera_effect");
+    });
+    return () => {
+      current = false;
+    };
   }, [cameraTrack, effect]);
 
   // One tip per call, never in the first two minutes or while the person is talking (D-026).

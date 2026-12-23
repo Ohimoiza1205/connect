@@ -626,13 +626,28 @@ Architecture and product decision records. Newest decisions take precedence over
 
 **Measured** on the local copy, one page every 0.2 seconds: no failed request, longest wait 1.5 seconds.
 
+### D-061: Browsers report what breaks in them, and nothing else
+
+**Problem.** Connect counted only its own server's errors. A page that breaks in one browser, a call that stays silent or a whiteboard that never connects looks fine to the server. In a small beta people do not write in: they leave.
+
+**Decision.**
+
+1. The browser reports to our own server (`/api/problems`), not to an outside service. No new dependency, no other company involved.
+2. A report holds the kind of page (`/classes/[id]`), the type of error, the line in our own code and the browser's name and main version. Never the message, the address, the account or a cookie. Five failures that throw no error are reported by name: a call that did not connect, a call that was cut off, someone's sound or picture that did not arrive, a whiteboard without a connection for 30 seconds, a camera background that did not start.
+3. The server trusts none of it. Each part is looked up in a fixed list (`src/lib/problem.ts`) and becomes "Other" or "[id]" when it is not there. A test compares the list with the pages that exist. The place in our code is kept only when our server has that file; Admin shows the code around it, because the scripts are made small and a line number alone leads nowhere.
+4. One network counts at most 5 times an hour for one problem and 20 times in all, and one hour holds at most 50 different problems. The alert needs 6 reports of the same problem in one clock hour, in any browser, so one network alone cannot raise it. At most 3 such alerts are open at a time. The price: a fault that only one school has shows in the list, but raises no alert.
+5. Not reported, because nothing of ours is broken: a lost connection, an update while the page was open, an error that starts in a browser extension, a page changed by a translator before it was read (React repairs that).
+6. Admin shows these reports in a list of their own, says that they are not verified, and keeps them out of the service history.
+
+**Rejected.** Sentry and similar (another company receives data about children, and session details are hard to keep out). Keeping the message or the full trace (they hold names and typed words). Counting people affected (needs an identity). Reports about slow pages (no question of the owner that they would answer yet).
+
 ### D-062 A press before the page is ready counts
 
 - **Date:** 2026-12-23
 - **Status:** Accepted (autonomous website work)
 - **Context:** On a weak phone with a weak connection the words of a page are there after 3 seconds and its scripts after 6 to 10. A button pressed in between did nothing. "Create account" was worse: the browser sent the form itself, the page loaded again and the email address was gone.
 - **Decision:** A small script at the top of every page (`apps/web/src/components/early`) remembers the last press and what was typed until React listens, shows the button as busy, and carries it out once. Links and forms that work without scripts are left to the browser.
-  - Only the last press counts, only for 30 seconds, and only if the button is still there. Pressing twice out of impatience does it once.
+  - Only the last press counts, only for 20 seconds, and only if the button is still there. Pressing twice out of impatience does it once.
   - It runs with the page's nonce, so the content security policy is unchanged. Nothing is stored or sent.
 - **Rejected:** Buttons that look switched off until the page is ready: honest, but it makes everyone wait and hides the page's purpose. Making every form work without scripts: right for joining with a code, which already does, but sign-up needs steps on one page.
 - **Consequence:** A new form that is sent by hand needs nothing extra. Give a button that is not for sending `type="button"`, as before.

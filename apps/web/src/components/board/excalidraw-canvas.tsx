@@ -4,6 +4,7 @@
  * D-029). Loaded only on board pages and when a board is opened in a call, because Excalidraw is
  * large. Fonts load from our own site (/vendor/excalidraw), never a CDN.
  */
+import { reportFailure } from "@/lib/report-problem";
 import { SignedOut } from "./types";
 import { CaptureUpdateAction, Excalidraw, MainMenu } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
@@ -84,6 +85,15 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
       if (unsent && !readOnly) e.preventDefault();
     };
     window.addEventListener("beforeunload", onLeaving);
+
+    // Half a minute without the board while the page is looked at: tell us (D-061). Counted in
+    // steps, so that a laptop that slept does not count.
+    let without = 0;
+    const watch = setInterval(() => {
+      const waiting = !synced && !signedOut && document.visibilityState === "visible";
+      without = waiting && navigator.onLine ? without + 1 : 0;
+      if (without === 6) reportFailure("board_sync");
+    }, 5000);
 
     const provider = new HocuspocusProvider({
       url: firstTicket.url,
@@ -193,6 +203,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
 
     return () => {
       closed = true;
+      clearInterval(watch);
       window.removeEventListener("beforeunload", onLeaving);
       clearTimeout(follow);
       yElements.unobserveDeep(onRemote);
