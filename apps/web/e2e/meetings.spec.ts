@@ -103,7 +103,7 @@ test("scheduling sends calendar invites and the lobby rules apply (D-025)", asyn
   await guestPage.goto(`/m/${code}`);
   await expect(guestPage.getByLabel("Your name")).toBeVisible();
   await expect(guestPage.getByRole("button", { name: "Ask to join" })).toBeVisible();
-  await expect(guestPage.getByText("Planning review")).toBeVisible();
+  await expect(guestPage.getByRole("heading", { name: "Planning review" })).toBeVisible();
   await expect(guestPage.getByText(invitee.email)).toHaveCount(0);
 
   // Cancelling tells invitees and closes the link.

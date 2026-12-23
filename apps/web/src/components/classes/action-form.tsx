@@ -11,11 +11,13 @@ export function ActionForm({
   action,
   children,
   className,
+  id,
   resetOnSuccess = true,
 }: {
   action: (prev: FormResult, data: FormData) => Promise<FormResult>;
   children: ReactNode;
   className?: string;
+  id?: string;
   resetOnSuccess?: boolean;
 }) {
   const [state, run] = useActionState(action, {});
@@ -24,7 +26,7 @@ export function ActionForm({
     if (state.ok && resetOnSuccess) ref.current?.reset();
   }, [state, resetOnSuccess]);
   return (
-    <form ref={ref} action={run} className={className}>
+    <form ref={ref} id={id} action={run} className={className}>
       {children}
       {state.error ? (
         <p role="alert" className="text-sm text-danger">

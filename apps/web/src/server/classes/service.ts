@@ -4,11 +4,17 @@ import type { Classroom, ClassMember } from "@/generated/prisma/client";
 import { serverEnv } from "@/lib/env";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { db } from "../db";
-import { classInviteEmail, sendEmail } from "../mail";
+import { queueEmails } from "../email/outbox";
+import { classInviteEmail } from "../mail";
 import { newMeetingCode } from "../meetings/code";
 import { canInClass, type ClassAction, type ClassRole } from "../policy";
 import { closeSubjectConnections } from "../boards/collab";
-import { closeMeeting, revokeMeetingAccess } from "../calls/live";
+import {
+  closeMeeting,
+  closeMeetingBoards,
+  deletingMeetings,
+  revokeMeetingAccess,
+} from "../calls/live";
 import { roomService } from "../calls/media";
 import { newClassCode } from "./code";
 
@@ -67,10 +73,30 @@ export async function classFor(
   return decision.allowed ? view : null;
 }
 
+/**
+ * Work waiting for a grade from this teacher, per assignment, oldest due first. Counts only
+ * students who are still in the class: nobody can grade the others, so they must not be asked to.
+ */
+export async function waitingForGrade(teacherId: string, take = 300) {
+  return db().$queryRaw<
+    { id: string; title: string; classId: string; className: string; count: number }[]
+  >`
+    SELECT a.id, a.title, a."classId", c.name AS "className", count(*)::int AS count
+    FROM "class_member" t
+    JOIN "classroom" c ON c.id = t."classId" AND c."archivedAt" IS NULL
+    JOIN "assignment" a ON a."classId" = c.id
+    JOIN "submission" s ON s."assignmentId" = a.id AND s.state = 'turned_in'
+    JOIN "class_member" m
+      ON m."classId" = c.id AND m."userId" = s."studentId" AND m.role = 'student' AND m.state = 'active'
+    WHERE t."userId" = ${teacherId} AND t.state = 'active' AND t.role <> 'student'
+    GROUP BY a.id, c.id
+    ORDER BY a."dueAt" NULLS LAST, a.id
+    LIMIT ${take}`;
+}
+
 /** What is next in each class: the student's nearest due work, or work waiting for a grade. */
 export async function classNews(userId: string, now = new Date()) {
   const prisma = db();
-  const active = { archivedAt: null, members: { some: { userId, state: "active" } } };
   const [due, toGrade] = await Promise.all([
     prisma.assignment.findMany({
       where: {
@@ -85,20 +111,7 @@ export async function classNews(userId: string, now = new Date()) {
       take: 300,
       select: { classId: true, title: true, dueAt: true },
     }),
-    prisma.assignment.findMany({
-      where: {
-        classroom: {
-          ...active,
-          members: { some: { userId, state: "active", role: { not: "student" } } },
-        },
-        submissions: { some: { state: "turned_in" } },
-      },
-      take: 300,
-      select: {
-        classId: true,
-        _count: { select: { submissions: { where: { state: "turned_in" } } } },
-      },
-    }),
+    waitingForGrade(userId),
   ]);
   const news = new Map<string, { due?: { title: string; at: Date }; toGrade: number }>();
   const of = (id: string) => {
@@ -106,7 +119,7 @@ export async function classNews(userId: string, now = new Date()) {
     return news.get(id)!;
   };
   for (const a of due) of(a.classId).due ??= { title: a.title, at: a.dueAt! };
-  for (const a of toGrade) of(a.classId).toGrade += a._count.submissions;
+  for (const a of toGrade) of(a.classId).toGrade += a.count;
   return news;
 }
 
@@ -239,19 +252,18 @@ export async function inviteByEmail(
       update: { role, tokenHash: sha256(token), invitedById: inviter.id, expiresAt },
     });
     const link = new URL(`/classes/invite/${token}`, serverEnv().APP_URL).toString();
-    try {
-      await sendEmail(
-        classInviteEmail(email, {
+    await queueEmails([
+      {
+        kind: "class_invite",
+        email: classInviteEmail(email, {
           className: view.classroom.name,
           teacher: inviter.name,
           role,
           link,
         }),
-      );
-      sent++;
-    } catch (error) {
-      console.error("class invite email could not be sent", error);
-    }
+      },
+    ]);
+    sent++;
   }
   return sent;
 }
@@ -365,7 +377,7 @@ export async function transferOwnership(c: Classroom, toUserId: string): Promise
     where: { classId_userId: { classId: c.id, userId: toUserId } },
   });
   if (!target || target.role !== "coteacher" || target.state !== "active") return false;
-  return prisma.$transaction(async (tx) => {
+  const done = await prisma.$transaction(async (tx) => {
     // Claimed first: a class handed to two people at the same moment goes to exactly one.
     const claimed = await tx.classroom.updateMany({
       where: { id: c.id, ownerId: c.ownerId },
@@ -379,9 +391,16 @@ export async function transferOwnership(c: Classroom, toUserId: string): Promise
     });
     if (c.meetingId) {
       await tx.meeting.update({ where: { id: c.meetingId }, data: { hostId: toUserId } });
+      // The class meeting's whiteboard belongs to the class too, not to whoever started it.
+      await tx.board.updateMany({
+        where: { meetingId: c.meetingId },
+        data: { ownerId: toUserId },
+      });
     }
     return true;
   });
+  if (done && c.meetingId) await closeMeetingBoards(c.meetingId);
+  return done;
 }
 
 export async function setArchived(classId: string, archived: boolean) {
@@ -396,24 +415,19 @@ export async function setArchived(classId: string, archived: boolean) {
 /** Deletes the class with its posts, materials and uploaded files. */
 export async function deleteClass(c: Classroom) {
   const prisma = db();
-  if (c.meetingId) {
-    const meeting = await prisma.meeting.findUnique({
-      where: { id: c.meetingId },
-      select: { id: true, breakoutCount: true },
-    });
-    if (meeting) await closeMeeting(meeting);
-  }
   const files = await prisma.classMaterial.findMany({
     where: { classId: c.id, fileId: { not: null } },
     select: { fileId: true },
   });
-  await prisma.$transaction([
-    prisma.storedFile.deleteMany({
-      where: { id: { in: files.map((f) => f.fileId).filter((x): x is string => Boolean(x)) } },
-    }),
-    prisma.classroom.delete({ where: { id: c.id } }),
-    ...(c.meetingId ? [prisma.meeting.delete({ where: { id: c.meetingId } })] : []),
-  ]);
+  await deletingMeetings({ id: c.meetingId ?? "" }, () =>
+    prisma.$transaction([
+      prisma.storedFile.deleteMany({
+        where: { id: { in: files.map((f) => f.fileId).filter((x): x is string => Boolean(x)) } },
+      }),
+      prisma.classroom.delete({ where: { id: c.id } }),
+      ...(c.meetingId ? [prisma.meeting.delete({ where: { id: c.meetingId } })] : []),
+    ]),
+  );
 }
 
 // Stream (CLS-04, COM-02)
@@ -582,7 +596,9 @@ export async function fileForMember(fileId: string, userId: string) {
       attachment: { select: { assignment: { select: { classId: true } } } },
       submissionItem: {
         select: {
-          submission: { select: { studentId: true, assignment: { select: { classId: true } } } },
+          submission: {
+            select: { studentId: true, state: true, assignment: { select: { classId: true } } },
+          },
         },
       },
       directMessage: {
@@ -604,8 +620,9 @@ export async function fileForMember(fileId: string, userId: string) {
   const view = await classForMember(classId, userId);
   if (!view) return null;
   if (file.submissionItem) {
-    const own = file.submissionItem.submission.studentId === userId;
-    if (!own && view.role === "student") return null;
+    const { studentId, state } = file.submissionItem.submission;
+    // Teachers see work once it is turned in, never while the student is still on it.
+    if (studentId !== userId && (view.role === "student" || state === "draft")) return null;
   }
   return file;
 }

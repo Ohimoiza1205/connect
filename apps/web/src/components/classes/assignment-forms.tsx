@@ -111,104 +111,6 @@ export function DeleteAssignmentForm({ action }: { action: Action }) {
   );
 }
 
-/** A student's typed answer, saved or handed in with the same form (ASG-02). */
-export function WorkForm({
-  action,
-  text,
-  editable,
-  mayTurnIn,
-  hasWork,
-}: {
-  action: Action;
-  text: string;
-  editable: boolean;
-  mayTurnIn: boolean;
-  hasWork: boolean;
-}) {
-  return (
-    <ActionForm action={action} className="space-y-3" resetOnSuccess={false}>
-      <Field label="Your answer (optional)" htmlFor="work-text">
-        <textarea
-          id="work-text"
-          name="text"
-          rows={5}
-          maxLength={20000}
-          className={area}
-          defaultValue={text}
-          readOnly={!editable}
-        />
-      </Field>
-      {editable ? (
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" name="intent" value="turn_in" disabled={!mayTurnIn}>
-            {hasWork ? "Turn in" : "Mark as done"}
-          </Button>
-          <Button type="submit" name="intent" value="save" variant="secondary">
-            Save answer
-          </Button>
-        </div>
-      ) : null}
-    </ActionForm>
-  );
-}
-
-/** Grade and feedback for one student (ASG-04). "Return" shows both to the student. */
-export function GradeForm({
-  action,
-  points,
-  grade,
-  feedback,
-  more = false,
-}: {
-  action: Action;
-  /** Other students are waiting for a grade. */
-  more?: boolean;
-  points: number | null;
-  grade: string;
-  feedback: string;
-}) {
-  return (
-    <ActionForm action={action} className="max-w-xl space-y-3" resetOnSuccess={false}>
-      {points !== null ? (
-        <Field label={`Grade (out of ${points})`} htmlFor="grade">
-          <TextInput
-            id="grade"
-            name="grade"
-            inputMode="decimal"
-            className="max-w-32"
-            defaultValue={grade}
-          />
-        </Field>
-      ) : (
-        <p className="text-text-2">This assignment has no points.</p>
-      )}
-      <Field label="Feedback (optional)" htmlFor="feedback">
-        <textarea
-          id="feedback"
-          name="feedback"
-          rows={4}
-          maxLength={10000}
-          className={area}
-          defaultValue={feedback}
-        />
-      </Field>
-      <div className="flex flex-wrap gap-2">
-        {more ? (
-          <Button type="submit" name="intent" value="return_next">
-            Return and open next
-          </Button>
-        ) : null}
-        <Button type="submit" name="intent" value="return" variant={more ? "secondary" : "primary"}>
-          Return to student
-        </Button>
-        <Button type="submit" name="intent" value="save" variant="secondary">
-          Save draft
-        </Button>
-      </div>
-    </ActionForm>
-  );
-}
-
 export function PrivateCommentForm({ action }: { action: Action }) {
   return (
     <ActionForm action={action} className="space-y-2">
@@ -222,49 +124,13 @@ export function PrivateCommentForm({ action }: { action: Action }) {
   );
 }
 
-export function WorkLinkForm({ action }: { action: Action }) {
+/** One press reminds every student whose work is missing. */
+export function RemindForm({ action }: { action: () => Promise<FormResult> }) {
   return (
-    <ActionForm action={action} className="max-w-xl space-y-3">
-      <Field label="Web address" htmlFor="work-url">
-        <TextInput id="work-url" name="url" required placeholder="https://" inputMode="url" />
-      </Field>
-      <Button type="submit" variant="secondary">
-        Add link
-      </Button>
-    </ActionForm>
-  );
-}
-
-/** Hand in a copy of a whiteboard the student already has, or of a meeting they were in. */
-export function CopyBoardForm({
-  action,
-  boards,
-}: {
-  action: Action;
-  boards: { id: string; title: string }[];
-}) {
-  return (
-    <ActionForm action={action} className="max-w-xl space-y-3">
-      <Field
-        label="Copy one of your whiteboards"
-        htmlFor="copy-board"
-        hint="Includes whiteboards from meetings you were in. The first one stays as it is."
-      >
-        <select
-          id="copy-board"
-          name="boardId"
-          className="h-12 w-full rounded-lg border border-border-strong bg-raised px-3.5"
-        >
-          {boards.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.title}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Button type="submit" variant="secondary">
-        Add a copy
-      </Button>
+    <ActionForm action={action} className="flex flex-wrap items-center gap-3">
+      <button type="submit" className="min-h-11 font-medium text-accent hover:underline">
+        Remind them
+      </button>
     </ActionForm>
   );
 }

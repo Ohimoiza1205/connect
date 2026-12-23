@@ -40,6 +40,21 @@ async function* startingMeetings(now: Date, soon: Date) {
 }
 
 /**
+ * Do something once for a key. When it fails the key is given back, so the next minute tries again
+ * instead of the reminder being lost. The work must be safe to repeat.
+ */
+export async function onceDone(key: string, work: () => Promise<unknown>): Promise<boolean> {
+  if (!(await once(key))) return false;
+  try {
+    await work();
+  } catch (error) {
+    await db().reminderSent.deleteMany({ where: { key } });
+    throw error;
+  }
+  return true;
+}
+
+/**
  * Reminders before meetings and due work, then clean-up. Safe to run every minute from several
  * places at once: each reminder is claimed in the database before it is sent.
  */
@@ -60,26 +75,29 @@ export async function runReminders(now = new Date()) {
       3,
     ).filter((s) => s.getTime() > now.getTime());
     for (const start of starts) {
-      if (!(await once(`meeting:${m.id}:${start.toISOString()}`))) continue;
-      // Someone invited before they had an account is found by the address the invite went to.
-      const byEmail = m.invites.filter((i) => !i.userId).map((i) => i.email);
-      const joined = byEmail.length
-        ? await prisma.user.findMany({
-            where: { email: { in: byEmail }, emailVerified: true, status: "active" },
-            select: { id: true },
-          })
-        : [];
-      const people = new Set([
-        m.hostId,
-        ...m.invites.flatMap((i) => (i.userId ? [i.userId] : [])),
-        ...joined.map((u) => u.id),
-      ]);
-      await notify([...people], {
-        type: "meeting_reminder",
-        title: `${m.title} starts ${untilText(start.getTime() - now.getTime())}`,
-        href: `/m/${m.code}`,
+      const told = await onceDone(`meeting:${m.id}:${start.toISOString()}`, async () => {
+        // Someone invited before they had an account is found by the address the invite went to.
+        const byEmail = m.invites.filter((i) => !i.userId).map((i) => i.email);
+        const joined = byEmail.length
+          ? await prisma.user.findMany({
+              where: { email: { in: byEmail }, emailVerified: true, status: "active" },
+              select: { id: true },
+            })
+          : [];
+        const people = new Set([
+          ...m.invites.flatMap((i) => (i.userId ? [i.userId] : [])),
+          ...joined.map((u) => u.id),
+        ]);
+        const reminder = {
+          type: "meeting_reminder" as const,
+          title: `${m.title} starts ${untilText(start.getTime() - now.getTime())}`,
+          href: `/m/${m.code}`,
+        };
+        // Named as coming from the host, so people who blocked them are left alone.
+        await notify([...people], { ...reminder, actorId: m.hostId });
+        await notify([m.hostId], reminder);
       });
-      meetings++;
+      if (told) meetings++;
     }
   }
 
@@ -95,22 +113,23 @@ export async function runReminders(now = new Date()) {
     take: 2000,
   });
   for (const a of dueSoon) {
-    if (!(await once(`due:${a.id}:${a.dueAt!.toISOString()}`))) continue;
     const done = new Set(a.submissions.map((s) => s.studentId));
     const students = await prisma.classMember.findMany({
       where: { classId: a.classId, role: "student", state: "active" },
       select: { userId: true },
     });
-    await notify(
-      students.map((s) => s.userId).filter((id) => !done.has(id)),
-      {
-        type: "deadline_reminder",
-        title: `${a.title} is due ${untilText(a.dueAt!.getTime() - now.getTime())}`,
-        body: `${a.classroom.name}. You have not turned it in yet.`,
-        href: `/classes/${a.classId}/assignments/${a.id}`,
-      },
+    const told = await onceDone(`due:${a.id}:${a.dueAt!.toISOString()}`, () =>
+      notify(
+        students.map((s) => s.userId).filter((id) => !done.has(id)),
+        {
+          type: "deadline_reminder",
+          title: `${a.title} is due ${untilText(a.dueAt!.getTime() - now.getTime())}`,
+          body: `${a.classroom.name}. You have not turned it in yet.`,
+          href: `/classes/${a.classId}/assignments/${a.id}`,
+        },
+      ),
     );
-    due++;
+    if (told) due++;
   }
 
   // Clean-up: calls that were never answered, old notifications and reminder keys.

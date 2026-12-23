@@ -3,6 +3,8 @@ import { collabEnv, serverEnv } from "@/lib/env";
 import { signInternal } from "../boards/token";
 import { roomService } from "../calls/media";
 import { db } from "../db";
+import { emailState } from "../email/outbox";
+import { ALERT_RULES } from "./rules";
 
 export type CheckState = "ok" | "down" | "late" | "not_configured";
 export type Check = {
@@ -120,7 +122,8 @@ export async function checkJobs(now = new Date()): Promise<Check> {
   }
 }
 
-export function checkEmail(): Check {
+/** Email: set up, going out, and not piling up. */
+export async function checkEmail(now = new Date()): Promise<Check> {
   const env = serverEnv();
   if (env.EMAIL_TRANSPORT === "outbox") {
     return {
@@ -130,17 +133,31 @@ export function checkEmail(): Check {
       detail: "development outbox, nothing is sent",
     };
   }
-  return env.SMTP_URL
-    ? { name: "email", label: "Email", state: "ok", detail: "SMTP configured" }
-    : { name: "email", label: "Email", state: "not_configured" };
+  if (!env.SMTP_URL) return { name: "email", label: "Email", state: "not_configured" };
+  try {
+    const s = await emailState(now);
+    const base = { name: "email", label: "Email" };
+    if (s.failing) return { ...base, state: "down", detail: "the last emails could not be sent" };
+    if (s.behindMin >= ALERT_RULES.emailBehindMin) {
+      return { ...base, state: "late", detail: `${s.waiting} emails waiting` };
+    }
+    return {
+      ...base,
+      state: "ok",
+      detail: s.waiting ? `${s.waiting} waiting to go out` : undefined,
+    };
+  } catch {
+    return { name: "email", label: "Email", state: "down" };
+  }
 }
 
 export async function allChecks(now = new Date()) {
-  const [database, media, collab, jobs] = await Promise.all([
+  const [database, media, collab, jobs, email] = await Promise.all([
     checkDatabase(),
     checkMedia(),
     checkCollab(),
     checkJobs(now),
+    checkEmail(now),
   ]);
-  return { database, media, collab, jobs, email: checkEmail() };
+  return { database, media, collab, jobs, email };
 }

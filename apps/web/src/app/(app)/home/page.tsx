@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { KeepFresh } from "@/components/app/keep-fresh";
 import { Avatar } from "@/components/app/avatar";
 import { AppIcon, type AppIconName } from "@/components/app/icons";
 import { DayLine, NextUpPanel } from "@/components/app/today";
@@ -76,6 +77,7 @@ export default async function HomePage() {
 
       <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
         <div>
+          <KeepFresh until={home.staleAt} />
           <h1 className="mb-6 text-base font-medium text-text-2">
             <time dateTime={now.toISOString()}>{date}</time>
           </h1>

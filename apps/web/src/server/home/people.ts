@@ -94,7 +94,7 @@ const facts = (meId: string) => ({
 const sharedWith = (meId: string) => ({
   where: {
     state: "active",
-    classroom: { members: { some: { userId: meId, state: "active" } } },
+    classroom: { archivedAt: null, members: { some: { userId: meId, state: "active" } } },
   },
   select: { id: true },
   take: 1,

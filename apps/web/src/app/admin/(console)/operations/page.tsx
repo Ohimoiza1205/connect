@@ -30,6 +30,11 @@ const JOB_NAMES: Record<string, string> = {
   tick: "Every minute: reminders and account erasure",
   alerts: "Every 5 minutes: alerts",
   retention: "Every hour: deleting old data",
+  access: "Every minute: check who is in calls",
+  email: "Every minute: send waiting email",
+  erasure: "Every minute: delete accounts that are due",
+  backup: "Every day: database backup (production server)",
+  restore_check: "Every week: test restore of the backup",
   signup_digest: "Every day: sign-up summary",
 };
 

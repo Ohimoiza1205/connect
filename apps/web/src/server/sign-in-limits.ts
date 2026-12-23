@@ -17,8 +17,19 @@ export const TRIES_PER_TEN_MINUTES = 15;
 export const codeKeyPrefix = (email: string) => `code:${sha256(normaliseEmail(email))}:`;
 
 /** Whether to send a new code now. When false, the last emailed code keeps working. */
-export async function maySendCode(email: string, ip: string | null): Promise<boolean> {
+export async function maySendCode(
+  email: string,
+  ip: string | null,
+  device: string | null = null,
+): Promise<boolean> {
   const prefix = codeKeyPrefix(email);
+  if (device) {
+    // A browser this person signed in with before has its own allowance (known-device.ts).
+    return (
+      (await consume(`${prefix}gap:${device}`, 1, CODE_GAP_SECONDS)) &&
+      (await consume(`${prefix}hour:${device}`, CODES_PER_HOUR, 3600))
+    );
+  }
   const net = networkKey(ip);
   return (
     (await consume(`${prefix}gap:${net}`, 1, CODE_GAP_SECONDS)) &&
@@ -28,6 +39,14 @@ export async function maySendCode(email: string, ip: string | null): Promise<boo
 }
 
 /** Whether this network may try another code for this address. */
-export async function mayTryCode(email: string, ip: string | null): Promise<boolean> {
-  return consume(`${codeKeyPrefix(email)}try:${networkKey(ip)}`, TRIES_PER_TEN_MINUTES, 600);
+export async function mayTryCode(
+  email: string,
+  ip: string | null,
+  device: string | null = null,
+): Promise<boolean> {
+  return consume(
+    `${codeKeyPrefix(email)}try:${device ?? networkKey(ip)}`,
+    TRIES_PER_TEN_MINUTES,
+    600,
+  );
 }

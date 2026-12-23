@@ -1,0 +1,77 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { CallIcon } from "./icons";
+
+export type ChatLine = { id: string; from: string; text: string; at: Date; mine: boolean };
+
+export function ChatPanel({
+  lines,
+  onSend,
+  canSend,
+}: {
+  lines: ChatLine[];
+  onSend: (text: string) => Promise<void>;
+  canSend: boolean;
+}) {
+  const [text, setText] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [lines.length]);
+  const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+  return (
+    <>
+      <div
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4"
+        tabIndex={0}
+        role="log"
+        aria-label="Messages"
+      >
+        <p className="text-xs text-[#9aa0a6]">
+          Messages are only seen by people in the call and are not saved after it ends.
+        </p>
+        {lines.map((l) => (
+          <div key={l.id}>
+            <p className="text-xs">
+              <span className="font-semibold">{l.from}</span>{" "}
+              <span className="text-[#9aa0a6]">{time.format(l.at)}</span>
+            </p>
+            <p className="text-sm break-words whitespace-pre-wrap text-[#dadce0]">{l.text}</p>
+          </div>
+        ))}
+        <div ref={end} />
+      </div>
+      {!canSend ? (
+        <p className="p-3 text-sm text-[#bdc1c6]">The host has turned off chat for participants.</p>
+      ) : null}
+      <form
+        hidden={!canSend}
+        className="flex gap-2 p-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void onSend(text);
+          setText("");
+        }}
+      >
+        <label htmlFor="chat-input" className="sr-only">
+          Message everyone
+        </label>
+        <input
+          id="chat-input"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={2000}
+          placeholder="Send a message to everyone"
+          className="h-10 min-w-0 flex-1 rounded-md border border-[#44474c] bg-[#1b1c1f] px-3 text-sm text-white placeholder:text-[#9aa0a6]"
+        />
+        <button
+          type="submit"
+          aria-label="Send"
+          className="grid size-10 place-items-center rounded-md text-[#bdc1c6] hover:bg-white/10"
+        >
+          <CallIcon name="send" size={18} />
+        </button>
+      </form>
+    </>
+  );
+}

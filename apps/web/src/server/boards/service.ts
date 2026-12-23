@@ -1,10 +1,10 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import * as Y from "yjs";
-import type { Board } from "@/generated/prisma/client";
+import type { Board, Prisma } from "@/generated/prisma/client";
 import type { KeptDrawing } from "@/lib/kept-drawing";
 import { db } from "../db";
-import { effectiveRole } from "../calls/rules";
+import { effectiveRole, meetingIsOpen } from "../calls/rules";
 import {
   boardRoleFor,
   canOnBoard,
@@ -113,11 +113,35 @@ export async function createBoard(ownerId: string, title?: string): Promise<Boar
   });
 }
 
-/** Meetings whose board this person may keep a copy of: they were in the call. */
-const wasThere = (userId: string) => ({
-  meeting: {
-    attendees: { some: { userId, state: { in: ["admitted", "ended"] } } },
-  },
+/**
+ * Meetings whose board this person may keep a copy of: they were in the call, and for a class
+ * meeting they are still in the class.
+ */
+const wasThere = (userId: string) =>
+  ({
+    meeting: {
+      attendees: { some: { userId, state: { in: ["admitted", "ended"] } } },
+      OR: [
+        { classroom: { is: null } },
+        { classroom: { is: { members: { some: { userId, state: "active" } } } } },
+      ],
+    },
+  }) satisfies Prisma.BoardWhereInput;
+
+/** The last drawing is written a moment after the call closes. */
+const SAVE_MARGIN_MS = 2 * 60_000;
+
+/**
+ * Until when this person saw the board: null while they may still see it live. Someone from an
+ * earlier session gets the board as it was then, not what the host added since.
+ */
+function sawUntil(attendees: { state: string; updatedAt: Date }[]): Date | null {
+  const a = attendees[0];
+  return a?.state === "ended" ? new Date(a.updatedAt.getTime() + SAVE_MARGIN_MS) : null;
+}
+
+const theirPlace = (userId: string) => ({
+  select: { attendees: { where: { userId }, select: { state: true, updatedAt: true } } },
 });
 
 /** Boards a person can copy: their own, and those of meetings they were in. */
@@ -132,10 +156,16 @@ export async function copyableBoards(userId: string) {
       ownerId: true,
       viewersCanExport: true,
       attendeesCanDraw: true,
-      meetingId: true,
+      createdAt: true,
+      meeting: theirPlace(userId),
     },
   });
-  return rows.filter((b) => mayCopy(b, userId)).map(({ id, title }) => ({ id, title }));
+  return rows
+    .filter((b) => {
+      const until = b.ownerId === userId ? null : sawUntil(b.meeting?.attendees ?? []);
+      return mayCopy(b, userId) && (!until || b.createdAt <= until);
+    })
+    .map(({ id, title }) => ({ id, title }));
 }
 
 /** Copying is a way of taking the drawing away, so it follows the owner's export setting. */
@@ -152,15 +182,28 @@ export async function copyBoard(boardId: string, userId: string, title?: string)
   const prisma = db();
   const from = await prisma.board.findFirst({
     where: { id: boardId, OR: [{ ownerId: userId }, wasThere(userId)] },
+    include: { meeting: theirPlace(userId) },
   });
   if (!from?.state || !mayCopy(from, userId)) return null;
+  const until = from.ownerId === userId ? null : sawUntil(from.meeting?.attendees ?? []);
+  let drawing: { state: Uint8Array<ArrayBuffer>; sizeBytes: number } | null = {
+    state: from.state,
+    sizeBytes: from.sizeBytes,
+  };
+  if (until && from.editedAt && from.editedAt > until) {
+    drawing = await prisma.boardVersion.findFirst({
+      where: { boardId, createdAt: { lte: until } },
+      orderBy: { createdAt: "desc" },
+      select: { state: true, sizeBytes: true },
+    });
+    if (!drawing) return null;
+  }
   return prisma.board.create({
     data: {
       id: randomUUID(),
       ownerId: userId,
       title: cleanTitle(title ?? from.title),
-      state: from.state,
-      sizeBytes: from.sizeBytes,
+      ...drawing,
       editedAt: new Date(),
     },
     select: { id: true, title: true },
@@ -213,7 +256,12 @@ async function classRoleForBoard(
       state: "active",
       role: { not: "student" },
       classroom: {
-        assignments: { some: { submissions: { some: { items: { some: { boardId } } } } } },
+        assignments: {
+          // Teachers see work once it is turned in, never while the student is still on it.
+          some: {
+            submissions: { some: { state: { not: "draft" }, items: { some: { boardId } } } },
+          },
+        },
       },
     },
   });
@@ -228,12 +276,12 @@ async function classRoleForBoard(
 export async function openBoard(
   boardId: string,
   user: { id: string },
-): Promise<{ board: BoardInfo; role: BoardRole } | null> {
+): Promise<{ board: BoardInfo; role: BoardRole; locked: boolean } | null> {
   const prisma = db();
   const board = await prisma.board.findUnique({ where: { id: boardId }, omit: { state: true } });
   if (!board) return null;
   if (board.ownerId === user.id) {
-    return { board, role: (await handedIn(boardId, user.id)) ? "viewer" : "owner" };
+    return { board, role: "owner", locked: await handedIn(board) };
   }
   if (board.meetingId) return null;
   const member = await prisma.boardMember.findUnique({
@@ -244,7 +292,8 @@ export async function openBoard(
   const role = roleOf(board, user.id, member?.role ?? null, classRole);
   if (!role) return null;
   // Only opening by link adds the person to the board's list of people.
-  if (!viaLink) return { board, role };
+  const locked = await handedIn(board);
+  if (!viaLink) return { board, role, locked };
   if (member) {
     await prisma.boardMember.update({ where: { id: member.id }, data: { openedAt: new Date() } });
   } else {
@@ -254,16 +303,29 @@ export async function openBoard(
       update: { openedAt: new Date() },
     });
   }
-  return { board, role };
+  return { board, role, locked };
 }
 
 /**
- * A board a student turned in as homework is theirs to look at, not to change or delete, until
- * they take the work back. Otherwise the teacher could be grading something that keeps changing.
+ * A board its owner turned in as homework is for looking at, for everyone, until they take the
+ * work back. Otherwise the teacher could be grading something that keeps changing. The student has
+ * to be able to take it back: once they left the class or it was archived, the board is free.
  */
-async function handedIn(boardId: string, ownerId: string): Promise<boolean> {
+async function handedIn(board: { id: string; ownerId: string }): Promise<boolean> {
   const item = await db().submissionItem.findFirst({
-    where: { boardId, submission: { studentId: ownerId, state: { not: "draft" } } },
+    where: {
+      boardId: board.id,
+      submission: {
+        studentId: board.ownerId,
+        state: { not: "draft" },
+        assignment: {
+          classroom: {
+            archivedAt: null,
+            members: { some: { userId: board.ownerId, state: "active" } },
+          },
+        },
+      },
+    },
     select: { id: true },
   });
   return item !== null;
@@ -281,7 +343,14 @@ export async function boardAccessNow(
   const board = await prisma.board.findUnique({
     where: { id: boardId },
     omit: { state: true },
-    include: { meeting: { include: { classroom: { select: { members: MEMBER_ROLES } } } } },
+    include: {
+      meeting: {
+        include: {
+          host: { select: { status: true } },
+          classroom: { select: { archivedAt: true, members: MEMBER_ROLES } },
+        },
+      },
+    },
   });
   if (!board) return "none";
   const guest = subject.startsWith("guest:") ? subject.slice(6) : null;
@@ -291,11 +360,11 @@ export async function boardAccessNow(
       select: { status: true, onboardedAt: true },
     });
     if (user?.status !== "active" || !user.onboardedAt) return "none";
-    if (board.ownerId === subject) return (await handedIn(boardId, subject)) ? "view" : "edit";
+    if (board.ownerId === subject) return (await handedIn(board)) ? "view" : "edit";
   }
   let role: BoardRole | null;
   if (board.meeting) {
-    if (board.meeting.status !== "scheduled") return "none";
+    if (!meetingIsOpen(board.meeting)) return "none";
     const attendee = await prisma.meetingAttendee.findFirst({
       where: {
         meetingId: board.meeting.id,
@@ -314,7 +383,8 @@ export async function boardAccessNow(
     role = roleOf(board, subject, member?.role ?? null, await classRoleForBoard(boardId, subject));
   }
   if (!role) return "none";
-  return canOnBoard({ role, viewersCanExport: true }, "draw").allowed ? "edit" : "view";
+  const locked = !board.meeting && (await handedIn(board));
+  return canOnBoard({ role, viewersCanExport: true, locked }, "draw").allowed ? "edit" : "view";
 }
 
 /** Only the owner may change these; callers check with canOnBoard first. */

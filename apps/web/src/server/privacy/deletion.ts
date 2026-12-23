@@ -1,8 +1,10 @@
 import "server-only";
 import { DELETION_GRACE_DAYS } from "../account";
 import { audit } from "../audit";
+import { deletingMeetings, disconnectPerson } from "../calls/live";
 import { transferOwnership } from "../classes/service";
 import { db } from "../db";
+import { forgetAddress } from "../email/outbox";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Accounts of 12-year-olds whose parent never answered are erased after this many days. */
@@ -69,16 +71,21 @@ export async function eraseAccount(userId: string, reason: "requested" | "unappr
   if (!user) return;
   // Rows that name the person without a link the database could follow (PRIV-04). Other people's
   // meetings keep their history, only without this person's name and address.
-  await prisma.$transaction([
-    prisma.meetingAttendee.deleteMany({ where: { userId } }),
-    prisma.meetingInvite.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } }),
-    prisma.classInvite.deleteMany({ where: { email: user.email } }),
-    prisma.meetingRecording.updateMany({
-      where: { userId },
-      data: { userId: null, name: "Deleted account" },
-    }),
-    prisma.user.delete({ where: { id: userId } }),
-  ]);
+  await disconnectPerson(userId);
+  await deletingMeetings({ hostId: userId }, () =>
+    prisma.$transaction([
+      prisma.meetingAttendee.deleteMany({ where: { userId } }),
+      prisma.meetingInvite.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } }),
+      prisma.classInvite.deleteMany({ where: { email: user.email } }),
+      prisma.meetingRecording.updateMany({
+        where: { userId },
+        data: { userId: null, name: "Deleted account" },
+      }),
+      prisma.user.delete({ where: { id: userId } }),
+    ]),
+  );
+  // Email still waiting to go to them is dropped, and so is the record of what was sent.
+  await forgetAddress(user.email);
   // The audit entry keeps only the id, which no longer points to anyone.
   await audit("account_erased", { actorKind: "system", targetId: userId, meta: { reason } });
 }
@@ -109,7 +116,22 @@ export async function eraseDueAccounts(now = new Date(), limit = 20) {
     select: { id: true },
     take: limit,
   });
-  for (const u of due) await eraseAccount(u.id, "requested");
-  for (const u of unapproved) await eraseAccount(u.id, "unapproved_minor");
-  return due.length + unapproved.length;
+  // One account that cannot be erased must not keep everyone after it waiting.
+  let erased = 0;
+  let failure: unknown;
+  for (const [list, reason] of [
+    [due, "requested"],
+    [unapproved, "unapproved_minor"],
+  ] as const) {
+    for (const u of list) {
+      try {
+        await eraseAccount(u.id, reason);
+        erased++;
+      } catch (error) {
+        failure ??= error;
+      }
+    }
+  }
+  if (failure) throw failure;
+  return erased;
 }

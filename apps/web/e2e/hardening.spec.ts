@@ -210,6 +210,88 @@ test("leaving a class ends access to its meeting at once", async ({ browser }) =
   await Promise.all([t.ctx.close(), s.ctx.close()]);
 });
 
+test("a stranger cannot use up someone's sign-in codes", async ({ browser }) => {
+  const { ctx, page, email } = await person(browser, "locked", "Lou Locked");
+  const hash = createHash("sha256").update(email).digest("hex");
+  // As if strangers on many networks had asked for every code this hour allows.
+  await sql(
+    `INSERT INTO rate_bucket ("key", "count", "expiresAt")
+     VALUES ($1, 1000, now() AT TIME ZONE 'UTC' + interval '1 hour')
+     ON CONFLICT ("key") DO UPDATE SET "count" = 1000`,
+    [`code:${hash}:total`],
+  );
+  await sql('DELETE FROM session WHERE "userId" = (SELECT id FROM "user" WHERE email = $1)', [
+    email,
+  ]);
+  const asked = Date.now() - 100;
+  const res = await post(page, "/api/auth/email-otp/send-verification-otp", {
+    email,
+    type: "sign-in",
+  });
+  expect(res.ok()).toBe(true);
+  const otp = await latestCode(email, asked);
+  expect((await post(page, "/api/auth/sign-in/email-otp", { email, otp })).ok()).toBe(true);
+  await ctx.close();
+});
+
+test("handed-in boards, archived classes and new owners", async ({ browser }) => {
+  const t = await person(browser, "h2teacher", "Tara Teacher");
+  const s = await person(browser, "h2student", "Sid Student");
+  const [ids] = await sql<{ t: string; s: string }>(
+    `SELECT (SELECT id FROM "user" WHERE email = $1) AS t,
+            (SELECT id FROM "user" WHERE email = $2) AS s`,
+    [t.email, s.email],
+  );
+  await t.page.goto("/classes/new");
+  await t.page.getByLabel("Class name").fill("History");
+  await t.page.getByRole("button", { name: "Create class" }).click();
+  await expect(t.page.getByRole("heading", { level: 1, name: "History" })).toBeVisible();
+  const classId = new URL(t.page.url()).pathname.split("/").at(-1)!;
+  await sql(
+    `INSERT INTO class_member (id, "classId", "userId", role) VALUES (gen_random_uuid(), $1, $2, 'student')`,
+    [classId, ids!.s],
+  );
+  await s.page.goto("/boards");
+  await s.page.getByRole("button", { name: "New whiteboard" }).click();
+  await expect(s.page).toHaveURL(/\/boards\/[0-9a-f-]{36}$/);
+  const boardId = new URL(s.page.url()).pathname.split("/").at(-1)!;
+  await sql(`UPDATE board SET "linkAccess" = 'edit' WHERE id = $1`, [boardId]);
+  await sql(
+    `WITH a AS (
+       INSERT INTO assignment (id, "classId", "authorId", title, "updatedAt")
+       VALUES (gen_random_uuid(), $1, $2, 'Essay', now()) RETURNING id
+     ), w AS (
+       INSERT INTO submission (id, "assignmentId", "studentId", state, "updatedAt")
+       SELECT gen_random_uuid(), a.id, $3, 'turned_in', now() FROM a RETURNING id
+     )
+     INSERT INTO submission_item (id, "submissionId", kind, title, "boardId")
+     SELECT gen_random_uuid(), w.id, 'board', 'My board', $4 FROM w`,
+    [classId, ids!.t, ids!.s, boardId],
+  );
+  const readOnly = async (page: Page) =>
+    ((await (await post(page, `/api/boards/${boardId}/ticket`)).json()) as { readOnly?: boolean })
+      .readOnly;
+  // Nobody changes it while it is handed in: not the student, not a friend with the link.
+  const friend = await person(browser, "h2friend", "Finn Friend");
+  expect(await readOnly(s.page)).toBe(true);
+  expect(await readOnly(friend.page)).toBe(true);
+  await s.page.reload();
+  await expect(s.page.getByText("Turned in. Take the work back to change it.")).toBeVisible();
+
+  // The class meeting: everyone in it, then the class is archived.
+  await t.page.goto(`/classes/${classId}`);
+  await t.page.getByRole("button", { name: /class meeting/i }).click();
+  await expect(t.page).toHaveURL(/\/m\//);
+  const code = new URL(t.page.url()).pathname.split("/").at(-1)!;
+  expect((await (await post(s.page, `/api/meetings/${code}/enter`)).json()).kind).toBe("admitted");
+  expect((await post(s.page, `/api/meetings/${code}/board`)).ok()).toBe(true);
+  await sql(`UPDATE classroom SET "archivedAt" = now() WHERE id = $1`, [classId]);
+  expect((await post(s.page, `/api/meetings/${code}/board`)).status()).toBe(404);
+  // An archived class can no longer give work back, so the student has their board again.
+  expect(await readOnly(s.page)).toBe(false);
+  await Promise.all([t.ctx.close(), s.ctx.close(), friend.ctx.close()]);
+});
+
 test("asking for a Connect Admin code says the same to everyone", async ({ browser }) => {
   const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
   const page = await ctx.newPage();

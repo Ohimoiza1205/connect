@@ -6,6 +6,7 @@ import {
   currentBreakout,
   effectiveRole,
   isModerator,
+  meetingIsOpen,
   mayChat,
   publicPermissions,
   roomName,
@@ -121,5 +122,25 @@ describe("effectiveRole", () => {
     expect(effectiveRole(m, { userId: "s", role: "cohost" })).toBe("cohost");
     expect(effectiveRole(m, { userId: null, role: "cohost" })).toBe("guest");
     expect(effectiveRole(m, { userId: null, role: "host" })).toBe("guest");
+  });
+});
+
+describe("meetingIsOpen", () => {
+  const active = { status: "active" };
+  const paused = { status: "suspended" };
+  it("needs the meeting to be on", () => {
+    expect(meetingIsOpen({ status: "scheduled", host: active })).toBe(true);
+    expect(meetingIsOpen({ status: "cancelled", host: active })).toBe(false);
+  });
+  it("closes with its host's account, but a class meeting belongs to the class", () => {
+    expect(meetingIsOpen({ status: "scheduled", host: paused })).toBe(false);
+    expect(
+      meetingIsOpen({ status: "scheduled", host: paused, classroom: { archivedAt: null } }),
+    ).toBe(true);
+  });
+  it("closes when the class is archived", () => {
+    expect(
+      meetingIsOpen({ status: "scheduled", host: active, classroom: { archivedAt: new Date() } }),
+    ).toBe(false);
   });
 });

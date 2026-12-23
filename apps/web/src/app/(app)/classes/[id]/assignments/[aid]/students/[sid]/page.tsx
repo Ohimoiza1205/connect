@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GradeForm, PrivateCommentForm } from "@/components/classes/assignment-forms";
+import { PrivateCommentForm } from "@/components/classes/assignment-forms";
+import { GradePanel } from "@/components/classes/grade-panel";
+import { GradingStack, type StackPerson } from "@/components/classes/grading-stack";
 import { PrivateComments, WorkItems } from "@/components/classes/work-items";
 import { gradeAction, privateCommentAction } from "@/server/actions/assignments";
 import { gradeText, statusTone, whenText } from "@/server/assignments/format";
-import { workStatus, type SubmissionState } from "@/server/assignments/rules";
+import { groupOf, workStatus, type SubmissionState } from "@/server/assignments/rules";
 import {
   assignmentInClass,
   nextToGrade,
-  submissionFor,
   submissionsForTeacher,
+  workForTeacher,
 } from "@/server/assignments/service";
+import { showsInline } from "@/server/classes/files";
 import { classForMember } from "@/server/classes/service";
 import { requireActiveUser } from "@/server/session";
 
@@ -33,97 +36,131 @@ export default async function StudentWorkPage({
   const index = rows.findIndex((r) => r.student.id === sid);
   if (index < 0) notFound();
   const student = rows[index]!.student;
-  const s = await submissionFor(aid, sid);
+  const s = await workForTeacher(aid, sid);
   const archived = Boolean(view.classroom.archivedAt);
   const timeZone = user.timeZone ?? "UTC";
   const status = statusTone(
     workStatus(a, s ? { ...s, state: s.state as SubmissionState } : null, new Date()),
   );
-  const prev = rows[index - 1]?.student;
-  const next = rows[index + 1]?.student;
   const base = `/classes/${id}/assignments/${aid}`;
+  const now = new Date();
+  const people: StackPerson[] = rows.map((r) => {
+    const f = r.submission;
+    const st = workStatus(a, f ? { ...f, state: f.state as SubmissionState } : null, now);
+    return {
+      id: r.student.id,
+      name: r.student.name,
+      state: groupOf(st),
+      text: st === "assigned" ? "not turned in" : statusTone(st).text.toLowerCase(),
+    };
+  });
+  const first = student.name.split(" ")[0]!;
   return (
     <div className="space-y-6">
-      <nav aria-label="Students" className="flex flex-wrap items-center gap-4 text-sm">
-        <Link href={base} className="text-accent hover:underline">
-          Back to {a.title}
-        </Link>
-        {prev ? (
-          <Link href={`${base}/students/${prev.id}`} className="text-accent hover:underline">
-            Previous student
-          </Link>
-        ) : null}
-        {next ? (
-          <Link href={`${base}/students/${next.id}`} className="text-accent hover:underline">
-            Next student
-          </Link>
-        ) : null}
-      </nav>
-      <section aria-labelledby="sw-h" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="sw-h" className="text-xl font-semibold">
-            {student.name}
-          </h2>
-          <span className={`text-sm font-medium ${status.className}`}>{status.text}</span>
-        </div>
-        {s?.turnedInAt && s.state !== "draft" ? (
-          <p className="text-text-2">
-            Turned in {whenText(s.turnedInAt, timeZone)}
-            {s.late ? ", after the due time" : ""}.
-          </p>
-        ) : null}
-        {s?.state === "draft" && (s.items.length > 0 || s.text) ? (
-          <p className="text-text-2">Not turned in yet. You are seeing their draft.</p>
-        ) : null}
-        {s?.text ? (
-          <div className="rounded-md border border-border-subtle px-4 py-3">
-            <h3 className="text-sm font-semibold">Answer</h3>
-            <p className="mt-1 whitespace-pre-wrap">{s.text}</p>
-          </div>
-        ) : null}
-        <WorkItems
-          items={s?.items ?? []}
-          label="Handed-in work"
-          empty={s?.text ? undefined : "Nothing attached."}
-          boardNote="view only"
-        />
-      </section>
-      <section aria-labelledby="g-h" className="space-y-3 border-t border-border-subtle pt-6">
-        <h2 id="g-h" className="text-lg font-semibold tracking-tight">
-          Grade
-        </h2>
-        {s?.state === "returned" ? (
-          <p className="text-text-2">
-            Returned{s.returnedAt ? ` ${whenText(s.returnedAt, timeZone)}` : ""}
-            {s.returnedGrade !== null ? ` with ${gradeText(s.returnedGrade, a.points)}` : ""}.
-            Changes stay a draft until you return it again.
-          </p>
-        ) : null}
-        {archived ? (
-          <p className="text-sm">
-            {s?.grade !== null && s?.grade !== undefined
-              ? `Grade: ${gradeText(s.grade, a.points)}`
-              : "No grade."}
-          </p>
-        ) : (
-          <GradeForm
-            more={s?.state === "turned_in" && nextToGrade(rows, sid) !== null}
-            action={gradeAction.bind(null, id, aid, sid)}
-            points={a.points}
-            grade={s?.grade !== null && s?.grade !== undefined ? String(s.grade) : ""}
-            feedback={s?.feedback ?? ""}
-          />
-        )}
-      </section>
-      <PrivateComments
-        comments={s?.comments ?? []}
-        timeZone={timeZone}
-        note={`Only ${student.name} and the teachers of this class see these.`}
+      <Link
+        href={base}
+        className="inline-flex min-h-6 items-center font-medium text-accent hover:underline"
       >
-        {archived ? null : (
-          <PrivateCommentForm action={privateCommentAction.bind(null, id, aid, sid)} />
-        )}
-      </PrivateComments>
+        Back to {a.title}
+      </Link>
+      {people.length > 1 ? <GradingStack people={people} current={sid} base={base} /> : null}
+      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_21.25rem]">
+        <section aria-labelledby="sw-h" className="min-w-0 space-y-4">
+          <div>
+            <h2 id="sw-h" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
+              {student.name}
+            </h2>
+            <p className="mt-1 text-text-2">
+              <span className={status.className}>{status.text}</span>
+              {s?.turnedInAt && s.state !== "draft"
+                ? `, ${whenText(s.turnedInAt, timeZone)}${s.late ? ", after the due time" : ""}`
+                : ""}
+            </p>
+          </div>
+          {s && s.state !== "draft" ? (
+            <>
+              {s.text ? (
+                <p
+                  aria-label="Answer"
+                  className="max-w-[70ch] text-[17px] leading-relaxed whitespace-pre-wrap"
+                >
+                  {s.text}
+                </p>
+              ) : null}
+              {s.items
+                .filter((i) => i.file && showsInline(i.file.mime))
+                .map((i) => (
+                  <a key={i.id} href={`/api/files/${i.file!.id}`} className="block">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- private file behind sign-in */}
+                    <img
+                      src={`/api/files/${i.file!.id}`}
+                      alt={`${i.title}, handed in by ${student.name}`}
+                      className="max-h-[70vh] max-w-full rounded-lg border border-border-subtle"
+                    />
+                  </a>
+                ))}
+              <WorkItems
+                items={s.items.filter((i) => !(i.file && showsInline(i.file.mime)))}
+                label="Handed-in work"
+                boardNote="view only"
+              />
+              {!s.text && s.items.length === 0 ? (
+                <p className="text-text-2">Marked as done, with nothing attached.</p>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-text-2">
+              {s?.turnedInAt
+                ? `${first} took this back to change it. You see it when it is turned in again.`
+                : `You see ${first}\u2019s work when it is turned in. You can already write a grade, for work on paper.`}
+            </p>
+          )}
+        </section>
+        <section
+          aria-labelledby="g-h"
+          className="space-y-4 rounded-xl border border-border-subtle bg-raised p-5 lg:sticky lg:top-6 lg:row-span-2"
+        >
+          <h2 id="g-h" className="sr-only">
+            Grade
+          </h2>
+          {s?.state === "returned" ? (
+            <p className="text-sm text-text-2">
+              Returned{s.returnedAt ? ` ${whenText(s.returnedAt, timeZone)}` : ""}
+              {s.returnedGrade !== null ? ` with ${gradeText(s.returnedGrade, a.points)}` : ""}.
+              Changes stay a draft until you return it again.
+            </p>
+          ) : null}
+          {archived ? (
+            <p>
+              {s?.grade !== null && s?.grade !== undefined
+                ? `Grade: ${gradeText(s.grade, a.points)}`
+                : "No grade."}
+            </p>
+          ) : (
+            <GradePanel
+              key={sid}
+              more={s?.state === "turned_in" && nextToGrade(rows, sid) !== null}
+              action={gradeAction.bind(null, id, aid, sid)}
+              saveUrl={`/api/classes/${id}/assignments/${aid}/students/${sid}/grade`}
+              points={a.points}
+              grade={s?.grade !== null && s?.grade !== undefined ? String(s.grade) : ""}
+              feedback={s?.feedback ?? ""}
+              studentName={first}
+            />
+          )}
+        </section>
+        <div className="min-w-0">
+          <PrivateComments
+            comments={s?.comments ?? []}
+            timeZone={timeZone}
+            note={`Only ${student.name} and the teachers of this class see these.`}
+          >
+            {archived ? null : (
+              <PrivateCommentForm action={privateCommentAction.bind(null, id, aid, sid)} />
+            )}
+          </PrivateComments>
+        </div>
+      </div>
     </div>
   );
 }

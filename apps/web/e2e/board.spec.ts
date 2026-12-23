@@ -204,7 +204,7 @@ test("the host opens the meeting whiteboard for everyone and can stop others dra
   await guest.goto(link);
   await guest.getByLabel("Your name").fill("Gabi Guest");
   await guest.getByRole("button", { name: "Ask to join" }).click();
-  await host.getByRole("button", { name: "Admit all" }).click({ timeout: 15_000 });
+  await host.getByRole("button", { name: "Admit", exact: true }).click({ timeout: 15_000 });
   await expect(guest.getByRole("toolbar", { name: "Call controls" })).toBeVisible({
     timeout: 15_000,
   });

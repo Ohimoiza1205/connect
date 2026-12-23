@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { audit } from "@/server/audit";
 import { copyBoard } from "@/server/boards/service";
+import { normaliseEmail } from "@/server/crypto";
 import { db } from "@/server/db";
 import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
 import { parseJoinInput } from "@/server/meetings/code";
@@ -15,8 +16,8 @@ import {
   createInstantMeeting,
   saveScheduledMeeting,
 } from "@/server/meetings/service";
-import { INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
-import { consume } from "@/server/rate";
+import { CHANGES_PER_DAY, INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
+import { consume, reserve } from "@/server/rate";
 import { requireActiveUser } from "@/server/session";
 import { isTipId } from "@/server/tips";
 
@@ -164,9 +165,25 @@ export async function saveMeeting(
   if (!(await consume(`save-meeting:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) {
     return { error: SLOW_DOWN };
   }
-  // Every save emails every invited person, so all of them count.
-  const cost = v.invitees.length;
-  if (cost > 0 && !(await consume(`invites:${user.id}`, INVITES_PER_DAY, 86_400, cost))) {
+  // New people count against the day's invitations. People already invited get an email about each
+  // change, so changes to one meeting have a limit of their own.
+  const already = v.id
+    ? (
+        await db().meetingInvite.findMany({
+          where: { meeting: { id: v.id, hostId: user.id } },
+          select: { email: true },
+        })
+      ).map((i) => i.email)
+    : [];
+  const added = new Set(
+    [...v.invitees, ...input.people.map((p) => p.email)]
+      .map(normaliseEmail)
+      .filter((e) => !already.includes(e)),
+  ).size;
+  if (v.id && !(await consume(`change-meeting:${user.id}:${v.id}`, CHANGES_PER_DAY, 86_400))) {
+    return { error: "This meeting was changed very often today. Please try again tomorrow." };
+  }
+  if (!(await reserve(`invites:${user.id}`, INVITES_PER_DAY, 86_400, added))) {
     return {
       error:
         "You have sent a lot of invitations today. Please try again tomorrow, or share the meeting link yourself.",

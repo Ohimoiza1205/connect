@@ -11,7 +11,8 @@ import { normaliseEmail, randomToken, sha256 } from "@/server/crypto";
 import { cleanName } from "@/server/auth";
 import { codeKeyPrefix } from "@/server/sign-in-limits";
 import { db } from "@/server/db";
-import { guardianRequestEmail, sendEmail } from "@/server/mail";
+import { queueEmails } from "@/server/email/outbox";
+import { guardianRequestEmail } from "@/server/mail";
 import { getSession } from "@/server/session";
 
 export type OnboardingResult =
@@ -147,7 +148,9 @@ export async function requestGuardian(
     },
   });
   const link = `${serverEnv().APP_URL.replace(/\/$/, "")}/guardian/${token}`;
-  await sendEmail(guardianRequestEmail(email.data, session.user.name, link));
+  await queueEmails([
+    { kind: "guardian", email: guardianRequestEmail(email.data, session.user.name, link) },
+  ]);
   await audit("guardian_requested", { actorId: session.user.id, headers: await headers() });
   return { ok: true };
 }

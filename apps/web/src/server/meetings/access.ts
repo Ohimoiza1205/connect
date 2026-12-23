@@ -3,8 +3,9 @@ import { normaliseEmail } from "../crypto";
 import { db } from "../db";
 
 /**
- * Load a meeting for its host, an invitee or a member of the class it belongs to. Anyone else gets null, so pages answer "not found"
- * and never confirm that a meeting exists (SEC-10).
+ * Load a meeting for its host, an invitee, a member of the class it belongs to or someone who was
+ * in it. Anyone else gets null, so pages answer "not found" and never confirm that a meeting
+ * exists (SEC-10).
  */
 export async function meetingForViewer(id: string, viewer: { id: string; email: string }) {
   const m = await db().meeting.findUnique({
@@ -26,8 +27,13 @@ export async function meetingForViewer(id: string, viewer: { id: string; email: 
   const isHost = m.hostId === viewer.id;
   const invited = m.invites.some((i) => i.userId === viewer.id || i.email === email);
   const inClass = Boolean(m.classroom?.members.length);
-  // Someone who was let into the call may look back at it, but not once they were put out.
-  const wasThere = m.attendees.some((a) => a.state === "admitted" || a.state === "ended");
+  // A host's decision outlives an invitation.
+  if (!isHost && m.attendees.some((a) => a.state === "removed" || a.state === "denied"))
+    return null;
+  // Someone who was let into the call may look back at it. A class meeting belongs to the class:
+  // people who left it see nothing of it.
+  const wasThere =
+    !m.classroom && m.attendees.some((a) => a.state === "admitted" || a.state === "ended");
   if (!isHost && !invited && !inClass && !wasThere) return null;
   return { meeting: m, isHost };
 }

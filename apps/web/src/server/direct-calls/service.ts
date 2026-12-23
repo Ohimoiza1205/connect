@@ -6,7 +6,7 @@ import { contactDecision } from "../messages/service";
 import { notify } from "../notify/service";
 
 /** How long a call rings before it counts as missed (MEET-09). */
-export const RING_SECONDS = 45;
+export const RING_SECONDS = 60;
 
 /**
  * Rings someone: opens a private meeting for the two people (the callee is invited, so they
@@ -71,9 +71,14 @@ export async function expireCalls(now = new Date()) {
 
 /** The call ringing for this person right now, if any. */
 export async function incomingCall(userId: string) {
-  await expireCalls();
+  // Asked every few seconds by everyone, so it only reads. The caller's page and the worker mark
+  // calls that rang too long as missed.
   return db().directCall.findFirst({
-    where: { calleeId: userId, state: "ringing" },
+    where: {
+      calleeId: userId,
+      state: "ringing",
+      createdAt: { gte: new Date(Date.now() - RING_SECONDS * 1000) },
+    },
     orderBy: { createdAt: "desc" },
     include: {
       caller: { select: { name: true } },

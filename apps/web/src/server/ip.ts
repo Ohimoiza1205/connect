@@ -15,6 +15,27 @@ export function truncateIp(ip: string | null | undefined): string | null {
   return null;
 }
 
+/**
+ * The part of an address that one household or office shares, for counting limits. For IPv4 that is
+ * the whole address. An IPv6 connection comes with a /64, billions of addresses for one machine,
+ * so only the first four groups count.
+ */
+export function limitNetwork(ip: string): string {
+  const value = ip
+    .trim()
+    .toLowerCase()
+    .replace(/^::ffff:(?=\d+\.)/, "");
+  if (!value.includes(":")) return value;
+  const [head = "", tail] = value.split("%")[0]!.split("::");
+  const left = head.split(":").filter(Boolean);
+  const right = (tail ?? "").split(":").filter(Boolean);
+  const zeros = tail === undefined ? 0 : Math.max(0, 8 - left.length - right.length);
+  return [...left, ...Array<string>(zeros).fill("0"), ...right]
+    .slice(0, 4)
+    .map((g) => g.replace(/^0+(?=.)/, ""))
+    .join(":");
+}
+
 /** How many proxies of our own stand in front of the app. The shipped setup has one (Caddy). */
 export function trustedProxies(): number {
   const n = Number(process.env.TRUSTED_PROXY_COUNT ?? 1);

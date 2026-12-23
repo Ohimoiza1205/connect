@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AccountMenu, Bell, MenuSubmit, Sidebar, TabBar } from "@/components/app/nav";
+import { Search } from "@/components/app/search";
 import { PulseProvider } from "@/components/app/pulse";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { IncomingCall } from "@/components/call/incoming-call";
@@ -40,11 +41,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <AccountMenu user={{ id: user.id, name: user.name }} signOut={<SignOut />} />
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 bg-bg px-5 lg:h-16 lg:justify-end lg:px-10">
+          <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 bg-bg px-5 lg:h-16 lg:px-10">
             <Link href="/home" aria-label="Connect home" className="rounded-md lg:hidden">
               <LogoMark />
             </Link>
-            <Bell />
+            <div className="flex items-center gap-1 lg:flex-1 lg:justify-between">
+              <Search timeZone={user.timeZone ?? "UTC"} />
+              <Bell />
+            </div>
           </header>
           <main
             id="main"

@@ -26,6 +26,11 @@ const serverEnvSchema = z
     /** smtp: real email. outbox: write emails to a local file (local development and tests only). */
     EMAIL_TRANSPORT: z.enum(["smtp", "outbox"]).default("smtp"),
     SMTP_URL: optional(z.url()),
+    /**
+     * The most emails the mail account may send in 24 hours (Gmail: 500). Set it a little lower: at
+     * the limit other email waits, and a fifth is always kept for sign-in codes. Unset: no limit.
+     */
+    EMAIL_DAILY_LIMIT: optional(z.coerce.number().int().min(20)),
     EMAIL_FROM: z.string().min(3).default("Connect <joinconnect.team@gmail.com>"),
     GOOGLE_CLIENT_ID: optional(z.string().min(1)),
     GOOGLE_CLIENT_SECRET: optional(z.string().min(1)),
@@ -39,7 +44,7 @@ const serverEnvSchema = z
      * that many places from the right of X-Forwarded-For; everything further left can be made up
      * by the visitor. Read by src/server/ip.ts.
      */
-    TRUSTED_PROXY_COUNT: optional(z.coerce.number().int().min(0).max(5)),
+    TRUSTED_PROXY_COUNT: optional(z.coerce.number().int().min(1).max(5)),
 
     // Video calls (Phase 08): a LiveKit server. Locally `livekit-server --dev` uses
     // ws://localhost:7880 with key "devkey" and secret "secret". Set all three or none.

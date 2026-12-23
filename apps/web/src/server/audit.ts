@@ -32,6 +32,7 @@ export type AuditAction =
   | "admin_reactivated_user"
   | "admin_signed_out_user"
   | "admin_marked_for_deletion"
+  | "admin_cancelled_deletion"
   | "admin_flag_changed"
   | "admin_exported_audit"
   | "admin_access_denied"

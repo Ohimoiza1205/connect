@@ -10,6 +10,7 @@ import { Notice } from "@/components/site/page";
 import { buttonVariants } from "@/components/ui/button";
 import { mediaEnv } from "@/lib/env";
 import { meetingByCode, routeFor } from "@/server/calls/attendees";
+import { whoIsHere } from "@/server/calls/presence";
 import { db } from "@/server/db";
 import { isMeetingCode } from "@/server/meetings/code";
 import { passCookieName } from "@/server/meetings/pass";
@@ -32,6 +33,11 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
   const hostName = host?.name ?? "the host";
 
   const user = session?.user ?? null;
+  const c = m.classroom;
+  const myClass =
+    c?.id && c.name && c.members.some((x) => x.userId === user?.id)
+      ? { id: c.id, name: c.name }
+      : null;
   const jar = await cookies();
   const route = routeFor(m, user, jar.get(passCookieName(m.id))?.value);
   const backHere = `?next=${encodeURIComponent(`/m/${code}`)}`;
@@ -63,6 +69,12 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
             hostName={hostName}
             isHost={user?.id === m.hostId}
             isGuest={!user}
+            userId={user?.id ?? null}
+            meetingId={m.id}
+            classroom={myClass}
+            direct={m.kind === "call"}
+            invited={user?.id === m.hostId ? m.invites.length : 0}
+            peopleHere={route === "join" ? (await whoIsHere(m)).people : 0}
             goesToLobby={route === "lobby"}
             defaultName={user?.name ?? ""}
             recordingBy={m.recordingSince ? (m.recordingBy ?? "Someone") : null}

@@ -13,7 +13,11 @@ export async function GET(
   const { id, versionId } = await ctx.params;
   const opened = await openBoard(id, session.user);
   if (!opened) return json({ error: "not_found" }, 404);
-  const ctxRole = { role: opened.role, viewersCanExport: opened.board.viewersCanExport };
+  const ctxRole = {
+    role: opened.role,
+    viewersCanExport: opened.board.viewersCanExport,
+    locked: opened.locked,
+  };
   if (!canOnBoard(ctxRole, "restore_version").allowed) return json({ error: "view_only" }, 403);
   const state = await versionState(id, versionId);
   if (!state) return json({ error: "not_found" }, 404);

@@ -51,9 +51,11 @@ export async function classmates(userId: string) {
       classMemberships: {
         some: {
           state: "active",
-          classroom: { members: { some: { userId, state: "active" } } },
+          classroom: { archivedAt: null, members: { some: { userId, state: "active" } } },
         },
       },
+      blocking: { none: { blockedId: userId } },
+      blockedBy: { none: { blockerId: userId } },
     },
     select: { id: true, name: true },
     orderBy: { name: "asc" },

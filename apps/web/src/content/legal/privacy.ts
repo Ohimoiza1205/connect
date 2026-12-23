@@ -66,6 +66,7 @@ export const privacyPolicy: LegalDoc = {
             "Calendar: your calendar shows meetings and due work from your account. If you turn on a calendar address, we store a scrambled copy of its secret. Anyone you give the address to can see the titles and times of your meetings and due work.",
             "Recordings: a host or co-host can record a meeting on their own computer. The recording and any transcript are saved on that computer, not on Connect. We keep only who recorded, in which meeting, and when it started and stopped, so everyone can be told. Everyone in the meeting, and everyone who joins, is told while recording is on. Live captions are made on each speaker's own device and sent only to the people in the call; they are not stored by Connect.",
             "Messages, whiteboards, classes, materials, assignments, submissions, grades and files that you and others create.",
+            "That an email was sent to you (what kind and when, not the email itself): 7 days. Email waiting to be sent is stored encrypted and removed once it is sent.",
             "Support requests and abuse reports you send us.",
             "Delivery status of the emails we send you, such as sign-in codes.",
             "Totals about how the service is used, such as the number of meetings per day, without tracking individuals across the web.",

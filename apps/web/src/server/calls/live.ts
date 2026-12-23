@@ -1,9 +1,10 @@
 import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
 import { closeBoardConnections, closeSubjectConnections } from "../boards/collab";
 import { db } from "../db";
-import { errorText, log } from "../ops/log";
+import { log } from "../ops/log";
 import { roomService } from "./media";
-import { allRooms, meetingIdOfRoom } from "./rules";
+import { allRooms, meetingIdOfRoom, meetingIsOpen } from "./rules";
 
 /**
  * Ending access that is already in use (SEC-02, SEC-11). A media pass or an open whiteboard keeps
@@ -53,7 +54,7 @@ export async function revokeMeetingAccess(meetingId: string, userIds: string[]) 
   await prisma.meetingAttendee.deleteMany({
     where: {
       id: { in: gone.map((a) => a.id) },
-      state: { in: ["waiting", "admitted"] },
+      state: { in: ["waiting", "admitted", "ended"] },
     },
   });
   await Promise.all(gone.map((a) => disconnectAttendee(meeting, a)));
@@ -87,19 +88,63 @@ export async function disconnectPerson(userId: string): Promise<number> {
   return calls;
 }
 
+/** People with the meeting's whiteboard open ask for access again. */
+export async function closeMeetingBoards(meetingId: string) {
+  const board = await db().board.findUnique({ where: { meetingId }, select: { id: true } });
+  if (board) await closeBoardConnections(board.id);
+}
+
 /** Close every room of a meeting and its whiteboard: it was cancelled, archived or deleted. */
 export async function closeMeeting(meeting: { id: string; breakoutCount: number }) {
   const rooms = roomService();
-  const boards = await db().board.findMany({
-    where: { meetingId: meeting.id },
-    select: { id: true },
-  });
   await Promise.all([
     ...allRooms(meeting.id, meeting.breakoutCount).map((r) =>
       rooms?.deleteRoom(r).catch(() => undefined),
     ),
-    ...boards.map((b) => closeBoardConnections(b.id)),
+    closeMeetingBoards(meeting.id),
   ]);
+}
+
+/** How long a deleted meeting is remembered: longer than any media pass made for it lasts. */
+const DELETED_MEMORY_SECONDS = 3600;
+const deletedKey = (meetingId: string) => `deleted-meeting:${meetingId}`;
+
+async function wasDeleted(meetingId: string): Promise<boolean> {
+  const row = await db().rateBucket.findUnique({ where: { key: deletedKey(meetingId) } });
+  return row !== null;
+}
+
+/**
+ * Around deleting meetings from the database. Their rooms are closed after the delete, so nobody
+ * can walk back in between, and the ids are remembered for as long as an old pass could still
+ * open a room.
+ */
+export async function deletingMeetings<T>(
+  where: Prisma.MeetingWhereInput,
+  remove: () => Promise<T>,
+): Promise<T> {
+  const meetings = await db().meeting.findMany({
+    where,
+    select: { id: true },
+  });
+  const expiresAt = new Date(Date.now() + DELETED_MEMORY_SECONDS * 1000);
+  await db().rateBucket.createMany({
+    data: meetings.map((m) => ({ key: deletedKey(m.id), count: 1, expiresAt })),
+    skipDuplicates: true,
+  });
+  const result = await remove();
+  const rooms = roomService();
+  if (rooms && meetings.length > 0) {
+    // Someone's old meetings can number thousands: only close the ones that are open.
+    const ids = new Set(meetings.map((m) => m.id));
+    const live = await rooms.listRooms().catch(() => []);
+    await Promise.all(
+      live
+        .filter((r) => ids.has(meetingIdOfRoom(r.name)))
+        .map((r) => rooms.deleteRoom(r.name).catch(() => undefined)),
+    );
+  }
+  return result;
 }
 
 /** Close the calls a person hosts, except class meetings, which belong to the class. */
@@ -127,19 +172,28 @@ export async function reconcileRoom(room: string): Promise<number> {
   const people = await rooms.listParticipants(room);
   if (people.length === 0) return 0;
   const prisma = db();
-  // Not one of ours: a media server can be shared, for example by a test copy of Connect.
-  if (!(await prisma.meeting.findUnique({ where: { id: meetingId }, select: { id: true } }))) {
-    return 0;
-  }
-  const allowed = await prisma.meetingAttendee.findMany({
-    where: {
-      meetingId,
-      id: { in: people.map((p) => p.identity) },
-      state: "admitted",
-      meeting: { status: "scheduled" },
+  const meeting = await prisma.meeting.findUnique({
+    where: { id: meetingId },
+    select: {
+      status: true,
+      host: { select: { status: true } },
+      classroom: { select: { archivedAt: true } },
     },
-    select: { id: true, userId: true },
   });
+  if (!meeting) {
+    // Deleted by us: close it. Unknown: leave it alone, because a media server can be shared, for
+    // example with a test copy of Connect.
+    if (!(await wasDeleted(meetingId))) return 0;
+    await rooms.deleteRoom(room).catch(() => undefined);
+    log("warn", "media_room_reconciled", { meeting: meetingId, removed: people.length });
+    return people.length;
+  }
+  const allowed = meetingIsOpen(meeting)
+    ? await prisma.meetingAttendee.findMany({
+        where: { meetingId, id: { in: people.map((p) => p.identity) }, state: "admitted" },
+        select: { id: true, userId: true },
+      })
+    : [];
   const paused = new Set(
     (
       await prisma.user.findMany({
@@ -167,16 +221,19 @@ export async function reconcileRooms(): Promise<number> {
   const rooms = roomService();
   if (!rooms) return 0;
   let removed = 0;
-  try {
-    const live = (await rooms.listRooms()).filter((r) => /^[0-9a-f-]{36}(-b\d+)?$/.test(r.name));
-    // A few at a time: this also runs while a school's worth of rooms is open.
-    for (let i = 0; i < live.length; i += 10) {
-      const batch = live.slice(i, i + 10);
-      const counts = await Promise.all(batch.map((r) => reconcileRoom(r.name).catch(() => 0)));
-      removed += counts.reduce((a, b) => a + b, 0);
+  let failed = 0;
+  const live = (await rooms.listRooms()).filter((r) => /^[0-9a-f-]{36}(-b\d+)?$/.test(r.name));
+  // A few at a time: this also runs while a school's worth of rooms is open.
+  for (let i = 0; i < live.length; i += 10) {
+    const results = await Promise.allSettled(
+      live.slice(i, i + 10).map((r) => reconcileRoom(r.name)),
+    );
+    for (const r of results) {
+      if (r.status === "fulfilled") removed += r.value;
+      else failed++;
     }
-  } catch (error) {
-    log("warn", "media_reconcile_failed", { error: errorText(error) });
   }
+  // Told to the jobs history, so a check that stopped working is noticed.
+  if (failed > 0) throw new Error(`${failed} of ${live.length} rooms could not be checked`);
   return removed;
 }

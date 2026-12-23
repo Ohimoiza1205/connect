@@ -22,7 +22,11 @@ Where to look first, for every incident: **Admin, Operations** (`/admin/operatio
 
 1. Admin may not load. `/api/health/ready` returns 503 with `database: down`.
 2. Check the provider's status and connection limits. A full connection pool usually means a stuck release: roll back.
-3. Restore: use the provider's point-in-time recovery to a new database, check it, then point `DATABASE_URL` at it and redeploy. Never run `prisma migrate reset` against a shared database.
+3. Restoring from our own backups (single server, `deploy/`), newest first: stop what writes, `docker compose -f deploy/compose.yml --env-file deploy/.env stop web worker collab`, then
+   `docker compose -f deploy/compose.yml --env-file deploy/.env exec backup sh -c 'ls -1t /backups'` to pick a file, and
+   `docker compose -f deploy/compose.yml --env-file deploy/.env exec backup sh -c 'createdb -h postgres -U connect restored && pg_restore -h postgres -U connect -d restored --no-owner --exit-on-error /backups/FILE'`.
+   Look inside `restored` first. Only then rename the databases (`ALTER DATABASE connect RENAME TO connect_old`, `ALTER DATABASE restored RENAME TO connect`, connected to `postgres`) and start the services. Keep `connect_old` until you are sure.
+   With a hosted database instead: use the provider's point-in-time recovery to a new database, check it, then point `DATABASE_URL` at it and redeploy. Never run `prisma migrate reset` against a shared database.
 4. After a restore, accounts erased since the restore point come back. Re-run erasure: the jobs tick erases every account whose grace period has ended, but accounts erased early on request need the audit log (`account_erased`) to find them; erase those again by hand and note it in the audit log.
 
 ## 4. Whiteboards do not sync
@@ -46,6 +50,9 @@ Where to look first, for every incident: **Admin, Operations** (`/admin/operatio
 | Many data downloads | Each download needed a fresh sign-in. Look for a pattern in the audit log (`data_exported`); a compromised account may be exporting. Pause it if needed. |
 | Many new accounts | Possibly automated sign-ups. Check Sign-ups; tighten rate limits or add a challenge before launch. |
 | Job failures | Section 5. |
+| Email is not going out, or many emails waiting | People may not be able to sign in. Look for `email_failed` in the web logs. `EAUTH`: the app password was revoked, make a new one and set `SMTP_URL`. `5.4.5`: the provider's daily limit, wait and lower `EMAIL_DAILY_LIMIT`. `ECONNECTION`: the mail server is unreachable. Nothing is lost: waiting email goes out by itself. |
+| Pages or requests failed | Look for `request_failed` in the web logs: it has the route and the code people see on the error page. If it started with an update, go back to the version before. |
+| The last good backup is old, or could not be restored | `docker compose logs backup`. Usually a full disk. Make one now with `docker compose -f deploy/compose.yml --env-file deploy/.env exec backup /bin/sh /backup.sh once`. |
 | Service not answering | Sections 2 and 4. Clears by itself when the service answers again. |
 
 Mark each alert as handled in Operations once dealt with.

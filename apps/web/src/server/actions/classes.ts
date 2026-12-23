@@ -38,7 +38,7 @@ import {
   updateClass,
 } from "@/server/classes/service";
 import { db } from "@/server/db";
-import { consume } from "@/server/rate";
+import { consume, reserve } from "@/server/rate";
 import { INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
 import type { ClassAction, ClassRole } from "@/server/policy";
 import { requireActiveUser } from "@/server/session";
@@ -185,7 +185,7 @@ export async function inviteAction(
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the addresses." };
   const role = fd.get("role") === "coteacher" ? "coteacher" : "student";
   // Counted by address, not by press of the button, and shared with meeting invitations.
-  if (!(await consume(`invites:${user.id}`, INVITES_PER_DAY, 86_400, parsed.data.length))) {
+  if (!(await reserve(`invites:${user.id}`, INVITES_PER_DAY, 86_400, parsed.data.length))) {
     return { error: "You have sent a lot of invitations today. Please try again tomorrow." };
   }
   const sent = await inviteByEmail(view, user, parsed.data, role);

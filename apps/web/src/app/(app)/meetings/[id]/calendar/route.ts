@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { normaliseEmail } from "@/server/crypto";
 import { meetingForViewer } from "@/server/meetings/access";
 import { meetingIcs } from "@/server/meetings/service";
 import { getActiveSession } from "@/server/session";
@@ -14,7 +15,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const attendees = isHost
     ? meeting.invites.filter((i) => !i.byName).map((i) => i.email)
     : [session.user.email];
-  const body = meetingIcs(meeting, meeting.host, attendees);
+  // The host's address is only for people the host invited by address.
+  const email = normaliseEmail(session.user.email);
+  const invite = meeting.invites.find((i) => i.userId === session.user.id || i.email === email);
+  const knowsHost = isHost || Boolean(invite && !invite.byName);
+  const body = meetingIcs(meeting, meeting.host, attendees, !knowsHost);
   return new Response(body, {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",

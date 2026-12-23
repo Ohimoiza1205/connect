@@ -21,6 +21,8 @@ export interface BoardPageProps {
   boardId: string;
   title: string;
   role: BoardRole;
+  /** Turned in as homework: nobody can change it until the student takes it back. */
+  locked: boolean;
   canExport: boolean;
   userName: string;
   meetingTitle: string | null;
@@ -45,7 +47,7 @@ export function BoardPage(props: BoardPageProps) {
   const [busy, setBusy] = useState(false);
   const handle = useRef<WhiteboardHandle | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const canDraw = props.role !== "viewer";
+  const canDraw = props.role !== "viewer" && !props.locked;
 
   const onReady = useCallback((h: WhiteboardHandle | null) => {
     handle.current = h;
@@ -128,6 +130,13 @@ export function BoardPage(props: BoardPageProps) {
         <span className="text-sm text-muted" role="status" aria-live="polite">
           {STATUS_TEXT[status]}
         </span>
+        {props.locked ? (
+          <span className="text-sm text-text-2">
+            {props.role === "owner"
+              ? "Turned in. Take the work back to change it."
+              : "Turned in as homework, so it cannot be changed."}
+          </span>
+        ) : null}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {canDraw ? (
             <>
@@ -235,6 +244,7 @@ export function BoardPage(props: BoardPageProps) {
             boardId={props.boardId}
             link={props.link}
             sharing={props.sharing}
+            canDelete={!props.locked}
             onClose={() => setPanel(null)}
           />
         ) : null}
@@ -322,11 +332,13 @@ function SharePanel({
   boardId,
   link,
   sharing,
+  canDelete,
   onClose,
 }: {
   boardId: string;
   link: string;
   sharing: NonNullable<BoardPageProps["sharing"]>;
+  canDelete: boolean;
   onClose: () => void;
 }) {
   const [pending, start] = useTransition();
@@ -425,24 +437,26 @@ function SharePanel({
           </ul>
         )}
       </div>
-      <div className="border-t border-border-subtle pt-4">
-        <Button
-          size="sm"
-          variant="danger"
-          disabled={pending}
-          onClick={() => {
-            if (
-              window.confirm(
-                "Delete this board for everyone? Its versions are deleted too. This cannot be undone.",
-              )
-            ) {
-              start(() => deleteBoardAction(boardId));
-            }
-          }}
-        >
-          Delete board
-        </Button>
-      </div>
+      {canDelete ? (
+        <div className="border-t border-border-subtle pt-4">
+          <Button
+            size="sm"
+            variant="danger"
+            disabled={pending}
+            onClick={() => {
+              if (
+                window.confirm(
+                  "Delete this board for everyone? Its versions are deleted too. This cannot be undone.",
+                )
+              ) {
+                start(() => deleteBoardAction(boardId));
+              }
+            }}
+          >
+            Delete board
+          </Button>
+        </div>
+      ) : null}
     </PanelFrame>
   );
 }

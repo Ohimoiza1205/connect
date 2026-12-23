@@ -3,14 +3,20 @@ import {
   addWorkItem,
   assignmentInClass,
   editable,
+  saveWorkText,
   submissionFor,
 } from "@/server/assignments/service";
 import { audit } from "@/server/audit";
 import { json, sameOrigin } from "@/server/calls/http";
-import { classFor, storeFile } from "@/server/classes/service";
+import { classFor, clip, storeFile } from "@/server/classes/service";
 import { readUpload } from "@/server/classes/upload";
+import { readJson } from "@/server/body";
 import { db } from "@/server/db";
+import { consume } from "@/server/rate";
 import { getActiveSession } from "@/server/session";
+
+/** 20,000 characters, each at most a few bytes. */
+const MAX_TEXT_BYTES = 100_000;
 
 type Ctx = { params: Promise<{ id: string; aid: string }> };
 
@@ -24,7 +30,7 @@ export async function POST(req: Request, ctx: Ctx) {
   const assignment = view ? await assignmentInClass(aid, id) : null;
   if (!assignment) return json({ error: "Not found." }, 404);
   if (!editable(await submissionFor(aid, session.user.id))) {
-    return json({ error: "Unsubmit first to change your work." }, 409);
+    return json({ error: "This work is turned in. Take it back first to change it." }, 409);
   }
   const up = await readUpload(req, session.user.id, id);
   if (up instanceof Response) return up;
@@ -45,4 +51,22 @@ export async function POST(req: Request, ctx: Ctx) {
     meta: { bytes: up.bytes.length, mime: up.mime },
   });
   return json({ ok: true });
+}
+
+/** Saves a typed answer while the student is still writing it. */
+export async function PATCH(req: Request, ctx: Ctx) {
+  if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
+  const session = await getActiveSession();
+  if (!session) return json({ error: "forbidden" }, 403);
+  const { id, aid } = await ctx.params;
+  const view = await classFor(id, session.user.id, "submit_work");
+  const assignment = view ? await assignmentInClass(aid, id) : null;
+  if (!assignment) return json({ error: "not_found" }, 404);
+  const body = (await readJson(req, MAX_TEXT_BYTES)) as { text?: unknown } | null;
+  if (typeof body?.text !== "string") return json({ error: "bad_request" }, 400);
+  if (!(await consume(`autosave:${session.user.id}`, 600, 600))) {
+    return json({ error: "too_many" }, 429);
+  }
+  const ok = await saveWorkText(aid, session.user.id, clip(body.text, 20_000));
+  return ok ? json({ ok: true }) : json({ error: "turned_in" }, 409);
 }

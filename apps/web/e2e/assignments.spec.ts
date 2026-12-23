@@ -84,20 +84,30 @@ test("students hand in work and teachers grade and return it", async ({ browser 
   await s.page.getByRole("link", { name: "Lab report" }).click();
   await expect(s.page.getByRole("link", { name: /Lab sheet/ })).toBeVisible();
   await expect(s.page.getByRole("button", { name: "Remove Lab sheet" })).toHaveCount(0);
-  await s.page.getByText("Add work").click();
+  await s.page.getByRole("button", { name: "A link" }).click();
   await s.page.getByLabel("Web address").fill("example.org/my-lab");
   await s.page.getByRole("button", { name: "Add link" }).click();
   await expect(s.page.getByRole("link", { name: /example\.org/ })).toBeVisible();
-  await s.page.getByLabel("Your answer (optional)").fill("The solution turned blue.");
-  await s.page.getByRole("button", { name: "Turn in" }).click();
-  await expect(s.page.getByText("Turned in.")).toBeVisible();
+  await s.page.getByLabel("Your answer").fill("The solution turned blue.");
+  await expect(s.page.getByText("Saved", { exact: true })).toBeVisible();
   await s.page.reload();
-  await expect(s.page.getByRole("button", { name: "Unsubmit" })).toBeVisible();
-  await expect(s.page.getByText("Add work")).toHaveCount(0);
-  await expect(s.page.getByLabel("Your answer (optional)")).toHaveAttribute("readonly", "");
+  await expect(s.page.getByLabel("Your answer")).toHaveValue("The solution turned blue.");
+
+  // Until it is turned in, the teacher sees nothing of it.
+  const samRow = t.page.getByRole("link", { name: /Sam Student/ });
+  await samRow.click();
+  await expect(t.page.getByText(/You see Sam.s work when it is turned in/)).toBeVisible();
+  await expect(t.page.getByText("The solution turned blue.")).toHaveCount(0);
+  await expect(t.page.getByText("example.org")).toHaveCount(0);
+  await t.page.goto(aUrl);
+
+  await s.page.getByRole("button", { name: "Turn in" }).click();
+  await expect(s.page.getByRole("button", { name: "Take back to change" })).toBeVisible();
+  await expect(s.page.getByText(/^Turned in .*\.$/)).toBeVisible();
+  await expect(s.page.getByText("The solution turned blue.")).toBeVisible();
+  await expect(s.page.getByLabel("Your answer")).toHaveCount(0);
 
   // Uma cannot open Sam's work.
-  const samRow = t.page.getByRole("link", { name: "Sam Student" });
   await t.page.reload();
   await expect(t.page.getByText("1 of 2 turned in.")).toBeVisible();
   const samHref = (await samRow.getAttribute("href"))!;
@@ -107,19 +117,20 @@ test("students hand in work and teachers grade and return it", async ({ browser 
   await samRow.click();
   await expect(t.page.getByText("The solution turned blue.")).toBeVisible();
   await t.page.getByLabel("Grade (out of 10)").fill("11");
-  await t.page.getByRole("button", { name: "Save draft" }).click();
-  await expect(t.page.getByText("The grade can be at most 10.")).toBeVisible();
+  await expect(t.page.getByText(/Enter a number from 0 to 10/)).toBeVisible();
   await t.page.getByLabel("Grade (out of 10)").fill("8.5");
-  await t.page.getByLabel("Feedback (optional)").fill("Good method, check units.");
-  await t.page.getByRole("button", { name: "Save draft" }).click();
-  await expect(t.page.getByText(/Saved\. The student sees it/)).toBeVisible();
+  // Enter moves on to the feedback; it never returns the work by accident.
+  await t.page.getByLabel("Grade (out of 10)").press("Enter");
+  await expect(t.page.getByLabel("Feedback")).toBeFocused();
+  await t.page.getByLabel("Feedback").fill("Good method, check units.");
+  await expect(t.page.getByText(/Kept as a draft\. Sam sees it when you return it/)).toBeVisible();
 
   // A draft grade is not shown to the student.
   await s.page.goto(`${classUrl}/grades`);
   await expect(s.page.getByRole("cell", { name: "Out of 10" })).toBeVisible();
   await expect(s.page.getByText("8.5")).toHaveCount(0);
 
-  await t.page.getByRole("button", { name: "Return to student" }).click();
+  await t.page.getByRole("button", { name: "Return", exact: true }).click();
   await expect(t.page.getByText("Returned to the student.")).toBeVisible();
   await s.page.reload();
   await expect(s.page.getByRole("cell", { name: "8.5/10" })).toBeVisible();
@@ -137,26 +148,23 @@ test("students hand in work and teachers grade and return it", async ({ browser 
   await expect(u.page.getByText("Which units do you mean?")).toHaveCount(0);
 
   // Uma hands in a file. Teachers can open it; other students cannot.
-  await u.page.getByText("Add work").click();
   await u.page.locator("input#work-file").setInputFiles({
     name: "uma-lab.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4\n% uma\n"),
   });
-  await u.page.getByRole("button", { name: "Upload" }).click();
   await expect(u.page.getByRole("link", { name: "uma-lab.pdf" })).toBeVisible();
   const workFile = (await u.page.getByRole("link", { name: "uma-lab.pdf" }).getAttribute("href"))!;
+  expect((await t.page.request.get(workFile)).status()).toBe(404);
   await u.page.getByRole("button", { name: "Turn in" }).click();
-  await expect(u.page.getByText("Turned in.")).toBeVisible();
+  await expect(u.page.getByRole("button", { name: "Take back to change" })).toBeVisible();
   expect((await t.page.request.get(workFile)).status()).toBe(200);
   expect((await s.page.request.get(workFile)).status()).toBe(404);
 
   // Gradebook and CSV export.
   await tab(t.page, "Grades").click();
   await expect(t.page.getByRole("heading", { name: "Gradebook" })).toBeVisible();
-  await expect(
-    t.page.getByRole("link", { name: /8\.5\/10.*Sam Student.*Lab report/ }),
-  ).toBeVisible();
+  await expect(t.page.getByRole("link", { name: /8\.5.*Sam Student.*Lab report/ })).toBeVisible();
   const csvRes = await t.page.request.get(
     `${new URL(classUrl).pathname.replace("/classes", "/api/classes")}/grades`,
   );
@@ -186,6 +194,21 @@ test("students hand in work and teachers grade and return it", async ({ browser 
   await expect(u.page.getByRole("button", { name: "Mark as done" })).toBeDisabled();
   await expect(u.page.getByText(/does not take late work/)).toBeVisible();
 
+  // The teacher reminds everyone whose work is missing, once a day.
+  await t.page.reload();
+  await t.page.getByRole("button", { name: "Remind them" }).click();
+  await expect(t.page.getByText("Reminded 2 students.")).toBeVisible();
+  await t.page.getByRole("button", { name: "Remind them" }).click();
+  await expect(t.page.getByText(/They were reminded in the last day/)).toBeVisible();
+  await u.page.goto("/notifications");
+  await expect(u.page.getByText("Tara Teacher is waiting for Closed quiz")).toBeVisible();
+
+  // The gradebook can show only the students whose work is missing.
+  await t.page.goto(`${classUrl}/grades`);
+  await t.page.getByRole("button", { name: /^To grade/ }).click();
+  await expect(t.page.getByRole("rowheader", { name: "Uma Student" })).toBeVisible();
+  await expect(t.page.getByRole("rowheader", { name: "Sam Student" })).toHaveCount(0);
+
   for (const p of [t, s, u]) await p.ctx.close();
 });
 
@@ -196,9 +219,9 @@ test("assignments work on a phone and pass accessibility checks", async ({ brows
   const s = students[0]!;
   const aUrl = await createAssignment(t.page, classUrl, { title: "Reading", points: "" });
   await s.page.goto(aUrl);
-  await expect(s.page.getByRole("heading", { name: "Your work" })).toBeVisible();
+  await expect(s.page.getByRole("heading", { name: "Your work", exact: true })).toBeVisible();
   await s.page.getByRole("button", { name: "Mark as done" }).click();
-  await expect(s.page.getByText("Turned in.")).toBeVisible();
+  await expect(s.page.getByRole("button", { name: "Take back to change" })).toBeVisible();
   const { default: AxeBuilder } = await import("@axe-core/playwright");
   for (const page of [s.page, t.page]) {
     await page.goto(aUrl);

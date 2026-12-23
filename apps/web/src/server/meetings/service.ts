@@ -7,7 +7,8 @@ import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail } from "../crypto";
 import { closeMeeting, revokeMeetingAccess } from "../calls/live";
 import { db } from "../db";
-import { meetingCancelledEmail, meetingInviteEmail, sendEmail } from "../mail";
+import { queueEmails } from "../email/outbox";
+import { meetingCancelledEmail, meetingInviteEmail } from "../mail";
 import { newMeetingCode } from "./code";
 import { describeWhen } from "./format";
 import { buildIcs } from "./ics";
@@ -82,7 +83,14 @@ export interface ScheduleInput {
 
 export type Host = { id: string; name: string; email: string };
 
-function icsFor(m: Meeting, host: Host, attendees: string[]) {
+/** The address calendar files show when the person should not learn the host's own. */
+function connectAddress(): string {
+  const from = serverEnv().EMAIL_FROM;
+  return /<([^>]+)>/.exec(from)?.[1] ?? from;
+}
+
+/** `hideHost`: people picked by name were never told an address, and must not learn one here. */
+function icsFor(m: Meeting, host: Host, attendees: string[], hideHost = false) {
   return {
     id: m.id,
     title: m.title,
@@ -92,7 +100,7 @@ function icsFor(m: Meeting, host: Host, attendees: string[]) {
     recurrence: m.recurrence as Recurrence,
     sequence: m.icsSequence,
     link: meetingLink(m.code),
-    organizer: { name: host.name, email: host.email },
+    organizer: { name: host.name, email: hideHost ? connectAddress() : host.email },
     attendees,
   };
 }
@@ -115,13 +123,13 @@ async function linkAccounts(emails: string[]): Promise<Map<string, string>> {
   return new Map(users.map((u) => [normaliseEmail(u.email), u.id]));
 }
 
-/** Email failures are logged, never thrown: the meeting is saved either way. */
-async function deliver(email: Parameters<typeof sendEmail>[0]) {
-  try {
-    await sendEmail(email);
-  } catch (error) {
-    console.error("meeting email could not be sent", error);
-  }
+/** Of these addresses, the ones whose owner blocked the host: they hear nothing, by email either. */
+async function blockersOf(hostId: string, emails: string[]): Promise<Set<string>> {
+  const rows = await db().userBlock.findMany({
+    where: { blockedId: hostId, blocker: { email: { in: emails } } },
+    select: { blocker: { select: { email: true } } },
+  });
+  return new Set(rows.map((r) => normaliseEmail(r.blocker.email)));
 }
 
 /**
@@ -160,6 +168,7 @@ export async function saveScheduledMeeting(
   let meeting: Meeting;
   let removed: string[] = [];
   let before: string[] = [];
+  const byName = new Set([...picked].filter((e) => !typed.has(e)));
   if (existingId) {
     const current = await prisma.meeting.findFirst({
       where: { id: existingId, hostId: host.id, status: "scheduled", kind: "scheduled" },
@@ -167,6 +176,7 @@ export async function saveScheduledMeeting(
     });
     if (!current) throw new Error("not_found");
     before = current.invites.map((i) => i.email);
+    for (const i of current.invites) if (i.byName) byName.add(i.email);
     removed = before.filter((e) => !invitees.includes(e));
     meeting = await prisma.meeting.update({
       where: { id: existingId },
@@ -193,34 +203,32 @@ export async function saveScheduledMeeting(
         meetingId: meeting.id,
         email,
         userId: accounts.get(email) ?? null,
-        byName: picked.has(email) && !typed.has(email),
+        byName: byName.has(email),
       },
       update: { userId: accounts.get(email) ?? null },
     });
   }
 
   // People who blocked the host hear nothing from them, by email either. The host is not told.
-  const blockers = await prisma.userBlock.findMany({
-    where: { blockedId: host.id, blockerId: { in: [...accounts.values()] } },
-    select: { blockerId: true },
-  });
-  const silent = new Set(blockers.map((b) => b.blockerId));
-  const reachable = (email: string) => !silent.has(accounts.get(email) ?? "");
+  const silent = await blockersOf(host.id, [...invitees, ...removed]);
 
   const when = whenOf(meeting);
-  for (const to of invitees.filter(reachable)) {
-    await deliver(
-      meetingInviteEmail(to, {
-        title: meeting.title,
-        host: host.name,
-        when,
-        link: meetingLink(meeting.code),
-        code: meeting.code,
-        // Each person's file names only them: guests do not get each other's addresses.
-        ics: buildIcs(icsFor(meeting, host, [to]), "REQUEST"),
-      }),
-    );
-  }
+  await queueEmails(
+    invitees
+      .filter((e) => !silent.has(e))
+      .map((to) => ({
+        kind: "meeting_invite" as const,
+        email: meetingInviteEmail(to, {
+          title: meeting.title,
+          host: host.name,
+          when,
+          link: meetingLink(meeting.code),
+          code: meeting.code,
+          // Each person's file names only them: guests do not get each other's addresses.
+          ics: buildIcs(icsFor(meeting, host, [to], byName.has(to)), "REQUEST"),
+        }),
+      })),
+  );
   // In-app notice for people with accounts who were newly invited (they also get the email).
   const added = invitees.filter((e) => !before.includes(e));
   const addedIds = added.map((e) => accounts.get(e)).filter((x): x is string => Boolean(x));
@@ -231,18 +239,19 @@ export async function saveScheduledMeeting(
     href: `/m/${meeting.code}`,
     actorId: host.id,
   });
-  if (removed.length > 0) {
-    for (const to of removed) {
-      await deliver(
-        meetingCancelledEmail(to, {
+  await queueEmails(
+    removed
+      .filter((e) => !silent.has(e))
+      .map((to) => ({
+        kind: "meeting_cancelled" as const,
+        email: meetingCancelledEmail(to, {
           title: meeting.title,
           host: host.name,
           when,
-          ics: buildIcs(icsFor(meeting, host, [to]), "CANCEL"),
+          ics: buildIcs(icsFor(meeting, host, [to], byName.has(to)), "CANCEL"),
         }),
-      );
-    }
-  }
+      })),
+  );
   return meeting;
 }
 
@@ -259,26 +268,37 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
   });
   await closeMeeting(updated);
   if (meeting.kind === "scheduled") {
-    const emails = meeting.invites.map((i) => i.email);
+    const silent = await blockersOf(
+      host.id,
+      meeting.invites.map((i) => i.email),
+    );
     const when = whenOf(meeting);
-    for (const to of emails) {
-      await deliver(
-        meetingCancelledEmail(to, {
-          title: meeting.title,
-          host: host.name,
-          when,
-          ics: buildIcs(icsFor(updated, host, [to]), "CANCEL"),
-        }),
-      );
-    }
+    await queueEmails(
+      meeting.invites
+        .filter((i) => !silent.has(i.email))
+        .map(({ email: to, byName }) => ({
+          kind: "meeting_cancelled" as const,
+          email: meetingCancelledEmail(to, {
+            title: meeting.title,
+            host: host.name,
+            when,
+            ics: buildIcs(icsFor(updated, host, [to], byName), "CANCEL"),
+          }),
+        })),
+    );
   }
   return true;
 }
 
 /** The .ics file a host or invitee can download. */
-export function meetingIcs(meeting: Meeting, host: Host, attendees: string[]): string {
+export function meetingIcs(
+  meeting: Meeting,
+  host: Host,
+  attendees: string[],
+  hideHost: boolean,
+): string {
   return buildIcs(
-    icsFor(meeting, host, attendees),
+    icsFor(meeting, host, attendees, hideHost),
     meeting.status === "cancelled" ? "CANCEL" : "REQUEST",
   );
 }

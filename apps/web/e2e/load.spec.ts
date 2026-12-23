@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { databaseUrl, finishWelcome, openPeople, randomIp, signIn, testEmail } from "./helpers";
 
 // Phase 08 exit check: a 10-person call stays up and each person joins in under 3 seconds.
 // Heavy on CPU, so it only runs when asked: LOAD_TEST=1 npm run test:e2e -- load.spec.ts
@@ -44,7 +44,7 @@ test("ten people join one call", async ({ browser }) => {
   // Stay together for 30 seconds and check nobody dropped.
   await host.waitForTimeout(30_000);
   await expect(host.getByText("People", { exact: true })).toBeVisible();
-  await host.getByRole("button", { name: /^People/ }).click();
+  await openPeople(host);
   await expect(host.getByRole("heading", { name: "People (10)" })).toBeVisible();
   console.log(`join times ms: ${timings.join(", ")}; max ${Math.max(...timings)}`);
   expect(Math.max(...timings)).toBeLessThan(3000);

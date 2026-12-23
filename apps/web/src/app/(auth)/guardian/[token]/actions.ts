@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { audit } from "@/server/audit";
 import { db } from "@/server/db";
 import { openRequest } from "@/server/guardian";
-import { layout, sendEmail } from "@/server/mail";
+import { queueEmails } from "@/server/email/outbox";
+import { layout } from "@/server/mail";
 
 export async function decideGuardianRequest(formData: FormData) {
   const token = String(formData.get("token") ?? "");
@@ -32,14 +33,19 @@ export async function decideGuardianRequest(formData: FormData) {
       }),
     ]);
     await audit("guardian_approved", { targetId: request.userId, headers: h });
-    await sendEmail({
-      to: request.user.email,
-      subject: "Your parent or guardian said yes",
-      text: "Good news: your parent or guardian approved your Connect account. You can sign in now.",
-      html: layout([
-        "Good news: your parent or guardian approved your Connect account. You can sign in now.",
-      ]),
-    });
+    await queueEmails([
+      {
+        kind: "guardian",
+        email: {
+          to: request.user.email,
+          subject: "Your parent or guardian said yes",
+          text: "Good news: your parent or guardian approved your Connect account. You can sign in now.",
+          html: layout([
+            "Good news: your parent or guardian approved your Connect account. You can sign in now.",
+          ]),
+        },
+      },
+    ]);
   } else {
     // Declined: the child's account and everything in it is deleted.
     await audit("guardian_declined", { targetId: request.userId, headers: h });

@@ -7,12 +7,15 @@ import { hasPass } from "../meetings/pass";
 import { joinRoute, type JoinRoute, type LobbySetting } from "../policy";
 import { consume } from "../rate";
 import { closeMeeting, disconnectAttendee } from "./live";
+import { notify } from "../notify/service";
+import { whoIsHere } from "./presence";
 import { mediaToken, publishSources, roomService, serverMessage } from "./media";
 import {
   allRooms,
   allowedSources,
   currentBreakout,
   effectiveRole,
+  meetingIsOpen,
   publicPermissions,
   roomName,
   type CallRole,
@@ -25,7 +28,12 @@ export type Viewer = { id: string; name: string; email: string } | null;
 export type MeetingWithInvites = Meeting & {
   invites: { email: string; userId: string | null }[];
   /** For a class meeting (Phase 11): the class's active members count as invited. */
-  classroom?: { archivedAt: Date | null; members: { userId: string; role: string }[] } | null;
+  classroom?: {
+    id?: string;
+    name?: string;
+    archivedAt: Date | null;
+    members: { userId: string; role: string }[];
+  } | null;
   host?: { status: string };
 };
 
@@ -43,6 +51,8 @@ export async function meetingByCode(code: string): Promise<MeetingWithInvites | 
       host: { select: { status: true } },
       classroom: {
         select: {
+          id: true,
+          name: true,
           archivedAt: true,
           members: { where: { state: "active" }, select: { userId: true, role: true } },
         },
@@ -54,10 +64,11 @@ export async function meetingByCode(code: string): Promise<MeetingWithInvites | 
 /** Apply the join rules (D-025) for this viewer and browser. */
 export function routeFor(m: MeetingWithInvites, viewer: Viewer, passCookie?: string): JoinRoute {
   const email = viewer ? normaliseEmail(viewer.email) : null;
-  // Nobody meets in an archived class, or in a meeting whose host's account is paused.
-  const closed = m.classroom ? m.classroom.archivedAt !== null : m.host?.status === "suspended";
   return joinRoute({
-    status: closed ? "ended" : (m.status as "scheduled" | "cancelled" | "ended"),
+    status:
+      m.status === "scheduled" && !meetingIsOpen(m)
+        ? "ended"
+        : (m.status as "scheduled" | "cancelled" | "ended"),
     isHost: viewer?.id === m.hostId,
     signedIn: Boolean(viewer),
     isInvited: Boolean(
@@ -74,7 +85,9 @@ export function routeFor(m: MeetingWithInvites, viewer: Viewer, passCookie?: str
 }
 
 export type EnterResponse =
-  | (EnterResult & { kind: "waiting" | "refused" })
+  | (EnterResult & { kind: "refused" })
+  /** hostHere: someone who can open the door is in the call and sees the request now. */
+  | { kind: "waiting"; hostHere: boolean }
   | {
       kind: "admitted";
       url: string;
@@ -169,14 +182,33 @@ export async function enterMeeting(opts: {
       where: { id: attendee.id, state: attendee.state },
       data: change,
     });
-    if (moved.count !== 1) return { response: { kind: "refused", reason: "removed" } };
-    attendee = { ...attendee, ...change };
+    if (moved.count === 1) {
+      attendee = { ...attendee, ...change };
+    } else {
+      // Something changed it first: another tab of theirs, or the host. Answer from what it is now.
+      attendee = await prisma.meetingAttendee.findUnique({ where: { id: attendee.id } });
+      if (!attendee) return { response: { kind: "waiting", hostHere: true } };
+    }
   }
   if (attendee.state === "removed" || attendee.state === "denied") {
     return { response: { kind: "refused", reason: attendee.state } };
   }
 
-  if (attendee.state !== "admitted") return { response: { kind: "waiting" }, newGuestKey };
+  if (attendee.state !== "admitted") {
+    const { hostSide } = await whoIsHere(m);
+    if (!hostSide) await tellHost(m);
+    return { response: { kind: "waiting", hostHere: hostSide }, newGuestKey };
+  }
+  if (existing?.state !== "admitted") {
+    // They could have been removed from the class or the guest list while this ran. Whoever removes
+    // them does that first and clears their place second, so looking again after taking the place
+    // means one of the two always sees the other.
+    const fresh = await meetingByCode(m.code);
+    if (!fresh || routeFor(fresh, viewer, opts.passCookie) !== route) {
+      await prisma.meetingAttendee.deleteMany({ where: { id: attendee.id, state: "admitted" } });
+      return { response: { kind: "waiting", hostHere: true } };
+    }
+  }
   const role = effectiveRole(m, attendee);
   const breakout = currentBreakout(m, attendee);
   const media = await mediaToken({
@@ -184,6 +216,7 @@ export async function enterMeeting(opts: {
     attendeeId: attendee.id,
     name: attendee.displayName + (role === "guest" ? " (Guest)" : ""),
     role,
+    colourOf: attendee.userId ?? attendee.id,
     sources: allowedSources(m, { ...attendee, role }),
   });
   if (!media) return { response: { kind: "not_configured" }, newGuestKey };
@@ -204,6 +237,19 @@ export async function enterMeeting(opts: {
     },
     newGuestKey,
   };
+}
+
+/**
+ * Someone knocked and nobody who can open the door is in the call. The host hears it once in ten
+ * minutes at most. A guest chose their own name, so it is not repeated here.
+ */
+async function tellHost(m: MeetingWithInvites) {
+  if (!(await consume(`knock:${m.id}`, 1, 600))) return;
+  await notify([m.hostId], {
+    type: "meeting_waiting",
+    title: `Someone is waiting to join ${m.title}`,
+    href: `/m/${m.code}`,
+  });
 }
 
 /** People waiting in the lobby, for the host's People panel. */

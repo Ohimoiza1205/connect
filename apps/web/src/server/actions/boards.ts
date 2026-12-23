@@ -24,7 +24,11 @@ async function authorise(boardId: string, action: BoardAction) {
   const opened = await openBoard(boardId, user);
   if (!opened) notFound();
   const decision = canOnBoard(
-    { role: opened.role, viewersCanExport: opened.board.viewersCanExport },
+    {
+      role: opened.role,
+      viewersCanExport: opened.board.viewersCanExport,
+      locked: opened.locked,
+    },
     action,
   );
   if (!decision.allowed) notFound();

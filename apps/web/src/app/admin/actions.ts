@@ -20,7 +20,8 @@ import { audit, type AuditAction } from "@/server/audit";
 import { normaliseEmail, randomToken, sha256 } from "@/server/crypto";
 import { db } from "@/server/db";
 import { FLAG_KEY } from "@/server/flags";
-import { sendEmail, staffInviteEmail } from "@/server/mail";
+import { queueEmails } from "@/server/email/outbox";
+import { staffInviteEmail } from "@/server/mail";
 import { endMeetingById } from "@/server/ops/operations";
 import { canStaff, isStaffRole, STAFF_ROLE_NAMES, type StaffAction } from "@/server/policy/staff";
 import { unseal } from "@/server/seal";
@@ -146,7 +147,9 @@ export async function inviteStaff(_prev: AdminState, form: FormData): Promise<Ad
     },
   });
   const link = `${accountsEnv().APP_URL}/admin/invite/${token}`;
-  await sendEmail(staffInviteEmail(email, STAFF_ROLE_NAMES[role], link));
+  await queueEmails([
+    { kind: "staff_invite", email: staffInviteEmail(email, STAFF_ROLE_NAMES[role], link) },
+  ]);
   await audit("staff_invited", {
     actorKind: "staff",
     actorId: staff.id,
@@ -261,7 +264,8 @@ const reasonSchema = z
   .min(5, "Please give a reason (at least a few words).")
   .max(500, "Please keep the reason under 500 characters.");
 
-type AccountAction = "suspend" | "reactivate" | "sign_out" | "mark_for_deletion";
+type AccountAction =
+  "suspend" | "reactivate" | "sign_out" | "mark_for_deletion" | "cancel_deletion";
 
 const ACCOUNT_ACTIONS: Record<
   AccountAction,
@@ -290,6 +294,12 @@ const ACCOUNT_ACTIONS: Record<
     audit: "admin_marked_for_deletion",
     reauth: true,
     done: "Marked for deletion. The 30-day grace period has started and they were signed out.",
+  },
+  cancel_deletion: {
+    permission: "mark_for_deletion",
+    audit: "admin_cancelled_deletion",
+    reauth: false,
+    done: "The deletion was stopped. The account will be kept.",
   },
 };
 
@@ -329,6 +339,14 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
       await prisma.session.deleteMany({ where: { userId } });
       await cutConnections(userId);
       break;
+    case "cancel_deletion": {
+      const kept = await prisma.user.updateMany({
+        where: { id: userId, deletionRequestedAt: { not: null }, deletionByStaff: true },
+        data: { deletionRequestedAt: null, deletionByStaff: false },
+      });
+      if (kept.count !== 1) return { error: "No deletion started by staff is waiting here." };
+      break;
+    }
     case "mark_for_deletion":
       await prisma.$transaction([
         // Asking twice must not start the 30 days again.
