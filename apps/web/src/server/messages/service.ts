@@ -132,15 +132,17 @@ export async function listConversations(userId: string) {
   });
 }
 
+const MESSAGES_SHOWN = 200;
+
 /** The newest messages, or those from before one of them. */
-export async function messagesIn(conversationId: string, before?: Date, take = 200) {
+export async function messagesIn(conversationId: string, before?: Date, take = MESSAGES_SHOWN) {
   const rows = await db().directMessage.findMany({
     where: { conversationId, ...(before ? { createdAt: { lt: before } } : {}) },
     orderBy: { createdAt: "desc" },
-    take,
+    take: take + 1,
     include: { file: { select: { id: true, name: true, sizeBytes: true, mime: true } } },
   });
-  return rows.reverse();
+  return { messages: rows.slice(0, take).reverse(), more: rows.length > take };
 }
 
 /** When a message in this conversation was sent, for a page of older ones. */

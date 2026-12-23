@@ -184,12 +184,7 @@ export async function saveMeeting(
     ),
   };
   // Sent again because the first answer got lost: it is there, and everyone was invited.
-  const newId = onceId(
-    "meeting",
-    user.id,
-    formData.get("once"),
-    JSON.stringify({ ...input, passcode: Boolean(passcode) }),
-  );
+  const newId = onceId("meeting", user.id, formData.get("once"), JSON.stringify(input));
   if (
     !v.id &&
     (await db().meeting.findFirst({ where: { id: newId, hostId: user.id }, select: { id: true } }))

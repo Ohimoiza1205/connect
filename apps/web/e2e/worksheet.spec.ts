@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page, type WebSocketRoute } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { databaseUrl, finishWelcome, randomIp, signIn, sql, testEmail } from "./helpers";
@@ -196,7 +197,17 @@ test("a student follows the example step by step and writes on a copy of their o
   await expect(steps.getByRole("button", { name: "Next step" })).toBeFocused();
   await s.keyboard.press("Enter");
   await expect(steps.getByText("Step 2 of 2")).toBeVisible();
+  const axe = await new AxeBuilder({ page: s })
+    .exclude(".excalidraw")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
   await steps.getByRole("button", { name: "Done" }).click();
+  await expect(steps).toHaveCount(0);
+  await expect(s.getByRole("button", { name: "Step by step" })).toBeFocused();
+  await s.keyboard.press("Enter");
+  await expect(steps).toBeVisible();
+  await s.keyboard.press("Escape");
   await expect(steps).toHaveCount(0);
   await expect.poll(() => count(s)).toBe("3");
 
@@ -215,7 +226,10 @@ test("a student follows the example step by step and writes on a copy of their o
   await saved(s);
   await s.getByRole("link", { name: "Done" }).click();
   await expect(s).toHaveURL(new RegExp(assignment));
-  await expect(s.getByRole("link", { name: /^Open your copy/ })).toHaveAttribute("href", copy);
+  await s.getByRole("button", { name: /^Open your copy/ }).click();
+  await expect(s).toHaveURL(new RegExp(`${copy}$`));
+  await s.getByRole("link", { name: "Done" }).click();
+  await expect(s).toHaveURL(new RegExp(assignment));
   // Taken off the work by mistake: what they wrote comes back.
   await s
     .getByRole("list", { name: "Your work" })

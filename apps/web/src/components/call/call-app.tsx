@@ -140,8 +140,17 @@ export function CallApp(props: {
     };
   }, []);
 
+  /** Counts the ways in. Whoever chooses anew is not taken in with what they chose before. */
+  const run = useRef(0);
+  const choose = () => {
+    run.current++;
+    setBusy(false);
+    setPhase({ kind: "prejoin" });
+  };
   const enter = useCallback(
     async (choices: JoinChoices, arrival: string | null = null, patience = 1) => {
+      const mine = ++run.current;
+      const over = () => gone.current || mine !== run.current;
       setBusy(true);
       setError(null);
       try {
@@ -155,11 +164,13 @@ export function CallApp(props: {
         // Someone in the lobby or changing rooms is already in: no answer does not send them away.
         for (let left = patience; left > 0 && (!res || res.status >= 502); left--) {
           await new Promise((again) => setTimeout(again, 2000));
-          if (gone.current) return;
+          if (over()) return;
           res = await ask();
         }
+        if (over()) return;
         if (!res) throw new Error("no_answer");
         const reply = (await res.json()) as EnterReply;
+        if (over()) return;
         if ("error" in reply) throw new Error(reply.error);
         if (props.isGuest) keepGuestName(choices.name);
         switch (reply.kind) {
@@ -191,11 +202,14 @@ export function CallApp(props: {
             return;
         }
       } catch {
+        if (over()) return;
         setError("Something went wrong. Check your connection and try again.");
         setPhase({ kind: "prejoin" });
       } finally {
-        setOpening(false);
-        setBusy(false);
+        if (!over()) {
+          setOpening(false);
+          setBusy(false);
+        }
       }
     },
     [props.code, props.isGuest],
@@ -223,10 +237,15 @@ export function CallApp(props: {
   useEffect(() => {
     if (!back) return;
     let soon: ReturnType<typeof setTimeout> | undefined;
+    const dropped = Date.now();
     const go = () => {
       clearTimeout(soon);
-      returns.current.push(Date.now());
-      soon = setTimeout(() => void enter(back, null, 15), 1500);
+      soon = setTimeout(() => {
+        // By the clock: a laptop that was shut in between stops its timers, not the time.
+        if (Date.now() - dropped > 5 * 60_000) return;
+        returns.current.push(Date.now());
+        void enter(back, null, 15);
+      }, 1500);
     };
     if (navigator.onLine) go();
     else window.addEventListener("online", go, { once: true });
@@ -283,9 +302,10 @@ export function CallApp(props: {
               ended: props.isHost
                 ? "The meeting has ended for everyone"
                 : `${props.hostName} ended the meeting`,
+              elsewhere: "You joined from another tab or device",
               error: "You were disconnected",
             }[reason],
-            rejoin: reason === "left" || reason === "error",
+            rejoin: reason === "left" || reason === "elsewhere" || reason === "error",
             inside: reason !== "removed",
             lost: reason === "error",
             again: mayReturn(again) ? again : undefined,
@@ -333,7 +353,7 @@ export function CallApp(props: {
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             {phase.rejoin ? (
-              <Button size="lg" onClick={() => setPhase({ kind: "prejoin" })}>
+              <Button size="lg" onClick={choose}>
                 Rejoin
               </Button>
             ) : null}
@@ -413,7 +433,7 @@ export function CallApp(props: {
                   : `${first} is not here yet. We told them that someone is waiting.`,
                 onLeave: () => {
                   clearTimeout(timer.current);
-                  setPhase({ kind: "prejoin" });
+                  choose();
                 },
               }
             : null

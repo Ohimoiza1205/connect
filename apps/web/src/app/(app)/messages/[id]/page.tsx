@@ -48,9 +48,9 @@ export default async function ConversationPage({
   if (!found) notFound();
   const { other, lastReadAt } = found;
   const until = typeof before === "string" ? await sentAt(id, before) : null;
-  const messages = await messagesIn(id, until ?? undefined);
-  // With 200 messages on the page, calls from before the first of them stay out.
-  const from = messages.length >= 200 ? messages[0]!.createdAt : undefined;
+  const { messages, more } = await messagesIn(id, until ?? undefined);
+  // When there are older messages, calls from before the first of them stay out.
+  const from = more ? messages[0]!.createdAt : undefined;
   const [calls, unseen, iBlocked, decision] = await Promise.all([
     callsBetween(user.id, other.id, from, until ?? undefined),
     missedUnseen(user.id),

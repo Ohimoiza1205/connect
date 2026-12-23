@@ -205,12 +205,18 @@ export class ExcalidrawBinding {
 
     // One stroke is one step back, however quickly the next one follows and however long it took.
     const usual = undo.captureTimeout;
+    let lifted: ReturnType<typeof setTimeout> | undefined;
     const onDown = () => {
+      clearTimeout(lifted);
       undo.stopCapturing();
       undo.captureTimeout = Infinity;
     };
     const onUp = () => {
-      undo.captureTimeout = usual;
+      // The last change of a stroke comes a moment after the pen was lifted.
+      clearTimeout(lifted);
+      lifted = setTimeout(() => {
+        undo.captureTimeout = usual;
+      }, 60);
     };
     dom.addEventListener("pointerdown", onDown, { capture: true });
     window.addEventListener("pointerup", onUp, { capture: true });

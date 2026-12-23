@@ -307,10 +307,9 @@ async function StudentView({
                   <WriteOnCopy
                     action={writeOnCopyAction.bind(null, classId, a.id, item.board.id)}
                     title={item.title}
-                    copy={
-                      items.find((i) => i.boardId === worksheetCopyId(a.id, item.board!.id, userId))
-                        ?.boardId ?? null
-                    }
+                    copy={items.some(
+                      (i) => i.boardId === worksheetCopyId(a.id, item.board!.id, userId),
+                    )}
                   />
                 ) : null
             : undefined,

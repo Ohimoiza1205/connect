@@ -214,7 +214,7 @@ export function BoardPage(props: BoardPageProps) {
           </Button>
         ) : null}
         {hasSteps && !canDraw && !steps ? (
-          <Button onClick={showSteps} className="h-11">
+          <Button onClick={showSteps} data-steps-button className="h-11">
             Step by step
           </Button>
         ) : null}
@@ -315,16 +315,18 @@ export function BoardPage(props: BoardPageProps) {
       ) : null}
       <div className="relative flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
-          <Whiteboard
-            ticketEndpoint={`/api/boards/${props.boardId}/ticket`}
-            boardId={props.boardId}
-            userName={props.userName}
-            canExport={props.canExport}
-            mine={props.role === "owner"}
-            penReady={homework !== null}
-            onReady={onReady}
-            onStatus={onStatus}
-          />
+          <div className="h-full" inert={steps !== null}>
+            <Whiteboard
+              ticketEndpoint={`/api/boards/${props.boardId}/ticket`}
+              boardId={props.boardId}
+              userName={props.userName}
+              canExport={props.canExport}
+              mine={props.role === "owner"}
+              penReady={homework !== null}
+              onReady={onReady}
+              onStatus={onStatus}
+            />
+          </div>
           {steps ? <StepsView {...steps} onClose={() => setSteps(null)} /> : null}
         </div>
         {panel === "share" && props.sharing ? (

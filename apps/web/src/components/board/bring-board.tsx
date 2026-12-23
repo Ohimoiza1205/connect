@@ -1,6 +1,7 @@
 "use client";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { useRef, useState } from "react";
+import { withFreshIds } from "@/lib/fresh-ids";
 import { importedPlace } from "./import-file";
 import type { WhiteboardHandle } from "./types";
 import { goTo, lookAt } from "./view";
@@ -15,12 +16,10 @@ async function bring(h: WhiteboardHandle, id: string): Promise<string | null> {
   const drawn = elements.filter((e) => !e.isDeleted);
   if (drawn.length === 0) return "There is nothing on that whiteboard.";
   const here = h.api.getSceneElements();
-  const ids = new Set(here.map((e) => e.id));
-  if (drawn.some((e) => ids.has(e.id))) return "It is on this whiteboard already.";
   const left = Math.min(...drawn.map((e) => Math.min(e.x, e.x + e.width)));
   const top = Math.min(...drawn.map((e) => Math.min(e.y, e.y + e.height)));
   const { x, y } = importedPlace(here);
-  const placed = drawn.map((e) => ({ ...e, x: e.x - left + x, y: e.y - top + y }));
+  const placed = withFreshIds(drawn).map((e) => ({ ...e, x: e.x - left + x, y: e.y - top + y }));
   h.api.addFiles(Object.values(files));
   h.api.updateScene({ elements: [...here, ...placed] as ExcalidrawElement[] });
   const place = lookAt(placed, h.api.getAppState());
@@ -32,12 +31,12 @@ async function bring(h: WhiteboardHandle, id: string): Promise<string | null> {
 /** "Your whiteboards" in a call: the one that was prepared the evening before. */
 export function BringBoard({
   board,
-  onOpen,
+  onDone,
   onSay,
   className,
 }: {
   board: () => WhiteboardHandle | null;
-  onOpen: () => void;
+  onDone: () => void;
   onSay: (text: string) => void;
   className?: string;
 }) {
@@ -47,7 +46,6 @@ export function BringBoard({
   const [busy, setBusy] = useState<string | null>(null);
 
   async function open() {
-    onOpen();
     setProblem(null);
     dialog.current?.showModal();
     const res = await fetch("/api/boards", { cache: "no-store" }).catch(() => null);
@@ -64,7 +62,7 @@ export function BringBoard({
     setBusy(null);
     if (said) return setProblem(said);
     dialog.current?.close();
-    onSay(`Added ${b.title}. The one in your whiteboards stays as it is.`);
+    onSay(`Added ${b.title}.`);
   }
 
   return (
@@ -80,6 +78,7 @@ export function BringBoard({
       <dialog
         ref={dialog}
         aria-labelledby="bring-h"
+        onClose={onDone}
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}

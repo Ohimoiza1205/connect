@@ -291,20 +291,36 @@ export async function copyWorksheet(
   const prisma = db();
   const a = await prisma.assignmentAttachment.findFirst({
     where: { assignmentId, boardId },
-    select: { board: { select: { title: true, viewersCanExport: true, sizeBytes: true } } },
+    select: {
+      board: { select: { title: true, viewersCanExport: true, sizeBytes: true, editedAt: true } },
+    },
   });
   if (!a?.board?.viewersCanExport) return null;
   const id = worksheetCopyId(assignmentId, boardId, student.id);
   const have = await prisma.board.findFirst({
     where: { id, ownerId: student.id },
-    select: { id: true, title: true },
+    select: { id: true, title: true, createdAt: true, editedAt: true },
   });
-  if (have) return { ...have, made: false };
+  // Opened while the teacher was still drawing, and nothing written on it yet: it is taken anew.
+  const untouched =
+    have &&
+    (have.editedAt?.getTime() ?? 0) - have.createdAt.getTime() < 2000 &&
+    a.board.editedAt !== null &&
+    a.board.editedAt > have.createdAt;
+  if (have && !untouched) return { id, title: have.title, made: false };
   if (a.board.sizeBytes > MAX_WORKSHEET_BYTES) return "too_big";
   const from = await prisma.board.findUnique({ where: { id: boardId }, select: { state: true } });
   // The teacher may be drawing it at this moment: an empty copy would stay empty for good.
   if (!from?.state) return "empty";
   const state = Buffer.from(withoutErased(from.state));
+  if (have) {
+    const now = new Date();
+    await prisma.board.updateMany({
+      where: { id, ownerId: student.id, editedAt: have.editedAt },
+      data: { state, sizeBytes: state.length, editedAt: now, createdAt: now },
+    });
+    return { id, title: have.title, made: false };
+  }
   const title = cleanTitle(`${a.board.title} (${student.name})`);
   const r = await prisma.board.createMany({
     data: {

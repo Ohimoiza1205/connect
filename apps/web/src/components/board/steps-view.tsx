@@ -2,7 +2,7 @@
 import { Excalidraw, MainMenu } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BinaryFiles, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { isGround, stepTime, stepsOf, writtenSoFar, type Mark } from "@/lib/steps";
 import { goTo, lookAt } from "./view";
@@ -28,8 +28,22 @@ export default function StepsView({
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const next = useRef<HTMLButtonElement>(null);
 
+  const close = useEffectEvent(onClose);
   useEffect(() => {
+    const opener = document.activeElement;
     next.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => {
+      window.removeEventListener("keydown", onKey, { capture: true });
+      // Its button is back a moment later.
+      setTimeout(() => {
+        const back = document.querySelector<HTMLElement>("[data-steps-button]");
+        (back ?? (opener instanceof HTMLElement ? opener : null))?.focus();
+      });
+    };
   }, []);
 
   // Where it all is, as when the board itself opens.
@@ -88,7 +102,7 @@ export default function StepsView({
       data-steps={at + 1}
       className="absolute inset-0 z-20 flex flex-col bg-white"
     >
-      <div className="min-h-0 flex-1 [&_.App-bottom-bar]:hidden [&_.layer-ui\\_\\_wrapper]:hidden">
+      <div className="min-h-0 flex-1 [&_.App-bottom-bar]:hidden! [&_.layer-ui\\_\\_wrapper]:hidden">
         <Excalidraw
           excalidrawAPI={setApi}
           viewModeEnabled

@@ -97,7 +97,7 @@ export function BoardStage(props: {
         ) : null}
         <div
           className={cn(
-            "ml-auto flex items-center gap-3",
+            "ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap",
             // One row on a small screen: what is drawn needs the space.
             "cramped:absolute cramped:top-full cramped:right-2 cramped:z-20 cramped:flex-col cramped:items-stretch cramped:rounded-lg cramped:border cramped:border-border cramped:bg-raised cramped:p-3 cramped:shadow-[0_8px_28px_rgba(20,23,28,0.2)]",
             options ? null : "cramped:hidden",
@@ -157,7 +157,7 @@ export function BoardStage(props: {
               {props.signedIn ? (
                 <BringBoard
                   board={() => handle.current}
-                  onOpen={() => setOptions(false)}
+                  onDone={() => setOptions(false)}
                   onSay={setNote}
                   className="h-11 rounded-md border border-border-strong px-3 hover:bg-surface"
                 />

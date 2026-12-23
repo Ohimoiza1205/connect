@@ -29,13 +29,15 @@ const boxOf = (m: Mark): Box => ({
 
 /**
  * What is there from the start. Pictures and pages were not written by hand. Something filled in
- * may cover an answer on purpose, and that must not be seen before it is covered.
+ * may cover an answer on purpose, and that must not be seen before it is covered. A pen has the
+ * background colour that was last used, and covers nothing.
  */
 export const isGround = (m: Mark) =>
   m.type === "image" ||
   m.type === "frame" ||
   Boolean(m.locked) ||
-  (m.type !== "text" && !["transparent", undefined].includes(m.backgroundColor));
+  (!["text", "freedraw", "line", "arrow"].includes(m.type) &&
+    !["transparent", undefined].includes(m.backgroundColor));
 
 /** The marks of each step, in order. The ground is in none of them. */
 export function stepsOf(all: readonly Mark[]): string[][] {
@@ -48,10 +50,26 @@ export function stepsOf(all: readonly Mark[]): string[][] {
   // How tall this person writes.
   const tall = Math.max(16, heights[Math.floor(heights.length / 2)] ?? 40);
   const steps: { ids: string[]; box: Box }[] = [];
+  let bar: Box | null = null;
   for (const m of marks) {
     const now = steps.at(-1);
     const b = boxOf(m);
     const middle = (b.top + b.bottom) / 2;
+    // What is written right after a bar and under it is the other half of a fraction.
+    const under =
+      bar &&
+      b.top >= bar.top - tall / 4 &&
+      b.top - bar.bottom < tall * 1.25 &&
+      (b.left + b.right) / 2 > bar.left - tall / 4 &&
+      (b.left + b.right) / 2 < bar.right + tall / 4;
+    bar = b.bottom - b.top < tall / 4 && b.right - b.left > tall / 2 ? b : null;
+    const beneath =
+      bar &&
+      now &&
+      b.top - now.box.bottom < tall * 0.8 &&
+      b.top > now.box.top &&
+      b.left < now.box.right &&
+      b.right > now.box.left;
     const holder = m.containerId ? steps.find((s) => s.ids.includes(m.containerId!)) : undefined;
     const joins =
       now &&
@@ -62,7 +80,7 @@ export function stepsOf(all: readonly Mark[]): string[][] {
       // Another column is another thought.
       b.left - now.box.right < tall * 5 &&
       now.box.left - b.right < tall * 5;
-    const into = holder ?? (joins ? now : undefined);
+    const into = holder ?? (joins || under || beneath ? now : undefined);
     if (!into) {
       steps.push({ ids: [m.id], box: b });
       continue;

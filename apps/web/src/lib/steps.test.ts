@@ -26,6 +26,25 @@ describe("stepsOf", () => {
     const bar = pen(-5, 50, 40, 2);
     expect(stepsOf([top, bar])).toEqual([ids(top, bar)]);
   });
+  it("keeps a whole fraction, and what comes after it, on one step", () => {
+    for (const gap of [6, 14, 24]) {
+      const top = pen(0, 0);
+      const bar = pen(-5, 40 + gap, 40, 2);
+      const below = [pen(-2, 42 + 2 * gap, 14), pen(18, 44 + 2 * gap, 14)];
+      const rest = [pen(60, 36 + gap, 22, 1), pen(100, 25 + gap)];
+      const next = pen(0, 160 + gap);
+      expect(stepsOf([top, bar, ...below, ...rest, next])).toEqual([
+        ids(top, bar, ...below, ...rest),
+        ids(next),
+      ]);
+    }
+  });
+  it("follows a pen that carries a background colour", () => {
+    const tinted = { backgroundColor: "#ffc9c9" };
+    const a = pen(0, 0, 20, 40, tinted);
+    const b = pen(0, 100, 20, 40, tinted);
+    expect(stepsOf([a, b])).toEqual([ids(a), ids(b)]);
+  });
   it("starts another step in another column, and for a line that is written later", () => {
     const first = pen(0, 0);
     const other = pen(600, 0);

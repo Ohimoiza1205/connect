@@ -313,8 +313,9 @@ export async function writeOnCopyAction(
   boardId: string,
 ): Promise<FormResult> {
   const { user } = await authorise(classId, assignmentId, "submit_work");
-  if (!(await consume(`board-copy:${user.id}`, 30, 3600))) {
-    return { error: "You have copied many boards. Please wait a while." };
+  // Also the way back to a copy that is there, so it may be pressed often.
+  if (!(await consume(`worksheet:${user.id}`, 120, 3600))) {
+    return { error: "That was very often. Please wait a while." };
   }
   const copy = await copyWorksheet(assignmentId, boardId, user);
   if (copy === "too_big") {

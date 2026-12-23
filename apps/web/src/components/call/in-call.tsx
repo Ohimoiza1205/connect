@@ -106,7 +106,7 @@ function sendMessage(room: Room, m: CallMessage) {
 /** Above this many people nobody asks "can you hear me?", and the answers would be a crowd. */
 const MOST_TO_ANSWER = 12;
 
-export type LeaveReason = "left" | "removed" | "ended" | "error";
+export type LeaveReason = "left" | "removed" | "ended" | "elsewhere" | "error";
 
 /**
  * The call screen (Phase 08): gallery, bottom toolbar, People and Chat panels, host controls.
@@ -496,6 +496,8 @@ export function InCall(props: {
         if (reason === DisconnectReason.PARTICIPANT_REMOVED) onLeave("removed");
         else if (reason === DisconnectReason.ROOM_DELETED) onLeave("ended");
         else if (reason === DisconnectReason.CLIENT_INITIATED) onLeave("left");
+        // The newest one stays in. Going back by itself would throw that one out again.
+        else if (reason === DisconnectReason.DUPLICATE_IDENTITY) onLeave("elsewhere");
         else {
           if (joined) reportFailure("call_dropped");
           onLeave("error", joined ? { ...props.choices, ...heardAndSeen.current } : undefined);
