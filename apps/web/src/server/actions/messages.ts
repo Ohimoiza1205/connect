@@ -12,13 +12,13 @@ import {
   contactDecision,
   conversationFor,
   deleteMessage,
-  fileReport,
   openConversation,
   sendMessage,
   markConversationRead,
-  setBlocked,
   userByEmail,
 } from "@/server/messages/service";
+import { blockPerson } from "@/server/safety/block";
+import { fileReport } from "@/server/safety/report";
 import { requireActiveUser } from "@/server/session";
 
 /** Account ids are random letters and digits (Better Auth). */
@@ -99,7 +99,7 @@ export async function deleteMessageAction(conversationId: string, messageId: str
 
 export async function blockAction(conversationId: string, blocked: boolean) {
   const { user, other } = await authorise(conversationId);
-  await setBlocked(user.id, other.id, blocked);
+  await blockPerson(user.id, other.id, blocked);
   if (blocked) {
     await audit("user_blocked", { actorId: user.id, targetId: other.id, headers: await headers() });
   }
@@ -110,7 +110,7 @@ export async function blockAction(conversationId: string, blocked: boolean) {
 export async function unblockAction(otherId: string) {
   const { user } = await requireActiveUser();
   if (!USER_ID.test(otherId)) notFound();
-  await setBlocked(user.id, otherId, false);
+  await blockPerson(user.id, otherId, false);
   revalidatePath("/settings/privacy");
 }
 
@@ -120,20 +120,21 @@ export async function reportAction(
   fd: FormData,
 ): Promise<FormResult> {
   const { user, other } = await authorise(conversationId);
+  if (!other.id) notFound();
   const reason = text(fd, "reason");
   if (!Object.hasOwn(REPORT_REASONS, reason)) return { error: "Choose a reason." };
   if (!(await consume(`report:${user.id}`, 10, 3600))) {
     return { error: "You have sent many reports. Please wait an hour." };
   }
   await fileReport({
-    reporterId: user.id,
-    targetId: other.id,
+    reporter: { userId: user.id },
+    target: { userId: other.id },
+    place: "Messages",
     reason,
     details: clip(text(fd, "details"), 2000),
-    conversationId,
     includeMessages: fd.get("include") === "on",
   });
-  if (fd.get("block") === "on") await setBlocked(user.id, other.id, true);
+  if (fd.get("block") === "on") await blockPerson(user.id, other.id, true);
   await audit("user_reported", { actorId: user.id, targetId: other.id, headers: await headers() });
   revalidatePath(`/messages/${conversationId}`);
   return { ok: "Thank you. Your report was sent to the Connect team.", at: Date.now() };

@@ -40,6 +40,8 @@ export function ActionForm({
     onDone?.();
   });
   useEffect(() => {
+    // After a mistake was pointed out, the next press is a real one, however quick.
+    if (state.error) sent.current = 0;
     if (state.ok) done();
   }, [state]);
   return (

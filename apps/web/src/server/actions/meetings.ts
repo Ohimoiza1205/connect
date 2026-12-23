@@ -12,15 +12,19 @@ import { occupied } from "@/server/calls/session";
 import { db } from "@/server/db";
 import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
 import { parseJoinInput } from "@/server/meetings/code";
+import { plainStart } from "@/server/meetings/series";
 import { RECURRENCES, isTimeZone, zonedToUtc } from "@/server/meetings/time";
 import {
   MAX_INVITES,
   cancelMeeting,
+  changeOneDate,
   createInstantMeeting,
   saveScheduledMeeting,
+  type Told,
 } from "@/server/meetings/service";
 import { CHANGES_PER_DAY, INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
 import { consume, reserve } from "@/server/rate";
+import { contactDecision } from "@/server/messages/service";
 import { requireActiveUser } from "@/server/session";
 import { closeTip } from "@/server/close-tip";
 
@@ -109,7 +113,8 @@ async function pickedPeople(
   if (ids.length === 0) return [];
   const [reachable, already] = await Promise.all([
     peopleFor(user, PEOPLE_TO_PICK),
-    // Someone picked earlier stays invited when the host changes something else.
+    // Someone picked earlier stays invited when the host changes something else, unless the two may
+    // not reach each other any more: a renamed meeting is a message too (D-063).
     meetingId
       ? db().meetingInvite.findMany({
           where: { meetingId, byName: true, meeting: { hostId: user.id } },
@@ -117,7 +122,13 @@ async function pickedPeople(
         })
       : [],
   ]);
-  const allowed = new Set([...reachable.map((p) => p.id), ...already.map((i) => i.userId)]);
+  const allowed = new Set(reachable.map((p) => p.id));
+  await Promise.all(
+    already.map(async ({ userId }) => {
+      if (!userId || allowed.has(userId) || !ids.includes(userId)) return;
+      if ((await contactDecision(user.id, userId)).ok) allowed.add(userId);
+    }),
+  );
   return db().user.findMany({
     where: { id: { in: ids.filter((id) => allowed.has(id)).slice(0, MAX_INVITES) } },
     select: { id: true, email: true },
@@ -198,9 +209,11 @@ export async function saveMeeting(
     };
   }
   let id: string;
+  let told: Told;
   try {
-    const meeting = await saveScheduledMeeting(user, input, v.id || undefined);
-    id = meeting.id;
+    const saved = await saveScheduledMeeting(user, input, v.id || undefined);
+    id = saved.meeting.id;
+    told = saved.told;
   } catch (error) {
     if (error instanceof Error && error.message === "not_found") {
       return { error: "This meeting can no longer be changed." };
@@ -215,7 +228,98 @@ export async function saveMeeting(
   });
   revalidatePath("/home");
   revalidatePath("/meetings");
-  redirect(`/meetings/${id}?saved=1`);
+  redirect(`/meetings/${id}?saved=${told.invited}-${told.changed}-${told.removed}`);
+}
+
+const oneDateSchema = z.object({
+  id: z.string().max(64),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Please choose a date."),
+  time: z.string().regex(/^\d{2}:\d{2}$/, "Please choose a start time."),
+  durationMin: z.coerce
+    .number()
+    .int()
+    .min(5)
+    .max(24 * 60),
+});
+
+const GONE = "This date can no longer be changed.";
+
+async function oneDate(
+  user: { id: string; name: string; email: string },
+  id: string,
+  day: string,
+  to: { startsAt: Date; durationMin: number } | null,
+): Promise<MeetingFormState | { told: number }> {
+  if (!(await consume(`change-meeting:${user.id}:${id}`, CHANGES_PER_DAY, 86_400))) {
+    return { error: "This meeting was changed very often today. Please try again tomorrow." };
+  }
+  const done = await changeOneDate(user, id, day, to);
+  if (!done.ok) {
+    if (done.why === "same") return { told: 0 };
+    return {
+      error:
+        done.why === "past" && to
+          ? "That time has already passed. Please pick a later time."
+          : GONE,
+      field: done.why === "past" ? "date" : undefined,
+    };
+  }
+  await audit("meeting_updated", {
+    actorId: user.id,
+    targetId: id,
+    headers: await headers(),
+    meta: { kind: "one_date", invites: done.told },
+  });
+  revalidatePath("/home");
+  revalidatePath("/meetings");
+  return { told: done.told };
+}
+
+/** Move one date of a repeating meeting (D-065). */
+export async function saveOneDate(
+  _prev: MeetingFormState,
+  formData: FormData,
+): Promise<MeetingFormState> {
+  const { user } = await requireActiveUser();
+  const parsed = oneDateSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return {
+      error: issue?.message ?? "Please check the form.",
+      field: String(issue?.path[0] ?? ""),
+    };
+  }
+  const v = parsed.data;
+  const m = await db().meeting.findFirst({
+    where: { id: v.id, hostId: user.id },
+    select: { timeZone: true },
+  });
+  if (!m) return { error: GONE };
+  const startsAt = zonedToUtc(v.date, v.time, m.timeZone);
+  if (!startsAt) return { error: "That date or time does not exist.", field: "date" };
+  const done = await oneDate(user, v.id, v.day, { startsAt, durationMin: v.durationMin });
+  if (!("told" in done)) return done;
+  redirect(`/meetings/${v.id}?saved=0-${done.told}-0`);
+}
+
+/** Leave out one date of a repeating meeting, or put it back as the repeat has it. */
+export async function leaveOutDate(id: string, day: string, out: boolean) {
+  const { user } = await requireActiveUser();
+  const m = await db().meeting.findFirst({
+    where: { id: String(id), hostId: user.id },
+    select: { startsAt: true, durationMin: true, recurrence: true, timeZone: true },
+  });
+  if (!m) notFound();
+  const plain = plainStart(m, String(day));
+  if (!plain) redirect(`/meetings/${id}`);
+  const done = await oneDate(
+    user,
+    String(id),
+    String(day),
+    out === true ? null : { startsAt: plain, durationMin: m.durationMin },
+  );
+  redirect(`/meetings/${id}${"told" in done ? `?saved=0-${done.told}-0` : "?late=1"}`);
 }
 
 /** Someone who was in a meeting keeps their own copy of its whiteboard. */

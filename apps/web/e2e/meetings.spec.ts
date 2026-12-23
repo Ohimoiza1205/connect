@@ -127,6 +127,106 @@ test("scheduling sends calendar invites and the lobby rules apply (D-025)", asyn
   for (const c of [invitee.context, host.context, other.context, guest]) await c.close();
 });
 
+test("one week of a weekly meeting moves or is left out, and only the right people hear of it", async ({
+  browser,
+}) => {
+  const [host, invitee] = await Promise.all([
+    person(browser, "weekly-h", "Wanda Weekly"),
+    person(browser, "weekly-i", "Ines Weekly"),
+  ]);
+  const p = host.page;
+  const gone = testEmail("weekly-gone");
+  const saved = p.getByRole("note").filter({ hasText: "Saved" });
+  const first = new Date(Date.now() + 2 * 86_400_000);
+  const day = (n: number) => new Date(first.getTime() + n * 86_400_000).toISOString().slice(0, 10);
+  const label = (iso: string) =>
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    }).format(new Date(`${iso}T12:00:00Z`));
+
+  await p.goto("/meetings/new");
+  await p.getByLabel("Title").fill("Team hour");
+  await p.getByLabel("Date").fill(day(0));
+  await p.getByLabel("Start time").fill("10:00");
+  await p.getByLabel("Repeat").selectOption("weekly");
+  await p.getByLabel("Invite people").fill(`${invitee.email}, ${gone}`);
+  await p.getByRole("button", { name: "Schedule meeting" }).click();
+  await expect(saved).toContainText("2 people got an invitation.");
+  const url = p.url().split("?")[0]!;
+
+  // A setting only the host sees is no reason to write to anyone.
+  await p.getByRole("link", { name: "Edit", exact: true }).click();
+  await p.getByText("Security", { exact: true }).click();
+  await p.getByRole("checkbox", { name: /Only you can share/ }).check();
+  await p.getByRole("button", { name: "Save changes" }).click();
+  await expect(saved).toContainText("nobody got an email");
+
+  // Someone taken off the list is told that, not that the meeting is off.
+  let since = Date.now() - 1000;
+  await p.getByRole("link", { name: "Edit", exact: true }).click();
+  await p.getByRole("button", { name: `Remove ${gone}` }).click();
+  await p.getByRole("button", { name: "Save changes" }).click();
+  await expect(saved).toContainText("1 person was told not to come.");
+  const off = await latestEmail(gone, /^No longer invited: Team hour/, since);
+  expect(off.text).toContain("You do not need to come");
+
+  // Next week is on another day, this once.
+  since = Date.now() - 1000;
+  await p.getByRole("link", { name: "Edit", exact: true }).click();
+  await p.getByRole("link", { name: "Just one date" }).click();
+  await p.getByLabel("Which date").selectOption(day(7));
+  await p.getByLabel("Move it to").fill(day(8));
+  await p.getByLabel("Start time").fill("15:00");
+  await p.getByRole("button", { name: "Move this date" }).click();
+  await expect(saved).toContainText("1 person got an email about the change.");
+  await expect(
+    p.getByText(new RegExp(`${label(day(7))} is moved to ${label(day(8))}`)),
+  ).toBeVisible();
+  const moved = await latestEmail(invitee.email, /^New time: Team hour/, since);
+  expect(moved.text).toContain("this once");
+  expect(moved.text).toContain(`It was ${label(day(7))}`);
+
+  // This week does not take place. The meeting goes on with the date that was moved.
+  since = Date.now() - 1000;
+  await p.getByRole("button", { name: "Cancel this meeting", exact: true }).click();
+  await p.getByRole("button", { name: `Only ${label(day(0))}` }).click();
+  await expect(p.getByText(`Not on ${label(day(0))}`)).toBeVisible();
+  await expect(p.getByRole("link", { name: "Start meeting" })).toBeVisible();
+  const cancelled = await latestEmail(invitee.email, /^Cancelled: Team hour/, since);
+  expect(cancelled.text).toContain("for one date");
+
+  // The invited person reads the same in the app and in the calendar file.
+  await invitee.page.goto("/notifications");
+  await expect(invitee.page.getByText("Team hour is cancelled for one date")).toBeVisible();
+  const ics = await (await invitee.page.request.get(`${url}/calendar`)).text();
+  expect(ics).toContain("EXDATE");
+  expect(ics).toContain("RECURRENCE-ID");
+
+  // And it can be put back.
+  await p.getByRole("button", { name: `Put ${label(day(0))} back as usual` }).click();
+  await expect(p.getByText(`Not on ${label(day(0))}`)).toHaveCount(0);
+  await latestEmail(invitee.email, /^On again: Team hour/, since);
+
+  // A new time for every week starts from the next date.
+  since = Date.now() - 1000;
+  await p.getByRole("link", { name: "Edit", exact: true }).click();
+  await p.getByLabel("Start time").fill("11:00");
+  await p.getByRole("button", { name: "Save changes" }).click();
+  await expect(saved).toContainText("1 person got an email about the change.");
+  await expect(p.getByText(/is moved to/)).toHaveCount(0);
+  const all = await latestEmail(invitee.email, /^New time: Team hour/, since);
+  expect(all.text).toContain("11:00");
+  expect(all.text).toContain("every week");
+
+  // Only the host changes dates.
+  await invitee.page.goto(`${url}/edit?only=1`);
+  await expect(invitee.page.getByRole("heading", { name: "Edit meeting" })).toHaveCount(0);
+  for (const c of [host.context, invitee.context]) await c.close();
+});
+
 test("a passcode is asked before the lobby, and wrong ones are refused", async ({ browser }) => {
   const host = await person(browser, "pchost", "Pat Host");
   const { code } = await schedule(host.page, { title: "Board meeting", passcode: "river42" });

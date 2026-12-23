@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "../db";
-import { occurrencesBetween, type Recurrence } from "../meetings/time";
+import { occurrencesOf } from "../meetings/series";
 import { notify } from "../notify/service";
 import { untilText } from "./text";
 import { closeExpiredBreakouts } from "../calls/breakouts";
@@ -25,11 +25,16 @@ async function* startingMeetings(now: Date, soon: Date) {
       where: {
         status: "scheduled",
         kind: "scheduled",
-        startsAt: { not: null, lte: soon },
-        OR: [{ recurrence: { not: "none" } }, { startsAt: { gt: now } }],
+        startsAt: { not: null },
+        OR: [
+          { recurrence: { not: "none" }, startsAt: { lte: soon } },
+          // The first date can be moved to before the repeat begins.
+          { changes: { some: { startsAt: { gt: now, lte: soon } } } },
+          { startsAt: { gt: now, lte: soon } },
+        ],
         ...(after ? { id: { gt: after } } : {}),
       },
-      include: { invites: { select: { userId: true, email: true } } },
+      include: { invites: { select: { userId: true, email: true } }, changes: true },
       orderBy: { id: "asc" },
       take: 1000,
     });
@@ -65,15 +70,9 @@ export async function runReminders(now = new Date()) {
 
   const soon = new Date(now.getTime() + MEETING_LEAD_MIN * 60_000);
   for await (const m of startingMeetings(now, soon)) {
-    const starts = occurrencesBetween(
-      m.startsAt!,
-      m.durationMin,
-      m.recurrence as Recurrence,
-      m.timeZone,
-      now,
-      soon,
-      3,
-    ).filter((s) => s.getTime() > now.getTime());
+    const starts = occurrencesOf(m, now, soon, 3)
+      .map((o) => o.start)
+      .filter((s) => s.getTime() > now.getTime());
     for (const start of starts) {
       const told = await onceDone(`meeting:${m.id}:${start.toISOString()}`, async () => {
         // Someone invited before they had an account is found by the address the invite went to.

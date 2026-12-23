@@ -828,3 +828,13 @@ The other half was about people, and older than this round. Pages that refresh b
 **Taken apart by a new reviewer (10 findings).** The first version would have cried wolf: every update counted as a fault, and the runbook then said to undo the update. A lost connection was ignored only in Chrome, because Safari and Firefox use other words. A silent call was missed after all when the connection stood but no sound came through. The alert did not say what was broken. All of it is changed; a fault that only one school has still raises no alert, on purpose.
 
 **Found by reading what the tests had reported:** hanging up before a call has started counted as a failed call. The reports of a test run are now worth reading for themselves: nothing should be in them that no test broke on purpose.
+
+### Round 11: can someone get around a block, a removal or a report?
+
+**Question.** Not "is there a button", but "does it hold against somebody who wants to get past it", with a 12-year-old on the other side.
+
+**Attacked first.** Two reviewers worked on a running copy, one as a removed student and one as a blocked adult. 13 ways through, each done for real: rejoining with the class code, a co-teacher's old invitation, words in a class name sent as an invitation, renaming a meeting to write to a child who had left, whiteboard links, the room of an old call, 50 saved versions that push out the owner's own, a display name with line breaks in emails, the invited address shown to the wrong person, a parent address with a plus sign, a second birthday, a call that went on after the device was signed out, and nothing at all to report somebody with inside a call.
+
+**Argued.** The child-safety lead wanted a block to separate two people everywhere, classes too. The skeptic turned that around: then any pupil can take another one out of a lesson. Settled: private ways close, shared rooms stay, and the teacher removes people there. The privacy analyst wanted deleted messages to stay deleted; the child-safety lead said deleting is the first thing a groomer does. Settled for now: the report shows that something was deleted and when, not what. Keeping the words is for the owner and a lawyer (D-OPEN-18). All agreed that nobody is told about a block, which meant one sentence for every refusal, also the harmless ones. The decision is D-063.
+
+**Found while testing.** A form that had just pointed out a mistake ignored the next press if it came quickly. That was in every form in the app.

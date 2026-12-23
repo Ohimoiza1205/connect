@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/app/avatar";
 import { InviteForm } from "@/components/classes/forms";
@@ -10,6 +11,7 @@ import {
   removeMemberAction,
 } from "@/server/actions/classes";
 import { classForMember, people } from "@/server/classes/service";
+import { longDate } from "@/lib/relative-time";
 import { canInClass, type ClassRole } from "@/server/policy";
 import { requireActiveUser } from "@/server/session";
 
@@ -36,7 +38,7 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
   });
   const canInvite = canInClass(ctx(), "invite_member").allowed;
   const canLeave = canInClass(ctx(), "leave").allowed;
-  const { members, invites } = await people(c.id);
+  const { members, invites, removedAt } = await people(c.id);
   const active = members.filter((m) => m.state === "active");
   const teachers = active.filter((m) => m.role !== "student");
   const students = active.filter((m) => m.role === "student");
@@ -58,6 +60,14 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
               {[ROLE[m.role], showEmail ? m.user.email : null].filter(Boolean).join(". ")}
             </p>
           </div>
+          {m.userId !== user.id ? (
+            <Link
+              href={`/report?who=${m.userId}`}
+              className="inline-flex min-h-6 items-center text-sm text-text-2 hover:text-text"
+            >
+              Block or report<span className="sr-only"> {m.user.name}</span>
+            </Link>
+          ) : null}
           {m.userId !== user.id && canInClass(ctx(m.role as ClassRole), "remove_member").allowed ? (
             <form action={removeMemberAction.bind(null, c.id, m.userId)}>
               <button type="submit" className="text-sm text-text-2 hover:text-danger">
@@ -83,6 +93,12 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
                 <div>
                   <p className="font-medium">{m.user.name}</p>
                   <p className="text-sm text-text-2">{m.user.email}</p>
+                  {removedAt.has(m.userId) ? (
+                    <p className="text-sm font-medium text-warning">
+                      Was removed from this class on{" "}
+                      {longDate(removedAt.get(m.userId)!, user.timeZone ?? "UTC")}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="flex gap-3">
                   <form action={approveAction.bind(null, c.id, m.userId, false)}>

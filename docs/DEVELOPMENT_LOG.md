@@ -403,6 +403,14 @@ The owner chose to see a hosting plan before anything goes live.
 - New list in Admin, Operations: "Reported by browsers". New alert `browser_reports`. No migration.
 - Tests: `e2e/problems.spec.ts`, `src/lib/problem.test.ts`.
 
+## 2026-12-23: Blocking, reporting, removing people, round 11 (D-063)
+
+- `src/server/safety` (`blockPerson`, `fileReport`, `peopleMet`), page `/report`, reports from inside a call at `/api/meetings/[code]/report`.
+- `removeMember` records removals, `CANNOT_REACH` is the one sentence for every refusal, `mayBeInCall` checks every entry to a direct call, `dropSignedOut` ends calls of signed-out devices.
+- Migration `20261223230000_safety`. `deploy/restore.sh` carries removals over.
+- Tests: `e2e/safety.spec.ts`, more in `authz`, `a11y`, `restore`.
+- Open: D-OPEN-18, D-OPEN-19, D-OPEN-20.
+
 ## 2026-12-23: Website, round 21
 
 - `site.css`: size steps for large monitors that respect the text size setting, a layout for phones held sideways, distances in rem.

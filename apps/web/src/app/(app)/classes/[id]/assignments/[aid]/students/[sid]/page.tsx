@@ -3,7 +3,7 @@ import { firstName } from "@/lib/names";
 import { pieceOf } from "@/lib/piece";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PrivateCommentForm } from "@/components/classes/assignment-forms";
 import { GradePanel } from "@/components/classes/grade-panel";
 import { GradingStack, type StackPerson } from "@/components/classes/grading-stack";
@@ -36,6 +36,8 @@ export default async function StudentWorkPage({
   if (!view || view.role === "student") notFound();
   const a = await assignmentInClass(aid, id, view.role);
   if (!a) notFound();
+  // Nobody has work to hand in for something the class has not been given.
+  if (!a.publishedAt) redirect(`/classes/${id}/assignments/${aid}`);
   const rows = await submissionsForTeacher(id, aid);
   const index = rows.findIndex((r) => r.student.id === sid);
   if (index < 0) notFound();
@@ -60,7 +62,7 @@ export default async function StudentWorkPage({
   });
   const first = firstName(student.name);
   const pieces = (s?.items ?? []).flatMap((i) => pieceOf(i) ?? []);
-  const given = archived ? await returnedMarks(aid, sid) : new Map();
+  const given = await returnedMarks(aid, sid);
   return (
     <div className="space-y-6">
       <Link
@@ -95,13 +97,21 @@ export default async function StudentWorkPage({
               ) : null}
               {pieces.map((piece) =>
                 archived ? (
-                  <ReadWork key={piece.id} piece={piece} marks={given.get(piece.id)?.marks ?? []} />
+                  <ReadWork
+                    key={piece.id}
+                    piece={piece}
+                    marks={given.get(piece.id)?.marks ?? []}
+                    there={given.get(piece.id)?.there}
+                  />
                 ) : (
                   <WriteOnWork
                     key={piece.id}
                     piece={piece}
                     owner={user.id}
                     studentName={first}
+                    earlier={
+                      given.get(piece.id)?.there === false ? given.get(piece.id)!.marks : undefined
+                    }
                     saveUrl={`/api/classes/${id}/assignments/${aid}/students/${sid}/marks/${piece.id}`}
                   />
                 ),

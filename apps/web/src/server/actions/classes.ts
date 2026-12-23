@@ -128,7 +128,8 @@ export async function acceptInviteAction(token: string): Promise<FormResult> {
   }
   if (r.kind === "wrong_account") {
     return {
-      error: `This invitation is for ${r.email}. Sign in with that address to accept it.`,
+      error:
+        "This invitation was sent to another email address. Sign in with the address where you got it.",
     };
   }
   refresh(r.classId);
@@ -218,7 +219,7 @@ export async function removeMemberAction(classId: string, userId: string) {
   if (!target) return;
   const { user } = await authorise(classId, "remove_member", target);
   if (target === "owner") return;
-  await removeMember(classId, userId);
+  await removeMember(classId, userId, "removed");
   await audit("class_member_removed", { actorId: user.id, targetId: classId });
   refresh(classId);
 }
@@ -231,7 +232,7 @@ export async function cancelInviteAction(classId: string, inviteId: string) {
 
 export async function leaveAction(classId: string) {
   const { user } = await authorise(classId, "leave");
-  await removeMember(classId, user.id);
+  await removeMember(classId, user.id, "left");
   revalidatePath("/classes");
   redirect("/classes");
 }

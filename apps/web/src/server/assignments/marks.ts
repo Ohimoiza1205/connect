@@ -76,8 +76,9 @@ export async function returnMarks(tx: Prisma.TransactionClient, submissionId: st
   });
   let notes = 0;
   for (const i of items) {
-    const current = i.marks!.draftBasis === basisOf(i);
-    const marks = current ? worthGiving(stored(i.marks!.draft)) : [];
+    // Written about an earlier version of the whiteboard: what was returned then stays.
+    if (i.marks!.draftBasis !== basisOf(i)) continue;
+    const marks = worthGiving(stored(i.marks!.draft));
     notes += marks.filter((m) => m.kind === "note").length;
     await tx.workMark.update({
       where: { itemId: i.id },

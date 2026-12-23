@@ -111,6 +111,20 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
         a: "Yes. In Connect, open Settings, then Appearance, and choose Large or Larger. This website follows the text size of your browser. On a computer, hold Ctrl (Cmd on a Mac) and press +.",
       },
       {
+        id: "bothered",
+        q: "What if someone bothers me?",
+        a: (
+          <>
+            In a call, open People, then the three dots beside their name. Everywhere else, open{" "}
+            <Link href="/report" className="site-link">
+              Block or report someone
+            </Link>
+            . A person reads every report, and the other person is not told. In danger, call your
+            local emergency number first.
+          </>
+        ),
+      },
+      {
         q: "What happens to my data?",
         a: (
           <>

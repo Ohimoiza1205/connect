@@ -111,7 +111,8 @@ export function ReportForm({
       </Field>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" name="include" defaultChecked className="mt-0.5 size-4" />
-        Send {name}&apos;s last 10 messages with the report, so the team can see what happened.
+        Send {name}&apos;s last 30 messages with the report, so the team can see what happened.
+        Messages they deleted show as deleted.
       </label>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" name="block" defaultChecked className="mt-0.5 size-4" />

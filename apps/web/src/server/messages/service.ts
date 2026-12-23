@@ -263,38 +263,24 @@ export async function blockedPeople(userId: string) {
   });
 }
 
-/** A report to staff (COM-05). The excerpt is included only when the reporter chooses. */
-export async function fileReport(input: {
-  reporterId: string;
-  targetId: string;
-  reason: string;
-  details: string | null;
-  conversationId?: string;
-  includeMessages: boolean;
-}) {
-  let excerpt: string | null = null;
-  if (input.includeMessages && input.conversationId) {
-    const recent = await db().directMessage.findMany({
-      where: { conversationId: input.conversationId, authorId: input.targetId, deletedAt: null },
-      orderBy: { createdAt: "desc" },
-      take: 10,
-      select: { body: true, createdAt: true },
-    });
-    excerpt =
-      recent
-        .reverse()
-        .map((m) => `[${m.createdAt.toISOString()}] ${m.body ?? "(file)"}`)
-        .join("\n")
-        .slice(0, 8000) || null;
-  }
-  await db().userReport.create({
-    data: {
-      id: randomUUID(),
-      reporterId: input.reporterId,
-      targetId: input.targetId,
-      reason: input.reason,
-      details: input.details,
-      excerpt,
+/** Of these addresses, the ones whose owner blocked this person: they hear nothing from them. */
+export async function blockersOf(userId: string, emails: string[]): Promise<Set<string>> {
+  const rows = await db().userBlock.findMany({
+    where: { blockedId: userId, blocker: { email: { in: emails } } },
+    select: { blocker: { select: { email: true } } },
+  });
+  return new Set(rows.map((r) => normaliseEmail(r.blocker.email)));
+}
+
+/** Whether either of the two blocked the other. */
+export async function blockBetween(a: string, b: string): Promise<boolean> {
+  const n = await db().userBlock.count({
+    where: {
+      OR: [
+        { blockerId: a, blockedId: b },
+        { blockerId: b, blockedId: a },
+      ],
     },
   });
+  return n > 0;
 }

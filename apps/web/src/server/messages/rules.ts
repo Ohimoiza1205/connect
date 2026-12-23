@@ -13,12 +13,16 @@ export type ContactFacts = {
 
 export type ContactDecision = { ok: true } | { ok: false; reason: string };
 
+/**
+ * One sentence for every reason: a block, no shared class, an account that is gone. Anything more
+ * exact would tell someone that they were blocked, or that the other person is under 18 (D-063).
+ */
+export const CANNOT_REACH = "You can't message or call this person on Connect.";
+
 export function mayContact(f: ContactFacts): ContactDecision {
   if (f.self) return { ok: false, reason: "You cannot message yourself." };
-  if (!f.otherActive) return { ok: false, reason: "This person cannot be reached." };
-  if (f.blockedEitherWay) return { ok: false, reason: "You cannot message this person." };
-  if (f.shareClass || f.bothAdults) return { ok: true };
-  return { ok: false, reason: "You can message people from your classes." };
+  const reachable = f.otherActive && !f.blockedEitherWay && (f.shareClass || f.bothAdults);
+  return reachable ? { ok: true } : { ok: false, reason: CANNOT_REACH };
 }
 
 /** Both user ids sorted and joined, so a pair has exactly one conversation. */

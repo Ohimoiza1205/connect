@@ -13,6 +13,7 @@ export async function meetingForViewer(id: string, viewer: { id: string; email: 
     where: { id },
     include: {
       host: { select: { id: true, name: true, email: true } },
+      changes: { orderBy: { day: "asc" } },
       classroom: {
         select: {
           members: { where: { userId: viewer.id, state: "active" }, select: { id: true } },

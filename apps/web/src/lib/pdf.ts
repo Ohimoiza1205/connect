@@ -4,8 +4,12 @@
 export const MAX_PDF_PAGES = 30;
 /** No page is drawn with more pixels than this, whatever size it says it has. */
 const MAX_PIXELS = 4_000_000;
-/** The biggest picture inside a PDF that is unpacked: a page scanned at 400 dots an inch. */
-const MAX_PICTURE = 16_000_000;
+/**
+ * The biggest picture inside a PDF that is unpacked: a page scanned at 600 dots an inch, or a
+ * 48 megapixel photo. A bigger one is left out, which looks like an empty page.
+ */
+const MAX_PICTURE = 50_000_000;
+const MAX_CANVAS_BYTES = 64_000_000;
 /** A file made to keep the computer busy is given up after this. */
 const PATIENCE_MS = 20_000;
 
@@ -61,7 +65,7 @@ export async function openPdf(data: Uint8Array): Promise<OpenPdf> {
     wasmUrl: "/vendor/pdfjs/wasm/",
     enableXfa: false,
     maxImageSize: MAX_PICTURE,
-    canvasMaxAreaInBytes: MAX_PICTURE * 4,
+    canvasMaxAreaInBytes: MAX_CANVAS_BYTES,
   });
   const pdf = await patiently(task.promise);
   return {

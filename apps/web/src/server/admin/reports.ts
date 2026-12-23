@@ -47,7 +47,8 @@ const SETTLED_MIN = 30;
 
 /** A child sent it, or it is about someone's safety. */
 export const URGENT: Prisma.UserReportWhereInput = {
-  OR: [{ reason: "safety" }, { reporter: { isMinor: true } }],
+  // A guest may be a child: nobody asked their age.
+  OR: [{ reason: "safety" }, { reporter: { isMinor: true } }, { reporterGuest: { not: null } }],
 };
 const LIMIT = 300;
 
@@ -107,7 +108,7 @@ export async function openCases(opts: { settled?: boolean } = {}): Promise<Repor
                 at: reports[0]!.closedAt!,
               }
             : null,
-        first: reports.some((r) => r.reason === "safety" || r.reporter?.isMinor),
+        first: reports.some((r) => r.reason === "safety" || r.reporter?.isMinor || r.reporterGuest),
         earlier: {
           paused:
             count(person?.id ?? null, OUTCOME.pause) + count(person?.id ?? null, OUTCOME.keep),

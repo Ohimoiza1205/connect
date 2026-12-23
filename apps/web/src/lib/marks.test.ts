@@ -40,7 +40,7 @@ describe("marks on work", () => {
       [{ ...line, points: [0, 0, 1, Number.NaN] }],
       [{ ...line, points: Array(4002).fill(1) }],
       [{ ...line, kind: "script" }],
-      Array.from({ length: 501 }, (_, i) => ({ ...note, id: `n${1000 + i}` })),
+      Array.from({ length: 2001 }, (_, i) => ({ ...note, id: `n${1000 + i}` })),
       Array.from({ length: 11 }, (_, i) => ({
         ...line,
         id: `l${1000 + i}`,

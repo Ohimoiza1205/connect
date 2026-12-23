@@ -28,7 +28,7 @@ const inPlace = [
   "You can sign out any of your devices from any other.",
   "Only Connect's own pages can ask for your camera.",
   "Under 18, only people in your classes can message you.",
-  "You can block or report anyone who can message you.",
+  "You can report anyone you meet: in a call, a class or a conversation.",
   "Staff sign in with two steps, and what they change is logged.",
   "Every change is checked for leaked keys, and for known weaknesses in the software we build on.",
 ];
@@ -41,6 +41,7 @@ const schools = [
       "Under 18, messages come only from people in the same class.",
       "At 12, a parent or guardian approves the account first.",
       "Guests cannot join a class call.",
+      "Whoever a teacher removes stays out until a teacher lets them back in.",
       "Our staff tools cannot open classwork, files or boards.",
     ],
   },
@@ -83,7 +84,7 @@ export default function SecurityPage() {
               how you sign in, your devices, time zone, whether you are under 18 and a parent&apos;s
               approval, the policies you accepted, recent account events, and when we last emailed
               you and whether it arrived at your mail service. If someone reports you, also the
-              reason and any messages they choose to include.
+              reason, where you met and any messages they choose to include.
             </p>
           </details>
         </div>
