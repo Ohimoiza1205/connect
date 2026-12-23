@@ -331,3 +331,15 @@ The owner chose to see a hosting plan before anything goes live.
 - Migrations `20261223190000_hand_at`, `20261223200000_last_call`, `20261223210000_call_alerts`.
 - Tests: `e2e/alerts.spec.ts` (plays the push service), `src/server/push/*.test.ts`.
 - Open: call alerts on real phones; whether push services are sub-processors (lawyer).
+
+## 2026-12-23: Sessions of a meeting, round 7 (D-056)
+
+- Meetings with a passcode let in nobody but the host: the cookie had the wrong path. Fixed.
+- What a host decides now counts for one session. Handed to the app track, whose branch has the calls code. Migration `20261223170000_meeting_session`.
+
+## 2026-12-23: Admin answers, round 8 (D-058)
+
+- `src/components/admin/result.tsx` and `useAdminForm`: results that outlive their form, and typed text that survives an error.
+- `src/server/admin/audit-log.ts`: filters by day in the owner's time zone, pages, complete CSV.
+- `src/server/email/account-notice.ts` and `history.ts`. New email kind `account_notice`. No migration.
+- Test: `e2e/admin-answers.spec.ts`.

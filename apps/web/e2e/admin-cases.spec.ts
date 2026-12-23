@@ -74,7 +74,7 @@ test("a report is decided where it is read, stays in view, and can be taken back
       await ownerInvitePath(testEmail("cases"), "owner", database),
       "Olu Owner",
     );
-    await expect(page.getByRole("heading", { name: /reported$/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /reported/ })).toBeVisible();
     await expect(page.getByText(/A child sent one of the reports/)).toBeVisible();
     await page.getByRole("link", { name: "Read and decide" }).click();
 
@@ -99,12 +99,45 @@ test("a report is decided where it is read, stays in view, and can be taken back
     await mean.goto("/home");
     await expect(mean).toHaveURL(/\/sign-in/);
 
+    // Paused by mistake: one press lets the person back in and opens the reports again.
+    await mel.getByRole("button", { name: /^Undo: let Mel Mean/ }).click();
+    await expect(page.getByText(/^The account is not paused any more\./)).toBeVisible();
+    const status = async () =>
+      (await sql<{ status: string }>(`SELECT status FROM "user" WHERE id = $1`, [meanId]))[0]!
+        .status;
+    expect(await status()).toBe("active");
+    await mel.getByLabel("What did you decide, and why?").fill("No, it is bullying");
+    await mel.getByRole("button", { name: `Pause Mel Mean ${mark}` }).click();
+    await expect(mel.getByText("Decided: the account is paused.")).toBeVisible();
+
     // A new report about someone already paused can be closed without calling it "no action".
     await report(adult, meanId, "other", `And once more ${mark}`);
     await page.reload();
     const fresh = page.getByRole("article").filter({ hasText: `And once more ${mark}` });
     await expect(fresh.getByText("paused after reports before")).toHaveCount(0);
     await expect(fresh.getByRole("button", { name: "Keep paused" })).toBeVisible();
+    // Kept paused because of the second report: undoing the first one must not let the person in.
+    await fresh.getByLabel("What did you decide, and why?").fill("Much worse");
+    await fresh.getByRole("button", { name: "Keep paused" }).click();
+    await expect(fresh.getByText("Decided: the account stays paused.")).toBeVisible();
+    await expect(fresh.getByRole("button", { name: /^Undo/ })).toHaveCount(0);
+    const first = page.getByRole("article").filter({ hasText: "Please make it stop" });
+    await first.getByRole("button", { name: /^Undo: let/ }).click();
+    await expect(first.getByText(/^You later decided to keep them paused/)).toBeVisible();
+    expect(await status()).toBe("suspended");
+    await fresh.getByRole("button", { name: "Take back this decision" }).click();
+
+    // Closing it can end the pause, and says so. It never says "no action" about a paused account.
+    await expect(fresh.getByRole("button", { name: "No action needed" })).toHaveCount(0);
+    await fresh.getByLabel("What did you decide, and why?").fill("They made up");
+    await fresh.getByRole("button", { name: /^Close and let Mel Mean .* back in$/ }).click();
+    await expect(fresh.getByText("Decided: let back in.")).toBeVisible();
+    await expect(first.getByText(/It is not paused any more\./)).toBeVisible();
+    expect(await status()).toBe("active");
+    // The wrong one of two buttons: undo puts the pause back.
+    await fresh.getByRole("button", { name: /^Undo: pause/ }).click();
+    await expect(page.getByText(/^The account is paused again\./)).toBeVisible();
+    expect(await status()).toBe("suspended");
 
     // Wrong button: take it back.
     const oz = page.getByRole("article", { name: `Oz Other ${mark}` });
@@ -128,12 +161,13 @@ test("a report is decided where it is read, stays in view, and can be taken back
       `SELECT action FROM audit_event WHERE "targetId" = ANY($1) AND "actorKind" = 'staff'`,
       [[meanId, other]],
     );
-    expect(log.map((l) => l.action).sort()).toEqual([
-      "admin_decided_reports",
-      "admin_decided_reports",
-      "admin_reopened_reports",
-      "admin_suspended_user",
-    ]);
+    const times = (action: string) => log.filter((l) => l.action === action).length;
+    expect({
+      decided: times("admin_decided_reports"),
+      reopened: times("admin_reopened_reports"),
+      paused: times("admin_suspended_user"),
+      letIn: times("admin_reactivated_user"),
+    }).toEqual({ decided: 5, reopened: 4, paused: 4, letIn: 2 });
   });
 });
 
@@ -160,7 +194,7 @@ test("the menu, the search and the page all work from the keyboard and on a phon
     await page.keyboard.type("nobody-has-this-name");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/admin\/users\?q=nobody-has-this-name$/);
-    await expect(page.getByText(/^0 people matching/)).toBeVisible();
+    await expect(page.getByText(/^Nobody matches "nobody-has-this-name"/)).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "People" }),
     ).toHaveAttribute("aria-current", "page");

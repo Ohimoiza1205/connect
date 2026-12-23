@@ -107,9 +107,18 @@ export default async function TodayPage() {
 
       {t.brakes.length > 0 ? (
         <p className="mt-6 rounded-md bg-warning-subtle px-4 py-3">
-          Still on: {t.brakes.map((b) => b.on.toLowerCase()).join(", and ")}.{" "}
+          {t.brakes.map((b) => b.on).join(". ")}.{" "}
           <Link href="/admin/brakes" className="font-medium underline">
-            See what is paused
+            Look, or end the pause
+          </Link>
+        </p>
+      ) : null}
+
+      {t.brakes.length === 0 && canStaff(staff.role, "pull_brakes").allowed ? (
+        <p className="mt-6 text-sm text-text-2">
+          Something being abused right now?{" "}
+          <Link href="/admin/brakes" className="underline">
+            Pause new accounts or guests
           </Link>
         </p>
       ) : null}

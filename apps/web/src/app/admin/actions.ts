@@ -4,6 +4,7 @@ import { forbidden, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { accountsEnv } from "@/lib/env";
+import { deviceName } from "@/lib/device";
 import { adminNext } from "@/lib/safe-next";
 import { cutConnections, reactivateUser, suspendUser } from "@/server/account-state";
 import { STAFF_INVITE_HOURS, STAFF_INVITES_ENABLED, TOTP_PURPOSE } from "@/server/admin/constants";
@@ -20,16 +21,24 @@ import { audit, auditFirst, type AuditAction } from "@/server/audit";
 import { isBrake, setBrake } from "@/server/brakes";
 import { normaliseEmail, randomToken, sha256 } from "@/server/crypto";
 import { db } from "@/server/db";
+import { tellAccount } from "@/server/email/account-notice";
 import { queueEmails } from "@/server/email/outbox";
 import { staffInviteEmail } from "@/server/mail";
 import { decideReports, reopenReports } from "@/server/admin/reports";
-import { endMeetingById } from "@/server/ops/operations";
+import { endMeetingById, liveMeetings, STAFF_CLOSE_HOURS } from "@/server/ops/operations";
 import { clearsItself } from "@/server/ops/rules";
 import { canStaff, isStaffRole, STAFF_ROLE_NAMES, type StaffAction } from "@/server/policy/staff";
 import { unseal } from "@/server/seal";
 import { verifyTotp } from "@/server/totp";
 
-export type AdminState = { ok?: boolean; error?: string; message?: string; step?: string };
+export type AdminState = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+  step?: string;
+  /** An alert that was just marked as handled, and can be opened again. */
+  undoAlert?: string;
+};
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
@@ -77,7 +86,10 @@ export async function acceptInvite(_prev: AdminState, form: FormData): Promise<A
     invite.expiresAt < new Date() ||
     !invite.totpSealed
   ) {
-    return { error: "This invitation is no longer valid. Ask the owner for a new one." };
+    return {
+      error:
+        "This invitation is no longer valid. Make a new one on the server: docs/RUNBOOKS.md, section 11.",
+    };
   }
   const secretKey = accountsEnv().BETTER_AUTH_SECRET;
   const secret = unseal(invite.totpSealed, secretKey, TOTP_PURPOSE);
@@ -186,6 +198,7 @@ export async function changeStaffRole(_prev: AdminState, form: FormData): Promis
   if (!isStaffRole(role)) return { error: "Please choose a role." };
   const target = await db().staffMember.findUnique({ where: { id } });
   if (!target || target.removedAt) return { error: "That person is not on the team." };
+  if (target.role === role) return { error: `${target.name} already has that role.` };
   if (target.role === "owner" && role !== "owner" && (await ownersLeft(id)) === 0) {
     return { error: "Connect needs at least one owner." };
   }
@@ -252,7 +265,11 @@ export async function setSignupNotifications(
   revalidatePath("/admin/settings");
   return {
     ok: true,
-    message: value === "instant" ? "Notifications are on." : "Notifications are off.",
+    message: {
+      instant: "Saved. You get an email for every new account.",
+      daily: "Saved. You get one summary email each day.",
+      off: "Saved. No emails about new accounts.",
+    }[value],
   };
 }
 
@@ -277,13 +294,13 @@ const ACCOUNT_ACTIONS: Record<
     permission: "suspend_account",
     audit: "admin_suspended_user",
     reauth: false,
-    done: "Account paused and signed out everywhere.",
+    done: "Account paused and signed out everywhere. They get an email about it.",
   },
   reactivate: {
     permission: "suspend_account",
     audit: "admin_reactivated_user",
     reauth: false,
-    done: "Account active again.",
+    done: "Account active again. They get an email about it.",
   },
   sign_out: {
     permission: "force_sign_out",
@@ -295,18 +312,18 @@ const ACCOUNT_ACTIONS: Record<
     permission: "mark_for_deletion",
     audit: "admin_marked_for_deletion",
     reauth: true,
-    done: "Marked for deletion. The 30-day grace period has started and they were signed out.",
+    done: "Will be deleted in 30 days. They were signed out and get an email about it.",
   },
   cancel_deletion: {
     permission: "mark_for_deletion",
     audit: "admin_cancelled_deletion",
     reauth: false,
-    done: "The deletion was stopped. The account will be kept.",
+    done: "The deletion was stopped. They get an email about it.",
   },
 };
 
 export async function accountAction(_prev: AdminState, form: FormData): Promise<AdminState> {
-  const kind = text(form, "action") as AccountAction;
+  const kind = text(form, "what") as AccountAction;
   const spec = ACCOUNT_ACTIONS[kind];
   if (!spec) forbidden();
   const staff = await requireStaff(spec.permission);
@@ -321,8 +338,12 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
   const paused = user.status === "suspended";
   if (kind === "suspend" && paused) return { error: "This account is already paused." };
   if (kind === "reactivate" && !paused) return { error: "This account is not paused." };
-  if (kind === "cancel_deletion" && !(user.deletionRequestedAt && user.deletionByStaff)) {
-    return { error: "No deletion started by staff is waiting here." };
+  // Someone who asked for it can stop it alone, unless they are paused and cannot get there.
+  if (
+    kind === "cancel_deletion" &&
+    !(user.deletionRequestedAt && (user.deletionByStaff || paused))
+  ) {
+    return { error: "There is no deletion to stop here." };
   }
   if (spec.reauth) {
     const denied = await reauth(staff, form);
@@ -341,6 +362,7 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
   switch (kind) {
     case "suspend":
       if (!(await suspendUser(userId))) return { error: "This account is already paused." };
+      await tellAccount(userId, "paused");
       break;
     case "reactivate": {
       const status = await reactivateUser(userId);
@@ -348,6 +370,7 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
       if (status === "pending_guardian") {
         done = "No longer paused. This child is still waiting for a parent to approve the account.";
       }
+      await tellAccount(userId, "resumed");
       break;
     }
     case "sign_out":
@@ -356,10 +379,15 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
       break;
     case "cancel_deletion": {
       const kept = await prisma.user.updateMany({
-        where: { id: userId, deletionRequestedAt: { not: null }, deletionByStaff: true },
+        where: {
+          id: userId,
+          deletionRequestedAt: { not: null },
+          OR: [{ deletionByStaff: true }, { status: "suspended" }],
+        },
         data: { deletionRequestedAt: null, deletionByStaff: false },
       });
-      if (kept.count !== 1) return { error: "No deletion started by staff is waiting here." };
+      if (kept.count !== 1) return { error: "There is no deletion to stop here." };
+      await tellAccount(userId, "kept");
       break;
     }
     case "mark_for_deletion":
@@ -373,6 +401,7 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
         prisma.session.deleteMany({ where: { userId } }),
       ]);
       await cutConnections(userId);
+      await tellAccount(userId, "deletion");
       break;
   }
   revalidatePath(`/admin/users/${userId}`);
@@ -386,28 +415,33 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
 /** Decide everything open about one person at once, from the reports page. */
 export async function decideReportsAction(_prev: AdminState, form: FormData): Promise<AdminState> {
   const staff = await requireStaff("handle_reports");
-  const pause = text(form, "decision") === "pause";
-  if (pause && !canStaff(staff.role, "suspend_account").allowed) forbidden();
+  const asked = text(form, "decision");
+  const decision = asked === "pause" || asked === "let_in" ? asked : "no_action";
+  if (decision !== "no_action" && !canStaff(staff.role, "suspend_account").allowed) forbidden();
   const reason = reasonSchema.safeParse(form.get("reason"));
   if (!reason.success) return { error: reason.error.issues[0]?.message };
   // Only the reports that were on the screen: one that arrived since has not been read yet.
   const ids = form.getAll("report").map(String).slice(0, 200);
   const result = await decideReports(
-    { ids, pause, note: reason.data, staffId: staff.id },
+    { ids, decision, note: reason.data, staffId: staff.id },
     await headers(),
   );
   if ("error" in result) return { error: result.error };
   revalidatePath("/admin", "layout");
-  return { ok: true, message: result.message };
+  return { ok: true };
 }
 
-/** Take back a decision about reports. A paused account stays paused: that is its own decision. */
+/** Take back a decision about reports, with what it did to the account when asked to. */
 export async function reopenReportsAction(_prev: AdminState, form: FormData): Promise<AdminState> {
   const staff = await requireStaff("handle_reports");
+  const undo = text(form, "undo") === "1";
+  if (undo && !canStaff(staff.role, "suspend_account").allowed) forbidden();
   const ids = form.getAll("report").map(String).slice(0, 200);
-  const n = await reopenReports(ids, staff.id, await headers());
+  const result = await reopenReports(ids, staff.id, await headers(), { undo });
+  if ("error" in result) return { error: result.error };
   revalidatePath("/admin", "layout");
-  return n > 0 ? { ok: true, message: "Open again." } : { error: "Already open." };
+  const open = result.reopened === 1 ? "The report is open again." : "The reports are open again.";
+  return { ok: true, message: `${result.account} ${open}`.trim() };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -419,35 +453,63 @@ export async function setBrakeAction(_prev: AdminState, form: FormData): Promise
   const key = text(form, "key");
   const on = text(form, "on") === "1";
   if (!isBrake(key)) forbidden();
-  const reason = reasonSchema.safeParse(form.get("reason"));
-  if (!reason.success) return { error: reason.error.issues[0]?.message };
+  // Optional: in the middle of an attack, the button matters more than the words.
+  const why = text(form, "reason").slice(0, 500) || "No reason given";
   await auditFirst(on ? "admin_brake_on" : "admin_brake_off", {
     actorKind: "staff",
     actorId: staff.id,
     targetId: key,
-    reason: reason.data,
+    reason: why,
     headers: await headers(),
   });
-  const changed = await setBrake(key, on, reason.data, staff.id);
+  const changed = await setBrake(key, on, why, staff.id);
   revalidatePath("/admin", "layout");
-  return changed
-    ? { ok: true, message: on ? "Paused. It takes effect now." : "On again." }
-    : { error: "Someone changed this just now. Look again." };
+  if (!changed) return { error: "Someone changed this just now. Look again." };
+  if (!on)
+    return {
+      ok: true,
+      message: key === "guests" ? "Guests can join again." : "New accounts are possible again.",
+    };
+  if (key === "signups") return { ok: true, message: "Nobody can make a new account now." };
+  const live = await liveMeetings();
+  return {
+    ok: true,
+    message: !live
+      ? "New guests are kept out now. Guests already in a call stay."
+      : live.length === 0
+        ? "New guests are kept out now. Nobody is in a call."
+        : `New guests are kept out now. ${live.length === 1 ? "1 call is" : `${live.length} calls are`} going on, and guests in it stay: see Live calls.`,
+  };
 }
 
-/** End every other Admin session of the person who presses it: a lost laptop, a strange network. */
-export async function signOutOtherStaffSessions(): Promise<void> {
+/** End one of your other Admin sessions, or all of them: a lost laptop, a strange network. */
+export async function signOutOtherStaffSessions(
+  _prev: AdminState,
+  form: FormData,
+): Promise<AdminState> {
   const staff = await requireStaff();
-  await auditFirst("staff_signed_out", {
+  const only = text(form, "session");
+  const where = {
+    staffId: staff.id,
+    id: only ? { equals: only, not: staff.sessionId } : { not: staff.sessionId },
+  };
+  const sessions = await db().staffSession.findMany({ where, select: { userAgent: true } });
+  if (sessions.length === 0) return { error: "That device is already signed out." };
+  await auditFirst("staff_signed_out_others", {
     actorKind: "staff",
     actorId: staff.id,
     headers: await headers(),
-    meta: { others: true },
+    meta: { devices: sessions.length },
   });
-  await db().staffSession.deleteMany({
-    where: { staffId: staff.id, id: { not: staff.sessionId } },
-  });
+  await db().staffSession.deleteMany({ where });
   revalidatePath("/admin/security");
+  return {
+    ok: true,
+    message:
+      sessions.length === 1
+        ? `Signed out: ${deviceName(sessions[0]!.userAgent)}. Whoever has it cannot open Admin any more.`
+        : `Signed out ${sessions.length} other devices. Only this one is still in Admin.`,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -469,7 +531,10 @@ export async function endMeetingAsStaff(_prev: AdminState, form: FormData): Prom
   });
   if (!(await endMeetingById(meetingId))) return { error: "That meeting no longer exists." };
   revalidatePath("/admin/live");
-  return { ok: true, message: "The meeting was ended for everyone." };
+  return {
+    ok: true,
+    message: `The call was ended for everyone. Its link stays closed for ${STAFF_CLOSE_HOURS} hours.`,
+  };
 }
 
 export async function resolveAlert(_prev: AdminState, form: FormData): Promise<AdminState> {
@@ -486,5 +551,24 @@ export async function resolveAlert(_prev: AdminState, form: FormData): Promise<A
   if (done.count !== 1) return { error: "This alert was already resolved." };
   await audit("admin_resolved_alert", { actorKind: "staff", actorId: staff.id, targetId: id });
   revalidatePath("/admin", "layout");
-  return { ok: true, message: "Marked as handled." };
+  return { ok: true, message: "Marked as handled.", undoAlert: id };
+}
+
+/** Undo "Mark as handled". */
+export async function reopenAlert(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const staff = await requireStaff("resolve_alerts");
+  const id = text(form, "alertId");
+  const alert = await db().opsAlert.findUnique({ where: { id }, select: { key: true } });
+  // The same thing may have come up again since, as a new alert.
+  if (alert && (await db().opsAlert.count({ where: { key: alert.key, resolvedAt: null } })) > 0) {
+    return { error: "It is already back on the list." };
+  }
+  const done = await db().opsAlert.updateMany({
+    where: { id, resolvedBy: { not: null }, NOT: { resolvedBy: "system" } },
+    data: { resolvedAt: null, resolvedBy: null },
+  });
+  if (done.count !== 1) return { error: "It is already back on the list." };
+  await audit("admin_reopened_alert", { actorKind: "staff", actorId: staff.id, targetId: id });
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: "Back on the list." };
 }

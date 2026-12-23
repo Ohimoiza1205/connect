@@ -54,7 +54,7 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
       kind: "staff_sign_in_failures",
       key: "staff_sign_in_failures",
       severity: "critical",
-      message: `${s.staffFailures15m} failed Admin sign-ins in the last 15 minutes.`,
+      message: `${s.staffFailures15m} failed Admin sign-ins within 15 minutes.`,
     });
   }
   for (const n of s.newNetworkSignIns) {
@@ -70,7 +70,7 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
       kind: "mass_export",
       key: "mass_export",
       severity: "warning",
-      message: `${s.exports1h} data downloads in the last hour.`,
+      message: `${s.exports1h} data downloads within an hour.`,
     });
   }
   if (s.signups1h >= ALERT_RULES.signupsPerHour) {
@@ -78,7 +78,7 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
       kind: "signup_spike",
       key: "signup_spike",
       severity: "warning",
-      message: `${s.signups1h} new accounts in the last hour.`,
+      message: `${s.signups1h} new accounts within an hour.`,
     });
   }
   if (s.jobFailures1h >= ALERT_RULES.jobFailuresPerHour) {
@@ -86,7 +86,7 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
       kind: "job_failures",
       key: "job_failures",
       severity: "warning",
-      message: `Background jobs failed ${s.jobFailures1h} times in the last hour.`,
+      message: `Background jobs failed ${s.jobFailures1h} times within an hour.`,
     });
   }
   if (s.errors1h >= ALERT_RULES.errorsPerHour) {
@@ -94,7 +94,7 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
       kind: "server_errors",
       key: "server_errors",
       severity: "warning",
-      message: `${s.errors1h} pages or requests failed in the last hour.`,
+      message: `${s.errors1h} pages or requests failed within an hour.`,
     });
   }
   if (backupLate(s)) {

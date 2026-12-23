@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { Client } from "pg";
-import { joinFromInvite, ownerInvitePath } from "./admin-helpers";
+import { joinFromInvite, openAct, ownerInvitePath } from "./admin-helpers";
 import { databaseUrl, finishWelcome, latestCode, randomIp, signIn, testEmail } from "./helpers";
 
 databaseUrl(); // loads .env.local for local runs
@@ -142,8 +142,9 @@ test("lifting a pause does not stand in for a parent's approval", async ({ brows
   const admin = await staff.newPage();
   await joinFromInvite(admin, await ownerInvitePath(testEmail("owner")), "Olu Owner");
   await admin.goto(`/admin/users/${child!.id}`);
+  await openAct(admin, "Let them back in");
   await admin.locator("#reason-suspend").fill("Checked with the school");
-  await admin.getByRole("button", { name: "Reactivate" }).click();
+  await admin.getByRole("button", { name: "End the pause" }).click();
   await expect(admin.getByText(/still waiting for a parent/)).toBeVisible();
   const [row] = await sql<{ status: string }>('SELECT status FROM "user" WHERE id = $1', [
     child!.id,
@@ -296,7 +297,7 @@ test("asking for a Connect Admin code says the same to everyone", async ({ brows
   const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
   const page = await ctx.newPage();
   await page.goto("/admin/sign-in");
-  await page.getByLabel("Staff email").fill(testEmail("nobody"));
+  await page.getByLabel("Your Admin email").fill(testEmail("nobody"));
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Two codes" })).toBeVisible();
   await page.getByLabel("Code from the email").fill("123456");

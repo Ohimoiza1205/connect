@@ -35,6 +35,11 @@ export default async function WaitingPage() {
         </StepHeading>
       )}
       <GuardianForm submitLabel={last ? "Send to another email" : "Send request"} />
+      <p className="text-sm text-text-2">
+        <a href="/api/account/export" className="underline">
+          Download what Connect has about you
+        </a>
+      </p>
       <SignOutButton />
     </div>
   );

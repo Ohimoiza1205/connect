@@ -87,7 +87,7 @@ test("pausing guests and new accounts takes effect at once and can be undone", a
     await expect(owner.getByRole("button", { name: "Allow new accounts" })).toBeVisible();
     await owner.goto("/admin");
     await expect(
-      owner.getByText("Still on: new accounts are paused, and guests cannot join meetings."),
+      owner.getByText(/New accounts are paused\. Guests cannot join meetings\./),
     ).toBeVisible();
 
     // A new person is told so. The right code still makes no account.
@@ -107,7 +107,7 @@ test("pausing guests and new accounts takes effect at once and can be undone", a
     await expect(late.getByText(/New accounts are paused for now/)).toBeVisible();
 
     await owner.goto("/admin/brakes");
-    await owner.locator("#reason-signups").fill("It stopped");
+    // A reason is not needed when there is no time for one.
     await owner.getByRole("button", { name: "Allow new accounts" }).click();
     await expect(owner.getByRole("button", { name: "Pause new accounts" })).toBeVisible();
     await signIn(late, newcomer, database);
@@ -126,7 +126,7 @@ test("pausing guests and new accounts takes effect at once and can be undone", a
     await expect(host.getByText("This meeting has ended.")).toBeVisible();
     await owner.goto("/admin/audit?who=staff");
     for (const what of ["Paused a feature", "Resumed a feature", "Ended a meeting"]) {
-      await expect(owner.getByRole("cell", { name: what }).first()).toBeVisible();
+      await expect(owner.getByText(what, { exact: true }).last()).toBeVisible();
     }
   });
 });

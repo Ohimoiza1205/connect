@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
+import { cn } from "@/lib/cn";
 import type { AuditAction } from "@/server/audit";
 
 export { When } from "./when";
@@ -30,6 +31,11 @@ export function Section({
   );
 }
 
+/** What stands where a list would be, when there is nothing in it. */
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="max-w-prose border-t border-border-subtle py-6 text-text-2">{children}</p>;
+}
+
 type CellProps = { children?: ReactNode; className?: string; "data-label"?: string; role?: string };
 
 /** Give each cell the name of its column, which a phone shows in front of it. */
@@ -56,10 +62,13 @@ export function Table({
   head,
   children,
   label = "Table",
+  compact = false,
 }: {
   head: string[];
   children: ReactNode;
   label?: string;
+  /** For long lists: on a phone the third cell and those after it share one line. */
+  compact?: boolean;
 }) {
   return (
     <div role="region" aria-label={label}>
@@ -75,7 +84,11 @@ export function Table({
         </thead>
         <tbody
           role="rowgroup"
-          className="max-md:block max-md:border-t max-md:border-border-subtle [&>tr]:border-b [&>tr]:border-border-subtle max-md:[&>tr]:block max-md:[&>tr]:py-3 [&>tr>td]:pr-4 [&>tr>td]:align-top md:[&>tr>td]:py-2.5 max-md:[&>tr>td]:block max-md:[&>tr>td]:py-0.5 max-md:[&>tr>td]:pr-0 max-md:[&>tr>td:empty]:hidden max-md:[&>tr>td:first-child]:text-base max-md:[&>tr>td:not(:first-child)]:before:mr-2 max-md:[&>tr>td:not(:first-child)]:before:text-muted max-md:[&>tr>td:not(:first-child)]:before:content-[attr(data-label)]"
+          className={cn(
+            compact &&
+              "max-md:[&>tr>td:nth-child(n+3)]:mr-3 max-md:[&>tr>td:nth-child(n+3)]:inline-block max-md:[&>tr>td:nth-child(3)]:before:hidden max-md:[&>tr>td:nth-child(2)]:before:hidden",
+            "max-md:block max-md:border-t max-md:border-border-subtle [&>tr]:border-b [&>tr]:border-border-subtle max-md:[&>tr]:block max-md:[&>tr]:py-3 [&>tr>td]:pr-4 [&>tr>td]:align-top md:[&>tr>td]:py-2.5 max-md:[&>tr>td]:block max-md:[&>tr>td]:py-0.5 max-md:[&>tr>td]:pr-0 max-md:[&>tr>td:empty]:hidden max-md:[&>tr>td:first-child]:text-base max-md:[&>tr>td:not(:first-child)]:before:mr-2 max-md:[&>tr>td:not(:first-child)]:before:text-muted max-md:[&>tr>td:not(:first-child)]:before:content-[attr(data-label)]",
+          )}
         >
           {labelRows(children, head)}
         </tbody>
@@ -115,10 +128,11 @@ const LABELS: Record<AuditAction, string> = {
   staff_invited: "Invited staff",
   staff_invite_revoked: "Cancelled a staff invitation",
   staff_joined: "Joined the team",
-  staff_signed_in: "Staff signed in",
-  staff_sign_in_failed: "Staff sign-in failed",
+  staff_signed_in: "Signed in to Admin",
+  staff_sign_in_failed: "Failed to sign in to Admin",
   staff_confirm_failed: "Wrong authenticator code in Admin",
-  staff_signed_out: "Staff signed out",
+  staff_signed_out: "Signed out of Admin",
+  staff_signed_out_others: "Signed out other devices",
   staff_role_changed: "Changed a staff role",
   staff_removed: "Removed staff",
   staff_notifications_changed: "Changed sign-up emails",
@@ -133,6 +147,7 @@ const LABELS: Record<AuditAction, string> = {
   admin_access_denied: "Was refused access",
   admin_ended_meeting: "Ended a meeting",
   admin_resolved_alert: "Marked an alert as handled",
+  admin_reopened_alert: "Put an alert back on the list",
   admin_exported_report: "Downloaded a report",
   data_exported: "Downloaded their data",
   account_erased: "Account erased",

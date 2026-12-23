@@ -59,7 +59,7 @@ export default async function BrakesPage() {
             >
               <input type="hidden" name="key" value={b.key} />
               <input type="hidden" name="on" value={b.active ? "0" : "1"} />
-              <ReasonField id={`reason-${b.key}`} />
+              <ReasonField id={`reason-${b.key}`} optional />
             </ActionForm>
           </li>
         ))}
