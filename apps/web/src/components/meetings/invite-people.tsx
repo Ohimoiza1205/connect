@@ -57,6 +57,9 @@ export function InvitePeople({
     return true;
   }
 
+  // A name still in the box, when it can only be one person: they are invited too.
+  const meant = q && !text.includes("@") && matches.length === 1 ? matches[0]! : null;
+
   const chip =
     "inline-flex h-9 items-center gap-2 rounded-full bg-surface pr-1 pl-1.5 text-[0.9375rem]";
   const x = (label: string, onClick: () => void) => (
@@ -76,8 +79,8 @@ export function InvitePeople({
         Invite people
       </label>
       {/* Anything still in the box is sent too, so an unfinished address is checked, not lost. */}
-      <input type="hidden" name="invitees" value={[...emails, text].join(",")} />
-      {picked.map((p) => (
+      <input type="hidden" name="invitees" value={[...emails, meant ? "" : text].join(",")} />
+      {[...picked, ...(meant ? [meant] : [])].map((p) => (
         <input key={p.id} type="hidden" name="people" value={p.id} />
       ))}
       {picked.length + emails.length > 0 ? (
@@ -138,7 +141,7 @@ export function InvitePeople({
               else setPicked((l) => l.slice(0, -1));
             }
           }}
-          className="h-12 w-full rounded-lg border border-border-strong bg-raised px-3.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20 aria-invalid:border-danger"
+          className="h-12 w-full scroll-mb-80 rounded-lg border border-border-strong bg-raised px-3.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20 aria-invalid:border-danger"
         />
         <ul
           id={listId}
@@ -164,7 +167,11 @@ export function InvitePeople({
           ))}
         </ul>
       </div>
-      <p className="text-sm text-muted">Everyone gets an email with a calendar invite.</p>
+      <p className="text-sm text-muted">
+        {meant && !showing
+          ? `${meant.name} will be invited.`
+          : "Everyone gets an email with a calendar invite."}
+      </p>
       <p role="status" className="sr-only">
         {said}
       </p>

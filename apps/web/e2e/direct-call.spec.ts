@@ -66,5 +66,13 @@ test("a call takes one press to make and one to answer, and hanging up ends it f
   await expect(ada.getByRole("button", { name: "Call again" })).toBeVisible();
   await expect(ring).toHaveCount(0, { timeout: 15_000 });
   await ben.goto("/notifications");
-  await expect(ben.getByText("Missed call from Ada Caller")).toBeVisible();
+  // The missed call leads to the person, and stands there with the calls before it.
+  await ben.getByRole("link", { name: /Missed call from Ada Caller/ }).click();
+  const log = ben.getByRole("region", { name: "Messages" }).or(ben.getByRole("log"));
+  await expect(ben).toHaveURL(/\/messages\/[0-9a-f-]+$/);
+  await expect(log.getByText(/^Missed call, /)).toBeVisible();
+  await expect(log.getByText(/^Called you, /).first()).toBeVisible();
+  await expect(ben.getByRole("button", { name: "Call", exact: true })).toBeVisible();
+  await ben.goto("/notifications");
+  await expect(ben.getByRole("button", { name: "Mark all as read" })).toHaveCount(0);
 });

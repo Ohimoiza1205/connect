@@ -32,7 +32,7 @@ export default async function MessagesPage({
       ) : (
         <section aria-labelledby="new-h" className="max-w-xl">
           <h1 id="new-h" className="text-xl font-semibold tracking-tight">
-            New message
+            Call or write to someone
           </h1>
           <NewConversation
             action={startConversationAction}

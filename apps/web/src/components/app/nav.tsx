@@ -119,6 +119,7 @@ export function TabBar({ signOut }: { signOut: ReactNode }) {
               <MenuLink key={p.href} {...p} />
             ))}
             <MenuLink href="/settings" label="Settings" icon="settings" />
+            <MenuLink href="/help" label="Help" icon="help" />
             {signOut}
           </Menu>
         </li>
@@ -172,6 +173,7 @@ export function AccountMenu({
       }
     >
       <MenuLink href="/settings" label="Settings" icon="settings" />
+      <MenuLink href="/help" label="Help" icon="help" />
       {signOut}
     </Menu>
   );

@@ -4,7 +4,7 @@
  */
 export const NOTIFICATION_TYPES = {
   message: { label: "New direct messages", email: true },
-  missed_call: { label: "Missed calls", email: false },
+  missed_call: { label: "Missed calls", email: true },
   meeting_invite: { label: "Meeting invitations and changes", email: false },
   meeting_waiting: { label: "Someone waiting to join your meeting", email: false },
   meeting_reminder: { label: "Reminders before meetings", email: true },

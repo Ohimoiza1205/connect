@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { decideLobby, lobbyList, meetingByCode, moderatorRole } from "@/server/calls/attendees";
 import { readJson } from "@/server/body";
+import { handsInRooms } from "@/server/calls/breakouts";
 import { sawLive } from "@/server/calls/session";
 import { json, sameOrigin } from "@/server/calls/http";
 import { isMeetingCode } from "@/server/meetings/code";
@@ -20,8 +21,12 @@ export async function GET(_req: Request, ctx: { params: Promise<{ code: string }
   const meeting = await hostMeeting((await ctx.params).code);
   if (!meeting) return json({ error: "forbidden" }, 403);
   // Asked every few seconds by a host in the call: it is still going on, worker or no worker.
-  const [waiting] = await Promise.all([lobbyList(meeting.id), sawLive(meeting.id)]);
-  return json({ waiting, locked: meeting.locked, rooms: meeting.breakoutCount });
+  const [waiting, hands] = await Promise.all([
+    lobbyList(meeting.id),
+    handsInRooms(meeting),
+    sawLive(meeting.id),
+  ]);
+  return json({ waiting, hands, locked: meeting.locked, rooms: meeting.breakoutCount });
 }
 
 const decision = z.object({

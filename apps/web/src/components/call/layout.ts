@@ -85,6 +85,8 @@ export type ServerMessage =
   | { t: "notice"; from: string; text: string }
   /** The host let you talk, or made you a co-host. */
   | { t: "you"; action: "allow_talk" | "cohost" }
+  /** A host in another room dealt with your hand. */
+  | { t: "lower" }
   /** For hosts: a hand went up or down in a breakout room they are not in. */
   | { t: "hand"; id: string; name: string; room: number; up: boolean }
   /** Someone started or stopped recording (REC-03). */
@@ -95,6 +97,7 @@ export function parseServerMessage(bytes: Uint8Array): ServerMessage | null {
   try {
     const v = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
     if (typeof v !== "object" || v === null) return null;
+    if (v.t === "lower") return { t: "lower" };
     if (v.t === "perm") {
       const { chat, unmute, camera, share } = v;
       if (typeof chat !== "boolean" || typeof unmute !== "boolean" || typeof camera !== "boolean")

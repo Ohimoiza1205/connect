@@ -68,8 +68,6 @@ export type HomeData = {
   isNew: boolean;
 };
 
-const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
-
 type Me = { id: string; email: string; isMinor?: boolean | null; timeZone?: string | null };
 
 /** Everything on Home, for one person and one moment. */
@@ -198,12 +196,12 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
     ...missed.map((c) => ({
       key: `call:${c.callerId}`,
       kind: "call" as const,
-      title: `${c.name} called you`,
+      title: c.name,
       // What someone wrote is never put in front of a child without opening the conversation.
       detail:
         c.note && !me.isMinor
-          ? c.note
-          : `${capital(dayWord(c.at, now, timeZone))}, ${clock(c.at, timeZone)}`,
+          ? `Missed call. ${c.note}`
+          : `Missed call ${dayWord(c.at, now, timeZone)}, ${clock(c.at, timeZone)}`,
       href: c.conversationId ? `/messages/${c.conversationId}` : "/messages",
       at: null,
       callBack: me.isMinor ? undefined : c.callerId,

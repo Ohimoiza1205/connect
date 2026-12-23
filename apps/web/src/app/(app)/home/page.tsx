@@ -324,9 +324,9 @@ function NeedRow({ n, now, timeZone }: { n: Need; now: Date; timeZone: string })
         className={n.kind === "late" ? "text-danger" : "text-accent"}
       />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{n.title}</span>
+        <span className="line-clamp-2 font-medium">{n.title}</span>
         {n.detail || due ? (
-          <span className="block truncate text-sm text-text-2">
+          <span className="line-clamp-2 text-sm text-text-2">
             {/* On a phone the day goes under the title, so the title keeps the whole width. */}
             {due ? <span className={cn("sm:hidden", tone)}>{due}. </span> : null}
             {n.detail}

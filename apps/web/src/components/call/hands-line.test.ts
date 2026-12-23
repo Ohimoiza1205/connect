@@ -15,9 +15,12 @@ describe("raised hands", () => {
     );
   });
   it("tells the person where they stand", () => {
-    expect(myHandText(0, true)).toBe("Your hand is up. You are next.");
-    expect(myHandText(1, true)).toBe("Your hand is up. 1 person is before you.");
-    expect(myHandText(3, true)).toBe("Your hand is up. 3 people are before you.");
-    expect(myHandText(0, false)).toBe("Your hand is up. The host has been told.");
+    expect(myHandText(0, true, null)).toBe("Your hand is up. You are next.");
+    expect(myHandText(1, true, null)).toBe("Your hand is up. 1 person is before you.");
+    expect(myHandText(3, true, true)).toBe("Your hand is up. 3 people are before you.");
+    expect(myHandText(0, false, true)).toBe("Your hand is up. The host has been told.");
+    // Nothing was sent, or it did not arrive: say no more than is true.
+    expect(myHandText(0, false, null)).toBe("Your hand is up. The host is not in this room now.");
+    expect(myHandText(0, false, false)).toBe("Your hand is up. The host is not in this room now.");
   });
 });

@@ -487,6 +487,8 @@ model MeetingAttendee {
   keyHash     String?  @unique
   /// The breakout room this person is in (1 to breakoutCount), or null for the main room.
   breakout    Int?
+  /// When this person raised their hand in that breakout room, until it is dealt with (D-055).
+  handAt      DateTime?
   /// The host let this person talk while unmuting is turned off for participants.
   talkAllowed Boolean  @default(false)
   /// Was removed from an earlier session (D-056): waits for the host, whatever the settings say.
@@ -877,6 +879,8 @@ model Conversation {
   pairKey       String               @unique
   createdAt     DateTime             @default(now())
   lastMessageAt DateTime             @default(now())
+  /// The newest call between the two, so calls have their place in Messages (D-057).
+  lastCallAt    DateTime?
   members       ConversationMember[]
   messages      DirectMessage[]
 
@@ -968,7 +972,7 @@ model DirectCall {
   createdAt  DateTime  @default(now())
   answeredAt DateTime?
 
-  @@index([callerId])
+  @@index([callerId, calleeId, createdAt])
   @@index([meetingId])
   @@index([calleeId, state])
   @@map("direct_call")
