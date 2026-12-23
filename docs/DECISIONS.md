@@ -517,7 +517,7 @@ Architecture and product decision records. Newest decisions take precedence over
 
 - **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Findings in `AUTONOMOUS_LOG.md`, round 4.
 - **Decision:**
-  1. A person's file space (500 MB) is checked and used in one step, with a lock for each person. Four files at a time for each person. Uploads go only through `receiveUpload` (`src/server/classes/upload.ts`).
+  1. A person's file space (500 MB) is checked and used in one step, with a lock for each person. Four files at a time for each person. Uploads go only through `receiveUpload` (`src/server/classes/upload.ts`). Files that belong to nothing are removed after a day (`src/server/privacy/retention.ts`).
   2. "Download my data" is sent in pieces: one file in memory at a time. The limit of one in 10 minutes is counted before the work starts.
   3. The zero character, which Postgres refuses, is dropped from everything on its way to the database (`src/server/clean.ts`), in one place instead of in every form.
   4. New reports are emailed to Admin owners and administrators: ones to read first at most once an hour, others once a day. The email never says who or what.

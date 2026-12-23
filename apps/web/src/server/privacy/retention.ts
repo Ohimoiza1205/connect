@@ -93,6 +93,18 @@ export async function runRetention(now = new Date()) {
     where: { day: { lt: cutoff(now, RETENTION.meetingDays).toISOString().slice(0, 10) } },
   });
 
+  // A file is saved just before the thing it belongs to. When that second step fails, nobody can
+  // see or remove the file, and it would use up their space for good.
+  const looseFiles = await prisma.storedFile.deleteMany({
+    where: {
+      createdAt: { lt: cutoff(now, 1) },
+      material: { is: null },
+      attachment: { is: null },
+      submissionItem: { is: null },
+      directMessage: { is: null },
+    },
+  });
+
   const errors = await prisma.errorCount.deleteMany({
     where: { hour: { lt: cutoff(now, RETENTION.errorCountDays) } },
   });
@@ -142,6 +154,7 @@ export async function runRetention(now = new Date()) {
     staffCodes: staffCodes.count,
     emails: emails.count,
     errors: errors.count,
+    looseFiles: looseFiles.count,
     meetings,
     meetingDays: meetingDays.count,
   };

@@ -1,4 +1,5 @@
 import "server-only";
+import { withoutZero } from "./clean";
 
 /**
  * Reads a request body up to `max` bytes and stops there (SEC-31). Never trust Content-Length: a
@@ -38,7 +39,8 @@ export async function readJson(req: Request, max = MAX_JSON_BYTES): Promise<unkn
   const bytes = await readBytes(req, max);
   if (!bytes) return null;
   try {
-    return JSON.parse(new TextDecoder().decode(bytes));
+    // As the database will keep it (clean.ts), so what is compared later is the same text.
+    return withoutZero(JSON.parse(new TextDecoder().decode(bytes)) as unknown);
   } catch {
     return null;
   }
