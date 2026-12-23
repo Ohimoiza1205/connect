@@ -73,7 +73,7 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
 
   await t.page.goto("/meetings/new");
   await t.page.getByLabel("Title").fill("Private planning");
-  await t.page.getByRole("button", { name: "Save and send invites" }).click();
+  await t.page.getByRole("button", { name: "Schedule meeting" }).click();
   await expect(t.page.getByText("Saved", { exact: true })).toBeVisible();
   const meetingPath = new URL(t.page.url()).pathname;
   const meetingCode = (await t.page.locator("text=/^Code: /").textContent())!.match(
@@ -156,6 +156,15 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(x.page, "PATCH", "/api/me/todos", {
     id: "00000000-0000-4000-8000-000000000000",
     action: "done",
+  });
+  // Someone else's device cannot be alerted, and an address inside our network is not taken.
+  await apiRefused(x.page, "POST", "/api/me/push/test", {
+    endpoint: "https://fcm.googleapis.com/fcm/send/someone-else",
+  });
+  await apiRefused(x.page, "POST", "/api/me/push", {
+    endpoint: "https://localhost:5432/",
+    p256dh: "x",
+    auth: "x",
   });
   await apiRefused(x.page, "POST", "/api/jobs/tick");
   await apiRefused(x.page, "GET", "/api/calendar/not-a-real-token");

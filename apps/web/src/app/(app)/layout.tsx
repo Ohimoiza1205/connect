@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { AccountMenu, Bell, MenuSubmit, Sidebar, TabBar } from "@/components/app/nav";
 import { KeepPlace } from "@/components/app/keep-place";
+import { KeepAlerts } from "@/components/app/call-alerts";
 import { DeletionNotice } from "@/components/app/deletion-notice";
 import { Search } from "@/components/app/search";
 import { PulseProvider } from "@/components/app/pulse";
 import { SignOutForm } from "@/components/auth/sign-out-form";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { IncomingCall } from "@/components/call/incoming-call";
+import { pushEnv } from "@/lib/env";
 import { pulseFor } from "@/server/home/pulse";
 import { requireActiveUser } from "@/server/session";
 
@@ -21,6 +23,7 @@ function SignOut() {
 /** Signed-in area. Every page here is guarded on the server (SEC-10). */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireActiveUser();
+  const alerts = Boolean(pushEnv()) && !user.isMinor;
   const pulse = await pulseFor(user.id);
   return (
     <PulseProvider initial={pulse}>
@@ -64,6 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <TabBar signOut={<SignOut />} />
       <IncomingCall />
       <KeepPlace />
+      {alerts ? <KeepAlerts userId={user.id} /> : null}
     </PulseProvider>
   );
 }

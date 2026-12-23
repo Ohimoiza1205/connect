@@ -17,7 +17,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Connect", template: "%s | Connect" },
   description: "Meet, teach, learn and collaborate in one place.",
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: "/favicon.svg", apple: "/icons/apple.png" },
+  appleWebApp: { title: "Connect" },
 };
 
 async function theme() {

@@ -32,6 +32,7 @@ quiet() {
 # What is read from the database that goes, one per line: table, columns (or all), condition (or -).
 WANTED='user|id status deletionRequestedAt deletionByStaff calendarTokenHash|-
 session|id|-
+push_subscription|id|-
 guardian_request|all|-
 staff_member|all|-
 staff_invite|all|-

@@ -6,6 +6,7 @@ import { db } from "../db";
 import { withUniqueCode } from "../meetings/service";
 import { contactDecision, openConversation, sendMessage } from "../messages/service";
 import { notify } from "../notify/service";
+import { alertCall, alertOver } from "../push/service";
 
 /** How long a call rings before it counts as missed (MEET-09). */
 export const RING_SECONDS = 60;
@@ -14,7 +15,11 @@ export const RING_SECONDS = 60;
  * Rings someone: opens a private meeting for the two people (the callee is invited, so they
  * skip the lobby; guests cannot join) and records a ringing call.
  */
-export async function startDirectCall(caller: { id: string; name: string }, calleeId: string) {
+export async function startDirectCall(
+  caller: { id: string; name: string },
+  calleeId: string,
+  sessionId?: string,
+) {
   const decision = await contactDecision(caller.id, calleeId);
   if (!decision.ok) return decision;
   const prisma = db();
@@ -25,12 +30,14 @@ export async function startDirectCall(caller: { id: string; name: string }, call
   if (!callee) return { ok: false as const, reason: "This person cannot be reached." };
   // They are ringing this person at the same moment: pick up instead of ringing back.
   const theirs = await ringingFrom(calleeId, caller.id);
-  if (theirs) return pickUp(theirs);
+  if (theirs) return pickUp(theirs, sessionId);
   // A new call replaces any call this person is still ringing.
-  await prisma.directCall.updateMany({
+  const before = await prisma.directCall.updateManyAndReturn({
     where: { callerId: caller.id, state: "ringing" },
     data: { state: "cancelled" },
+    select: { id: true },
   });
+  for (const b of before) alertOver(b.id);
   const meeting = await withUniqueCode((code) =>
     prisma.meeting.create({
       data: {
@@ -62,8 +69,9 @@ export async function startDirectCall(caller: { id: string; name: string }, call
       data: { state: "cancelled" },
     });
     await endMeeting(meeting);
-    return pickUp(crossed);
+    return pickUp(crossed, sessionId);
   }
+  alertCall(call.id, RING_SECONDS);
   return { ok: true as const, call, code: meeting.code };
 }
 
@@ -82,11 +90,12 @@ const ringingFrom = (callerId: string, calleeId: string) =>
     orderBy: { createdAt: "desc" },
   });
 
-async function pickUp(call: DirectCall) {
+async function pickUp(call: DirectCall, answeredOn?: string) {
   await db().directCall.updateMany({
     where: { id: call.id, state: "ringing" },
     data: { state: "accepted", answeredAt: new Date() },
   });
+  alertOver(call.id, { answeredOn });
   const { code } = await db().meeting.findUniqueOrThrow({
     where: { id: call.meetingId },
     select: { code: true },
@@ -111,7 +120,12 @@ export async function expireCalls(now = new Date()) {
   }
 }
 
-async function tellMissed(c: { calleeId: string; callerId: string; caller: { name: string } }) {
+async function tellMissed(c: {
+  id: string;
+  calleeId: string;
+  callerId: string;
+  caller: { name: string };
+}) {
   const talk = await openConversation(c.callerId, c.calleeId);
   await notify([c.calleeId], {
     type: "missed_call",
@@ -119,6 +133,7 @@ async function tellMissed(c: { calleeId: string; callerId: string; caller: { nam
     href: `/messages/${talk.id}`,
     actorId: c.callerId,
   });
+  alertOver(c.id, { talk: talk.id });
 }
 
 /** Hanging up ends a call for both people, like on a phone. Before an answer, it stops the ringing. */
@@ -157,7 +172,12 @@ export async function incomingCall(userId: string) {
 }
 
 /** Accept or decline. Returns the meeting code to open when accepted. */
-export async function answerCall(callId: string, userId: string, accept: boolean) {
+export async function answerCall(
+  callId: string,
+  userId: string,
+  accept: boolean,
+  sessionId?: string,
+) {
   const prisma = db();
   const call = await prisma.directCall.findFirst({
     where: { id: callId, calleeId: userId, state: "ringing" },
@@ -167,6 +187,7 @@ export async function answerCall(callId: string, userId: string, accept: boolean
     where: { id: call.id },
     data: { state: accept ? "accepted" : "declined", answeredAt: new Date() },
   });
+  alertOver(call.id, { answeredOn: sessionId });
   const meeting = await prisma.meeting.findUnique({
     where: { id: call.meetingId },
     select: { code: true },

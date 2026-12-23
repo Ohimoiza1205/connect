@@ -145,6 +145,35 @@ Turned down: letting absent pupils copy the board themselves (a teacher should l
 
 **Not done, on purpose:** a pupil who later deletes their account stays in a picture that a teacher shared, as with a photo of a real whiteboard. The policy does not say that yet and a lawyer should see the wording.
 
+### Round 6, 2026-12-23: missed calls, plain settings, and a call when Connect is closed
+
+**Found by three fresh reviewers.** One tried to break round 5 (9 defects), one used it as a 68 year old who is called by family (12 findings), one looked at every screen as a designer (calendar, meetings and settings came out worst).
+
+| Finding | What was done |
+| --- | --- |
+| A missed call led to "No conversations yet" | Calls have a place in Messages: in the list, and between the messages where they happened. The notification opens the conversation with that person |
+| A hand in a breakout room was lost when the host changed rooms, and "Go to Room 1" put it down | Hands in rooms are kept by the server until someone deals with them, also once the host is in that room |
+| A failed delete closed the box as if it had worked | It says so and stays |
+| A cropped photo showed whole in the lesson's picture | Only the part that was kept is drawn |
+| Typing "Grace" and pressing Save failed while her name was on the screen | One match is enough, and the page says who will be invited |
+| Settings tabs were cut off on a phone, 14 email boxes and a Save button | A plain list that says how each thing is set. Switches that save themselves, only for what can happen to this person |
+| 21 meetings started with one press filled the Meetings page | They fold into one line with "End them all". "Now" has only what people are in or what is due, "Coming up" has one column of days |
+| Four overlapping meetings in a day could not be read | Never more than two side by side, then "3 more", which opens the list. Today is wider. What is before the opening hour stands in its own row |
+
+**Text size.** Round 5 made every size follow the browser's letters, but few people know where to change those. Appearance now has Normal, Large and Larger. All screens of the app are checked at the largest on a phone.
+
+**Debate: should a call reach someone when Connect is closed?** Three roles, separately, each with the code; the sceptic also with the web.
+
+| Role | Position |
+| --- | --- |
+| Security | Yes with conditions: only the push services of real browsers, adults only, tied to the sign-in, a limit for each pair of people, nothing but a name, no message to the caller about it. Showed that under-18s can be called only by people from their classes, so family is not the case for them |
+| Sceptic | Do not build "Ring this device": there is no ringing on the web, a closed browser on a computer often gets nothing, an iPhone needs Connect on its Home Screen. Accepts an alert with honest words. Named the words to avoid: "ring", "never miss", "always", "works when closed" |
+| Architect and designer | Yes with conditions: sent after the answer to the caller, never through the email queue, every ending takes the alert off again. Checked that the test browser cannot reach a push service, so the tests play one |
+
+**Decided:** a call alert, off until the server has its keys and the person turns it on. All of security's rules and the sceptic's wording. Written with Node's own cryptography instead of a new dependency; the example in the standard passes byte for byte. **Turned down:** message, class and reminder alerts; answering from the alert; asking on arrival; alerts for under-18s before the DPIA is updated.
+
+**Not shown yet:** a real phone. Nothing here has gone through Google's or Apple's service, because that needs a server on the internet. Try a locked iPhone, an Android phone left overnight and a computer with the browser closed before telling anyone that it works.
+
 ## Security and admin
 
 ### Round 1, 2026-12-23: closing the holes

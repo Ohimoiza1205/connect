@@ -68,6 +68,8 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   UserBlock: "content",
   UserReport: "metadata",
   DirectCall: "content",
+  // Device addresses and keys for call alerts (D-059): never shown to staff.
+  PushSubscription: "secret",
   // Phase 17: job runs and alerts hold counts and rule messages only.
   JobRun: "metadata",
   OpsAlert: "metadata",

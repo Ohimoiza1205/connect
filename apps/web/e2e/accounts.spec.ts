@@ -97,7 +97,7 @@ test("a wrong code is rejected and the boxes clear", async ({ page }) => {
   const code = await latestCode(email);
   const wrong = code === "000000" ? "111111" : "000000";
   await page.getByLabel("Digit 1").pressSequentially(wrong);
-  await expect(page.getByText("That code isn't right.")).toBeVisible();
+  await expect(page.getByText(/^That code isn't right\./)).toBeVisible();
   await expect(page.getByLabel("Digit 1")).toHaveValue("");
   await expect(page).toHaveURL(/\/sign-in(\?next=.*)?$/);
 });

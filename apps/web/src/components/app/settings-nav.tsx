@@ -7,7 +7,7 @@ import { BackLink } from "./back-link";
 const TABS = [
   { href: "/settings/profile", label: "Profile" },
   { href: "/settings/appearance", label: "Appearance" },
-  { href: "/settings/notifications", label: "Emails" },
+  { href: "/settings/notifications", label: "Notifications" },
   { href: "/settings/security", label: "Sign-in and devices" },
   { href: "/settings/privacy", label: "Privacy and data" },
 ];

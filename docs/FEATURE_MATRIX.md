@@ -26,7 +26,8 @@
 | Meetings | Meeting history | MEET-06 | P1 | 07 / 08 | In progress (upcoming and cancelled lists; past meetings need real calls, Phase 08) |
 | Meetings | Guest access | MEET-07 | P1 | 08 | Built (name, then lobby; host can turn guests off) |
 | Meetings | No time limits | MEET-08 | P0 | 08 | Built (no limit in the app; media server capacity is the only limit) |
-| Meetings | Direct 1:1 calls that ring (D-025) | MEET-09 | P0 | 13 | Built (D-033): Call button in a conversation, ringing for 45 seconds, accept, decline, missed-call notice |
+| Meetings | Direct 1:1 calls that ring (D-025) | MEET-09 | P0 | 13 | Built (D-033): Call button in a conversation, ringing for 60 seconds, accept, decline, missed-call notice. Calls show in Messages (D-059) |
+| Meetings | Call alert when Connect is closed | MEET-09 | P2 | App round 6 | Built (D-059), off until the server has keys. Adults only, opt in on each device. Not tried on a real phone yet |
 | Meetings | Optional passcode per meeting (D-025) | MEET-10 | P1 | 07 | Built (hashed, throttled, asked before the lobby) |
 | Meetings | Lobby: uninvited people and guests wait to be admitted (D-025) | MEET-11 | P0 | 07 / 08 | Built |
 | Meetings | Feature tips with OK and don't show again (D-026) | MEET-12 | P1 | 07 / 08 | Built (Home and in-call tips, Settings switch) |
@@ -87,7 +88,7 @@
 | Recording | Live captions | REC-04 | P1 | 15 | Built (on-device speech recognition only; browsers without it see others' captions) |
 | Recording | Transcripts | REC-05 | P2 | 15 | Built (text transcript saved next to a local recording when captions are on) |
 | Recording | Playback and download | REC-06 | P1 | 15 / 20 | Partly: local recordings play in any video player; playback in Connect waits for REC-02 |
-| Calendar | Calendar view | CAL-01 | P0 | 13 | Built (D-033): a week of hours on computers, a list of days on phones (D-045) |
+| Calendar | Calendar view | CAL-01 | P0 | 13 | Built (D-033): a week of hours on computers, a list of days on phones (D-045, D-059) |
 | Calendar | Reminders | CAL-02 | P1 | 13 | Built (D-033): 10 minutes before meetings, 24 hours before due work, needs the worker |
 | Calendar | iCal feed | CAL-03 | P2 | 13 | Built (D-033): private address, resettable |
 | Storage | Files and quotas | FILE-01 | P0 | 11 / 13 | In progress (class materials with a 500 MB per-person quota; personal files page in Phase 13) |

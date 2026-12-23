@@ -57,6 +57,9 @@ export function MeetingForm({
     if (state.error) form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
   }, [state]);
   const invalid = (name: string) => (state.field === name ? true : undefined);
+  const zoneName = (
+    timeZones.find((z) => z.id === values.timeZone)?.label ?? values.timeZone
+  ).split(",")[0];
   const durations = DURATIONS.includes(values.durationMin)
     ? DURATIONS
     : [...DURATIONS, values.durationMin].sort((a, b) => a - b);
@@ -127,21 +130,7 @@ export function MeetingForm({
         </Field>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Time zone" htmlFor="timeZone">
-          <Select
-            id="timeZone"
-            name="timeZone"
-            defaultValue={values.timeZone}
-            aria-invalid={invalid("timeZone")}
-          >
-            {timeZones.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
+      <div className="grid items-start gap-4 sm:grid-cols-2">
         <Field label="Repeat" htmlFor="recurrence">
           <Select id="recurrence" name="recurrence" defaultValue={values.recurrence}>
             <option value="none">Does not repeat</option>
@@ -150,6 +139,29 @@ export function MeetingForm({
             <option value="weekly">Every week</option>
           </Select>
         </Field>
+        {/* Almost always right already, so it is said and not asked. */}
+        <details className="group sm:pt-8" open={invalid("timeZone") || undefined}>
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-text-2 group-open:hidden [&::-webkit-details-marker]:hidden">
+            {zoneName} time
+            <span className="font-medium text-accent">Change</span>
+          </summary>
+          <div className="sm:-mt-8">
+            <Field label="Time zone" htmlFor="timeZone">
+              <Select
+                id="timeZone"
+                name="timeZone"
+                defaultValue={values.timeZone}
+                aria-invalid={invalid("timeZone")}
+              >
+                {timeZones.map((z) => (
+                  <option key={z.id} value={z.id}>
+                    {z.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+        </details>
       </div>
 
       <InvitePeople
@@ -177,52 +189,52 @@ export function MeetingForm({
             <p id="lobby-label" className="text-sm font-medium">
               Who waits in the lobby until you let them in
             </p>
-            <div role="radiogroup" aria-labelledby="lobby-label" className="space-y-1.5 text-sm">
+            <div role="radiogroup" aria-labelledby="lobby-label">
               {[
                 ["uninvited", "People you did not invite, and guests (recommended)"],
                 ["everyone", "Everyone except you"],
                 ["nobody", "Nobody: anyone with the link joins directly"],
               ].map(([value, label]) => (
-                <label key={value} className="flex items-center gap-2">
+                <label key={value} className="flex min-h-11 items-center gap-3">
                   <input
                     type="radio"
                     name="lobby"
                     value={value}
                     checked={lobby === value}
                     onChange={() => setLobby(value!)}
-                    className="size-4 accent-accent"
+                    className="size-5 shrink-0 accent-accent"
                   />
                   {label}
                 </label>
               ))}
             </div>
           </div>
-          <label className="flex items-start gap-2 text-sm">
+          <label className="flex min-h-11 items-start gap-3">
             <input
               type="checkbox"
               name="allowGuests"
               defaultChecked={values.allowGuests}
-              className="mt-0.5 size-4 accent-accent"
+              className="mt-0.5 size-5 shrink-0 accent-accent"
             />
             <span>
               <span className="font-medium">Allow guests without an account</span>
-              <span className="block text-muted">
+              <span className="block text-sm text-text-2">
                 {lobby === "nobody"
                   ? "Anyone with the link comes straight in."
                   : "They wait in the lobby until you let them in."}
               </span>
             </span>
           </label>
-          <label className="flex items-start gap-2 text-sm">
+          <label className="flex min-h-11 items-start gap-3">
             <input
               type="checkbox"
               name="hostOnlyShare"
               defaultChecked={values.screenShare === "host"}
-              className="mt-0.5 size-4 accent-accent"
+              className="mt-0.5 size-5 shrink-0 accent-accent"
             />
             <span>
               <span className="font-medium">Only you can share your screen</span>
-              <span className="block text-muted">
+              <span className="block text-sm text-text-2">
                 Useful for classes and large meetings. You can change it during the call.
               </span>
             </span>
@@ -231,14 +243,10 @@ export function MeetingForm({
             <p id="pc-label" className="text-sm font-medium">
               Passcode
             </p>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-text-2">
               Not needed in most cases: meeting links are long and cannot be guessed.
             </p>
-            <div
-              role="radiogroup"
-              aria-labelledby="pc-label"
-              className="flex flex-wrap gap-4 text-sm"
-            >
+            <div role="radiogroup" aria-labelledby="pc-label" className="flex flex-wrap gap-x-6">
               {(values.hasPasscode
                 ? [
                     ["keep", "Keep the current passcode"],
@@ -250,14 +258,14 @@ export function MeetingForm({
                     ["set", "Require a passcode"],
                   ]
               ).map(([value, label]) => (
-                <label key={value} className="flex items-center gap-2">
+                <label key={value} className="flex min-h-11 items-center gap-3">
                   <input
                     type="radio"
                     name="passcodeMode"
                     value={value}
                     checked={passcodeMode === value}
                     onChange={() => setPasscodeMode(value!)}
-                    className="size-4 accent-accent"
+                    className="size-5 shrink-0 accent-accent"
                   />
                   {label}
                 </label>
@@ -285,7 +293,7 @@ export function MeetingForm({
 
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" size="lg" disabled={pending}>
-          {values.id ? "Save and update invites" : "Save and send invites"}
+          {values.id ? "Save changes" : "Schedule meeting"}
         </Button>
         <p role="status" className="text-sm text-danger">
           {state.error}

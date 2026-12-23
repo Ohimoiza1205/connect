@@ -39,6 +39,14 @@ const nextConfig: NextConfig = {
       { source: "/(.*)", headers: securityHeaders },
       // Pages get their policy (with a nonce) from src/proxy.ts. API responses get a strict one.
       { source: "/api/(.*)", headers: [{ key: "Content-Security-Policy", value: API_CSP }] },
+      // The small program that shows call alerts: always the newest one, and it may load nothing.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Security-Policy", value: API_CSP },
+          { key: "Cache-Control", value: "no-cache" },
+        ],
+      },
       // Website pictures and video: file names change when the content does.
       ...["/media/:path*", "/backgrounds/:path*"].map((source) => ({
         source,

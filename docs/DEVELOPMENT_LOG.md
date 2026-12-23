@@ -322,3 +322,12 @@ The owner chose to see a hosting plan before anything goes live.
 - Redrawn: the pupil's assignment page, the class page, the first Home, a meeting's page.
 - New: "Share with <class>" gives a class a picture of the lesson's whiteboard. Migration `20261223180000_board_shared`.
 - Open: calls in Safari on a real device; a policy line about drawings in shared pictures (lawyer).
+
+## 2026-12-23: App, round 6 (D-059)
+
+- Calls show in Messages, missed calls lead to the person. Hands in breakout rooms are kept by the server.
+- Settings as a list on phones, text size, switches for emails. Meetings page and calendar redrawn.
+- Call alerts for when Connect is closed, off until the server has keys. Web manifest and icons, so Connect can go on a Home Screen.
+- Migrations `20261223190000_hand_at`, `20261223200000_last_call`, `20261223210000_call_alerts`.
+- Tests: `e2e/alerts.spec.ts` (plays the push service), `src/server/push/*.test.ts`.
+- Open: call alerts on real phones; whether push services are sub-processors (lawyer).

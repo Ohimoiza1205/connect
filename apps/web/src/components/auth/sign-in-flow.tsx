@@ -43,7 +43,21 @@ function readPending(): { email: string; at: number } | null {
 
 const empty = () => Array.from({ length: CODE_LENGTH }, () => "");
 
-function messageFor(error: { status?: number; code?: string } | null | undefined): string {
+/** The server takes this many wrong tries for one code (auth.ts). */
+const TRIES = 5;
+
+function wrongCode(tries: number): string {
+  if (tries >= TRIES)
+    return "That code isn't right, and it can't be used any more. Ask for a new one.";
+  if (tries === TRIES - 1)
+    return "That code isn't right. You have one more try, or ask for a new one.";
+  return "That code isn't right. If you got more than one email, use the newest.";
+}
+
+function messageFor(
+  error: { status?: number; code?: string } | null | undefined,
+  tries = 1,
+): string {
   if (typeof navigator !== "undefined" && !navigator.onLine)
     return "You are offline. Your place is kept: try again when you are connected.";
   if (!error) return "Something went wrong. Please try again.";
@@ -53,7 +67,7 @@ function messageFor(error: { status?: number; code?: string } | null | undefined
   }
   if (error.code === "OTP_EXPIRED") return "That code has expired. Ask for a new one.";
   if (error.code === "TOO_MANY_ATTEMPTS") return "Too many wrong tries. Ask for a new code.";
-  if (error.code === "INVALID_OTP") return "That code isn't right.";
+  if (error.code === "INVALID_OTP") return wrongCode(tries);
   return "Something went wrong. Please try again.";
 }
 
@@ -118,6 +132,7 @@ export function SignInFlow({
       : null,
   );
   const [shake, setShake] = useState(0);
+  const wrong = useRef(0);
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -167,6 +182,7 @@ export function SignInFlow({
       .catch(() => ({ error: {} }));
     setBusy(false);
     if (err) return setError(messageFor(err));
+    wrong.current = 0;
     setDigits(empty());
     setStep("code");
     setResendIn(RESEND_SECONDS);
@@ -190,7 +206,8 @@ export function SignInFlow({
       const paused = "code" in err && err.code === "SIGNUPS_PAUSED";
       if (paused) rememberPending(null);
       setStep(paused ? "email" : "code");
-      setError(messageFor(err));
+      wrong.current += 1;
+      setError(messageFor(err, wrong.current));
       setDigits(empty());
       setShake((n) => n + 1);
       return;
