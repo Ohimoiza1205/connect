@@ -7,6 +7,7 @@ import {
   type Ticket,
   type WhiteboardHandle,
 } from "@/components/board/types";
+import { firstName } from "@/lib/names";
 import { cn } from "@/lib/cn";
 import { Whiteboard } from "@/components/board/whiteboard";
 
@@ -114,7 +115,7 @@ export function BoardStage(props: {
           {ticket?.isHost && !ticket.attendeesCanDraw
             ? props.drawers.map((d) => (
                 <span key={d.id} className="flex min-h-11 items-center gap-1 whitespace-nowrap">
-                  <span className="max-w-40 truncate">{d.name} can draw</span>
+                  <span className="max-w-28 truncate">{firstName(d.name)}</span> can draw
                   <button
                     type="button"
                     onClick={() => props.onStopDrawing(d.id)}

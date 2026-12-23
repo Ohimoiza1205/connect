@@ -174,6 +174,40 @@ Turned down: letting absent pupils copy the board themselves (a teacher should l
 
 **Not shown yet:** a real phone. Nothing here has gone through Google's or Apple's service, because that needs a server on the internet. Try a locked iPhone, an Android phone left overnight and a computer with the browser closed before telling anyone that it works.
 
+### Round 7, 2026-12-23: the call on every screen, and work from start to finish
+
+**Found by three fresh reviewers, 39 findings.** One tried to break round 6 (12 defects, all fixed), one judged the call as a designer on six screens (15 findings), one lived a week as a teacher and one of the pupils (12 worst moments).
+
+| Finding | What was done |
+| --- | --- |
+| "End them all" on the Meetings page could end a meeting people had just come into | Only the meetings on the page, and only if nobody is in them when the button is pressed |
+| A call that was replaced by a new one stayed "ringing" | It is a missed call. Ringing older than a minute is too |
+| On a phone the call cut heads off, and the toolbar had more buttons than fit | Whole faces, square tiles on phones, and as many buttons as the letters leave room for. A call between two people has Mute, Stop video, Chat, More and End call |
+| An assignment was announced before its worksheet was on it | Files, links and whiteboards are added first. Then "Assign", or "Save for later", and nobody in the class sees it until then |
+| Homework on a whiteboard had no way back to the homework | "Done" goes back to it, where it can be turned in |
+| Handed-in PDFs and photos had to be downloaded to be read | They open on the page, can be enlarged, and the whiteboard is there as a picture |
+| Feedback could not point at anything | Comment, Tick and Pen on the page itself, see the debate |
+| Home said "No meetings coming up" over work due tomorrow | With no meeting ahead, the most pressing work is what the page is about |
+| Three classes were all called "Yea" (Year 10, Year 11, Year 9) | 10M, 11M, 9S |
+| To let one pupil draw, everyone had to be let draw | "Let them draw" for a raised hand while the class watches, and Stop. In a call the board opens with the pen in hand |
+| A tip explained how to join with a code to someone who had just done so | Tips leave out what the person has plainly done |
+
+**Three gaps the security role found while judging the debate, closed first.** A picture erased from a whiteboard was still in what the server sent. The files and whiteboards of a student who had left the class could still be opened by its teachers. A PDF with huge pages could freeze the browser of whoever opened it.
+
+**Debate: writing on a pupil's page.** Three roles, separately, with the code; the sceptic also with the web. Then one more turn on each other's points.
+
+| Role | Position |
+| --- | --- |
+| Designer and architect | Reading on the page comes first, ink second. Marks are a layer of their own, never changes to the pupil's file, and belong to the version they were made on |
+| Security | Yes with conditions: the three gaps first, what is not returned must never be selected for a pupil, saving stops the moment the pupil takes the work back, the download of your data holds only what was returned |
+| Sceptic | No red pen. Numbered comments that are typed, because a mouse writes badly. Do not say "just like paper" |
+
+**Decided:** all of the conditions. Comment, Tick, Pen, Rub out and Undo in green. The pupil gets "3 comments on your work" and a list under the page that a screen reader can read. **Turned down:** red ink, stamps and stickers, marks that change the file, live marking while the pupil still works, a grade counted from ticks.
+
+**Checked:** by hand on a computer and a phone as teacher and pupil. The grading test types into the comment box after a tap on a phone, and fails if the page moves under the finger.
+
+**Not shown yet:** marking with a real stylus on a real tablet.
+
 ## Security and admin
 
 ### Round 1, 2026-12-23: closing the holes

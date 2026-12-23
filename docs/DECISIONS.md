@@ -561,6 +561,19 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequences:** the draft privacy policy (0.16) names the push services, and everyone is asked to agree again. Counsel has to say whether they are sub-processors. Under-18s stay out until the DPIA covers it.
 - **Dependencies:** none added.
 
+### D-064 App round 7: the call on every screen, work given out when it is ready, marks on the page
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. An assignment exists before the class sees it: `Assignment.publishedAt` is null until "Assign". Every list, search, reminder and notice for students asks for it.
+  2. Teachers write on handed-in files and whiteboards in a layer of its own (`WorkMark`, `src/lib/marks.ts`, `src/server/assignments/marks.ts`). `draft` is the teachers' and is never selected for a student or an export. "Return" copies it to `returned` in the same step as the grade. Marks on a whiteboard belong to the version they were made on.
+  3. PDFs are drawn in the browser by the pdf.js that is already here, in a worker of its own, with limits on pages, pixels and time.
+  4. A whiteboard is shared with one person by name (`BoardMember.direct`), with a message in the conversation.
+  5. While only the hosts draw in a meeting, one person can be given the pen (`MeetingAttendee.drawAllowed`). It ends with the session, and with any change of "Everyone can draw".
+- **Rejected:** changing the student's file, red ink, a grade counted from ticks, seeing marks before they are returned.
+- **Consequences:** migrations `20261223220000_assign_later_and_marks` and `20261223221000_draw_allowed`, both only add. The version before gives an assignment out at once, as it always did.
+- **Dependencies:** none added.
+
 ### D-056 What a host decides counts for one session of a meeting
 - **Date:** 2026-12-23
 - **Status:** Accepted

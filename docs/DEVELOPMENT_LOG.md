@@ -358,3 +358,13 @@ The owner chose to see a hosting plan before anything goes live.
 - Migrations `20261223190000_hand_at`, `20261223200000_last_call`, `20261223210000_call_alerts`.
 - Tests: `e2e/alerts.spec.ts` (plays the push service), `src/server/push/*.test.ts`.
 - Open: call alerts on real phones; whether push services are sub-processors (lawyer).
+
+## 2026-12-23: App, round 7 (D-064)
+
+- The call redrawn for six screen shapes, 12 defects of round 6 fixed.
+- Assignments get their files before the class sees them. PDFs, photos and whiteboards open on the page, and teachers write on them: `src/components/classes/marked-work.tsx`, `src/lib/marks.ts`, `src/server/assignments/marks.ts`.
+- Homework whiteboards lead back to the homework. Whiteboards are shared by name. One person can be given the pen in a call.
+- Home leads with the most pressing work when no meeting is ahead. Class tiles say 10M instead of Yea.
+- Migrations `20261223220000_assign_later_and_marks`, `20261223221000_draw_allowed`.
+- Tests: `e2e/grading.spec.ts` (computer and phone), `src/lib/marks.test.ts`, more in `e2e/board.spec.ts`.
+- Open: marking with a real stylus.
