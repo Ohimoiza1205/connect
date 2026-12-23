@@ -3,7 +3,8 @@
 //   npm run admin:invite-owner -w @connect/web -- you@example.com
 //
 // Run it on a machine you control. The link works once, for 72 hours. Opening it sets up the
-// authenticator app. Refuses when an owner already exists: owners then invite from Admin > Staff.
+// authenticator app. Refuses when an owner already exists, unless --force is added: that is how the
+// owner sets up a new authenticator after losing the old one (docs/RUNBOOKS.md section 11).
 import { createHash, randomBytes } from "node:crypto";
 import path from "node:path";
 import pg from "pg";
@@ -32,7 +33,10 @@ try {
     `SELECT count(*)::int AS n FROM "staff_member" WHERE role = 'owner' AND "removedAt" IS NULL`,
   );
   if (owners.rows[0].n > 0 && !process.argv.includes("--force")) {
-    console.error("An owner already exists. Invite people from Connect Admin > Staff instead.");
+    console.error(
+      "An owner already exists. If you are the owner and lost your authenticator, run this again\n" +
+        "with your own address and --force at the end. The old authenticator then stops working.",
+    );
     process.exit(1);
   }
   const token = randomBytes(32).toString("base64url");

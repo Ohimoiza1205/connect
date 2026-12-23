@@ -104,9 +104,13 @@ It prints a one-time link (valid 72 hours). Open it, sign in with the emailed co
 The `backup` service writes a compressed database copy every day to `deploy/backups` and keeps 14. Once a week it restores the newest copy into an empty database to prove that it works. Admin, Operations shows both, and you get an alert when backups stop. A copy on the same disk does not survive losing the server, so also copy them somewhere else:
 
 - Simplest: from your PC each week, `scp ubuntu@203.0.113.7:connect/deploy/backups/*.dump .` (or WinSCP on Windows).
-- Automatic: install `rclone` on the server, connect it to your Google Drive once (`rclone config`), and add a daily cron line: `rclone copy ~/connect/deploy/backups gdrive:connect-backups`.
+- Automatic: install `rclone` on the server and connect it to your Google Drive once (`rclone config`). Then run `rclone config` again and add a second remote of the type `crypt` on top of `gdrive:connect-backups`, named `connect-safe`: the copies are then encrypted before they leave the server. Add a daily cron line: `rclone copy ~/connect/deploy/backups connect-safe:`. Keep both crypt passwords in your password manager; without them the copies cannot be opened.
 
-Test a restore once (Claude can walk you through it on a second database) so you know the backups work.
+A backup holds everything people wrote, so treat a copy on your PC the same way: an encrypted disk, and delete the old ones.
+
+**Also keep a copy of `deploy/.env`**, in your password manager and not next to the backups. It is in no backup, and without its `BETTER_AUTH_SECRET` your Admin authenticator stops working after a restore. Replace the copy whenever you change the file.
+
+Practise it once before you invite people: bring back yesterday's backup with `docs/RUNBOOKS.md`, section 3, steps 1 to 5, then undo it (step 7) and clean up (step 8). Section 10 there is for losing the whole server.
 
 ## 10. Watching it (Owner, 10 minutes)
 

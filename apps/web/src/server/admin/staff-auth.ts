@@ -117,7 +117,14 @@ async function sendStaffCode(
 async function checkStaffTotp(staffId: string, code: string): Promise<boolean> {
   const staff = await db().staffMember.findUnique({ where: { id: staffId } });
   if (!staff || staff.removedAt) return false;
-  const secret = unseal(staff.totpSealed, accountsEnv().BETTER_AUTH_SECRET, TOTP_PURPOSE);
+  let secret: string;
+  try {
+    secret = unseal(staff.totpSealed, accountsEnv().BETTER_AUTH_SECRET, TOTP_PURPOSE);
+  } catch {
+    // BETTER_AUTH_SECRET is not the one it was sealed with. docs/RUNBOOKS.md section 11.
+    console.error(JSON.stringify({ level: "error", event: "authenticator_unreadable" }));
+    return false;
+  }
   const step = verifyTotp(secret, code.trim(), { lastUsedStep: staff.totpLastStep });
   if (step === null) return false;
   // Conditional update: two requests racing with the same code cannot both succeed.

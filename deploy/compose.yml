@@ -171,6 +171,7 @@ services:
     volumes:
       - ./backups:/backups
       - ./backup.sh:/backup.sh:ro
+      - ./restore.sh:/restore.sh:ro
     entrypoint: ["/bin/sh", "/backup.sh"]
     healthcheck:
       test: ["CMD-SHELL", 'test -n "$$(find /backups -name "connect-*.dump" -mmin -1560)"']

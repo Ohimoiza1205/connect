@@ -277,3 +277,10 @@ The owner chose to see a hosting plan before anything goes live.
 - Uploads sent together can no longer exceed a person's space. The data download no longer loads a whole account into memory. The zero character no longer breaks saving.
 - New reports are emailed to the owner, without any detail.
 - Tests: `e2e/report-email.spec.ts`, one more in `e2e/hardening.spec.ts`, unit tests for `clean.ts` and the ZIP writer.
+
+## 2026-12-23: Restoring, round 6 (D-054)
+
+- `deploy/restore.sh` brings a backup back, keeps decisions made since, and can be undone. Mounted in the backup container.
+- Runbooks: restore rewritten, new sections for a lost server and a lost authenticator. `GO_LIVE.md` step 9: encrypted copies, and a copy of `deploy/.env`.
+- `upgrade-insecure-requests` is not sent when `APP_URL` starts with `http://`: Safari then loaded no styles or scripts on localhost.
+- Test: `e2e/restore.spec.ts`. No migration.

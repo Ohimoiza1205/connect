@@ -181,3 +181,17 @@ The first four are in files of the app track and were handed over as a tested pa
 **Many people at once.** An open tab asks for news about every 4 seconds, so 500 active people are about 125 requests a second. At 200 a second this machine (4 cores, shared with the database and the test itself) answered in 13 milliseconds in the middle and under 0.26 for nearly all, with none failing. Memory rose to 1.9 GB under a mix of heavy pages and stayed there; the server has 3 GB. The free Oracle server has half the cores, so expect fewer: measure there before inviting a whole school. Video goes through LiveKit and was not part of this test.
 
 **Checked and left alone.** Admin counts over whole tables take 0.1 to 0.8 seconds with this much data. Only the owner opens those pages. The gradebook of 200 students and 40 assignments is 3.5 MB and opens in 0.16 seconds here.
+
+### Round 6: lose the server, and bring everything back
+
+**Practised, not read.** A copy of the production database was filled, backed up, changed and then restored by following the runbook word for word. Found: a half-loaded backup could go live, erased accounts came back unless someone remembered a list by hand, no step told the owner to keep `deploy/.env` (without it the Admin authenticator is dead), and nothing covered a lost server or a lost phone.
+
+**First version, then picked apart.** The script carried erasures, pauses and sign-outs. A fresh reviewer broke it in ten ways, each checked in a container. The worst: a damaged current database, the main reason to restore, stopped the script; a crash between two renames could put an empty database live; a child approved by a parent since the backup would have been erased; blocks, paused features, removed staff and a replaced authenticator quietly came back.
+
+**Decided:** content goes back to the backup, decisions stay. Everything about safety, access and consent is read from the database being replaced, table by table, in one transaction, and what cannot be read is named and treated on the safe side.
+
+**Found by the test, not by eye:** `echo "\copy"` stops printing in one shell and works in another, so nothing was carried over and no error appeared. The test now checks each kind of decision after a real restore.
+
+**Checked:** the whole script in the production image (`postgres:17-alpine`) with a table damaged on disk; the test covers restore, undo, a damaged database, the owner's sign-in after a restore, and a new authenticator after a lost secret.
+
+**From the app track:** Safari loads no styles on plain http because of `upgrade-insecure-requests`. Now sent only when the address is https.
