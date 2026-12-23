@@ -86,7 +86,7 @@ export function buildIcs(m: IcsMeeting, method: "REQUEST" | "CANCEL", now = new 
     `DESCRIPTION:${escapeText(description)}`,
     `LOCATION:${escapeText(m.link)}`,
     `URL:${m.link}`,
-    `ORGANIZER;CN=${escapeText(m.organizer.name)}:mailto:${m.organizer.email}`,
+    `ORGANIZER;CN="${m.organizer.name.replace(/["\r\n]/g, " ")}":mailto:${m.organizer.email}`,
     ...m.attendees.map((a) => `ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=TRUE:mailto:${a}`),
     `STATUS:${method === "CANCEL" ? "CANCELLED" : "CONFIRMED"}`,
     "END:VEVENT",

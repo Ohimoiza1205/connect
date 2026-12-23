@@ -38,7 +38,7 @@ export default async function HomePage() {
       select: { tipsOff: true, tipDismissals: { select: { tipId: true } } },
     }),
     db().meetingAttendee.findFirst({
-      where: { userId: user.id, role: { not: "host" }, state: "admitted" },
+      where: { userId: user.id, role: { not: "host" }, state: { in: ["admitted", "ended"] } },
       select: { id: true },
     }),
     db().meeting.findFirst({

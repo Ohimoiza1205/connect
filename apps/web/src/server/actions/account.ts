@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { cutConnections } from "@/server/account-state";
 import { audit } from "@/server/audit";
-import { auth } from "@/server/auth";
+import { auth, cleanName } from "@/server/auth";
+import { dropSignedOut } from "@/server/calls/live";
 import { db } from "@/server/db";
 import { safeNext } from "@/lib/safe-next";
 import { destinationFor, getSession, isFresh, requireActiveUser } from "@/server/session";
@@ -14,7 +15,12 @@ import { policiesToAccept, recordAcceptance } from "@/server/consent";
 export type ActionState = { ok?: boolean; error?: string; message?: string };
 
 const profileSchema = z.object({
-  name: z.string().trim().min(1, "Please enter your name.").max(80, "That name is too long."),
+  name: z
+    .string()
+    .trim()
+    .max(80, "That name is too long.")
+    .transform(cleanName)
+    .pipe(z.string().min(1, "Please enter your name.")),
   timeZone: z.string().refine((tz) => {
     try {
       new Intl.DateTimeFormat("en", { timeZone: tz });
@@ -44,6 +50,7 @@ export async function revokeSession(formData: FormData) {
   const target = await db().session.findFirst({ where: { id, userId: user.id } });
   if (target && target.id !== session.id) {
     await auth().api.revokeSession({ headers: h, body: { token: target.token } });
+    await dropSignedOut(user.id);
     await audit("session_revoked", { actorId: user.id, headers: h });
   }
   revalidatePath("/settings/security");
@@ -53,6 +60,7 @@ export async function revokeOtherSessions() {
   const { user } = await requireActiveUser();
   const h = await headers();
   await auth().api.revokeOtherSessions({ headers: h });
+  await dropSignedOut(user.id);
   await audit("session_revoked", { actorId: user.id, headers: h, meta: { scope: "others" } });
   revalidatePath("/settings/security");
 }

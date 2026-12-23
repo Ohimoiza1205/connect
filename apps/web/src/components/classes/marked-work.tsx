@@ -59,11 +59,14 @@ export function WriteOnWork({
   saveUrl,
   owner,
   studentName,
+  earlier = [],
 }: {
   piece: Piece;
   saveUrl: string;
   owner: string;
   studentName: string;
+  /** What the student has from last time, when the whiteboard changed since. */
+  earlier?: Mark[];
 }) {
   const { value, state, other, draft } = useDraft<{ marks: Mark[] }>({
     url: saveUrl,
@@ -72,9 +75,15 @@ export function WriteOnWork({
   });
   useEffect(() => watchMarks(draft), [draft]);
   // What the browser kept may be from an older version of this page.
-  const marks = readMarks(value.marks) ?? [];
+  const readable = readMarks(value.marks);
+  const marks = readable ?? [];
   const [before, setBefore] = useState<Mark[][]>([]);
+  const [full, setFull] = useState(false);
   const change = (next: Mark[], remember = true) => {
+    // What would not be stored is not put on the page either, and never replaces what is there.
+    const fits = readable !== null && readMarks(next) !== null;
+    setFull(!fits);
+    if (!fits) return;
     if (remember) setBefore((b) => [...b.slice(-49), marks]);
     draft.set({ marks: next });
   };
@@ -92,12 +101,20 @@ export function WriteOnWork({
           : null
       }
       line={
-        state === "refused"
-          ? `${studentName} took this back, so nothing more can be written on it.`
-          : saveText(state)
+        full
+          ? "There is no room for more on this. Rub something out first."
+          : state === "refused"
+            ? `${studentName} took this back, so nothing more can be written on it.`
+            : saveText(state)
       }
-      failed={state === "failed" || state === "refused"}
+      failed={full || state === "failed" || state === "refused"}
     >
+      {earlier.length > 0 ? (
+        <Earlier
+          text={`The whiteboard changed since. ${studentName} still has what you wrote about it before:`}
+          marks={earlier}
+        />
+      ) : null}
       {other ? (
         <OtherWords
           words={
@@ -127,14 +144,18 @@ export function ReadWork({
   return (
     <Pages piece={piece} marks={there ? marks : []}>
       {there ? null : (
-        <div className="space-y-2">
-          <p className="text-sm text-text-2">
-            The whiteboard changed after this was written about it:
-          </p>
-          <NoteList notes={notesOf(marks)} first={1} />
-        </div>
+        <Earlier text="The whiteboard changed after this was written about it:" marks={marks} />
       )}
     </Pages>
+  );
+}
+
+function Earlier({ text, marks }: { text: string; marks: Mark[] }) {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-text-2">{text}</p>
+      <NoteList notes={notesOf(marks)} first={1} />
+    </div>
   );
 }
 
@@ -192,6 +213,8 @@ function Pages({
   const opener = useRef<HTMLButtonElement>(null);
   const h = useId();
   const notes = notesOf(marks);
+  // Everything typed into one comment while it is open is one step for Undo.
+  const stepTaken = useRef(false);
 
   const close = useEffectEvent(() => {
     setLarge(false);
@@ -234,6 +257,7 @@ function Pages({
   }
   function edit(n: Note) {
     finish();
+    stepTaken.current = false;
     setEditing(n);
     setChosen(n.id);
   }
@@ -243,7 +267,11 @@ function Pages({
     setEditing(next);
     const there = marks.some((m) => m.id === next.id);
     // The first letter puts it on the page; the ones after belong to the same step.
-    change(there ? marks.map((m) => (m.id === next.id ? next : m)) : [...marks, next], !there);
+    change(
+      there ? marks.map((m) => (m.id === next.id ? next : m)) : [...marks, next],
+      !stepTaken.current,
+    );
+    stepTaken.current = true;
   }
 
   const page = (n: number, aspect: number | null, picture: ReactNode) => (

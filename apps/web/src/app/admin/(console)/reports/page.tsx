@@ -26,8 +26,17 @@ const OUTCOMES: Record<string, string> = {
 
 const reasonText = (r: string) => REPORT_REASONS[r as ReportReason] ?? r;
 
-function PersonLink({ person, link }: { person: ReportCase["person"]; link: boolean }) {
-  if (!person) return <>Deleted account</>;
+function PersonLink({
+  person,
+  link,
+  guest = null,
+}: {
+  person: ReportCase["person"];
+  link: boolean;
+  /** Typed by hand, by someone without an account or by the person who reported. */
+  guest?: string | null;
+}) {
+  if (!person) return <>{guest ? `"${guest}", no account known` : "Deleted account"}</>;
   if (!link) return <>{person.name}</>;
   return (
     <Link href={`/admin/users/${person.id}`} className="underline decoration-border-strong">
@@ -42,14 +51,18 @@ function Report({ r, link }: { r: ReportCase["reports"][number]; link: boolean }
       <div className="text-sm text-text-2">
         <When date={r.createdAt} />
         <span className="block">
-          by <PersonLink person={r.reporter} link={link} />
+          by <PersonLink person={r.reporter} link={link} guest={r.reporterGuest} />
         </span>
         {r.reporter?.isMinor ? (
           <span className="block font-medium text-warning">Under 18</span>
         ) : null}
+        {r.reporterGuest ? (
+          <span className="block font-medium text-warning">Guest, age not known</span>
+        ) : null}
       </div>
       <div className="min-w-0">
         <p className="font-medium">{reasonText(r.reason)}</p>
+        {r.place ? <p className="text-sm text-text-2">They met here: {r.place}</p> : null}
         {r.details ? (
           <p className="mt-1 max-w-prose break-words whitespace-pre-wrap">{r.details}</p>
         ) : null}
@@ -73,10 +86,13 @@ function Case({ c, link, canPause }: { c: ReportCase; link: boolean; canPause: b
   const id = c.reports[0]!.id;
   // The most serious ones are on the page, then the ones that say something.
   const weight = (r: (typeof c.reports)[number]) =>
-    (r.reason === "safety" || r.reporter?.isMinor ? 2 : 0) + (r.details || r.excerpt ? 1 : 0);
+    (r.reason === "safety" || r.reporter?.isMinor || r.reporterGuest ? 2 : 0) +
+    (r.details || r.excerpt ? 1 : 0);
   const byWeight = c.reports.toSorted((a, b) => weight(b) - weight(a));
   const [shown, more] = [byWeight.slice(0, REPORTS_SHOWN), byWeight.slice(REPORTS_SHOWN)];
-  const reporters = new Set(c.reports.map((r) => r.reporterId)).size;
+  const reporters = new Set(
+    c.reports.map((r) => r.reporterId ?? `guest:${r.reporterGuest ?? r.id}`),
+  ).size;
   const facts = [
     c.reports.length === 1
       ? "1 report"
@@ -96,7 +112,7 @@ function Case({ c, link, canPause }: { c: ReportCase; link: boolean; canPause: b
     <li className="border-t border-border py-8 first:border-t-0 first:pt-0">
       <article aria-labelledby={`case-${id}`} className={c.decided ? "text-text-2" : undefined}>
         <h2 id={`case-${id}`} className="text-xl font-semibold text-text">
-          <PersonLink person={c.person} link={link} />
+          <PersonLink person={c.person} link={link} guest={c.reports[0]!.targetGuest} />
         </h2>
         <p className="mt-0.5 text-sm text-text-2">
           {facts.join(", ")}
@@ -216,7 +232,7 @@ async function Closed({ link, page: asked }: { link: boolean; page: number }) {
         {reports.map((r) => (
           <tr key={r.id}>
             <td>
-              <PersonLink person={r.target} link={link} />
+              <PersonLink person={r.target} link={link} guest={r.targetGuest} />
             </td>
             <td>
               {reasonText(r.reason)}

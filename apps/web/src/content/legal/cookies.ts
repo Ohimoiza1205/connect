@@ -25,6 +25,7 @@ export const cookiePolicy: LegalDoc = {
           list: [
             "better-auth.session_token: keeps you signed in. Lasts up to 30 days, or until you sign out.",
             "connect_known: remembers that you have signed in on this browser before, so that strangers asking for codes in your name cannot keep you out. It does not sign you in, and is sent only to the sign-in service. Lasts 180 days.",
+            "connect_try_later: set only when someone gives an age under 12 while making an account. It holds no name and no date, and stops new accounts on that browser for one day.",
             "better-auth.state and related short-lived cookies: protect the Continue with Google step from forgery. Removed within minutes.",
           ],
         },

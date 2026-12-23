@@ -91,6 +91,8 @@ function readAssignment(fd: FormData, timeZone: string): AssignmentInput | { err
   };
 }
 
+const NOT_YET = "Your class does not see this yet. Assign it first.";
+
 const zoneOf = (tz: string | null | undefined) => (tz && isTimeZone(tz) ? tz : "UTC");
 
 /**
@@ -120,6 +122,9 @@ export async function keepAssignmentAction(
 /** Gives the work to the class and tells the students, once. */
 export async function assignAction(classId: string, assignmentId: string): Promise<FormResult> {
   const { user, view, assignment } = await authorise(classId, assignmentId, "create_assignment");
+  if (!assignment!.publishedAt && assignment!.dueAt && assignment!.dueAt <= new Date()) {
+    return { error: "Its due time has passed. Change that first, then assign it." };
+  }
   if (await assignNow(assignmentId)) {
     await notify(await classPeople(classId, "students"), {
       type: "assignment_new",
@@ -350,6 +355,7 @@ export async function remindMissingAction(
   assignmentId: string,
 ): Promise<FormResult> {
   const { user, view, assignment } = await authorise(classId, assignmentId, "grade");
+  if (!assignment!.publishedAt) return { error: NOT_YET };
   const missing = await studentsMissing(assignment!);
   if (missing.length === 0) return { error: "No work is missing." };
   if (!(await consume(`remind-missing:${assignmentId}`, 1, 86_400))) {
@@ -380,6 +386,7 @@ export async function gradeAction(
   fd: FormData,
 ): Promise<FormResult> {
   const { user, assignment } = await authorise(classId, assignmentId, "grade");
+  if (!assignment!.publishedAt) return { error: NOT_YET };
   if (!(await isStudentOf(classId, studentId))) notFound();
   const g = parseGrade(text(fd, "grade"), assignment!.points);
   if ("error" in g) return g;
@@ -440,6 +447,7 @@ export async function privateCommentAction(
   fd: FormData,
 ): Promise<FormResult> {
   const { user, view, assignment } = await authorise(classId, assignmentId, "private_comment");
+  if (!assignment!.publishedAt) return { error: NOT_YET };
   // Students comment only on their own work; teachers on any student's.
   if (view.role === "student" ? studentId !== user.id : !(await isStudentOf(classId, studentId))) {
     notFound();

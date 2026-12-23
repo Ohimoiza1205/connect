@@ -21,6 +21,7 @@ import {
 } from "@/server/meetings/service";
 import { CHANGES_PER_DAY, INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
 import { consume, reserve } from "@/server/rate";
+import { contactDecision } from "@/server/messages/service";
 import { requireActiveUser } from "@/server/session";
 import { closeTip } from "@/server/close-tip";
 
@@ -109,7 +110,8 @@ async function pickedPeople(
   if (ids.length === 0) return [];
   const [reachable, already] = await Promise.all([
     peopleFor(user, PEOPLE_TO_PICK),
-    // Someone picked earlier stays invited when the host changes something else.
+    // Someone picked earlier stays invited when the host changes something else, unless the two may
+    // not reach each other any more: a renamed meeting is a message too (D-063).
     meetingId
       ? db().meetingInvite.findMany({
           where: { meetingId, byName: true, meeting: { hostId: user.id } },
@@ -117,7 +119,13 @@ async function pickedPeople(
         })
       : [],
   ]);
-  const allowed = new Set([...reachable.map((p) => p.id), ...already.map((i) => i.userId)]);
+  const allowed = new Set(reachable.map((p) => p.id));
+  await Promise.all(
+    already.map(async ({ userId }) => {
+      if (!userId || allowed.has(userId) || !ids.includes(userId)) return;
+      if ((await contactDecision(user.id, userId)).ok) allowed.add(userId);
+    }),
+  );
   return db().user.findMany({
     where: { id: { in: ids.filter((id) => allowed.has(id)).slice(0, MAX_INVITES) } },
     select: { id: true, email: true },

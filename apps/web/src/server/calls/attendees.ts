@@ -1,4 +1,5 @@
 import "server-only";
+import { contactDecision } from "../messages/service";
 import { randomUUID } from "node:crypto";
 import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
@@ -181,6 +182,8 @@ export async function enterMeeting(opts: {
   guestKey: string | undefined;
   guestName: string | null;
   passCookie: string | undefined;
+  /** The sign-in used, so that signing out that device ends the call on it. */
+  sessionId?: string;
 }): Promise<{ response: EnterResponse; newGuestKey?: string }> {
   const { viewer } = opts;
   const prisma = db();
@@ -188,6 +191,10 @@ export async function enterMeeting(opts: {
     ? ((await meetingByCode(opts.meeting.code)) ?? opts.meeting)
     : opts.meeting;
   const isHost = viewer?.id === m.hostId;
+  // A call between two people is open for as long as they may reach each other (D-063).
+  if (m.kind === "call" && !(await mayBeInCall(m.id, viewer?.id))) {
+    return { response: { kind: "refused", reason: "ended" } };
+  }
   const existing = await placeOf(m.id, viewer, opts.guestKey);
   const route = await routeNow(m, viewer, opts.passCookie, existing);
   const step = enterStep(
@@ -280,6 +287,12 @@ export async function enterMeeting(opts: {
       return { response: { kind: "waiting", hostHere: true } };
     }
   }
+  if (attendee.sessionId !== (opts.sessionId ?? null)) {
+    await prisma.meetingAttendee.updateMany({
+      where: { id: attendee.id },
+      data: { sessionId: opts.sessionId ?? null },
+    });
+  }
   await sawLive(m.id);
   // Coming back to a link that never ended: "last used" moves on, for what is kept and shown.
   if (existing && Date.now() - existing.updatedAt.getTime() > 10 * 60_000) {
@@ -323,6 +336,17 @@ export async function enterMeeting(opts: {
     },
     newGuestKey,
   };
+}
+
+/** Whether this person is one of the two in a call, and nothing came between them since. */
+async function mayBeInCall(meetingId: string, userId: string | undefined): Promise<boolean> {
+  const call = await db().directCall.findFirst({
+    where: { meetingId },
+    select: { callerId: true, calleeId: true },
+  });
+  if (!call || !userId || (userId !== call.callerId && userId !== call.calleeId)) return false;
+  const other = userId === call.callerId ? call.calleeId : call.callerId;
+  return (await contactDecision(userId, other)).ok;
 }
 
 /** Keeps the day someone was here, which is what lets them read its notes later (D-047). */
@@ -537,7 +561,7 @@ export async function moderate(
     case "remove":
       await prisma.meetingAttendee.update({
         where: { id: attendee.id },
-        data: { state: "removed" },
+        data: { state: "removed", talkAllowed: false, drawAllowed: false },
       });
       await disconnectAttendee(meeting, attendee);
       return true;

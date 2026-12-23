@@ -1499,6 +1499,7 @@ export function InCall(props: {
                 isHost={isHost}
                 isMod={isMod}
                 waiting={waiting}
+                code={props.code}
                 locked={locked}
                 perms={perms}
                 choosePens={boardOpen && !everyoneDraws}

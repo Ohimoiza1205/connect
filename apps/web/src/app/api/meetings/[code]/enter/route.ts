@@ -30,6 +30,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     viewer: session ? session.user : null,
     guestKey: jar.get(guestCookieName(meeting.id))?.value,
     guestName,
+    sessionId: session?.session.id,
     passCookie: jar.get(passCookieName(meeting.id))?.value,
   });
   if (newGuestKey) {

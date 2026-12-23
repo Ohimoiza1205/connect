@@ -74,11 +74,15 @@ test("a worksheet, homework and marks go from teacher to student and back", asyn
   });
   await t.getByRole("button", { name: "Link", exact: true }).click();
   await t.getByLabel("Web address").fill("example.org/equations");
-  await t.getByLabel("Web address").press("Enter");
+  // The address is typed and not added: it is meant all the same. Enter gives nothing out.
+  await t.getByLabel("Title", { exact: true }).press("Enter");
+  await expect(t).toHaveURL(/\/assignments\/new$/);
   await t.getByRole("button", { name: "Save for later" }).click();
   await expect(t.getByText("Your class does not see this yet.")).toBeVisible();
   const url = t.url();
   await expect(t.getByRole("button", { name: /^worksheet\.pdf/ })).toBeVisible();
+  await expect(t.getByRole("link", { name: /example\.org/ })).toBeVisible();
+  await expect(t.getByRole("heading", { name: "Student work" })).toHaveCount(0);
 
   // Nothing of it reaches the student: no page, no list, no search, no news.
   expect((await s.goto(url))?.status()).toBe(404);
@@ -128,6 +132,17 @@ test("a worksheet, homework and marks go from teacher to student and back", asyn
   await page.click({ position: { x: 200, y: 150 } });
   await t.keyboard.type("Why minus?");
   await t.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Comment 1: Why minus?" })).toBeVisible();
+  // What is added to a comment later is a step of its own.
+  await page.getByRole("button", { name: "Comment 1: Why minus?" }).click();
+  await t.keyboard.press("End");
+  await t.keyboard.type(" Look again");
+  await t.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: /Look again/ })).toBeVisible();
+  await t
+    .getByRole("group", { name: "Write on my-page.pdf" })
+    .getByRole("button", { name: "Undo" })
+    .click();
   await expect(page.getByRole("button", { name: "Comment 1: Why minus?" })).toBeVisible();
   // A comment nobody wrote anything in leaves nothing behind.
   await page.click({ position: { x: 300, y: 250 } });

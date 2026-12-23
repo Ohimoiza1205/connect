@@ -273,6 +273,11 @@ export default async function MeetingPage({
             </DialogButton>
           </section>
         ) : null}
+        <p>
+          <Link href="/report" className="text-sm text-text-2 underline hover:text-text">
+            Block or report someone you met here
+          </Link>
+        </p>
       </div>
     </div>
   );

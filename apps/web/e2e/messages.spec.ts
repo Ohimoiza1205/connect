@@ -194,7 +194,7 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
   await t.page.reload();
   await expect(t.page.getByRole("button", { name: "Unblock Sam Student" })).toBeVisible();
   await s.page.goto(convUrl);
-  await expect(s.page.getByText("You cannot message this person.")).toBeVisible();
+  await expect(s.page.getByText("You can't message or call this person on Connect.")).toBeVisible();
   await expect(s.page.getByRole("button", { name: "Call" })).toHaveCount(0);
 
   for (const p of [t, s, o]) await p.ctx.close();

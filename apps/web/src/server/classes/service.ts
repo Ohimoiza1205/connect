@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import type { Classroom, ClassMember, Prisma } from "@/generated/prisma/client";
 import { serverEnv } from "@/lib/env";
+import { blockersOf } from "../messages/service";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { db } from "../db";
 import { notify } from "../notify/service";
@@ -260,12 +261,20 @@ export async function joinByCode(userId: string, code: string): Promise<JoinResu
   if (existing) {
     return { kind: existing.state === "active" ? "already" : "pending", classId: c.id };
   }
-  const state = c.joinApproval ? "pending" : "active";
+  const removal = { classId_userId: { classId: c.id, userId } };
+  const wasRemoved = await prisma.classRemoval.findUnique({ where: removal });
+  // Someone a teacher removed knows the code. They can ask, whatever the class's setting (D-063).
+  const state = c.joinApproval || wasRemoved ? "pending" : "active";
   // Two taps at once: the second finds the first one's row instead of failing.
   await prisma.classMember.createMany({
     data: [{ id: randomUUID(), classId: c.id, userId, role: "student", state }],
     skipDuplicates: true,
   });
+  // Removed while this ran: whoever removes writes that down first and clears the place after.
+  if (state === "active" && (await prisma.classRemoval.findUnique({ where: removal }))) {
+    await prisma.classMember.deleteMany({ where: { classId: c.id, userId, role: "student" } });
+    return { kind: "not_found" };
+  }
   return { kind: state === "active" ? "joined" : "pending", classId: c.id };
 }
 
@@ -279,6 +288,7 @@ export async function inviteByEmail(
   const prisma = db();
   const list = [...new Set(emails.map(normaliseEmail))].slice(0, MAX_INVITES_PER_SEND);
   const expiresAt = new Date(Date.now() + INVITE_DAYS * 86_400_000);
+  const silent = await blockersOf(inviter.id, list);
   let sent = 0;
   for (const email of list) {
     const token = randomToken();
@@ -293,8 +303,18 @@ export async function inviteByEmail(
         invitedById: inviter.id,
         expiresAt,
       },
-      update: { role, tokenHash: sha256(token), invitedById: inviter.id, expiresAt },
+      // createdAt too: a new invitation is a new decision, also about someone who was removed.
+      update: {
+        role,
+        tokenHash: sha256(token),
+        invitedById: inviter.id,
+        createdAt: new Date(),
+        expiresAt,
+      },
     });
+    sent++;
+    // Someone who blocked the inviter hears nothing, and the inviter is not told (COM-05).
+    if (silent.has(email)) continue;
     const link = new URL(`/classes/invite/${token}`, serverEnv().APP_URL).toString();
     await queueEmails([
       {
@@ -309,15 +329,12 @@ export async function inviteByEmail(
         }),
       },
     ]);
-    sent++;
   }
   return sent;
 }
 
 export type InviteResult =
-  | { kind: "joined"; classId: string }
-  | { kind: "wrong_account"; email: string }
-  | { kind: "invalid" };
+  { kind: "joined"; classId: string } | { kind: "wrong_account" } | { kind: "invalid" };
 
 /**
  * Accept an email invitation. The invite works only for the account with the invited address,
@@ -336,11 +353,14 @@ export async function acceptInvite(
     return { kind: "invalid" };
   }
   if (normaliseEmail(user.email) !== invite.email) {
-    return { kind: "wrong_account", email: invite.email };
+    return { kind: "wrong_account" };
   }
-  const existing = await prisma.classMember.findUnique({
-    where: { classId_userId: { classId: invite.classId, userId: user.id } },
-  });
+  const place = { classId_userId: { classId: invite.classId, userId: user.id } };
+  // Invited before a teacher removed them: that invitation is over.
+  const removal = await prisma.classRemoval.findUnique({ where: place });
+  if (removal && removal.removedAt >= invite.createdAt) return { kind: "invalid" };
+  await prisma.classRemoval.deleteMany({ where: { classId: invite.classId, userId: user.id } });
+  const existing = await prisma.classMember.findUnique({ where: place });
   if (existing) {
     // Keep owners as owners; otherwise the invitation's role and approval apply.
     if (existing.role !== "owner") {
@@ -362,7 +382,7 @@ export async function acceptInvite(
 
 export async function people(classId: string) {
   const prisma = db();
-  const [members, invites] = await Promise.all([
+  const [members, invites, removals] = await Promise.all([
     prisma.classMember.findMany({
       where: { classId },
       include: { user: { select: { id: true, name: true, email: true } } },
@@ -374,8 +394,12 @@ export async function people(classId: string) {
       orderBy: { createdAt: "asc" },
       take: 500,
     }),
+    prisma.classRemoval.findMany({
+      where: { classId, user: { classMemberships: { some: { classId, state: "pending" } } } },
+      select: { userId: true, removedAt: true },
+    }),
   ]);
-  return { members, invites };
+  return { members, invites, removedAt: new Map(removals.map((r) => [r.userId, r.removedAt])) };
 }
 
 export async function approveMember(classId: string, userId: string, approve: boolean) {
@@ -386,6 +410,7 @@ export async function approveMember(classId: string, userId: string, approve: bo
     : await prisma.classMember.deleteMany({ where });
   // Pressed twice, or by two teachers: the student hears it once.
   if (answered.count === 0) return;
+  if (approve) await prisma.classRemoval.deleteMany({ where: { classId, userId } });
   const c = await prisma.classroom.findUnique({ where: { id: classId }, select: { name: true } });
   if (!c) return;
   await notify([userId], {
@@ -396,9 +421,19 @@ export async function approveMember(classId: string, userId: string, approve: bo
   });
 }
 
-/** Remove a member (or let them leave). Their posts stay; they lose access to the class. */
-export async function removeMember(classId: string, userId: string) {
+/**
+ * Remove a member, or let them leave. Their posts stay; they lose access to the class. Someone who
+ * was removed can come back only when a teacher says so (D-063).
+ */
+export async function removeMember(classId: string, userId: string, how: "removed" | "left") {
   const prisma = db();
+  if (how === "removed") {
+    await prisma.classRemoval.upsert({
+      where: { classId_userId: { classId, userId } },
+      create: { classId, userId },
+      update: { removedAt: new Date() },
+    });
+  }
   const [removed, user, c] = await Promise.all([
     prisma.classMember.deleteMany({ where: { classId, userId, role: { not: "owner" } } }),
     prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
@@ -407,8 +442,15 @@ export async function removeMember(classId: string, userId: string) {
   if (removed.count === 0) return;
   // An unused invitation would let them straight back in, past the teacher.
   if (user) {
+    // Neither may one that a removed teacher sent, perhaps to a second address of their own.
     await prisma.classInvite.deleteMany({
-      where: { classId, email: normaliseEmail(user.email) },
+      where: {
+        classId,
+        OR: [
+          { email: normaliseEmail(user.email) },
+          ...(how === "removed" ? [{ invitedById: userId }] : []),
+        ],
+      },
     });
   }
   await Promise.all([
