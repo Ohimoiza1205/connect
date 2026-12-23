@@ -30,6 +30,7 @@ test("a form is still filled in after a reload, and empty once it was sent", asy
   await expect(page.getByLabel("Title")).toHaveValue("Sunday call");
   await expect(page.getByLabel("Start time")).toHaveValue("17:00");
   await expect(page.getByLabel("Repeat")).toHaveValue("weekly");
+  await expect(page.getByText(/ at 5:00 in the afternoon$/)).toBeVisible();
 
   await page.getByRole("button", { name: "Schedule meeting" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Sunday call" })).toBeVisible();

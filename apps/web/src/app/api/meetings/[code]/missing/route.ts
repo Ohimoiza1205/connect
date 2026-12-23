@@ -35,5 +35,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     !(await consume(`remind-missing-day:${h.user.id}`, 20, 86_400))
   )
     return json({ error: "slow_down" }, 429);
-  return json({ told: await remindMissing(h.meeting, h.user) });
+  const told = await remindMissing(h.meeting, h.user);
+  return told === null ? json({ error: "slow_down" }, 429) : json({ told });
 }

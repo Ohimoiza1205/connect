@@ -364,6 +364,8 @@ test("someone who cannot come says so, from the email or signed in, and the host
   const link = /Can't come\? Tell Hope Host: (\S+)/.exec(mail.text)![1]!;
   await tom.goto(link);
   await expect(tom.getByRole("heading", { name: "Book club" })).toBeVisible();
+  const axe = await new AxeBuilder({ page: tom }).withTags(WCAG_TAGS).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
   await p.goto(url);
   await expect(p.getByText(/^Can't come/)).toHaveCount(0);
   await tom.getByLabel("Which date?").selectOption({ label: label(7) });

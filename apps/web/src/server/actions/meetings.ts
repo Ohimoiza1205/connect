@@ -22,8 +22,14 @@ import {
   saveScheduledMeeting,
   type Told,
 } from "@/server/meetings/service";
-import { CHANGES_PER_DAY, INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
-import { consume, reserve } from "@/server/rate";
+import {
+  CHANGES_PER_DAY,
+  INVITES_PER_DAY,
+  MEETING_MAIL_PER_DAY,
+  NEW_ITEMS_PER_HOUR,
+  SLOW_DOWN,
+} from "@/server/limits";
+import { charge, consume, hasLeft, reserve } from "@/server/rate";
 import { contactDecision, isBlocked } from "@/server/messages/service";
 import { requireActiveUser } from "@/server/session";
 import { closeTip } from "@/server/close-tip";
@@ -198,6 +204,7 @@ export async function saveMeeting(
       .map(normaliseEmail)
       .filter((e) => !already.includes(e)),
   ).size;
+  if (v.id && !(await hasLeft(mailKey(user.id), MEETING_MAIL_PER_DAY))) return { error: MAILED };
   if (v.id && !(await consume(`change-meeting:${user.id}:${v.id}`, CHANGES_PER_DAY, 86_400))) {
     return { error: "This meeting was changed very often today. Please try again tomorrow." };
   }
@@ -220,6 +227,7 @@ export async function saveMeeting(
     }
     throw error;
   }
+  await charge(mailKey(user.id), 86_400, told.changed);
   await audit(v.id ? "meeting_updated" : "meeting_created", {
     actorId: user.id,
     targetId: id,
@@ -243,6 +251,10 @@ const oneDateSchema = z.object({
     .max(24 * 60),
 });
 
+const mailKey = (userId: string) => `meeting-mail:${userId}`;
+const MAILED =
+  "The people in your meetings have had a lot of emails from you today. Please try again tomorrow.";
+
 const GONE = "This date can no longer be changed.";
 
 async function oneDate(
@@ -251,6 +263,7 @@ async function oneDate(
   day: string,
   to: { startsAt: Date; durationMin: number } | null,
 ): Promise<MeetingFormState | { told: number }> {
+  if (!(await hasLeft(mailKey(user.id), MEETING_MAIL_PER_DAY))) return { error: MAILED };
   if (!(await consume(`change-meeting:${user.id}:${id}`, CHANGES_PER_DAY, 86_400))) {
     return { error: "This meeting was changed very often today. Please try again tomorrow." };
   }
@@ -265,6 +278,7 @@ async function oneDate(
       field: done.why === "past" ? "date" : undefined,
     };
   }
+  await charge(mailKey(user.id), 86_400, done.told);
   await audit("meeting_updated", {
     actorId: user.id,
     targetId: id,

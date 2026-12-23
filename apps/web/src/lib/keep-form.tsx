@@ -20,6 +20,19 @@ const fieldsOf = (form: HTMLFormElement) =>
       el.name !== "passcode",
   );
 
+/** As if the person had done it, so that everything that listens to the field hears of it. */
+function put(f: Field, v: string | boolean) {
+  if (typeof v === "boolean") {
+    f.click();
+    return;
+  }
+  // React overrides `value` on the element itself, and hears nothing when that one is set.
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(f), "value")?.set?.call(f, v);
+  f.dispatchEvent(
+    new Event(f instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }),
+  );
+}
+
 const read = (key: string): Kept | null => {
   try {
     const kept = JSON.parse(sessionStorage.getItem(PREFIX + key) ?? "null") as Kept | null;
@@ -55,15 +68,13 @@ export function KeepForm({ id, also }: { id: string; also?: string }) {
         if (v === undefined) continue;
         const now = f instanceof HTMLInputElement && f.type === "checkbox" ? f.checked : f.value;
         if (now === v) continue;
-        if (typeof v === "boolean") (f as HTMLInputElement).checked = v;
-        else f.value = v;
+        put(f, v);
         changed = true;
       }
       if (changed) {
         // The server cannot know these words, so they arrive after the first drawing.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setBack(true);
-        form.dispatchEvent(new Event("change", { bubbles: true }));
       }
     }
     let sent = false;

@@ -1,6 +1,8 @@
 import "server-only";
 import { normaliseEmail } from "../crypto";
 import { db } from "../db";
+import { MEETING_MAIL_PER_DAY } from "../limits";
+import { reserve } from "../rate";
 import { queueEmails } from "../email/outbox";
 import { hostWaitsEmail } from "../mail";
 import { blockersOf } from "../messages/service";
@@ -78,12 +80,29 @@ export async function hostIsIn(m: MeetingWithInvites): Promise<boolean> {
   return place !== null && (await connectedIds(m)).has(place.id);
 }
 
-/** Tells everyone who is missing that the host is there now. Everyone gets the same email. */
+/**
+ * Tells everyone who is missing that the host is there now. Everyone gets the same email. Null when
+ * the host has written to too many people today.
+ */
 export async function remindMissing(
   m: MeetingWithInvites,
   host: { id: string; name: string },
-): Promise<number> {
+): Promise<number | null> {
   const { missing } = await missingFrom(m);
+  if (!(await reserve(`meeting-mail:${host.id}`, MEETING_MAIL_PER_DAY, 86_400, missing.length)))
+    return null;
+  // An account that is paused, or whose parent took back permission, cannot come.
+  const closed = new Set(
+    (
+      await db().user.findMany({
+        where: {
+          email: { in: missing.map((p) => p.email) },
+          OR: [{ status: { not: "active" } }, { deletionRequestedAt: { not: null } }],
+        },
+        select: { email: true },
+      })
+    ).map((u) => normaliseEmail(u.email)),
+  );
   const silent = await blockersOf(
     host.id,
     missing.map((p) => p.email),
@@ -101,21 +120,23 @@ export async function remindMissing(
     (!p.userId || emailOn("meeting_reminder", settings.get(p.userId) ?? []));
   await Promise.all([
     queueEmails(
-      missing.filter(mayEmail).map((p) => ({
-        kind: "meeting_waits" as const,
-        about: `meeting:${m.id}`,
-        email: hostWaitsEmail(p.email, {
-          title: m.title,
-          host: host.name,
-          link: meetingLink(m.code),
-          stop: p.userId
-            ? {
-                link: unsubscribeLink(p.userId, "meeting_reminder"),
-                oneClick: unsubscribeLink(p.userId, "meeting_reminder", "/api/unsubscribe"),
-              }
-            : null,
-        }),
-      })),
+      missing
+        .filter((p) => mayEmail(p) && !closed.has(p.email))
+        .map((p) => ({
+          kind: "meeting_waits" as const,
+          about: `meeting:${m.id}`,
+          email: hostWaitsEmail(p.email, {
+            title: m.title,
+            host: host.name,
+            link: meetingLink(m.code),
+            stop: p.userId
+              ? {
+                  link: unsubscribeLink(p.userId, "meeting_reminder"),
+                  oneClick: unsubscribeLink(p.userId, "meeting_reminder", "/api/unsubscribe"),
+                }
+              : null,
+          }),
+        })),
     ),
     notify(
       missing.flatMap((p) => p.userId ?? []),
