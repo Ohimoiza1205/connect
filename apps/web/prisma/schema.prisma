@@ -493,6 +493,8 @@ model MeetingAttendee {
   handAt      DateTime?
   /// The host let this person talk while unmuting is turned off for participants.
   talkAllowed Boolean   @default(false)
+  /// The host let this person draw while only the hosts draw on the meeting's whiteboard.
+  drawAllowed Boolean   @default(false)
   /// Was removed from an earlier session (D-056): waits for the host, whatever the settings say.
   askFirst    Boolean   @default(false)
   createdAt   DateTime  @default(now())

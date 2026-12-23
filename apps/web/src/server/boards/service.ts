@@ -393,9 +393,11 @@ export async function boardAccessNow(
         state: "admitted",
         ...(guest ? { id: guest, userId: null } : { userId: subject }),
       },
-      select: { userId: true, role: true },
+      select: { userId: true, role: true, drawAllowed: true },
     });
-    role = attendee ? meetingBoardRole(board, effectiveRole(board.meeting, attendee)) : null;
+    role = attendee
+      ? meetingBoardRole(board, effectiveRole(board.meeting, attendee), attendee.drawAllowed)
+      : null;
   } else {
     if (guest) return "none";
     const member = await prisma.boardMember.findUnique({
@@ -613,8 +615,13 @@ export async function meetingBoard(meeting: { id: string; hostId: string; title:
 export function meetingBoardRole(
   board: Pick<Board, "attendeesCanDraw">,
   attendeeRole: "host" | "cohost" | "participant" | "guest" | null,
+  drawAllowed = false,
 ): BoardRole | null {
-  return meetingBoardRoleFor({ attendeeRole, attendeesCanDraw: board.attendeesCanDraw });
+  return meetingBoardRoleFor({
+    attendeeRole,
+    attendeesCanDraw: board.attendeesCanDraw,
+    drawAllowed,
+  });
 }
 
 /** Drawings bigger than this (many photos or PDF pages) have no picture. */

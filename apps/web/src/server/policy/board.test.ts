@@ -58,6 +58,13 @@ describe("meetingBoardRoleFor", () => {
 
   it("lets people in the call draw unless the host turned it off", () => {
     expect(meetingBoardRoleFor({ attendeeRole: "guest", attendeesCanDraw: true })).toBe("editor");
+    expect(
+      meetingBoardRoleFor({
+        attendeeRole: "participant",
+        attendeesCanDraw: false,
+        drawAllowed: true,
+      }),
+    ).toBe("editor");
     expect(meetingBoardRoleFor({ attendeeRole: "participant", attendeesCanDraw: false })).toBe(
       "viewer",
     );

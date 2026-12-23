@@ -83,8 +83,8 @@ export type ServerMessage =
   | { t: "move"; closed: boolean }
   /** A message from the host to every room. */
   | { t: "notice"; from: string; text: string }
-  /** The host let you talk, or made you a co-host. */
-  | { t: "you"; action: "allow_talk" | "cohost" }
+  /** The host let you talk or draw, or made you a co-host. */
+  | { t: "you"; action: "allow_talk" | "allow_draw" | "cohost" }
   /** A host in another room dealt with your hand. */
   | { t: "lower" }
   /** For hosts: a hand went up or down in a breakout room they are not in. */
@@ -120,7 +120,10 @@ export function parseServerMessage(bytes: Uint8Array): ServerMessage | null {
     ) {
       return { t: "hand", id: v.id, name: v.name.slice(0, 100), room: v.room, up: v.up };
     }
-    if (v.t === "you" && (v.action === "allow_talk" || v.action === "cohost")) {
+    if (
+      v.t === "you" &&
+      (v.action === "allow_talk" || v.action === "allow_draw" || v.action === "cohost")
+    ) {
       return { t: "you", action: v.action };
     }
     return null;

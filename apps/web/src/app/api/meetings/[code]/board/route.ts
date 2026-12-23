@@ -5,6 +5,7 @@ import { meetingBoard, meetingBoardRole, setAttendeesCanDraw } from "@/server/bo
 import { readJson } from "@/server/body";
 import { callerInMeeting } from "@/server/calls/caller";
 import { json } from "@/server/calls/http";
+import { takePensBack } from "@/server/calls/attendees";
 import { rememberBoardOpen } from "@/server/calls/media";
 import { canOnBoard } from "@/server/policy";
 
@@ -16,6 +17,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   const role = meetingBoardRole(
     board,
     r.attendee.role as "host" | "cohost" | "participant" | "guest",
+    r.attendee.drawAllowed,
   );
   if (!role) return json({ error: "not_in_call" }, 403);
   const canDraw = canOnBoard({ role, viewersCanExport: true }, "draw").allowed;
@@ -51,6 +53,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ code: string 
     return json({ open: parsed.data.open });
   }
   const board = await meetingBoard(r.meeting);
+  // "Everyone" and "only the hosts" both start from there: nobody keeps a pen from before.
+  await takePensBack(r.meeting);
   await setAttendeesCanDraw(board.id, parsed.data.attendeesCanDraw);
   await audit("meeting_moderated", {
     actorId: r.session?.user.id ?? null,

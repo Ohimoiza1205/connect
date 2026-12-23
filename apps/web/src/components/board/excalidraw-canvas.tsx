@@ -27,6 +27,8 @@ export interface CanvasProps {
   firstTicket: Extract<Ticket, { kind: "ok" }>;
   userName: string;
   canExport: boolean;
+  /** Start with the pen also when something is drawn already (in a call). */
+  penReady?: boolean;
   onStatus: (s: SyncStatus) => void;
   /** Called when the person's access changed (view only now, or removed). */
   onAccessChanged: () => void;
@@ -144,7 +146,8 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
             if (place) goTo(api, place);
             else if (drawn.length > 0) api.scrollToContent(drawn, { fitToContent: true });
             // An empty board waits for the first stroke, so the pen is ready.
-            else if (!readOnly) api.setActiveTool({ type: "freedraw" });
+            if (!readOnly && (drawn.length === 0 || latest.current.penReady))
+              api.setActiveTool({ type: "freedraw" });
           });
         }
       },

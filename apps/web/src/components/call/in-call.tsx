@@ -197,6 +197,8 @@ export function InCall(props: {
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [announce, setAnnounce] = useState("");
   const [boardOpen, setBoardOpen] = useState(false);
+  // What the board's own answer says; asked for each time it opens.
+  const [everyoneDraws, setEveryoneDraws] = useState(true);
   const [notice, setNotice] = useState<string | null>(
     () => props.arrival ?? (breakout.room ? `You are in Room ${breakout.room}.` : null),
   );
@@ -400,9 +402,11 @@ export function InCall(props: {
             setNotice(
               sm.action === "cohost"
                 ? "You are now a co-host. You can use host controls."
-                : room.localParticipant.isMicrophoneEnabled
-                  ? "The host is letting you talk. Go ahead."
-                  : "The host is letting you talk. Unmute when you are ready.",
+                : sm.action === "allow_draw"
+                  ? "You can draw on the whiteboard now."
+                  : room.localParticipant.isMicrophoneEnabled
+                    ? "The host is letting you talk. Go ahead."
+                    : "The host is letting you talk. Unmute when you are ready.",
             );
           } else if (sm.t === "move") {
             const lp = room.localParticipant;
@@ -750,6 +754,9 @@ export function InCall(props: {
 
   const local = room.localParticipant;
   const everyone: Participant[] = [local, ...Array.from(room.remoteParticipants.values())];
+  const drawers = everyone
+    .filter((p) => p.attributes.draw)
+    .map((p) => ({ id: p.identity, name: p.name ?? "Someone" }));
   const micOn = local.isMicrophoneEnabled;
   const camOn = local.isCameraEnabled;
   const remotes = keepOrder(order, [...room.remoteParticipants.keys()]).flatMap(
@@ -1314,6 +1321,11 @@ export function InCall(props: {
                   code={props.code}
                   userName={local.name ?? "Guest"}
                   onClose={toggleBoard}
+                  onEveryoneDraws={setEveryoneDraws}
+                  drawers={drawers}
+                  onStopDrawing={(id) =>
+                    void post("moderate", { action: "revoke_draw", identity: id })
+                  }
                 />
               ) : speaker ? (
                 <section className="flex min-h-0 min-w-0 flex-1" aria-label="Speaker">
@@ -1489,6 +1501,7 @@ export function InCall(props: {
                 waiting={waiting}
                 locked={locked}
                 perms={perms}
+                choosePens={boardOpen && !everyoneDraws}
                 onDecide={decide}
                 onModerate={async (body) => {
                   const before = { locked, perms };
@@ -1517,6 +1530,14 @@ export function InCall(props: {
             void post("moderate", { action: "allow_talk", identity: h.id });
             lowerHand(h.id);
           }}
+          onDraw={
+            boardOpen && !everyoneDraws
+              ? (h) => {
+                  void post("moderate", { action: "allow_draw", identity: h.id });
+                  lowerHand(h.id);
+                }
+              : undefined
+          }
           onLower={(h) => (h.room ? roomHandDone(h) : lowerHand(h.id))}
           onJoin={(h) => {
             // The hand stays up until it is dealt with, also once we are there.

@@ -84,15 +84,17 @@ export interface MeetingBoardFacts {
   /** Admitted to the call right now, with this role; null when not in the call. */
   attendeeRole: "host" | "cohost" | "participant" | "guest" | null;
   attendeesCanDraw: boolean;
+  /** The host let this one person draw. */
+  drawAllowed?: boolean;
 }
 
 /**
  * The host owns the meeting's board; co-hosts always draw; others draw unless the host turned
- * that off.
+ * that off, except whoever the host then lets draw.
  */
 export function meetingBoardRoleFor(f: MeetingBoardFacts): BoardRole | null {
   if (f.attendeeRole === "host") return "owner";
   if (f.attendeeRole === null) return null;
   if (f.attendeeRole === "cohost") return "editor";
-  return f.attendeesCanDraw ? "editor" : "viewer";
+  return f.attendeesCanDraw || f.drawAllowed ? "editor" : "viewer";
 }
