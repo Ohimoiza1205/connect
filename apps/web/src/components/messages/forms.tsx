@@ -1,6 +1,6 @@
 "use client";
+import { useQuietRefresh } from "@/lib/unfinished";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/app/avatar";
 import { AppIcon } from "@/components/app/icons";
@@ -126,12 +126,12 @@ export function ReportForm({
 
 /** Refreshes the page now and then while it is visible, for changes that send no signal. */
 export function AutoRefresh({ ms = 20_000 }: { ms?: number }) {
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   useEffect(() => {
     const t = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState === "visible") refresh();
     }, ms);
     return () => clearInterval(t);
-  }, [router, ms]);
+  }, [refresh, ms]);
   return null;
 }

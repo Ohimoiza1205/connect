@@ -357,6 +357,7 @@ function PlanBox({
     >
       {other ? <OtherWords words={other.plan} onChoose={(which) => draft.choose(which)} /> : null}
       <textarea
+        data-kept
         aria-labelledby={labelledBy}
         value={value.plan}
         autoFocus={focus}
@@ -543,6 +544,7 @@ function Composer({ code, data, send }: { code: string; data: NotebookData; send
         Write a note or a to-do
       </label>
       <textarea
+        data-kept
         id={`${id}-line`}
         value={line}
         onChange={(e) => setLine(e.target.value)}

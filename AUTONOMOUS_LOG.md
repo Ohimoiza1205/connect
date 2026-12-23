@@ -421,3 +421,9 @@ The first four are in files of the app track and were handed over as a tested pa
 - The backup step in the first `update.sh` could not start at all.
 - The image carried 165 MB of build cache.
 
+**Taken apart by a new reviewer (12 findings, all but two fixed).** It ran the update script with a pretend Docker and cut it off at every step. Closing the window while the new version was being checked left it online unchecked, and the next run said "already online". The work now runs by itself, notes where it came from, allows one run at a time, and the version in use changes its name only at the switch.
+
+The other half was about people, and older than this round. Pages that refresh by themselves could load again over a half-written report about abuse: they now wait for as long as someone is filling something in (`src/lib/unfinished.ts`). A host's "Remove" or "Lock" could fail in silence, a ringing call that could not be answered was gone, and one failed question threw people out of the lobby.
+
+**Left as it is:** someone who is made a viewer while they are offline loses what they drew in that time, because they may no longer change the board.
+

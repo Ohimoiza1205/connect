@@ -6,12 +6,27 @@
 #   sh deploy/update.sh back           goes back to the version before
 #   sh deploy/update.sh settings       uses a changed deploy/.env, with the version in use
 #
-# It keeps the last versions as connect:<commit>. connect:latest is the one in use.
+# It keeps the last versions as connect:<commit>. connect:latest is the one in use, and changes only
+# at the moment of the switch. What it did is in deploy/update.log.
 set -eu
 cd "$(dirname "$0")/.."
 KEEP=4
 NEED_GB=${UPDATE_NEED_GB:-5}
 PREVIOUS=deploy/.previous-version
+# Exists only while an update is switching, and holds the version to go back to.
+SWITCHING=deploy/.switching-from
+LOG=deploy/update.log
+
+# The work runs by itself: closing this window or losing the connection only stops the watching.
+if [ -z "${UPDATE_ALONE:-}" ]; then
+  : >"$LOG"
+  UPDATE_ALONE=1 setsid sh deploy/update.sh "$@" >>"$LOG" 2>&1 </dev/null &
+  work=$!
+  trap 'echo; echo "update: it carries on without this window. Follow it with: tail -f $LOG"; exit 130' INT
+  tail -n +1 -f --pid="$work" "$LOG"
+  wait "$work"
+  exit $?
+fi
 
 dc() { docker compose -f deploy/compose.yml --env-file deploy/.env "$@"; }
 say() { echo "update: $*"; }
@@ -19,7 +34,12 @@ stop() {
   echo "update: $*" >&2
   exit 1
 }
+has() { docker image inspect "$1" >/dev/null 2>&1; }
 version_of() { docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$1" | sed -n 's/^APP_VERSION=//p'; }
+
+exec 9>deploy/.update-lock
+flock -n 9 || stop "another update is still running. Follow it with: tail -f $LOG"
+[ -f deploy/.env ] || stop "deploy/.env is missing. See docs/GO_LIVE.md, step 6."
 
 # The app answers, it is the version we mean, and a page with the database behind it opens.
 works() {
@@ -37,48 +57,56 @@ works() {
   return 1
 }
 
-# Starts what connect:latest is now. --no-deps: the database, whiteboards and HTTPS stay up.
+# Puts version $1 online. --no-deps: the database, whiteboards and HTTPS stay up.
 switch() {
-  dc up -d --no-build --no-deps web || return 1
-  works "$1" || return 1
+  docker tag "connect:$1" connect:latest
+  dc up -d --no-build --no-deps web && works "$1"
 }
 
 go_back() {
-  docker tag "connect:$1" connect:latest
+  has "connect:$1" || stop "version $1 is not kept any more. See docs/RUNBOOKS.md, section 12."
   switch "$1" || stop "version $1 does not start either. See docs/RUNBOOKS.md, section 12."
   dc up -d --no-build --no-deps collab worker
+  rm -f "$SWITCHING"
   say "version $1 is online again."
 }
 
-[ -f deploy/.env ] || stop "deploy/.env is missing. See docs/GO_LIVE.md, step 6."
-
-if [ "${1:-}" = "back" ]; then
-  before=$(cat "$PREVIOUS" 2>/dev/null) || stop "there is no version to go back to."
-  now=$(version_of connect:latest)
-  docker image inspect "connect:$before" >/dev/null 2>&1 || stop "version $before is not kept any more."
-  go_back "$before"
-  echo "$now" > "$PREVIOUS"
-  exit 0
+old=""
+if has connect:latest; then
+  old=$(version_of connect:latest)
+  has "connect:$old" || docker tag connect:latest "connect:$old"
 fi
 
-if [ "${1:-}" = "settings" ]; then
-  dc run --rm --no-deps web npm run preflight -w @connect/web || stop "nothing was changed."
-  # Not --no-deps: a changed address is also a change for HTTPS. The database keeps running.
-  dc up -d --no-build web collab worker caddy
-  works "$(version_of connect:latest)" || stop "Connect does not answer. See docs/RUNBOOKS.md, section 1."
-  say "the settings are in use."
-  exit 0
+case "${1:-}" in
+  back)
+    before=$(cat "$SWITCHING" 2>/dev/null || cat "$PREVIOUS" 2>/dev/null) ||
+      stop "there is no version to go back to."
+    go_back "$before"
+    [ "$before" = "$old" ] || echo "$old" >"$PREVIOUS"
+    exit 0
+    ;;
+  settings)
+    [ -n "$old" ] || stop "Connect is not installed yet: sh deploy/update.sh"
+    dc run --rm --no-deps web npm run preflight -w @connect/web || stop "nothing was changed."
+    dc up -d --no-build --no-deps web collab worker caddy
+    works "$old" || stop "Connect does not answer. See docs/RUNBOOKS.md, section 1."
+    say "the settings are in use."
+    exit 0
+    ;;
+  "") ;;
+  *) stop "use it with nothing, back, or settings." ;;
+esac
+
+if [ -f "$SWITCHING" ]; then
+  say "the last update was cut off, going back to where it started first"
+  go_back "$(cat "$SWITCHING")"
+  old=$(version_of connect:latest)
 fi
-[ -z "${1:-}" ] || stop "use it with nothing, back, or settings."
 
 [ -z "$(git status --porcelain --untracked-files=no)" ] ||
   stop "files in this folder were changed by hand. Look at them with: git status"
 new=$(git rev-parse --short=12 HEAD)
-old=""
-if [ -n "$(dc ps -q web)" ]; then
-  old=$(version_of "$(docker inspect -f '{{.Image}}' "$(dc ps -q web)")")
-fi
-if [ "$new" = "$old" ]; then
+if [ "$new" = "$old" ] && works "$new"; then
   say "version $new is already online. For a changed deploy/.env: sh deploy/update.sh settings"
   exit 0
 fi
@@ -87,53 +115,55 @@ free=$(df -Pk . | awk 'NR==2 {print int($4 / 1048576)}')
   stop "only $free GB of disk is free, $NEED_GB is needed. See docs/RUNBOOKS.md, section 12."
 
 if [ -n "$old" ]; then
-  # So that connect:$old exists, also when that version was started by hand.
-  docker tag "$(docker inspect -f '{{.Image}}' "$(dc ps -q web)")" "connect:$old"
-  say "making a backup first"
-  dc exec -T backup sh /backup.sh now || stop "the backup failed, so nothing was changed."
+  # Does nothing when they are running.
+  dc up -d --no-build --no-deps --wait postgres
+  dc up -d --no-build --no-deps backup
+  # Trying again and again must not push the older backups out.
+  if dc exec -T backup sh -c 'test -n "$(find /backups -name "connect-*.dump" -mmin -30)"'; then
+    say "there is a backup from the last half hour"
+  else
+    say "making a backup first"
+    dc exec -T backup sh /backup.sh now || stop "the backup failed, so nothing was changed."
+  fi
 fi
 
 say "building version $new. The version in use keeps running."
-CONNECT_COMMIT=$new dc build web || {
-  [ -z "$old" ] || docker tag "connect:$old" connect:latest
-  stop "it could not be built. Nothing was changed."
-}
-docker tag connect:latest "connect:$new"
+CONNECT_TAG=$new CONNECT_COMMIT=$new dc build web || stop "it could not be built. Nothing was changed."
+CONNECT_TAG=$new dc run --rm --no-deps web npm run preflight -w @connect/web ||
+  stop "deploy/.env needs a change for this version. Nothing was changed."
 
 if [ -z "$old" ]; then
-  dc up -d --no-build
+  docker tag "connect:$new" connect:latest
+  dc up -d --no-build || true
   works "$new" || stop "Connect did not start. Look at: docker compose -f deploy/compose.yml --env-file deploy/.env logs web migrate"
   say "version $new is online."
   exit 0
 fi
 
-dc run --rm --no-deps web npm run preflight -w @connect/web || {
-  docker tag "connect:$old" connect:latest
-  stop "deploy/.env needs a change for this version. Nothing was changed."
-}
-
 say "changing the database"
-if ! dc run --rm --no-deps migrate; then
+if ! CONNECT_TAG=$new dc run --rm --no-deps migrate; then
   # Each change is one transaction, so nothing of it is left. Without this note Prisma would refuse
   # every later change too.
   failed=$(dc exec -T postgres psql -U connect -d connect -qAt -c \
-    'SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL')
+    'SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL' || true)
   for name in $failed; do
-    dc run --rm --no-deps migrate npx --workspace @connect/web prisma migrate resolve --rolled-back "$name" || true
+    CONNECT_TAG=$new dc run --rm --no-deps migrate npx --workspace @connect/web prisma migrate resolve --rolled-back "$name" || true
   done
-  docker tag "connect:$old" connect:latest
   stop "the database could not be changed. Version $old is still online."
 fi
 
 say "starting version $new"
+echo "$old" >"$SWITCHING"
 if ! switch "$new"; then
-  dc logs --tail 40 web >&2 || true
-  say "version $new does not work, going back" >&2
-  go_back "$old" >&2
+  dc logs --tail 40 web || true
+  say "version $new does not work, going back"
+  go_back "$old"
   exit 1
 fi
-echo "$old" > "$PREVIOUS"
+[ "$new" = "$old" ] || echo "$old" >"$PREVIOUS"
+rm -f "$SWITCHING"
 
+# True too when the old version is not in this folder's history: then better safe.
 changed() { ! git diff --quiet "$old" "$new" -- "$@" 2>/dev/null; }
 # Restarting the whiteboards makes everyone reconnect, so only when there is a reason.
 if changed apps/collab packages/whiteboard-sync package-lock.json deploy/compose.yml; then
@@ -143,12 +173,14 @@ dc up -d --no-build --no-deps worker
 if changed deploy/backup.sh deploy/restore.sh; then
   dc up -d --no-build --no-deps --force-recreate backup
 fi
+dc up -d --no-build --no-deps caddy
 # Does nothing when the settings are the same.
 dc exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 ||
   say "HTTPS kept its old settings: deploy/caddy/Caddyfile has a mistake in it."
 
-# Older versions. One that something still runs on stays.
-docker image ls connect --format '{{.Tag}}' | grep -v '^latest$' | tail -n "+$((KEEP + 1))" |
+# Older versions. The one in use and the one before it always stay.
+docker image ls connect --format '{{.Tag}}' | grep -vxF -e latest -e "$new" -e "$old" |
+  tail -n "+$((KEEP - 1))" |
   while read -r tag; do docker image rm "connect:$tag" >/dev/null 2>&1 || true; done
 docker image prune -f >/dev/null
 docker builder prune -f --filter until=336h >/dev/null 2>&1 || true

@@ -74,14 +74,7 @@ Fill in, using the server IP with dashes:
 - the three LiveKit values from step 4
 - optional, for call alerts when Connect is closed: the two lines that `npm run push:keys -w @connect/web` prints. Run it once and keep the keys: new keys switch the alerts off for everyone. Try them on a real iPhone and Android phone before telling people about them (D-059)
 
-Then check them:
-
-```sh
-docker compose -f deploy/compose.yml --env-file deploy/.env build
-docker compose -f deploy/compose.yml --env-file deploy/.env run --rm --no-deps web npm run preflight -w @connect/web
-```
-
-It must print "Production settings look complete."
+Step 7 checks them before anything starts, and says which one is wrong.
 
 ## 7. Start Connect (Owner says go, then run)
 

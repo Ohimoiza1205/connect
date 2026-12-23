@@ -16,13 +16,17 @@ export type Ticket =
   | { kind: "not_configured" }
   | { kind: "gone" };
 
-export type SyncStatus = "connecting" | "saved" | "saving" | "offline" | "view_only";
+/** A ticket was refused because nobody is signed in here any more. */
+export class SignedOut extends Error {}
+
+export type SyncStatus = "connecting" | "saved" | "saving" | "offline" | "signed_out" | "view_only";
 
 export const STATUS_TEXT: Record<SyncStatus, string> = {
   connecting: "Connecting…",
   saved: "All changes saved",
   saving: "Saving…",
   offline: "Offline. Changes will be sent when you reconnect.",
+  signed_out: "Signed out. Sign in again in another tab, and your changes will be sent.",
   view_only: "View only",
 };
 

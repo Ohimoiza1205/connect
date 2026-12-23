@@ -699,16 +699,30 @@ export function InCall(props: {
         null)
       : null;
 
-  async function post(path: "lobby" | "moderate" | "breakouts", body: object) {
-    await fetch(`/api/meetings/${props.code}/${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+  /** False when it was not done. The person is told, and what the screen showed goes back. */
+  async function post(path: "lobby" | "moderate" | "breakouts", body: object): Promise<boolean> {
+    const send = () =>
+      fetch(`/api/meetings/${props.code}/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }).catch(() => null);
+    let res = await send();
+    if (!res || res.status >= 502) {
+      // A moment without connection, or Connect restarting.
+      await new Promise((again) => setTimeout(again, 1500));
+      res = await send();
+    }
+    if (res?.ok) return true;
+    setNotice("That did not work. Check your connection and try again.");
+    return false;
   }
   async function decide(attendeeId: string, admit: boolean) {
+    const before = waiting;
     setWaiting((w) => (attendeeId === "all" ? [] : w.filter((x) => x.id !== attendeeId)));
-    await post("lobby", { attendeeId, admit });
+    if (!(await post("lobby", { attendeeId, admit }))) {
+      setWaiting((w) => [...before.filter((b) => !w.some((x) => x.id === b.id)), ...w]);
+    }
   }
   async function toggleHand() {
     const up = !hands.has(local.identity);
@@ -1295,7 +1309,7 @@ export function InCall(props: {
                 code={props.code}
                 myRoom={breakout.room}
                 onAction={async (body) => {
-                  await post("breakouts", body);
+                  if (!(await post("breakouts", body))) return;
                   const { action } = body as { action?: string };
                   if (action === "open") setRoomsOpen(true);
                   else if (action === "close") setRoomsOpen(false);
@@ -1331,6 +1345,7 @@ export function InCall(props: {
                 perms={perms}
                 onDecide={decide}
                 onModerate={async (body) => {
+                  const before = { locked, perms };
                   if (body.action === "lock" || body.action === "unlock")
                     setLocked(body.action === "lock");
                   // Show the new setting at once; the server confirms it to everyone.
@@ -1338,7 +1353,10 @@ export function InCall(props: {
                   if (key === "share") setPerms((p) => ({ ...p, share: value as "host" }));
                   else if ((key === "chat" || key === "unmute" || key === "camera") && value)
                     setPerms((p) => ({ ...p, [key]: value === "on" }));
-                  await post("moderate", body);
+                  if (!(await post("moderate", body))) {
+                    setLocked(before.locked);
+                    setPerms(before.perms);
+                  }
                   refresh();
                 }}
               />

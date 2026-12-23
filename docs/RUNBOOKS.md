@@ -115,7 +115,7 @@ Open the link it prints and set up the authenticator again. The link signs you i
 
 ## 12. An update went wrong
 
-`sh deploy/update.sh` says what it did. It never leaves a half-finished update behind:
+`sh deploy/update.sh` says what it did, and `deploy/update.log` keeps it. Closing the window or losing the connection does not stop it: follow it with `tail -f deploy/update.log`. When the server itself goes down halfway, run it again: it first goes back to where it started.
 
 | It says | What to do |
 | --- | --- |
@@ -124,10 +124,11 @@ Open the link it prints and set up the authenticator again. The link signs you i
 | "it could not be built" or "deploy/.env needs a change" | Nothing changed for anyone. The lines above it say what is missing |
 | "the database could not be changed" | The database undid it and the old version is still online. Do not try the same version again: it needs a fix first |
 | "does not work, going back" | The old version is online again. The last 40 lines of the new one's log are above it |
+| "another update is still running" | Wait for it: `tail -f deploy/update.log` |
 | "does not start either" | Now people are affected. Look at `docker compose -f deploy/compose.yml --env-file deploy/.env logs --tail 100 web`, then section 1. The backup from just before the update is in `deploy/backups` |
 
 **You see a problem after the update:** `sh deploy/update.sh back`. The database keeps its new parts; the older version does not use them. Running it again returns to the newer version.
 
 **You changed `deploy/.env`:** `sh deploy/update.sh settings`. It checks the file first and keeps the version in use.
 
-**What people notice:** pages wait for a few seconds. A page that was open keeps working. A whiteboard reconnects by itself, and only when the whiteboard server changed. Calls are not touched: sound and video do not pass through this server.
+**What people notice:** pages wait for a few seconds. A page that was open keeps working, and never loads again by itself while someone is writing in it. A whiteboard reconnects by itself, and only when the whiteboard server changed. Calls are not touched: sound and video do not pass through this server.

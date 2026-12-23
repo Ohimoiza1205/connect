@@ -593,7 +593,7 @@ Architecture and product decision records. Newest decisions take precedence over
 1. `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is a required production setting, the same for every build. Actions then keep their names for as long as their file and function name stay the same. Actions must accept forms of the version before: new fields are optional.
 2. `scripts/keep-static.mjs` keeps the script files of the last four versions, because open pages load parts such as the whiteboard only when they are needed.
 3. Nothing in a call uses a server action. Leaving the page while recording asks first.
-4. No answer from the app is never treated as a refusal. The whiteboard asks again and keeps its drawing.
+4. No answer from the app is never treated as a refusal. The whiteboard, the lobby and a change of room ask again. A host's action that fails says so. A page that refreshes by itself waits while someone is filling something in.
 5. `deploy/update.sh` makes a backup, builds beside the running version, changes the database, switches, opens a page, and goes back by itself when that fails. The whiteboard server restarts only when its code changed.
 6. Database changes happen completely or not at all (`BEGIN;` and `COMMIT;` in the file: Prisma does not do this by itself), and only add. Removing or renaming takes two updates: first a version that no longer uses it, then one that removes it. `src/lib/migrations.test.ts` checks both. An exception needs the comment `-- breaks the version before: <reason>`, and then `update.sh back` is not possible past it.
 

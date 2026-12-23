@@ -63,6 +63,7 @@ export function GradePanel({
             </label>
             <div className="mt-1.5 flex items-baseline gap-2">
               <input
+                data-kept
                 id="grade"
                 name="grade"
                 inputMode="decimal"
@@ -95,6 +96,7 @@ export function GradePanel({
           </label>
           <textarea
             ref={notes}
+            data-kept
             id="feedback"
             name="feedback"
             rows={5}

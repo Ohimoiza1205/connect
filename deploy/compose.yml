@@ -25,7 +25,7 @@ x-app: &app
       APP_VERSION: ${CONNECT_COMMIT:-by-hand}
     secrets: [actions_key]
   # The version in use. deploy/update.sh keeps the ones before it as connect:<commit>.
-  image: connect:latest
+  image: connect:${CONNECT_TAG:-latest}
   cap_drop: [ALL]
   env_file: .env
   environment:

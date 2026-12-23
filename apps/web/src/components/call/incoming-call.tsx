@@ -18,6 +18,7 @@ export function IncomingCall() {
   const router = useRouter();
   const { call, clearCall } = usePulse();
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   // The tab's title says who is calling, for when Connect is behind another tab.
   const caller = call?.callerName;
@@ -54,6 +55,9 @@ export function IncomingCall() {
     }).catch(() => null);
     const body = (await res?.json().catch(() => null)) as { code?: string | null } | null;
     setBusy(false);
+    // Not answered: it goes on ringing, and can be pressed again.
+    setFailed(!body);
+    if (!body) return;
     clearCall();
     if (accept && body?.code) {
       pressedCall(camOn);
@@ -82,6 +86,11 @@ export function IncomingCall() {
           </p>
         </div>
       </div>
+      {failed ? (
+        <p role="alert" className="mt-4 text-danger">
+          That did not work. Check your connection and press it again.
+        </p>
+      ) : null}
       <div className="mt-5 grid grid-cols-3 gap-2">
         <button
           type="button"
