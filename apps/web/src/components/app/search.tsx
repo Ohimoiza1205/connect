@@ -25,6 +25,7 @@ const GROUPS: Record<Hit["kind"], string> = {
   person: "People",
   class: "Classes",
   meeting: "Meetings",
+  note: "Meeting notes",
   assignment: "Classwork",
   material: "Classwork",
   board: "Whiteboards",
@@ -32,6 +33,7 @@ const GROUPS: Record<Hit["kind"], string> = {
 };
 const ICONS: Record<Exclude<Hit["kind"], "person" | "class">, AppIconName> = {
   meeting: "meetings",
+  note: "work",
   assignment: "work",
   material: "attach",
   board: "boards",

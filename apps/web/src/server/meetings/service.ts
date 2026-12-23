@@ -9,6 +9,7 @@ import { serverEnv } from "@/lib/env";
 import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail } from "../crypto";
 import { closeMeeting, revokeMeetingAccess } from "../calls/live";
+import { MAX_PICTURE_BYTES } from "../boards/service";
 import { db } from "../db";
 import { queueEmails } from "../email/outbox";
 import { meetingCancelledEmail, meetingInviteEmail } from "../mail";
@@ -24,7 +25,7 @@ import {
   type DateChange,
   type Occurrence,
 } from "./series";
-import { utcToZoned, type Recurrence } from "./time";
+import { utcToZoned, zonedToUtc, type Recurrence } from "./time";
 
 const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
@@ -664,13 +665,23 @@ export async function upcomingFor(
 }
 
 export interface PastMeeting {
+  /** A repeating meeting stands here once for each day the person was there. */
+  key: string;
   id: string;
   title: string;
   at: Date;
+  /** Which day of a repeating meeting this is, in the meeting's time zone. */
+  day: string | null;
   isHost: boolean;
+  hostId: string;
   hostName: string;
-  boardId: string | null;
+  /** Someone without an account came along, whose name is not kept with a day. */
+  guests: boolean;
+  board: { id: string; editedAt: string } | null;
 }
+
+/** How many past meetings a page shows. */
+const PAST_SHOWN = 50;
 
 /** Meetings that are over: ones the person was in, and ones they planned. Newest first. */
 export async function pastFor(user: { id: string }, now = new Date()): Promise<PastMeeting[]> {
@@ -684,19 +695,25 @@ export async function pastFor(user: { id: string }, now = new Date()): Promise<P
     startsAt: true,
     durationMin: true,
     recurrence: true,
+    timeZone: true,
     updatedAt: true,
     host: { select: { name: true } },
-    board: { select: { id: true, ownerId: true, editedAt: true } },
+    changes: true,
+    board: { select: { id: true, ownerId: true, editedAt: true, sizeBytes: true } },
   } as const;
-  const [been, planned] = await Promise.all([
+  const [been, planned, visits] = await Promise.all([
     prisma.meetingAttendee.findMany({
       where: {
         userId: user.id,
         state: { in: ["admitted", "ended"] },
-        meeting: { kind: { not: "call" }, status: { not: "cancelled" } },
+        meeting: {
+          kind: { not: "call" },
+          status: { not: "cancelled" },
+          OR: [{ recurrence: "none" }, { status: "ended" }],
+        },
       },
       orderBy: { updatedAt: "desc" },
-      take: 50,
+      take: PAST_SHOWN,
       select: { state: true, updatedAt: true, meeting: { select } },
     }),
     prisma.meeting.findMany({
@@ -708,21 +725,55 @@ export async function pastFor(user: { id: string }, now = new Date()): Promise<P
         startsAt: { lt: now },
       },
       orderBy: { startsAt: "desc" },
-      take: 50,
+      take: PAST_SHOWN,
       select,
+    }),
+    // A repeating meeting goes on, and the days it was held on are over all the same.
+    prisma.meetingVisit.findMany({
+      where: {
+        userId: user.id,
+        meeting: {
+          recurrence: { not: "none" },
+          status: "scheduled",
+          // A class meeting belongs to the class: people who left it see nothing of it.
+          OR: [
+            { classroom: { is: null } },
+            { classroom: { members: { some: { userId: user.id, state: "active" } } } },
+          ],
+          attendees: { none: { userId: user.id, state: { in: ["removed", "denied"] } } },
+        },
+      },
+      orderBy: { day: "desc" },
+      take: PAST_SHOWN,
+      select: { day: true, meeting: { select } },
     }),
   ]);
   type Row = (typeof planned)[number];
   const out = new Map<string, PastMeeting>();
-  const add = (m: Row, at: Date) => {
-    if (out.has(m.id)) return;
-    out.set(m.id, {
+  const pictured = new Set<string>();
+  const add = (m: Row, at: Date, day: string | null = null) => {
+    const key = day ? `${m.id} ${day}` : m.id;
+    if (out.has(key)) return;
+    const b = m.board;
+    // One drawing for all the days of a repeat: it stands with the newest of them.
+    const shown =
+      b?.editedAt &&
+      b.ownerId === user.id &&
+      b.sizeBytes > 0 &&
+      b.sizeBytes <= MAX_PICTURE_BYTES &&
+      !pictured.has(m.id);
+    if (shown) pictured.add(m.id);
+    out.set(key, {
+      key,
       id: m.id,
       title: m.title,
       at,
+      day,
       isHost: m.hostId === user.id,
+      hostId: m.hostId,
       hostName: m.host.name,
-      boardId: m.board?.editedAt && m.board.ownerId === user.id ? m.board.id : null,
+      guests: false,
+      board: shown ? { id: b.id, editedAt: b.editedAt!.toISOString() } : null,
     });
   };
   const endOf = (m: Row, start: Date) => start.getTime() + m.durationMin * 60_000;
@@ -736,5 +787,31 @@ export async function pastFor(user: { id: string }, now = new Date()): Promise<P
     add(m, at);
   }
   for (const m of planned) if (endOf(m, m.startsAt!) <= now.getTime()) add(m, m.startsAt!);
-  return [...out.values()].sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 50);
+  for (const v of visits) {
+    const m = v.meeting;
+    const about = zonedToUtc(v.day, "12:00", m.timeZone);
+    if (!about) continue;
+    // The date that was held on that day, wherever the repeat has it now.
+    const held = occurrencesOf(
+      m,
+      new Date(about.getTime() - 14 * 3_600_000),
+      new Date(about.getTime() + 14 * 3_600_000),
+    ).find((o) => utcToZoned(o.start, m.timeZone).date === v.day);
+    if (held && held.start.getTime() + held.durationMin * 60_000 > now.getTime()) continue;
+    add(m, held?.start ?? about, v.day);
+  }
+  const list = [...out.values()]
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, PAST_SHOWN);
+  const guests = await prisma.meetingAttendee.findMany({
+    where: {
+      meetingId: { in: list.filter((m) => m.isHost).map((m) => m.id) },
+      userId: null,
+      state: { in: ["admitted", "ended"] },
+    },
+    distinct: ["meetingId"],
+    select: { meetingId: true },
+  });
+  const withGuests = new Set(guests.map((g) => g.meetingId));
+  return list.map((m) => ({ ...m, guests: withGuests.has(m.id) }));
 }

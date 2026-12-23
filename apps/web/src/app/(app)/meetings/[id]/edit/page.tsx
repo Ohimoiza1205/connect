@@ -61,7 +61,7 @@ export default async function EditMeetingPage({
       {dates.length > 0 ? (
         <nav aria-label="What to change" className="flex flex-wrap gap-2">
           {[
-            { href: `/meetings/${m.id}/edit`, label: "Every date from now on", on: !one },
+            { href: `/meetings/${m.id}/edit`, label: "Every date", on: !one },
             { href: `/meetings/${m.id}/edit?only=1`, label: "Just one date", on: one },
           ].map((c) => (
             <Link

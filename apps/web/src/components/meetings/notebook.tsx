@@ -196,7 +196,7 @@ export function PageNotebook({ code, initial }: { code: string; initial: Noteboo
           )}
           <div className="mt-6 space-y-8">
             {written.map((d) => (
-              <div key={d.day}>
+              <div key={d.day} id={`day-${d.day}`} className="scroll-mt-20">
                 <h3 className="mb-1 font-semibold">{capital(say(d.day))}</h3>
                 {d.plan && d.day !== data.planDay ? <PlanLines plan={d.plan} /> : null}
                 <Entries day={d} send={send} />
@@ -526,8 +526,8 @@ function Composer({ code, data, send }: { code: string; data: NotebookData; send
     );
     setBusy(false);
     if (!ok) return;
+    // What was picked stays picked: several to-dos often come one after another.
     setLine("");
-    setKind(null);
     setWho(null);
     setDue(null);
   }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppIcon } from "@/components/app/icons";
-import { ClassHead } from "@/components/classes/class-head";
+import { ClassHead, ClassIntro } from "@/components/classes/class-head";
 import { ClassCode } from "@/components/classes/class-code";
 import { RefreshOnLive } from "@/components/classes/live";
 import { ClassTabs } from "@/components/classes/class-tabs";
@@ -46,6 +46,17 @@ export default async function ClassLayout({
     }),
   ]);
   const archived = Boolean(c.archivedAt);
+  const action = archived ? null : teacher ? (
+    <form action={startClassMeetingAction.bind(null, c.id)}>
+      <button type="submit" className={buttonVariants({ size: "lg" })}>
+        {live > 0 ? "Join class meeting" : "Start class meeting"}
+      </button>
+    </form>
+  ) : live > 0 && meeting?.status === "scheduled" ? (
+    <a href={`/m/${meeting.code}`} className={buttonVariants({ size: "lg" })}>
+      Join class meeting
+    </a>
+  ) : null;
   return (
     <div className="space-y-6">
       <RefreshOnLive />
@@ -55,24 +66,7 @@ export default async function ClassLayout({
         line={[c.section, teacher && c.ownerId === user.id ? null : owner?.name]
           .filter(Boolean)
           .join(", ")}
-        description={c.description}
-        action={
-          archived ? null : teacher ? (
-            <form action={startClassMeetingAction.bind(null, c.id)}>
-              <button type="submit" className={buttonVariants({ size: "lg" })}>
-                {live > 0 ? "Join class meeting" : "Start class meeting"}
-              </button>
-            </form>
-          ) : live > 0 && meeting?.status === "scheduled" ? (
-            <a href={`/m/${meeting.code}`} className={buttonVariants({ size: "lg" })}>
-              Join class meeting
-            </a>
-          ) : null
-        }
-        code={
-          teacher && !archived ? <ClassCode code={c.code} link={classLink(c.code)} /> : undefined
-        }
-        settled={student !== null}
+        action={action}
         live={live > 0}
         notices={
           <>
@@ -102,6 +96,16 @@ export default async function ClassLayout({
         }
       />
       <ClassTabs classId={c.id} teacher={teacher} />
+      <ClassIntro
+        id={c.id}
+        description={c.description}
+        action={action}
+        code={
+          teacher && !archived ? <ClassCode code={c.code} link={classLink(c.code)} /> : undefined
+        }
+        settled={student !== null}
+        live={live > 0}
+      />
       {children}
     </div>
   );

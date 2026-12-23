@@ -24,7 +24,7 @@ export function ClassTabs({ classId, teacher }: { classId: string; teacher: bool
     <nav
       ref={bar}
       aria-label="Class"
-      className="relative flex overflow-x-auto sm:gap-1 border-b border-border-subtle max-lg:-mx-5 max-lg:px-5"
+      className="relative -ml-3 flex overflow-x-auto sm:gap-1 border-b border-border-subtle max-lg:-mr-5 max-lg:-ml-5 max-lg:px-5"
     >
       {tabs.map(([href, label]) => {
         // Assignment pages belong to Classwork.

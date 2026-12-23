@@ -20,16 +20,25 @@ const SIDEBAR = [HOME, MESSAGES, MEETINGS, CALENDAR, CLASSES, BOARDS];
 const TABS = [HOME, MESSAGES, CLASSES, MEETINGS];
 const MORE = [CALENDAR, BOARDS];
 
+/**
+ * Where the person is, or already on the way to: a press marks its place at once, and does not
+ * wait for the page.
+ */
 function useActive() {
   const path = usePathname();
-  return (href: string) => path === href || path.startsWith(`${href}/`);
+  const [going, setGoing] = useState<{ from: string; to: string } | null>(null);
+  const at = going?.from === path ? going.to : path;
+  return {
+    active: (href: string) => at === href || at.startsWith(`${href}/`),
+    press: (to: string) => () => setGoing({ from: path, to }),
+  };
 }
 
 const countText = (n: number) => (n > 99 ? "99+" : String(n));
 
 /** The left side on computers and tablets held sideways. */
 export function Sidebar() {
-  const active = useActive();
+  const { active, press } = useActive();
   const { messages } = usePulse();
   return (
     <nav aria-label="Main" className="flex-1">
@@ -40,6 +49,7 @@ export function Sidebar() {
             <li key={p.href}>
               <Link
                 href={p.href}
+                onNavigate={press(p.href)}
                 aria-current={on ? "page" : undefined}
                 className={cn(
                   "flex h-11 items-center gap-3 rounded-md px-3 font-medium transition-colors duration-100",
@@ -71,7 +81,7 @@ function Count({ n, what }: { n: number; what: string }) {
 
 /** The bar at the bottom of a phone screen. */
 export function TabBar({ signOut }: { signOut: ReactNode }) {
-  const active = useActive();
+  const { active, press } = useActive();
   const { messages } = usePulse();
   const moreOn = [...MORE, { href: "/settings" }].some((p) => active(p.href));
   const item =
@@ -88,6 +98,7 @@ export function TabBar({ signOut }: { signOut: ReactNode }) {
             <li key={p.href}>
               <Link
                 href={p.href}
+                onNavigate={press(p.href)}
                 aria-current={on ? "page" : undefined}
                 className={cn(item, on ? "text-accent" : "text-text-2")}
               >

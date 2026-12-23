@@ -26,7 +26,7 @@ export function todoFrom(
   ];
   for (const n of names) {
     const m = new RegExp(
-      `^${escape(n.name)}(?:'ll| will| to| should| needs to)[ :]+(.+)$`,
+      `^${escape(n.name)}(?:(?:'ll| will| to| should| needs to)[ :]+|: *)(.+)$`,
       "i",
     ).exec(said);
     if (!m) continue;

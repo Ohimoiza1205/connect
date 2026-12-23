@@ -170,7 +170,7 @@ export function InvitePeople({
       <p className="text-sm text-muted">
         {meant && !showing
           ? `${meant.name} will be invited.`
-          : "Everyone gets an email with a calendar invite."}
+          : "New people get an email with a calendar invite."}
       </p>
       <p role="status" className="sr-only">
         {said}
