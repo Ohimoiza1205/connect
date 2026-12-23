@@ -19,7 +19,13 @@ import {
 import { ACCEPT, MAX_FILE_BYTES } from "@/server/classes/files";
 import { REPORT_REASONS } from "@/server/messages/rules";
 import { callsBetween } from "@/server/direct-calls/service";
-import { contactDecision, conversationFor, isBlocked, messagesIn } from "@/server/messages/service";
+import {
+  contactDecision,
+  conversationFor,
+  isBlocked,
+  messagesIn,
+  missedUnseen,
+} from "@/server/messages/service";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Conversation" };
@@ -33,9 +39,12 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const found = await conversationFor(id, user.id);
   if (!found) notFound();
   const { other, lastReadAt } = found;
-  const [messages, calls, iBlocked, decision] = await Promise.all([
-    messagesIn(id),
-    callsBetween(user.id, other.id),
+  const messages = await messagesIn(id);
+  // With 200 messages on the page, calls from before the first of them stay out.
+  const from = messages.length >= 200 ? messages[0]!.createdAt : undefined;
+  const [calls, unseen, iBlocked, decision] = await Promise.all([
+    callsBetween(user.id, other.id, from),
+    missedUnseen(user.id),
     isBlocked(user.id, other.id),
     contactDecision(user.id, other.id),
   ]);
@@ -59,11 +68,8 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           }
         : null,
   }));
-  // Calls stand between the messages, where they happened. With 200 messages on the page, calls
-  // from before the first of them stay out.
-  const from = messages.length >= 200 ? messages[0]!.createdAt.getTime() : 0;
+  // Calls stand between the messages, where they happened.
   for (const c of calls) {
-    if (c.at.getTime() < from) continue;
     rows.push({
       id: c.id,
       mine: false,
@@ -77,7 +83,8 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
     });
   }
   rows.sort((a, b) => a.at - b.at);
-  const missed = calls.findLast((c) => c.missed && (!lastReadAt || c.at > lastReadAt));
+  // By what the bell says: they may have written something while it was still ringing.
+  const missed = unseen.has(id) ? calls.findLast((c) => c.missed) : null;
   const newest = messages.findLast(
     (m) => m.authorId !== user.id && (!lastReadAt || m.createdAt > lastReadAt),
   );

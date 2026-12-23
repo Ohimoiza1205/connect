@@ -22,7 +22,7 @@ if (existsSync(from)) {
 
 // Whiteboard assets (Phase 09): Excalidraw's fonts and the PDF reader's worker, served from our
 // own site (D-017: font-src 'self', no CDN).
-function copyFrom(pkgName, sub, dest) {
+function copyFrom(pkgName, sub, dest, leaveOut) {
   let base;
   try {
     // Some packages do not export package.json: start from the main file and walk up.
@@ -40,11 +40,12 @@ function copyFrom(pkgName, sub, dest) {
   const out = path.join(import.meta.dirname, "..", "public", "vendor", dest);
   if (!existsSync(src)) return;
   mkdirSync(path.dirname(out), { recursive: true });
-  cpSync(src, out, { recursive: true });
+  cpSync(src, out, { recursive: true, filter: (from) => !leaveOut?.test(path.basename(from)) });
   console.log(`copy-media-assets: copied ${pkgName}/${sub}`);
 }
 copyFrom("@excalidraw/excalidraw", "dist/prod/fonts", "excalidraw/fonts");
 copyFrom("pdfjs-dist", "build/pdf.worker.min.mjs", "pdfjs/pdf.worker.min.mjs");
 copyFrom("pdfjs-dist", "cmaps", "pdfjs/cmaps");
 copyFrom("pdfjs-dist", "standard_fonts", "pdfjs/standard_fonts");
-copyFrom("pdfjs-dist", "wasm", "pdfjs/wasm");
+// Not the part that runs scripts found in a PDF: Connect never does that.
+copyFrom("pdfjs-dist", "wasm", "pdfjs/wasm", /quickjs/i);

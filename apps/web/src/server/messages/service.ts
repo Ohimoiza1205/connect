@@ -141,6 +141,16 @@ export async function messagesIn(conversationId: string, take = 200) {
   return rows.reverse();
 }
 
+/** The conversations with a missed call that this person has not looked at yet. */
+export async function missedUnseen(userId: string): Promise<Set<string>> {
+  const rows = await db().notification.findMany({
+    where: { userId, type: "missed_call", readAt: null },
+    select: { href: true },
+    take: 500,
+  });
+  return new Set(rows.map((n) => n.href?.split("/").at(-1) ?? ""));
+}
+
 /** Marks the conversation, and its message notifications, as read. */
 export async function markConversationRead(conversationId: string, userId: string) {
   const now = new Date();

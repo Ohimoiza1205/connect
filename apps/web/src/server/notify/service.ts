@@ -132,6 +132,14 @@ export async function markRead(userId: string, id?: string) {
   });
 }
 
+/** What the news was about is done, so it is no longer new. */
+export async function settleNews(userId: string, type: NotificationType, href: string) {
+  await db().notification.updateMany({
+    where: { userId, type, href, readAt: null },
+    data: { readAt: new Date() },
+  });
+}
+
 export async function setEmailPreference(userId: string, type: NotificationType, email: boolean) {
   await db().notificationSetting.upsert({
     where: { userId_type: { userId, type } },

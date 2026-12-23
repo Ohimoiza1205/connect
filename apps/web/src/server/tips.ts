@@ -37,7 +37,7 @@ export const TIPS: readonly Tip[] = [
     id: "call-background-blur",
     place: "call",
     title: "Blur your background",
-    body: "Keep the focus on you. Press Effects to blur what is behind you or pick a background.",
+    body: "Keep the focus on you. Press More, then Background and sound, to blur what is behind you or pick a background.",
   },
   {
     id: "call-whiteboard",
@@ -55,7 +55,7 @@ export const TIPS: readonly Tip[] = [
     id: "call-raise-hand",
     place: "call",
     title: "Raise your hand",
-    body: "Want to speak without interrupting? Press Raise. The host sees your hand in order.",
+    body: "Want to speak without interrupting? Press Raise hand. The host sees your hand in order.",
   },
 ];
 

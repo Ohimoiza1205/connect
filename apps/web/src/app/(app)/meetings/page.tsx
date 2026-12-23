@@ -37,11 +37,7 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
     m.kind !== "instant" && m.start.getTime() - now.getTime() <= 15 * 60_000;
   const near = upcoming.filter((m) => m.kind === "instant" || soon(m)).slice(-30);
   const people = new Map(
-    await Promise.all(
-      near.map(
-        async (m) => [m.id, (await whoIsHere({ id: m.id, breakoutCount: 0 })).people] as const,
-      ),
-    ),
+    await Promise.all(near.map(async (m) => [m.id, (await whoIsHere(m)).people] as const)),
   );
   const current = near
     .filter((m) => soon(m) || people.get(m.id)! > 0)
@@ -135,7 +131,10 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
             </ul>
             <div className="py-3">
               <ConfirmDelete
-                action={endEmptyMeetings}
+                action={endEmptyMeetings.bind(
+                  null,
+                  empty.map((m) => m.id),
+                )}
                 label={empty.length === 1 ? "End it" : "End them all"}
                 question={
                   empty.length === 1 ? "End this meeting?" : `End these ${empty.length} meetings?`

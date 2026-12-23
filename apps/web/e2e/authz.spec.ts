@@ -66,7 +66,7 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await t.page.goto(`${classPath}/classwork`);
   await t.page.getByRole("link", { name: "Create assignment" }).click();
   await t.page.getByLabel("Title", { exact: true }).fill("Hidden quiz");
-  await t.page.getByRole("button", { name: "Create assignment" }).click();
+  await t.page.getByRole("button", { name: "Assign", exact: true }).click();
   await expect(t.page.getByRole("heading", { level: 2, name: "Hidden quiz" })).toBeVisible();
   const assignmentPath = new URL(t.page.url()).pathname;
   const assignmentId = assignmentPath.split("/").at(-1)!;
@@ -148,6 +148,11 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/breakouts`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/breakouts`, { count: 2 });
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/hand`, { up: true });
+  await apiRefused(x.page, "DELETE", `/api/meetings/${meetingCode}/room`);
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/report`, {
+    who: "00000000-0000-4000-8000-000000000000",
+    reason: "spam",
+  });
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/notes`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/notes`, {
     kind: "note",

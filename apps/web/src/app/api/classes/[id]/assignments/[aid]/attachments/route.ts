@@ -15,7 +15,7 @@ export async function POST(req: Request, ctx: Ctx) {
   if (!session) return json({ error: "forbidden" }, 403);
   const { id, aid } = await ctx.params;
   const view = await classFor(id, session.user.id, "create_assignment");
-  const assignment = view ? await assignmentInClass(aid, id) : null;
+  const assignment = view ? await assignmentInClass(aid, id, view.role) : null;
   if (!assignment) return json({ error: "Not found." }, 404);
   return receiveUpload(req, session.user.id, id, async (up) => {
     const fileId = await storeFile(session.user.id, up);

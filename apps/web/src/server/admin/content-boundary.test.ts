@@ -57,6 +57,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   Submission: "content",
   SubmissionItem: "content",
   SubmissionComment: "content",
+  WorkMark: "content",
   // Phase 13: notifications repeat content in their titles; messages, conversations, blocks and
   // calls are private. A report is sent to staff on purpose, with an excerpt only if the
   // reporter chooses (disclosed in the Privacy Policy), so Admin may read it.

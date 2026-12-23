@@ -98,7 +98,7 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
   await t.page.goto(`${classPath}/classwork`);
   await t.page.getByRole("link", { name: "Create assignment" }).click();
   await t.page.getByLabel("Title", { exact: true }).fill("Cell diagram");
-  await t.page.getByRole("button", { name: "Create assignment" }).click();
+  await t.page.getByRole("button", { name: "Assign", exact: true }).click();
   await expect(t.page.getByRole("heading", { level: 2, name: "Cell diagram" })).toBeVisible();
   const assignmentPath = new URL(t.page.url()).pathname;
 
@@ -139,6 +139,7 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
     "/settings/security",
     "/settings/notifications",
     "/settings/privacy",
+    "/report",
     "/classes",
     "/classes/new",
     classPath,

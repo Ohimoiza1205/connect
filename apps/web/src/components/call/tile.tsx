@@ -2,6 +2,7 @@
 import { ConnectionQuality, Track, type Participant } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
 import { CallIcon } from "./icons";
+import { fitVideo } from "./fit-video";
 import { initials } from "./layout";
 import { PAIRS } from "@/lib/person-colour";
 
@@ -11,7 +12,7 @@ function toneOf(p: Participant): number {
   return Number.isInteger(n) && n >= 0 && n < PAIRS ? n : 0;
 }
 
-export function CallAvatar({ participant, size }: { participant: Participant; size: number }) {
+export function CallAvatar({ participant, size }: { participant: Participant; size: string }) {
   const tone = toneOf(participant);
   return (
     <span
@@ -20,7 +21,7 @@ export function CallAvatar({ participant, size }: { participant: Participant; si
       style={{
         width: size,
         height: size,
-        fontSize: Math.round(size * 0.38),
+        fontSize: `calc(${size} * 0.38)`,
         background: `var(--pair-${tone}-bg)`,
         color: `var(--pair-${tone}-fg)`,
       }}
@@ -29,6 +30,10 @@ export function CallAvatar({ participant, size }: { participant: Participant; si
     </span>
   );
 }
+
+/** The camera on the back of a phone shows the world, which must not be mirrored. */
+const facesAway = (track: Track) =>
+  track.mediaStreamTrack.getSettings().facingMode === "environment";
 
 /** One person: their video, or their initials when the camera is off. */
 export function Tile({
@@ -42,8 +47,8 @@ export function Tile({
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  // A phone held upright in a wide tile (or the reverse) is shown whole, so no face is cut off.
-  const [whole, setWhole] = useState(false);
+  /** The part of the tile that the picture takes, so that no face is cut off. */
+  const [part, setPart] = useState({ width: 1, height: 1 });
   const pub = participant.getTrackPublication(Track.Source.Camera);
   const track = pub?.track && !pub.isMuted ? pub.track : null;
   const micPub = participant.getTrackPublication(Track.Source.Microphone);
@@ -58,9 +63,8 @@ export function Tile({
     track.attach(el);
     const fit = () => {
       if (!el.videoWidth || !frame.clientHeight) return;
-      const video = el.videoWidth / el.videoHeight;
-      const tile = frame.clientWidth / frame.clientHeight;
-      setWhole(video < 1 !== tile < 1 && Math.max(video / tile, tile / video) > 1.5);
+      const next = fitVideo(el.videoWidth / el.videoHeight, frame.clientWidth / frame.clientHeight);
+      setPart((p) => (p.width === next.width && p.height === next.height ? p : next));
     };
     el.addEventListener("loadedmetadata", fit);
     el.addEventListener("resize", fit);
@@ -77,19 +81,23 @@ export function Tile({
   return (
     <div
       ref={box}
-      className="relative size-full min-h-0 overflow-hidden rounded-lg bg-[#303338]"
+      className={`relative size-full min-h-0 overflow-hidden rounded-lg ${track && part.width * part.height < 0.99 ? "bg-[#111214]" : "bg-[#303338]"}`}
       data-testid="tile"
     >
       {track ? (
-        <video
-          ref={videoRef}
-          className={`size-full ${whole ? "object-contain" : "object-cover"} ${participant.isLocal ? "-scale-x-100" : ""}`}
-          muted
-          playsInline
-        />
-      ) : (
         <div className="grid size-full place-items-center">
-          <CallAvatar participant={participant} size={small ? 40 : 88} />
+          <video
+            ref={videoRef}
+            // Heads are near the top, so what has to go goes mostly from the bottom.
+            className={`object-cover object-[50%_20%] ${participant.isLocal && !facesAway(track) ? "-scale-x-100" : ""}`}
+            style={{ width: `${part.width * 100}%`, height: `${part.height * 100}%` }}
+            muted
+            playsInline
+          />
+        </div>
+      ) : (
+        <div className="grid size-full place-items-center" style={{ containerType: "size" }}>
+          <CallAvatar participant={participant} size="clamp(2.25rem, 40cqmin, 10rem)" />
         </div>
       )}
       {participant.isSpeaking ? (

@@ -46,7 +46,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <>
       <header className="border-b border-border-subtle">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center px-5">
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center px-5 flat:h-10">
           <Link href="/" aria-label="Connect home" className="rounded-md">
             <Logo />
           </Link>
@@ -319,7 +319,7 @@ export function CallApp(props: {
     <Frame>
       <PreJoin
         title={props.other ? `Call with ${props.other.name}` : props.title}
-        hostName={props.other ? null : props.hostName}
+        hostName={props.other || props.isHost ? null : props.hostName}
         isGuest={props.isGuest}
         defaultName={props.defaultName}
         recordingBy={props.recordingBy}

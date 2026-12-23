@@ -2,13 +2,15 @@
 import { leftBoard } from "./fresh-pictures";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState, useTransition } from "react";
+import { startTransition, useCallback, useRef, useState, useTransition } from "react";
 import { AppIcon } from "@/components/app/icons";
 import { Menu, MenuButton } from "@/components/app/nav";
-import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/app/avatar";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   deleteBoardAction,
   renameBoardAction,
+  giveBoardAction,
   setLinkAccessAction,
   setMemberRoleAction,
   setViewersCanExportAction,
@@ -30,11 +32,15 @@ export interface BoardPageProps {
   userName: string;
   meetingTitle: string | null;
   link: string;
+  /** The homework, assignment or class this belongs to. */
+  place: { href: string; name: string; work: boolean } | null;
   /** Owner only. */
   sharing: {
     linkAccess: "none" | "view" | "edit";
     viewersCanExport: boolean;
-    members: { id: string; name: string; role: string | null }[];
+    members: { id: string; name: string; role: string | null; direct: boolean }[];
+    /** People who can be given the board with one press. */
+    people: { id: string; name: string }[];
   } | null;
   versions: { id: string; kind: string; label: string | null; createdAt: string }[] | null;
   timeZone: string;
@@ -50,6 +56,8 @@ export function BoardPage(props: BoardPageProps) {
   const [busy, setBusy] = useState(false);
   const handle = useRef<WhiteboardHandle | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  /** A student at work on it for an assignment goes back there when it is done. */
+  const homework = props.place?.work && !props.locked ? props.place : null;
   const canDraw = props.role !== "viewer" && !props.locked;
 
   const onReady = useCallback((h: WhiteboardHandle | null) => {
@@ -123,6 +131,13 @@ export function BoardPage(props: BoardPageProps) {
     router.refresh();
   }
 
+  function deleteBoard() {
+    const sure = window.confirm(
+      "Delete this whiteboard for everyone? Its versions are deleted too. This cannot be undone.",
+    );
+    if (sure) startTransition(() => deleteBoardAction(props.boardId));
+  }
+
   const download = (kind: "png" | "svg") => {
     if (handle.current) void exportBoard(handle.current.api, props.title, kind);
   };
@@ -131,12 +146,14 @@ export function BoardPage(props: BoardPageProps) {
     <div className="flex h-dvh flex-col">
       <header className="relative z-30 flex h-15 shrink-0 items-center gap-2 border-b border-border-subtle bg-bg px-2 sm:gap-3 sm:px-3">
         <Link
-          href="/boards"
+          href={props.place?.href ?? "/boards"}
           onClick={leftBoard}
           className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md px-2 font-medium text-text-2 hover:bg-surface"
         >
           <AppIcon name="chevronLeft" size={20} />
-          <span className="max-sm:sr-only">Whiteboards</span>
+          <span className="max-w-48 truncate max-sm:sr-only">
+            {props.place?.name ?? "Whiteboards"}
+          </span>
         </Link>
         <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
           <Title boardId={props.boardId} title={props.title} canRename={props.role === "owner"} />
@@ -150,12 +167,22 @@ export function BoardPage(props: BoardPageProps) {
         </div>
         {props.sharing ? (
           <Button
+            variant={homework ? "secondary" : "primary"}
             aria-expanded={panel === "share"}
             onClick={() => setPanel(panel === "share" ? null : "share")}
             className="h-11"
           >
             Share
           </Button>
+        ) : null}
+        {homework ? (
+          <Link
+            href={homework.href}
+            onClick={leftBoard}
+            className={buttonVariants({ className: "h-11" })}
+          >
+            Done
+          </Link>
         ) : null}
         {canDraw || props.canExport || props.role !== "owner" ? (
           <Menu
@@ -191,6 +218,11 @@ export function BoardPage(props: BoardPageProps) {
                 Block or report someone
               </MenuButton>
             )}
+            {props.sharing && !props.locked ? (
+              <MenuButton onClick={deleteBoard}>
+                <span className="text-danger">Delete whiteboard</span>
+              </MenuButton>
+            ) : null}
           </Menu>
         ) : null}
         <input
@@ -251,7 +283,6 @@ export function BoardPage(props: BoardPageProps) {
             boardId={props.boardId}
             link={props.link}
             sharing={props.sharing}
-            canDelete={!props.locked}
             onClose={() => setPanel(null)}
           />
         ) : null}
@@ -340,20 +371,51 @@ function SharePanel({
   boardId,
   link,
   sharing,
-  canDelete,
   onClose,
 }: {
   boardId: string;
   link: string;
   sharing: NonNullable<BoardPageProps["sharing"]>;
-  canDelete: boolean;
   onClose: () => void;
 }) {
   const [pending, start] = useTransition();
   const [copied, setCopied] = useState(false);
+  const [given, setGiven] = useState<string | null>(null);
   const router = useRouter();
   return (
     <PanelFrame title="Share" onClose={onClose}>
+      {sharing.people.length > 0 ? (
+        <div className="space-y-1">
+          <h3 className="font-medium">Draw together with</h3>
+          <ul>
+            {sharing.people.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() =>
+                    start(async () => {
+                      const r = await giveBoardAction(boardId, p.id);
+                      setGiven(
+                        r.error ?? `${p.name} can draw here now, and has a message from you.`,
+                      );
+                      router.refresh();
+                    })
+                  }
+                  className="-mx-2 flex min-h-12 w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 text-left text-base hover:bg-surface"
+                >
+                  <Avatar id={p.id} name={p.name} size={32} />
+                  <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                  <span className="text-sm font-medium text-accent">Share</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <p role="status" className="empty:hidden">
+        {given}
+      </p>
       <div className="space-y-2">
         <label htmlFor="link-access" className="font-medium">
           Link sharing
@@ -412,9 +474,9 @@ function SharePanel({
         <span>Viewers can download the board as an image</span>
       </label>
       <div className="space-y-2">
-        <h3 className="font-medium">People who opened the link</h3>
+        <h3 className="font-medium">People on this whiteboard</h3>
         {sharing.members.length === 0 ? (
-          <p className="text-text-2">Nobody yet.</p>
+          <p className="text-text-2">Only you.</p>
         ) : (
           <ul className="divide-y divide-border-subtle">
             {sharing.members.map((m) => (
@@ -425,7 +487,7 @@ function SharePanel({
                 </label>
                 <select
                   id={`role-${m.id}`}
-                  value={m.role ?? "link"}
+                  value={m.role ?? (m.direct ? "editor" : "link")}
                   disabled={pending}
                   onChange={(e) =>
                     start(async () => {
@@ -435,7 +497,7 @@ function SharePanel({
                   }
                   className="h-9 w-full rounded-md border border-border-strong bg-raised px-2"
                 >
-                  <option value="link">Same as the link</option>
+                  {m.direct ? null : <option value="link">Same as the link</option>}
                   <option value="editor">Can draw</option>
                   <option value="viewer">Can view</option>
                   <option value="removed">Removed</option>
@@ -445,26 +507,6 @@ function SharePanel({
           </ul>
         )}
       </div>
-      {canDelete ? (
-        <div className="border-t border-border-subtle pt-4">
-          <Button
-            size="sm"
-            variant="danger"
-            disabled={pending}
-            onClick={() => {
-              if (
-                window.confirm(
-                  "Delete this board for everyone? Its versions are deleted too. This cannot be undone.",
-                )
-              ) {
-                start(() => deleteBoardAction(boardId));
-              }
-            }}
-          >
-            Delete board
-          </Button>
-        </div>
-      ) : null}
     </PanelFrame>
   );
 }

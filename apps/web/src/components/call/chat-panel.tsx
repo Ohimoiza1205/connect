@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { linkify } from "@/lib/linkify";
 import { CallIcon } from "./icons";
 
 export type ChatLine = {
@@ -34,7 +35,7 @@ export function ChatPanel({
         role="log"
         aria-label="Messages"
       >
-        <p className="text-xs text-[#9aa0a6]">
+        <p className="text-sm text-[#9aa0a6]">
           Messages are only seen by people in the call and are not saved after it ends.
         </p>
         {lines.map((l) =>
@@ -44,11 +45,27 @@ export function ChatPanel({
             </p>
           ) : (
             <div key={l.id}>
-              <p className="text-xs">
+              <p className="text-sm">
                 <span className="font-semibold">{l.from}</span>{" "}
                 <span className="text-[#9aa0a6]">{time.format(l.at)}</span>
               </p>
-              <p className="text-sm break-words whitespace-pre-wrap text-[#dadce0]">{l.text}</p>
+              <p className="break-words whitespace-pre-wrap">
+                {linkify(l.text).map((t, i) =>
+                  t.href ? (
+                    <a
+                      key={i}
+                      href={t.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="break-all text-[#8ab4f8] underline underline-offset-2"
+                    >
+                      {t.text}
+                    </a>
+                  ) : (
+                    t.text
+                  ),
+                )}
+              </p>
             </div>
           ),
         )}
@@ -75,14 +92,14 @@ export function ChatPanel({
           onChange={(e) => setText(e.target.value)}
           maxLength={2000}
           placeholder="Send a message to everyone"
-          className="h-10 min-w-0 flex-1 rounded-md border border-[#44474c] bg-[#1b1c1f] px-3 text-sm text-white placeholder:text-[#9aa0a6]"
+          className="h-12 min-w-0 flex-1 rounded-md border border-[#5f6368] bg-[#1b1c1f] px-3 text-base text-white placeholder:text-[#9aa0a6]"
         />
         <button
           type="submit"
           aria-label="Send"
-          className="grid size-10 place-items-center rounded-md text-[#bdc1c6] hover:bg-white/10"
+          className="grid size-12 place-items-center rounded-md text-[#bdc1c6] hover:bg-white/10"
         >
-          <CallIcon name="send" size={18} />
+          <CallIcon name="send" size={22} />
         </button>
       </form>
     </>

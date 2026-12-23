@@ -359,6 +359,7 @@ export interface UpcomingMeeting {
   hostId: string;
   hostName: string;
   inviteCount: number;
+  breakoutCount: number;
 }
 
 /**
@@ -434,6 +435,7 @@ export async function upcomingFor(
       hostId: m.hostId,
       hostName: m.host.name,
       inviteCount: invites.get(m.id) ?? 0,
+      breakoutCount: m.breakoutCount,
     });
   }
   return out.sort((a, b) => a.start.getTime() - b.start.getTime());

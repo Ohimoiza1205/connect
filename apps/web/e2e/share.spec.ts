@@ -69,7 +69,7 @@ test("people share their screen, draw on it, and the host controls who may share
 
   // The guest shares; everyone sees it on the stage.
   await guest.getByRole("button", { name: "Share screen" }).click();
-  await expect(guest.getByText("You are presenting to everyone")).toBeVisible();
+  await expect(guest.getByText("You are sharing your screen")).toBeVisible();
   await expect(host.getByRole("region", { name: "Shared screen" })).toContainText(
     "Pia Guest (Guest) is presenting",
     { timeout: 20_000 },
@@ -118,7 +118,10 @@ test("people share their screen, draw on it, and the host controls who may share
     "Sara Host is presenting",
     { timeout: 20_000 },
   );
-  await host.getByRole("button", { name: "Stop presenting" }).click();
+  await host
+    .getByRole("region", { name: "Shared screen" })
+    .getByRole("button", { name: "Stop sharing" })
+    .click();
   await expect(guest.getByRole("region", { name: "Shared screen" })).toHaveCount(0, {
     timeout: 15_000,
   });

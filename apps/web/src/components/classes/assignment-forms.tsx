@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
 import { ActionForm, type FormResult } from "./action-form";
@@ -8,27 +9,28 @@ type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
 const area =
   "w-full rounded-lg border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20";
 
-/** Create or edit an assignment (ASG-01). The due time is read in the teacher's time zone. */
-export function AssignmentForm({
-  action,
-  submitLabel,
+type Defaults = {
+  title: string;
+  instructions: string;
+  points: string;
+  dueDate: string;
+  dueTime: string;
+  allowLate: boolean;
+};
+
+/** What an assignment says (ASG-01). The due time is read in the teacher's time zone. */
+export function AssignmentFields({
   timeZone,
   defaults,
+  children,
 }: {
-  action: Action;
-  submitLabel: string;
   timeZone: string;
-  defaults?: {
-    title: string;
-    instructions: string;
-    points: string;
-    dueDate: string;
-    dueTime: string;
-    allowLate: boolean;
-  };
+  defaults?: Defaults;
+  /** What is attached, under the instructions. */
+  children?: ReactNode;
 }) {
   return (
-    <ActionForm action={action} className="max-w-xl space-y-4" resetOnSuccess={false}>
+    <>
       <Field label="Title" htmlFor="title">
         <TextInput
           id="title"
@@ -48,6 +50,7 @@ export function AssignmentForm({
           defaultValue={defaults?.instructions}
         />
       </Field>
+      {children}
       <Field label="Points" htmlFor="points" hint="Leave empty for work that is not graded.">
         <TextInput
           id="points"
@@ -90,7 +93,41 @@ export function AssignmentForm({
           Accept work after the due time (marked late)
         </label>
       </fieldset>
+    </>
+  );
+}
+
+/** Changes an assignment. */
+export function AssignmentForm({
+  action,
+  submitLabel,
+  timeZone,
+  defaults,
+}: {
+  action: Action;
+  submitLabel: string;
+  timeZone: string;
+  defaults?: Defaults;
+}) {
+  return (
+    <ActionForm action={action} className="max-w-xl space-y-4" resetOnSuccess={false}>
+      <AssignmentFields timeZone={timeZone} defaults={defaults} />
       <Button type="submit">{submitLabel}</Button>
+    </ActionForm>
+  );
+}
+
+/** Gives work that was saved for later to the class. */
+export function AssignForm({ action }: { action: () => Promise<FormResult> }) {
+  return (
+    <ActionForm
+      action={action}
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-warning-subtle p-4"
+    >
+      <p className="min-w-0 flex-1 basis-52 font-medium">Your class does not see this yet.</p>
+      <Button type="submit" size="lg">
+        Assign
+      </Button>
     </ActionForm>
   );
 }

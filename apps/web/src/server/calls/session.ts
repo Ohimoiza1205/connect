@@ -14,7 +14,7 @@ import { allRooms } from "./rules";
 export const SESSION_GAP_MS = 15 * 60_000;
 
 /** Whether anyone is in the call. "Yes" when nobody can tell: a live session is never forgotten. */
-async function occupied(m: Pick<Meeting, "id" | "breakoutCount">): Promise<boolean> {
+export async function occupied(m: Pick<Meeting, "id" | "breakoutCount">): Promise<boolean> {
   const rooms = roomService();
   if (!rooms) return true;
   try {
@@ -60,18 +60,18 @@ export async function closeSession(
       meetingId,
       OR: [{ state: "removed" }, { askFirst: true, state: { in: ["waiting", "denied"] } }],
     },
-    data: { state: "ask", askFirst: true, breakout: null, talkAllowed: false },
+    data: { state: "ask", askFirst: true, breakout: null, talkAllowed: false, handAt: null },
   });
   // People with an account keep a record that they were there; everyone else is forgotten.
   await tx.$executeRaw`
     UPDATE meeting_attendee
-    SET state = 'ended', breakout = NULL, "talkAllowed" = false,
+    SET state = 'ended', breakout = NULL, "talkAllowed" = false, "handAt" = NULL,
         "updatedAt" = COALESCE(${lastLive}::timestamp, "updatedAt")
     WHERE "meetingId" = ${meetingId} AND state = 'admitted' AND "userId" IS NOT NULL`;
   // Someone who only knocked this time keeps the days they were here before, up to the last one.
   await tx.$executeRaw`
     UPDATE meeting_attendee a
-    SET state = 'ended', breakout = NULL, "talkAllowed" = false,
+    SET state = 'ended', breakout = NULL, "talkAllowed" = false, "handAt" = NULL,
         "updatedAt" = LEAST(a."updatedAt", v.last + interval '1 day')
     FROM (
       SELECT "userId", max(day)::timestamp AS last

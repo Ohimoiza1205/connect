@@ -3,7 +3,7 @@ import { HocuspocusProvider } from "@hocuspocus/provider";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import * as Y from "yjs";
-import { createCollabServer } from "./server.ts";
+import { createCollabServer, withoutErasedPictures } from "./server.ts";
 import { memoryStore } from "./store.ts";
 import type { BoardTicket } from "./token.ts";
 
@@ -212,5 +212,20 @@ describe("whiteboard sync server", () => {
     });
     expect((await fetch(`${http}/internal/stats?ts=${ts}&mac=00`)).status).toBe(403);
     expect((await fetch(`${http}/other`)).status).toBe(404);
+  });
+
+  it("does not save pictures that were taken off the board", () => {
+    const doc = new Y.Doc();
+    const assets = doc.getMap("assets");
+    assets.set("on", { dataURL: "ON".repeat(400) });
+    assets.set("off", { dataURL: "OFF".repeat(400) });
+    const entry = new Y.Map();
+    entry.set("el", { id: "a", fileId: "on" });
+    doc.getArray("elements").push([entry]);
+    const text = Buffer.from(withoutErasedPictures(doc)).toString("latin1");
+    expect(text).toContain("ONON");
+    expect(text).not.toContain("OFFOFF");
+    // Whoever has the board open can still undo.
+    expect(assets.has("off")).toBe(true);
   });
 });

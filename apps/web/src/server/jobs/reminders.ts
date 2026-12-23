@@ -103,6 +103,7 @@ export async function runReminders(now = new Date()) {
 
   const dueSoon = await prisma.assignment.findMany({
     where: {
+      publishedAt: { not: null },
       dueAt: { gt: now, lte: new Date(now.getTime() + DUE_LEAD_HOURS * 3_600_000) },
       classroom: { archivedAt: null },
     },

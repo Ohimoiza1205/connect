@@ -199,7 +199,16 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
         assignment: {
           select: { title: true, points: true, classroom: { select: { name: true } } },
         },
-        items: { select: { kind: true, title: true, url: true, file: { select: { name: true } } } },
+        items: {
+          select: {
+            kind: true,
+            title: true,
+            url: true,
+            file: { select: { name: true } },
+            // What teachers wrote on it and gave back. Their unfinished notes are not here.
+            marks: { select: { returned: true } },
+          },
+        },
         comments: {
           select: { body: true, createdAt: true, author: { select: { name: true } } },
           orderBy: { createdAt: "asc" },

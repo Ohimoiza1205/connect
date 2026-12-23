@@ -18,7 +18,6 @@ import type { Awareness } from "y-protocols/awareness";
 import {
   applyAssetOperations,
   applyElementOperations,
-  getDeltaOperationsForAssets,
   getDeltaOperationsForElements,
   knownElements,
   sameElements,
@@ -61,7 +60,6 @@ export class ExcalidrawBinding {
   private subscriptions: (() => void)[] = [];
   private collaborators = new Map<SocketId, Collaborator>();
   private lastKnownElements: KnownElement[] = [];
-  private lastKnownFileIds = new Set<string>();
   private readonly readOnly: boolean;
   private readonly captureNever: BindingOptions["captureNever"];
   readonly undoManager?: Y.UndoManager;
@@ -86,11 +84,14 @@ export class ExcalidrawBinding {
             this.lastKnownElements = res.lastKnownElements;
             applyElementOperations(this.yElements, res.operations, this);
           }
-          // Files are only ever added. A file missing locally (not loaded yet, or its image was
-          // deleted and may come back with undo) must not delete it for everyone.
-          const assets = getDeltaOperationsForAssets(this.lastKnownFileIds, files);
-          const added = assets.operations.filter((op) => op.type === "append");
-          for (const id of assets.lastKnownFileIds) this.lastKnownFileIds.add(id);
+          // Files are only ever added, and only for pictures on the board. A file missing locally
+          // (not loaded yet) must not delete it for everyone, and one that was taken off and
+          // comes back with undo is given again, because it was not saved while it was off.
+          const added = elements.flatMap((el) => {
+            const id = el.type === "image" && !el.isDeleted ? el.fileId : null;
+            const asset = id && !this.yAssets.has(id) ? files[id] : undefined;
+            return id && asset ? [{ type: "append" as const, id, asset }] : [];
+          });
           if (added.length > 0) applyAssetOperations(this.yAssets, added, this);
         }
         this.awareness?.setLocalStateField("selectedElementIds", state.selectedElementIds);
@@ -158,7 +159,6 @@ export class ExcalidrawBinding {
       captureUpdate: this.captureNever,
     });
     const files = [...this.yAssets.values()];
-    this.lastKnownFileIds = new Set(files.map((f) => f.id));
     if (files.length > 0) this.api.addFiles(files);
 
     if (this.awareness) {

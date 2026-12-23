@@ -122,7 +122,7 @@ test("a block closes every private way, and nobody is told", async ({ browser })
   await message(adult, child, "Just joking");
   await child.page.goto(talk);
   await expect(
-    child.page.getByRole("region", { name: "Messages" }).getByText("Send me a photo"),
+    child.page.getByRole("paragraph").filter({ hasText: "Send me a photo" }),
   ).toBeVisible();
   await sql(
     `UPDATE direct_message SET body = NULL, "deletedAt" = now() AT TIME ZONE 'UTC'
@@ -249,6 +249,7 @@ test("anyone in a call can report, also a guest, and staff see where it was", as
 }, info) => {
   test.skip(!process.env.LIVEKIT_URL, "needs a LiveKit server (LIVEKIT_URL)");
   const host = await person(browser, "Mona Host");
+  const words = `Shouting at everyone ${Date.now()}`;
   await host.page.getByRole("button", { name: "New meeting" }).click();
   await expect(host.page).toHaveURL(/\/m\/[a-z-]+$/);
   const link = host.page.url();
@@ -271,7 +272,7 @@ test("anyone in a call can report, also a guest, and staff see where it was", as
   await guest.getByRole("button", { name: "Send report" }).click();
   await expect(guest.getByText("Choose what is wrong.")).toBeVisible();
   await guest.getByLabel("Bullying or harassment").check();
-  await guest.getByLabel(/^What happened/).fill("Shouting at everyone");
+  await guest.getByLabel(/^What happened/).fill(words);
   await guest.getByRole("button", { name: "Send report" }).click();
   await expect(guest.getByText(/Your report was sent to the Connect team/)).toBeVisible();
 
@@ -297,7 +298,7 @@ test("anyone in a call can report, also a guest, and staff see where it was", as
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
   await joinFromInvite(page, await ownerInvitePath(testEmail("safetyowner")), "Orla Owner");
   await page.goto("/admin/reports");
-  await expect(page.getByText("Shouting at everyone")).toBeVisible();
+  await expect(page.getByText(words)).toBeVisible();
   await expect(page.getByText("Guest, age not known").first()).toBeVisible();
   await expect(page.getByText(/^They met here: Meeting: /).first()).toBeVisible();
 });

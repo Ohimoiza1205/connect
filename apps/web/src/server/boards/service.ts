@@ -1,6 +1,7 @@
 import "server-only";
 import { blockBetween } from "../messages/service";
 import { randomUUID } from "node:crypto";
+import { withoutErased } from "@connect/whiteboard-sync";
 import * as Y from "yjs";
 import type { Board, Prisma } from "@/generated/prisma/client";
 import { db } from "../db";
@@ -59,8 +60,8 @@ export async function listBoards(userId: string): Promise<BoardListItem[]> {
       where: {
         userId,
         OR: [{ role: null }, { role: { not: "removed" } }],
+        AND: { OR: [{ direct: true }, { board: { linkAccess: { not: "none" } } }] },
         board: {
-          linkAccess: { not: "none" },
           owner: {
             blocking: { none: { blockedId: userId } },
             blockedBy: { none: { blockerId: userId } },
@@ -89,7 +90,7 @@ export async function listBoards(userId: string): Promise<BoardListItem[]> {
   return [
     ...own.map((b) => item(b, "owner")),
     ...shared.flatMap((m) => {
-      const role = roleOf(m.board, userId, m.role);
+      const role = roleOf(m.board, userId, m);
       return role ? [item(m.board, role)] : [];
     }),
   ];
@@ -190,28 +191,35 @@ export async function copyBoard(boardId: string, userId: string, title?: string)
     });
     if (!drawing) return null;
   }
+  // A copy is given to other people: a picture that was taken off the board is not in it.
+  const state = Buffer.from(withoutErased(drawing.state));
   return prisma.board.create({
     data: {
       id: randomUUID(),
       ownerId: userId,
       title: cleanTitle(title ?? from.title),
-      ...drawing,
+      state,
+      sizeBytes: state.length,
       editedAt: new Date(),
     },
     select: { id: true, title: true },
   });
 }
 
+/** What a block does to a share by name or by link. */
+const SHUT = { role: "removed", direct: false };
+
 function roleOf(
   board: Pick<Board, "meetingId" | "ownerId" | "linkAccess">,
   userId: string,
-  memberRole: string | null,
+  member: { role: string | null; direct: boolean } | null,
   classRole: "teacher" | "student" | "reviewer" | null = null,
 ): BoardRole | null {
   if (board.meetingId) return board.ownerId === userId ? "owner" : null;
   return boardRoleFor({
     isOwner: board.ownerId === userId,
-    memberRole: (memberRole as "editor" | "viewer" | "removed" | null) ?? null,
+    memberRole: (member?.role as "editor" | "viewer" | "removed" | null) ?? null,
+    direct: member?.direct ?? false,
     linkAccess: board.linkAccess as LinkAccess,
     classRole,
   });
@@ -235,6 +243,18 @@ async function classRoleForBoard(
           { assignments: { some: { attachments: { some: { boardId } } } } },
         ],
       },
+      // Students get what is attached to work once the work is assigned.
+      OR: [
+        { role: { not: "student" } },
+        { classroom: { materials: { some: { boardId } } } },
+        {
+          classroom: {
+            assignments: {
+              some: { publishedAt: { not: null }, attachments: { some: { boardId } } },
+            },
+          },
+        },
+      ],
     },
     select: { role: true, classroom: { select: { archivedAt: true } } },
     take: 50,
@@ -242,28 +262,20 @@ async function classRoleForBoard(
   // Teachers edit while the class is active; in an archived class everyone only views.
   if (memberships.some((m) => m.role !== "student" && !m.classroom.archivedAt)) return "teacher";
   if (memberships.length > 0) return "student";
-  const reviewing = await db().classMember.count({
-    where: {
-      userId,
-      state: "active",
-      role: { not: "student" },
-      classroom: {
-        assignments: {
-          // Teachers see work once it is turned in, never while the student is still on it.
-          some: {
-            submissions: {
-              some: {
-                state: { not: "draft" },
-                turnedInAt: { not: null },
-                items: { some: { boardId } },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-  return reviewing > 0 ? "reviewer" : null;
+  // Teachers see work once it is turned in, never while the student is still on it, and only of
+  // the students they have now.
+  const reviewing = await db().$queryRaw<unknown[]>`
+    SELECT 1
+    FROM "submission_item" i
+    JOIN "submission" s ON s.id = i."submissionId" AND s.state <> 'draft' AND s."turnedInAt" IS NOT NULL
+    JOIN "assignment" a ON a.id = s."assignmentId"
+    JOIN "class_member" t
+      ON t."classId" = a."classId" AND t."userId" = ${userId} AND t.state = 'active' AND t.role <> 'student'
+    JOIN "class_member" m
+      ON m."classId" = a."classId" AND m."userId" = s."studentId" AND m.state = 'active' AND m.role = 'student'
+    WHERE i."boardId" = ${boardId}
+    LIMIT 1`;
+  return reviewing.length > 0 ? "reviewer" : null;
 }
 
 /**
@@ -287,7 +299,7 @@ export async function openBoard(
   });
   // A block closes what the two share by link or by name. A class's board stays: a block must not
   // shut a student out of their lesson (D-063). Unblocking brings the access back by itself.
-  const given = (await blockBetween(board.ownerId, user.id)) ? "removed" : (member?.role ?? null);
+  const given = (await blockBetween(board.ownerId, user.id)) ? SHUT : member;
   const viaLink = roleOf(board, user.id, given);
   const classRole = await classRoleForBoard(boardId, user.id);
   const role = roleOf(board, user.id, given, classRole);
@@ -379,9 +391,9 @@ export async function boardAccessNow(
     if (guest) return "none";
     const member = await prisma.boardMember.findUnique({
       where: { boardId_userId: { boardId, userId: subject } },
-      select: { role: true },
+      select: { role: true, direct: true },
     });
-    const given = (await blockBetween(board.ownerId, subject)) ? "removed" : (member?.role ?? null);
+    const given = (await blockBetween(board.ownerId, subject)) ? SHUT : member;
     role = roleOf(board, subject, given, await classRoleForBoard(boardId, subject));
   }
   if (!role) return "none";
@@ -419,6 +431,73 @@ export async function setMemberRole(
   });
   if (res.count > 0) await closeBoardConnections(boardId);
   return res.count > 0;
+}
+
+/** Gives the board to one person by name: they can draw on it, whatever the link says. */
+export async function giveBoard(boardId: string, userId: string) {
+  await db().boardMember.upsert({
+    where: { boardId_userId: { boardId, userId } },
+    create: { id: randomUUID(), boardId, userId, role: "editor", direct: true },
+    update: { role: "editor", direct: true },
+  });
+  await closeBoardConnections(boardId);
+}
+
+/**
+ * Where a board belongs for this person: the homework it is part of, the assignment it came with
+ * or the class's materials. The way back from it goes there.
+ */
+export async function boardPlace(
+  boardId: string,
+  userId: string,
+): Promise<{ href: string; name: string; work: boolean } | null> {
+  const prisma = db();
+  const [work, attached, material] = await Promise.all([
+    prisma.submissionItem.findFirst({
+      where: {
+        boardId,
+        submission: {
+          studentId: userId,
+          assignment: { classroom: { members: { some: { userId, state: "active" } } } },
+        },
+      },
+      select: { submission: { select: { assignment: true } } },
+    }),
+    prisma.assignmentAttachment.findFirst({
+      where: {
+        boardId,
+        assignment: {
+          OR: [
+            {
+              publishedAt: { not: null },
+              classroom: { members: { some: { userId, state: "active" } } },
+            },
+            {
+              classroom: {
+                members: { some: { userId, state: "active", role: { not: "student" } } },
+              },
+            },
+          ],
+        },
+      },
+      select: { assignment: true },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.classMaterial.findFirst({
+      where: { boardId, classroom: { members: { some: { userId, state: "active" } } } },
+      select: { classroom: { select: { id: true, name: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
+  const a = work?.submission.assignment ?? attached?.assignment;
+  if (a)
+    return {
+      href: `/classes/${a.classId}/assignments/${a.id}`,
+      name: a.title,
+      work: Boolean(work),
+    };
+  const c = material?.classroom;
+  return c ? { href: `/classes/${c.id}/classwork`, name: c.name, work: false } : null;
 }
 
 export async function boardMembers(boardId: string) {

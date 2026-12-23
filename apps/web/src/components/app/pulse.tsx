@@ -96,22 +96,24 @@ export function usePulse() {
 }
 
 /**
- * Refreshes the page's data when a message arrives in any of the person's conversations. Waits
+ * Refreshes the page's data when a message arrives in any of the person's conversations, or a call
+ * begins or is over. Waits
  * until the page is on screen, because showing a conversation also marks it as read.
  */
 export function RefreshOnMessage() {
   const refreshPage = useQuietRefresh();
-  const { messagesAt } = usePulse();
-  const last = useRef(messagesAt);
+  const { messagesAt, call } = usePulse();
+  const news = `${messagesAt} ${call?.id ?? ""}`;
+  const last = useRef(news);
   useEffect(() => {
     const refresh = () => {
-      if (document.visibilityState !== "visible" || last.current === messagesAt) return;
-      last.current = messagesAt;
+      if (document.visibilityState !== "visible" || last.current === news) return;
+      last.current = news;
       refreshPage();
     };
     refresh();
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
-  }, [messagesAt, refreshPage]);
+  }, [news, refreshPage]);
   return null;
 }

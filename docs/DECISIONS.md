@@ -616,6 +616,24 @@ Architecture and product decision records. Newest decisions take precedence over
 
 **Rejected.** Sentry and similar (another company receives data about children, and session details are hard to keep out). Keeping the message or the full trace (they hold names and typed words). Counting people affected (needs an identity). Reports about slow pages (no question of the owner that they would answer yet).
 
+### D-063: Blocking, reporting and removing people have to hold
+
+**Problem.** Two reviewers tried to get past each of these and did so 13 times. A student removed from a class came back with the same code a second later. A blocked adult still reached a child through a class invitation with words in the class name, a changed meeting, a whiteboard link, or the room of an old call. Somebody in a call who was being shouted at had no way to report it. What a sender deleted was missing from the report.
+
+**Decision.**
+
+1. **Removed stays removed.** A class remembers who was removed (`class_removal`). The code and the link only let them ask; a teacher sees "Was removed from this class on ..." beside the request. Invitations from before the removal, and those a removed co-teacher sent, no longer work. Leaving on your own is not a removal.
+2. **A block closes every private way between two people:** messages, calls (also one that is running and rooms of earlier ones), class invitations, meetings by name, and whiteboards by link or by name. Classes and group meetings stay: a block must not shut a student out of a lesson, and must not be a tool to shut someone else out. Unblocking brings shared whiteboards back by itself.
+3. **Nobody is told.** One sentence for every refusal: "You can't message or call this person on Connect." It is the same for a block, for someone under 18 and for an account that is gone. An invitation to someone who blocked you counts as sent.
+4. **Everyone you meet can be reported:** from the call (guests too, about guests too), and at `/report`, which lists only people you share a class, meeting, conversation or whiteboard with. Someone else can be named in words.
+5. **A report holds** the last 30 messages of the reported person if the reporter agrees, where they met, and for guests the name they used. A deleted message shows as "(deleted by the sender, time)", without its words. Reports by guests count as urgent, because their age is unknown.
+6. **Signing out a device means it:** the call and the whiteboard on it end too.
+7. **Under 12:** the answer to "too young" is no longer another birthday. A cookie without a name or date stops new accounts in that browser for a day. A parent's address that leads to the child's own mailbox (`name+mum@`, dots in Gmail) is refused.
+
+**Rejected.** Telling people that they are blocked (retaliation). A block that takes both out of shared classes (a pupil could remove another from a lesson). Staff reading the conversation themselves (no undisclosed surveillance: only what a reporter sends). Automatic suspension after some number of reports (a class could do that to one child).
+
+**Known limits.** A second account with another address is a new person. A teacher who approves by hand sees a name, not an identity. Whether deleted messages may be kept for reports is D-OPEN-18.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |
@@ -627,6 +645,9 @@ Architecture and product decision records. Newest decisions take precedence over
 | D-OPEN-12 | Native mobile and desktop apps | Web-first; revisit after beta |
 | D-OPEN-15 | Buy a domain (connect.study or joinconnect.org were available) | Not yet; use a free subdomain under D-011 |
 | D-OPEN-17 | May adults email meeting invitations to people under 18 they share no class with? | Allowed today, as in any calendar; direct messages and calls between them are blocked. Consider sending such invitations to the parent for 12-year-olds |
+| D-OPEN-18 | Keep the words of a deleted message for 30 days, hidden from everyone, only for a report? | Yes before children use Connect, after legal review and a line in the privacy policy. Not built: today the words are gone at once |
+| D-OPEN-19 | Should new classes ask a teacher to approve everyone who joins? | Consider it for classes with people under 18. Today the teacher can turn it on; it is off for a new class |
+| D-OPEN-20 | Who looks at urgent reports when the owner is asleep or away? | Name a second person before the beta, or state plainly how long an answer can take |
 | D-OPEN-14 | Whether and how a Pro plan exists | Defer until after private beta; if added, only for costly extra capacity or voluntary support |
 
 Resolved: D-OPEN-05 and D-OPEN-10 (D-023), D-OPEN-01 (D-010), D-OPEN-04 (D-017), D-OPEN-02 and D-OPEN-09 (D-011), D-OPEN-06 (D-012), D-OPEN-13 (D-013).
