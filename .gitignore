@@ -24,3 +24,8 @@ apps/web/public/vendor/pdfjs/
 
 # Production database backups (deploy/compose.yml)
 deploy/backups/
+# The version that deploy/update.sh goes back to
+deploy/.previous-version
+
+# Copies made by e2e/update.spec.ts
+.next-version-*/

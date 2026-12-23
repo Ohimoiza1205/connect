@@ -5,6 +5,7 @@
 #
 #   backup.sh            run for ever
 #   backup.sh once       one backup and one test restore, then exit (0 when both worked)
+#   backup.sh now        one backup, then exit (deploy/update.sh does this first)
 set -u
 # The copies hold everything: only this user may read them.
 umask 077
@@ -82,6 +83,10 @@ restore_check() {
   fi
 }
 
+if [ "${1:-}" = "now" ]; then
+  backup
+  exit $?
+fi
 if [ "${1:-}" = "once" ]; then
   backup && restore_check
   exit $?

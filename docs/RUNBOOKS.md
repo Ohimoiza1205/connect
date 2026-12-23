@@ -112,3 +112,22 @@ docker compose -f deploy/compose.yml --env-file deploy/.env exec web npm run adm
 ```
 
 Open the link it prints and set up the authenticator again. The link signs you in by itself, without an emailed code. It opens Admin to whoever has it, so do not send it to anyone. The old one stops working at that moment and every open Admin session ends. Use exactly the address of your Admin account: another address makes a second owner. If someone else may have the phone, do this first and then read the audit log.
+
+## 12. An update went wrong
+
+`sh deploy/update.sh` says what it did. It never leaves a half-finished update behind:
+
+| It says | What to do |
+| --- | --- |
+| "files in this folder were changed by hand" | `git status` shows which. `git stash` puts them aside |
+| "only N GB of disk is free" | `docker system df` shows what uses it. `docker builder prune -f` empties what earlier builds left; the next build then takes longer |
+| "it could not be built" or "deploy/.env needs a change" | Nothing changed for anyone. The lines above it say what is missing |
+| "the database could not be changed" | The database undid it and the old version is still online. Do not try the same version again: it needs a fix first |
+| "does not work, going back" | The old version is online again. The last 40 lines of the new one's log are above it |
+| "does not start either" | Now people are affected. Look at `docker compose -f deploy/compose.yml --env-file deploy/.env logs --tail 100 web`, then section 1. The backup from just before the update is in `deploy/backups` |
+
+**You see a problem after the update:** `sh deploy/update.sh back`. The database keeps its new parts; the older version does not use them. Running it again returns to the newer version.
+
+**You changed `deploy/.env`:** `sh deploy/update.sh settings`. It checks the file first and keeps the version in use.
+
+**What people notice:** pages wait for a few seconds. A page that was open keeps working. A whiteboard reconnects by itself, and only when the whiteboard server changed. Calls are not touched: sound and video do not pass through this server.

@@ -10,7 +10,6 @@ import {
   type Participant,
 } from "livekit-client";
 import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
-import { dismissTip } from "@/server/actions/meetings";
 import { AlonePanel } from "./alone-panel";
 import { Calling, type Other } from "./calling";
 import { ChatPanel, type ChatLine } from "./chat-panel";
@@ -543,9 +542,15 @@ export function InCall(props: {
         });
       }
     };
+    // The recording is only in this page until it is stopped, so closing the page asks first.
+    const onLeaving = (e: BeforeUnloadEvent) => {
+      if (recorderRef.current) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onLeaving);
     window.addEventListener("pagehide", onHide);
     return () => {
       alive = false;
+      window.removeEventListener("beforeunload", onLeaving);
       window.removeEventListener("pagehide", onHide);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onOnline);
@@ -1356,13 +1361,19 @@ export function InCall(props: {
           </p>
           <p className="mt-1 text-sm text-[#dadce0]">{props.tip.body}</p>
           <form
-            action={async (formData) => {
+            onSubmit={(e) => {
+              e.preventDefault();
+              const never = new FormData(e.currentTarget).get("never") === "on";
               setShowTip(false);
-              await dismissTip(formData);
+              // Not a server action: its answer can load the page again, which ends the call.
+              void fetch("/api/me/tips", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ tipId: props.tip?.id, never }),
+              }).catch(() => undefined);
             }}
             className="mt-3 flex items-center gap-3"
           >
-            <input type="hidden" name="tipId" value={props.tip.id} />
             <label className="mr-auto flex items-center gap-2 text-sm text-[#bdc1c6]">
               <input type="checkbox" name="never" className="size-4" />
               Don&apos;t show tips again

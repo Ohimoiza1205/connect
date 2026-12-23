@@ -18,7 +18,13 @@ x-safe: &safe
 
 x-app: &app
   <<: *safe
-  build: ..
+  build:
+    context: ..
+    args:
+      # Shown by /api/health and Admin. deploy/update.sh fills it in.
+      APP_VERSION: ${CONNECT_COMMIT:-by-hand}
+    secrets: [actions_key]
+  # The version in use. deploy/update.sh keeps the ones before it as connect:<commit>.
   image: connect:latest
   cap_drop: [ALL]
   env_file: .env
@@ -66,7 +72,13 @@ services:
       BACKUPS_EXPECTED: "1"
     working_dir: /app/apps/web
     # Started directly, not through npm, so a stop signal reaches it and open requests finish.
-    command: ["node", "../../node_modules/next/dist/bin/next", "start", "--port", "3000"]
+    # First it puts back the files that pages opened before an update may still ask for.
+    command:
+      - sh
+      - -c
+      - node scripts/keep-static.mjs; exec node ../../node_modules/next/dist/bin/next start --port 3000
+    volumes:
+      - kept-files:/app/kept-files
     mem_limit: 3g
     stop_grace_period: 30s
     depends_on:
@@ -151,7 +163,7 @@ services:
       APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in deploy/.env}
       COLLAB_DOMAIN: ${COLLAB_DOMAIN:?set COLLAB_DOMAIN in deploy/.env}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy:/etc/caddy:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
@@ -186,3 +198,9 @@ volumes:
   postgres-data:
   caddy-data:
   caddy-config:
+  kept-files:
+
+secrets:
+  # The same for every version, so a page that was open during an update still works after it.
+  actions_key:
+    environment: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY

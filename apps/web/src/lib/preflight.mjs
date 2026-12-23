@@ -50,6 +50,12 @@ export function productionProblems(env) {
     problems.push("BETTER_AUTH_SECRET, COLLAB_SECRET and JOBS_SECRET must all be different");
   }
 
+  const actions = env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY;
+  need("NEXT_SERVER_ACTIONS_ENCRYPTION_KEY", "make one with: openssl rand -base64 32");
+  if (actions && Buffer.from(actions, "base64").length !== 32) {
+    problems.push("NEXT_SERVER_ACTIONS_ENCRYPTION_KEY must come from: openssl rand -base64 32");
+  }
+
   if (env.EMAIL_TRANSPORT === "outbox") problems.push("EMAIL_TRANSPORT=outbox sends no email");
   need("SMTP_URL", "sign-in codes are sent by email");
   const smtp = url("SMTP_URL");

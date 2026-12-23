@@ -569,6 +569,25 @@ Architecture and product decision records. Newest decisions take precedence over
   - Usage compares 30 days with the 30 before, in numbers and never in percent.
 - **Rejected:** One-time backup codes for Admin: one more secret to lose, and the link made on the server already works without email and without the old phone (`docs/RUNBOOKS.md` section 11). Weekly active people: Connect does not record who comes back, and starting to would need a reason and a policy change. Counts of one person's classes, files or messages on their account page, and data files made by staff: both go beyond what the Privacy Policy says staff see.
 
+### D-059: Updates that people do not notice
+
+**Date:** 2026-12-23. **Status:** accepted (security and reliability track, after a review by a skeptic and a rehearsal on a local copy of the server).
+
+**Problem.** Every build gave all server actions new names, so a form that was open during an update failed and lost its text. In a call, "OK" on a tip could load the page again, which ended the call and threw away a recording that exists only in that page. A whiteboard that reconnected before the app was back dropped what had been drawn meanwhile. Going back to an earlier version meant building it again while Connect was down.
+
+**Decision.**
+
+1. `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is a required production setting, the same for every build. Actions then keep their names for as long as their file and function name stay the same. Actions must accept forms of the version before: new fields are optional.
+2. `scripts/keep-static.mjs` keeps the script files of the last four versions, because open pages load parts such as the whiteboard only when they are needed.
+3. Nothing in a call uses a server action. Leaving the page while recording asks first.
+4. No answer from the app is never treated as a refusal. The whiteboard asks again and keeps its drawing.
+5. `deploy/update.sh` makes a backup, builds beside the running version, changes the database, switches, opens a page, and goes back by itself when that fails. The whiteboard server restarts only when its code changed.
+6. Database changes happen completely or not at all (`BEGIN;` and `COMMIT;` in the file: Prisma does not do this by itself), and only add. Removing or renaming takes two updates: first a version that no longer uses it, then one that removes it. `src/lib/migrations.test.ts` checks both. An exception needs the comment `-- breaks the version before: <reason>`, and then `update.sh back` is not possible past it.
+
+**Rejected.** A banner that asks people to load the new version (nobody needs to act). Two copies of the app side by side (twice the memory for a gain of about one second). `deploymentId` (one server never runs two versions at once, and the build id already tells them apart).
+
+**Measured** on the local copy, one page every 0.2 seconds: no failed request, longest wait 1.5 seconds.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

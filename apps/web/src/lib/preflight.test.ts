@@ -7,6 +7,7 @@ const good = {
   BETTER_AUTH_SECRET: "a".repeat(43),
   COLLAB_SECRET: "b".repeat(43),
   JOBS_SECRET: "c".repeat(43),
+  NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
   EMAIL_TRANSPORT: "smtp",
   SMTP_URL: "smtps://user:pass@smtp.gmail.com:465",
   EMAIL_DAILY_LIMIT: "450",

@@ -376,3 +376,19 @@ The first four are in files of the app track and were handed over as a tested pa
 **Also changed:** last emails on an account page, emails to people about what staff did to their account, an Admin page for addresses that do not exist (it was the public one with "Start free"), sign-in with "Send a new code", first setup on the phone itself, half as long lists on a phone.
 
 **Taken apart again by a new reviewer (12 findings, all fixed):** the worst was mine. A hidden field called `action` hides the form's own `action`, so on a slow phone a press on "Pause account" before the page had finished loading was lost without a word. There is now a test with slowed-down scripts. Also: undoing one decision could overrule a later one, news about a pause could replace a waiting email about a deletion, and 31 February or a damaged cookie broke the audit log.
+
+### Round 9: a new version in the middle of a lesson
+
+**Question.** Security fixes only help when the owner dares to put them online. What do people in a lesson go through when that happens?
+
+**Traced in the code of Next.js, then argued with a skeptic.** The first plan kept old script files in a folder that Caddy serves, and had a page saying "Connect was updated". The skeptic read the code behind it and found worse: closing a tip in a call loaded the page again (call and recording gone), a failed database change blocked every later update, and an edited Caddyfile was never read because one file was mounted instead of its folder. Two parts of the plan were dropped, eight were added. The decision is D-059.
+
+**Rehearsed twice.** In a browser: a call, a half-filled form, a whiteboard and an unposted text, with everything restarted under them (`e2e/update.spec.ts`). On a complete local copy of the server in Docker: an update that works, going back, a database change that fails, and a version that does not start.
+
+**What the rehearsal found that reading did not.**
+
+- The whiteboard promised "Changes will be sent when you reconnect", and lost them when its server was back a moment before the app. Any short network problem could do the same, not only an update.
+- A database change that failed half way left its first half behind. Prisma does not undo it, although I had written that it did.
+- The backup step in the first `update.sh` could not start at all.
+- The image carried 165 MB of build cache.
+

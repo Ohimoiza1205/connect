@@ -53,6 +53,9 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     let status: WebSocketStatus = WebSocketStatus.Connecting;
     let synced = false;
     let fitted = false;
+    let closed = false;
+    /** Counts the times a ticket was needed again, so that only the newest one is used. */
+    let asking = 0;
     const report = () => {
       const s: SyncStatus =
         status === WebSocketStatus.Disconnected
@@ -76,8 +79,17 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           first = false;
           return firstTicket.token;
         }
-        const t = await latest.current.getTicket().catch(() => null);
-        if (!t || t.kind !== "ok" || t.readOnly !== readOnly) {
+        // No answer is not a refusal: the app may be restarting. Opening the board anew would throw
+        // away what was drawn meanwhile, so ask until there is one.
+        const mine = ++asking;
+        let t = await latest.current.getTicket().catch(() => null);
+        while (!t && !closed && mine === asking) {
+          await new Promise((again) => setTimeout(again, 1500));
+          if (!closed && mine === asking) t = await latest.current.getTicket().catch(() => null);
+        }
+        // The connection was lost meanwhile and another one asks for itself, or the board is closed.
+        if (!t || closed || mine !== asking) return new Promise<string>(() => undefined);
+        if (t.kind !== "ok" || t.readOnly !== readOnly) {
           latest.current.onAccessChanged();
           return "";
         }
@@ -158,6 +170,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     });
 
     return () => {
+      closed = true;
       clearTimeout(follow);
       yElements.unobserveDeep(onRemote);
       box.removeEventListener("pointerdown", takeOver, true);
