@@ -1,6 +1,6 @@
 import "server-only";
 import { AccessToken, DataPacket_Kind, RoomServiceClient, TrackSource } from "livekit-server-sdk";
-import type { CallRole, Sources } from "./rules";
+import { roomName, type CallRole, type Sources } from "./rules";
 import { mediaEnv } from "@/lib/env";
 import { pairFor } from "@/lib/person-colour";
 
@@ -74,5 +74,16 @@ export async function serverMessage(
       destinationIdentities: identities,
       topic: "connect",
     })
+    .catch(() => undefined);
+}
+
+/**
+ * The whiteboard is open for everyone in the main room. Kept on the media room itself, so it is
+ * known to people who join later (the host too, after leaving and coming back) and is forgotten
+ * when the call is over. Only the server can write it.
+ */
+export async function rememberBoardOpen(meetingId: string, open: boolean) {
+  await roomService()
+    ?.updateRoomMetadata(roomName(meetingId, null), JSON.stringify({ board: open }))
     .catch(() => undefined);
 }

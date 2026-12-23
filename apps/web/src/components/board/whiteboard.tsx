@@ -15,10 +15,10 @@ const Canvas = dynamic(
   },
 );
 
-function Loading() {
+function Loading({ again = false }: { again?: boolean }) {
   return (
     <div className="grid h-full place-items-center text-sm text-text-2" role="status">
-      Opening the board…
+      {again ? "No connection. Trying again…" : "Opening the board…"}
     </div>
   );
 }
@@ -29,6 +29,8 @@ export async function fetchTicket(endpoint: string, boardId?: string): Promise<T
     method: "POST",
     headers: { "Content-Type": "application/json" },
   });
+  // The server is restarting or overloaded: ask again, like after a lost connection.
+  if (res.status >= 500 || res.status === 429) throw new Error("unavailable");
   if (!res.ok) return { kind: "gone" };
   const body = (await res.json()) as
     | (Omit<Extract<Ticket, { kind: "ok" }>, "boardId"> & { boardId?: string })
@@ -57,6 +59,7 @@ export function Whiteboard(props: WhiteboardProps) {
   const { ticketEndpoint, boardId, onTicket } = props;
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [generation, setGeneration] = useState(0);
+  const [failed, setFailed] = useState(false);
 
   const getTicket = useCallback(
     () => fetchTicket(ticketEndpoint, boardId),
@@ -65,13 +68,26 @@ export function Whiteboard(props: WhiteboardProps) {
 
   useEffect(() => {
     let live = true;
-    getTicket().then((t) => {
-      if (!live) return;
-      setTicket(t);
-      onTicket?.(t);
-    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ask = () =>
+      getTicket().then(
+        (t) => {
+          if (!live) return;
+          setFailed(false);
+          setTicket(t);
+          onTicket?.(t);
+        },
+        () => {
+          // No answer is not a refusal: the connection comes back, and so does the board.
+          if (!live) return;
+          setFailed(true);
+          timer = setTimeout(ask, 2500);
+        },
+      );
+    void ask();
     return () => {
       live = false;
+      clearTimeout(timer);
     };
   }, [getTicket, generation, onTicket]);
 
@@ -83,7 +99,7 @@ export function Whiteboard(props: WhiteboardProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!ticket) return <Loading />;
+  if (!ticket) return <Loading again={failed} />;
   if (ticket.kind === "not_configured") {
     return (
       <div className="grid h-full place-items-center p-6 text-center text-sm text-text-2">

@@ -9,6 +9,7 @@ import { clearCallIntent, peekCallIntent } from "@/lib/call-intent";
 import { CallOver } from "./call-over";
 import type { Other } from "./calling";
 import { Button, buttonVariants } from "@/components/ui/button";
+import type { ChatLine } from "./chat-panel";
 import { InCall, type Admitted } from "./in-call";
 import { PreJoin, type JoinChoices } from "./prejoin";
 
@@ -79,6 +80,7 @@ export function CallApp(props: {
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
   const [busy, setBusy] = useState(false);
+  const [chat, setChat] = useState<ChatLine[]>([]);
   const [error, setError] = useState<string | null>(null);
   // Pressed Call or Answer a moment ago: no second press on this page.
   const [intent] = useState(() => (props.other ? peekCallIntent() : null));
@@ -164,6 +166,8 @@ export function CallApp(props: {
             ? { meetingId: props.meetingId, other: props.other, caller: props.isHost }
             : null
         }
+        chat={chat}
+        setChat={setChat}
         invited={props.invited}
         className={props.classroom?.name ?? null}
         onMove={(choices, arrival) => void enter(choices, arrival)}

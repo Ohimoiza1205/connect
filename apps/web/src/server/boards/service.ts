@@ -46,7 +46,8 @@ export async function listBoards(userId: string): Promise<BoardListItem[]> {
   const prisma = db();
   const [own, shared] = await Promise.all([
     prisma.board.findMany({
-      where: { ownerId: userId },
+      // A meeting's board exists from the first look at it. It is worth listing once drawn on.
+      where: { ownerId: userId, OR: [{ meetingId: null }, { editedAt: { not: null } }] },
       orderBy: { updatedAt: "desc" },
       take: 200,
       omit: { state: true },

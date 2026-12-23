@@ -21,7 +21,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ code: string }
   if (!meeting) return json({ error: "forbidden" }, 403);
   // Asked every few seconds by a host in the call: it is still going on, worker or no worker.
   const [waiting] = await Promise.all([lobbyList(meeting.id), sawLive(meeting.id)]);
-  return json({ waiting, locked: meeting.locked });
+  return json({ waiting, locked: meeting.locked, rooms: meeting.breakoutCount });
 }
 
 const decision = z.object({

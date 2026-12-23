@@ -2,7 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import { CallIcon } from "./icons";
 
-export type ChatLine = { id: string; from: string; text: string; at: Date; mine: boolean };
+export type ChatLine = {
+  id: string;
+  from: string;
+  text: string;
+  at: Date;
+  mine: boolean;
+  note?: boolean;
+};
 
 export function ChatPanel({
   lines,
@@ -30,15 +37,21 @@ export function ChatPanel({
         <p className="text-xs text-[#9aa0a6]">
           Messages are only seen by people in the call and are not saved after it ends.
         </p>
-        {lines.map((l) => (
-          <div key={l.id}>
-            <p className="text-xs">
-              <span className="font-semibold">{l.from}</span>{" "}
-              <span className="text-[#9aa0a6]">{time.format(l.at)}</span>
+        {lines.map((l) =>
+          l.note ? (
+            <p key={l.id} className="text-sm text-[#9aa0a6]">
+              {l.text}
             </p>
-            <p className="text-sm break-words whitespace-pre-wrap text-[#dadce0]">{l.text}</p>
-          </div>
-        ))}
+          ) : (
+            <div key={l.id}>
+              <p className="text-xs">
+                <span className="font-semibold">{l.from}</span>{" "}
+                <span className="text-[#9aa0a6]">{time.format(l.at)}</span>
+              </p>
+              <p className="text-sm break-words whitespace-pre-wrap text-[#dadce0]">{l.text}</p>
+            </div>
+          ),
+        )}
         <div ref={end} />
       </div>
       {!canSend ? (

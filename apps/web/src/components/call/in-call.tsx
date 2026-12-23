@@ -1,6 +1,7 @@
 "use client";
 import {
   ConnectionQuality,
+  ConnectionState,
   DisconnectReason,
   Room,
   RoomEvent,
@@ -19,12 +20,14 @@ import { OtherCall } from "./other-call";
 import { Gallery, ROOM_FOR } from "./gallery";
 import { CallIcon } from "./icons";
 import {
+  boardIsOpen,
   encodeCallMessage,
   parseCallMessage,
   parseServerMessage,
   timeLeft,
   type CallMessage,
 } from "./layout";
+import { HandsLine, myHandText, type Hand } from "./hands-line";
 import { PeoplePanel } from "./people-panel";
 import { CallNotebook } from "@/components/meetings/notebook";
 import { isModRole, type Permissions, type Waiting } from "./roles";
@@ -117,6 +120,9 @@ export function InCall(props: {
   invited: number;
   /** The class this meeting belongs to, by name. */
   className: string | null;
+  /** Kept outside, so going to a breakout room and back does not lose what was written. */
+  chat: ChatLine[];
+  setChat: React.Dispatch<React.SetStateAction<ChatLine[]>>;
   onLeave: (reason: LeaveReason) => void;
   /** Reconnect to another room of this meeting (breakout rooms, HOST-06). */
   onMove: (choices: JoinChoices, arrival: string | null) => void;
@@ -167,12 +173,17 @@ export function InCall(props: {
   const [rememberEffect, setRememberEffect] = useState(false);
   const [effectError, setEffectError] = useState<string | null>(null);
   const [showTip, setShowTip] = useState(false);
-  const [chat, setChat] = useState<ChatLine[]>([]);
+  const { chat, setChat } = props;
   const [unread, setUnread] = useState(0);
   /** Counts changes to the meeting's notes made by others here. */
   const [notesVersion, setNotesVersion] = useState(0);
   const [newNotes, setNewNotes] = useState(false);
+  // In the order they went up: a Set keeps the order in which things were added.
   const [hands, setHands] = useState<Set<string>>(new Set());
+  const [roomHands, setRoomHands] = useState<Hand[]>([]);
+  const [roomsOpen, setRoomsOpen] = useState(breakout.count > 0);
+  /** True while this person turns their own camera off, which looks the same as the host doing it. */
+  const ownCamera = useRef(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [waiting, setWaiting] = useState<Waiting[]>([]);
   const [locked, setLocked] = useState(false);
@@ -200,6 +211,10 @@ export function InCall(props: {
   useEffect(() => {
     boardRef.current = boardOpen;
   }, [boardOpen]);
+  const main = useRef<HTMLElement>(null);
+  const aside = useRef<HTMLElement>(null);
+  /** What opened the panel, to go back to when it closes. */
+  const opener = useRef<HTMLElement | null>(null);
   const panelRef = useRef(panel);
   const handRef = useRef(false);
   const onLeave = props.onLeave;
@@ -218,6 +233,8 @@ export function InCall(props: {
       .on(RoomEvent.ParticipantConnected, (p) => {
         update();
         setHadCompany(true);
+        // Someone who comes back from a breakout room starts again here.
+        setRoomHands((h) => h.filter((x) => x.id !== p.identity));
         setAnnounce(`${p.name ?? "Someone"} joined`);
         // Tell newcomers that our hand is up (hands are not stored anywhere).
         if (handRef.current) void sendMessage(room, { t: "hand", up: true });
@@ -265,6 +282,7 @@ export function InCall(props: {
             setNotice("The host muted everyone and turned off unmuting.");
           }
           if (!permissionAllows(p.permissions, "camera") && p.isCameraEnabled) {
+            ownCamera.current = true;
             void room.localParticipant.setCameraEnabled(false).then(update);
             setNotice("The host turned off video for participants.");
           }
@@ -283,7 +301,7 @@ export function InCall(props: {
           void room.localParticipant.setScreenShareEnabled(false).then(update);
           setNotice("The host stopped your screen share.");
         }
-        if (p.isLocal && pub.source === Track.Source.Camera) {
+        if (p.isLocal && pub.source === Track.Source.Camera && !ownCamera.current) {
           void room.localParticipant.setCameraEnabled(false).then(update);
           setNotice("The host turned off your video.");
         }
@@ -322,8 +340,18 @@ export function InCall(props: {
         }
         update();
       })
-      .on(RoomEvent.Reconnecting, () => setBanner("Connection lost. Reconnecting..."))
-      .on(RoomEvent.Reconnected, () => setBanner(null))
+      // The first sign of trouble is the signal line; the media follows later or not at all.
+      .on(RoomEvent.SignalReconnecting, lost)
+      .on(RoomEvent.Reconnecting, lost)
+      .on(RoomEvent.Reconnected, () => {
+        setBanner(null);
+        // Chat goes from person to person, so nobody can send again what came during the gap.
+        if (awaySince && Date.now() - awaySince > 3000) {
+          chatNote("You were away for a moment. Messages sent then are not shown.");
+        }
+        awaySince = 0;
+        update();
+      })
       .on(RoomEvent.AudioPlaybackStatusChanged, () => setAudioBlocked(!room.canPlaybackAudio))
       .on(RoomEvent.DataReceived, (payload, participant) => {
         if (!participant) {
@@ -332,6 +360,15 @@ export function InCall(props: {
           if (!sm) return;
           if (sm.t === "perm") {
             setPerms({ chat: sm.chat, unmute: sm.unmute, camera: sm.camera, share: sm.share });
+          } else if (sm.t === "hand") {
+            setRoomHands((h) => {
+              const rest = h.filter((x) => x.id !== sm.id);
+              if (!sm.up) return rest;
+              return h.length > rest.length
+                ? h
+                : [...h, { id: sm.id, name: sm.name, room: sm.room }];
+            });
+            if (sm.up) setAnnounce(`${sm.name} raised their hand in Room ${sm.room}`);
           } else if (sm.t === "notice") {
             setHostMessage({ from: sm.from, text: sm.text });
             setAnnounce(`Message from ${sm.from} to all rooms: ${sm.text}`);
@@ -377,6 +414,10 @@ export function InCall(props: {
             return next;
           });
           if (msg.up) setAnnounce(`${participant.name} raised their hand`);
+        } else if (msg.t === "lower") {
+          if (!isModRole(participant.attributes.role) || !handRef.current) return;
+          setHands((h) => new Set([...h].filter((id) => id !== room.localParticipant.identity)));
+          void sendMessage(room, { t: "hand", up: false });
         } else if (msg.t === "cc") {
           setCcWanted((w) => {
             const next = new Set(w);
@@ -423,6 +464,20 @@ export function InCall(props: {
         else onLeave("error");
       });
 
+    let awaySince = 0;
+    function lost() {
+      if (!alive) return;
+      awaySince ||= Date.now();
+      setBanner("Connection lost. Reconnecting...");
+    }
+    // The browser often knows before the call does.
+    const onOffline = () => lost();
+    const onOnline = () => {
+      if (room.state === ConnectionState.Connected) setBanner(null);
+    };
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+
     /** Tell someone, once, that their voice is playing here (or that the browser holds it back). */
     function acknowledge(sp: Participant) {
       if (room.remoteParticipants.size > MOST_TO_ANSWER) return;
@@ -444,6 +499,12 @@ export function InCall(props: {
       try {
         await room.connect(props.admitted.url, props.admitted.token);
         if (room.remoteParticipants.size > 0) setHadCompany(true);
+        if (!inBreakout && boardIsOpen(room.metadata)) setBoardOpen(true);
+        setAnnounce(inBreakout ? `You are in Room ${breakout.room}` : "You are in the meeting");
+        main.current?.focus({ preventScroll: true });
+        // Messages from the room before stay above this line.
+        const where = inBreakout ? `You are in Room ${breakout.room}.` : props.arrival;
+        if (where && props.chat.length > 0) chatNote(where);
         // Start with only what this person may send (HOST-05).
         const lp = room.localParticipant;
         await Promise.all([
@@ -486,6 +547,8 @@ export function InCall(props: {
     return () => {
       alive = false;
       window.removeEventListener("pagehide", onHide);
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
       // Leaving this room (breakout move or leaving): save the recording first.
       if (recorderRef.current) void finishRecording(true);
       void room.disconnect();
@@ -493,6 +556,21 @@ export function InCall(props: {
     // The room is created once per call; props are fixed for its lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room]);
+
+  // The keyboard follows a panel in and out. On a touch screen no keyboard pops up for it.
+  useEffect(() => {
+    if (panel === "none") {
+      const back = opener.current;
+      opener.current = null;
+      if (back?.isConnected && back.offsetParent) back.focus();
+      return;
+    }
+    opener.current ??= document.activeElement as HTMLElement | null;
+    const input = matchMedia("(pointer: fine)").matches
+      ? aside.current?.querySelector<HTMLElement>("#chat-input")
+      : null;
+    (input ?? aside.current?.querySelector("h2"))?.focus();
+  }, [panel]);
 
   // Keep the chosen background on the camera, also after the camera is turned off and on.
   const cameraTrack = room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
@@ -549,10 +627,20 @@ export function InCall(props: {
         () => null,
       );
       if (res?.ok && !stop) {
-        const data = (await res.json()) as { waiting: Waiting[]; locked: boolean };
+        const data = (await res.json()) as {
+          waiting: Waiting[];
+          locked: boolean;
+          rooms: number;
+        };
+        setRoomsOpen(data.rooms > 0);
+        if (data.rooms === 0) setRoomHands((h) => (h.length > 0 ? [] : h));
         setWaiting((prev) => {
           if (data.waiting.length > prev.length)
-            setAnnounce(`${data.waiting.length} waiting in the lobby`);
+            setAnnounce(
+              data.waiting.length === 1
+                ? `${data.waiting[0]!.displayName} is asking to join`
+                : `${data.waiting.length} people are asking to join`,
+            );
           return data.waiting;
         });
         setLocked(data.locked);
@@ -609,6 +697,29 @@ export function InCall(props: {
       return next;
     });
     await sendMessage(room, { t: "hand", up });
+    if (inBreakout) {
+      // The host is most likely in another room.
+      await fetch(`/api/meetings/${props.code}/hand`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ up }),
+      }).catch(() => undefined);
+    }
+  }
+  function chatNote(text: string) {
+    setChat((c) => [
+      ...c.slice(-199),
+      { id: crypto.randomUUID(), from: "", text, at: new Date(), mine: false, note: true },
+    ]);
+  }
+  function lowerHand(id: string) {
+    setHands((h) => new Set([...h].filter((x) => x !== id)));
+    void local
+      .publishData(encodeCallMessage({ t: "lower" }), {
+        reliable: true,
+        destinationIdentities: [id],
+      })
+      .catch(() => undefined);
   }
   async function sendChat(text: string) {
     const clean = text.trim().slice(0, 2000);
@@ -768,7 +879,9 @@ export function InCall(props: {
       setNotice("The host has turned off video for participants.");
       return;
     }
+    ownCamera.current = camOn;
     await local.setCameraEnabled(!camOn).catch(() => setNotice(blocked("camera")));
+    ownCamera.current = false;
     refresh();
   }
   async function chooseNoise(on: boolean) {
@@ -793,7 +906,17 @@ export function InCall(props: {
   function toggleBoard() {
     const open = !boardOpen;
     setBoardOpen(open);
-    if (isMod) void sendMessage(room, { t: "board", open });
+    if (open && sharingNow) void toggleShare();
+    else if (open && presenter)
+      setNotice(`The whiteboard opens when ${presenter.name ?? "the presenter"} stops presenting.`);
+    if (!isMod) return;
+    void sendMessage(room, { t: "board", open });
+    // For people who join later, and for the host after leaving and coming back.
+    void fetch(`/api/meetings/${props.code}/board`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ open }),
+    }).catch(() => undefined);
   }
 
   function openChat() {
@@ -828,6 +951,13 @@ export function InCall(props: {
     return () => window.removeEventListener("pagehide", gone);
   }, [rings]);
   const handUp = hands.has(local.identity);
+  const waitingHands: Hand[] = [
+    ...[...hands].flatMap((id) => {
+      const p = room.remoteParticipants.get(id);
+      return p ? [{ id, name: p.name ?? "Someone", room: null }] : [];
+    }),
+    ...roomHands,
+  ];
   // On a phone People is inside More, so the button shows that someone is waiting.
   const narrowBadge =
     isMod && typeof window !== "undefined" && window.innerWidth < 768 ? waiting.length : 0;
@@ -868,7 +998,12 @@ export function InCall(props: {
         </div>
       ) : null}
       <div className="flex min-h-0 flex-1 gap-3 p-3">
-        <main className="relative flex min-w-0 flex-1 flex-col" aria-label="Video">
+        <main
+          ref={main}
+          tabIndex={-1}
+          className="relative flex min-w-0 flex-1 flex-col outline-none"
+          aria-label="Video"
+        >
           {role === "guest" ? null : <OtherCall />}
           {banner ? (
             <p
@@ -1064,6 +1199,7 @@ export function InCall(props: {
                     othersLeft={hadCompany}
                     invited={props.invited}
                     ofClass={props.className}
+                    onRooms={isMod && roomsOpen ? () => setPanel("rooms") : null}
                   />
                 </div>
               ) : null}
@@ -1086,11 +1222,12 @@ export function InCall(props: {
         </main>
         {panel !== "none" ? (
           <aside
+            ref={aside}
             className="flex w-full max-w-[22rem] flex-col rounded-lg bg-[#25272b] max-md:fixed max-md:inset-0 max-md:z-20 max-md:max-w-none max-md:rounded-none"
             aria-label={PANEL_TITLES[panel]}
           >
             <div className="flex items-center justify-between px-4 pt-3 pb-2">
-              <h2 className="text-base font-semibold">
+              <h2 tabIndex={-1} className="text-base font-semibold outline-none">
                 {panel === "people" ? `People (${everyone.length})` : PANEL_TITLES[panel]}
               </h2>
               <button
@@ -1116,7 +1253,12 @@ export function InCall(props: {
               <BreakoutPanel
                 code={props.code}
                 myRoom={breakout.room}
-                onAction={(body) => post("breakouts", body)}
+                onAction={async (body) => {
+                  await post("breakouts", body);
+                  const { action } = body as { action?: string };
+                  if (action === "open") setRoomsOpen(true);
+                  else if (action === "close") setRoomsOpen(false);
+                }}
               />
             ) : panel === "effects" ? (
               <EffectsPanel
@@ -1176,6 +1318,29 @@ export function InCall(props: {
           className="mx-auto mb-1 rounded-md bg-[#2d2f33] px-4 py-2 text-sm shadow-lg"
         >
           {notice}
+        </p>
+      ) : null}
+      {isMod ? (
+        <HandsLine
+          hands={waitingHands}
+          onTalk={(h) => {
+            void post("moderate", { action: "allow_talk", identity: h.id });
+            lowerHand(h.id);
+          }}
+          onLower={(h) =>
+            h.room ? setRoomHands((r) => r.filter((x) => x.id !== h.id)) : lowerHand(h.id)
+          }
+          onJoin={(h) => {
+            setRoomHands((r) => r.filter((x) => x.id !== h.id));
+            void post("breakouts", { action: "join", to: h.room });
+          }}
+        />
+      ) : handUp ? (
+        <p className="mx-auto mb-1 px-4 py-1.5 text-[15px] font-medium text-[#fde293]">
+          {myHandText(
+            [...hands].indexOf(local.identity),
+            remotes.some((p) => isModRole(p.attributes.role)),
+          )}
         </p>
       ) : null}
       {showTip && props.tip ? (

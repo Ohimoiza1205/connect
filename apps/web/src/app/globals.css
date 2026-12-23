@@ -431,3 +431,51 @@ main :is(h1, h2, h3) {
 form[aria-busy="true"] button[type="submit"] {
   opacity: 0.6;
 }
+
+/*
+ * The whiteboard speaks Connect: our blue, our type, tools big enough for a finger, and only the
+ * tools people ask for. Everything hidden here can still be reached by its shortcut or a menu.
+ */
+[data-board-canvas] .excalidraw {
+  --lg-button-size: 2.75rem;
+  --lg-icon-size: 1.25rem;
+  --ui-font: var(--font-sans), system-ui, sans-serif;
+  --border-radius-lg: 0.5rem;
+}
+[data-board-canvas] .excalidraw:not(.theme--dark) {
+  --color-primary: #1d5bd6;
+  --color-primary-darker: #1747a6;
+  --color-primary-darkest: #1747a6;
+  --color-primary-hover: #1747a6;
+  --color-primary-light: #eef3fd;
+  --color-surface-primary-container: #dfe9fc;
+  --color-on-primary-container: #1747a6;
+  --color-selection: #1d5bd6;
+}
+[data-board-canvas]
+  .excalidraw
+  :is(.ToolIcon__keybinding, .HintViewer, .sidebar-trigger, .App-toolbar__divider),
+[data-board-canvas]
+  .excalidraw
+  :is(label, button):has(
+    > [data-testid="toolbar-diamond"],
+    > [data-testid="toolbar-image"],
+    > [data-testid="toolbar-lock"]
+  ) {
+  display: none;
+}
+@media (max-width: 640px) {
+  [data-board-canvas] .excalidraw .App-toolbar .ToolIcon__icon {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  [data-board-canvas] .excalidraw .App-toolbar__extra-tools-trigger {
+    width: 2.25rem;
+    height: 2.75rem;
+  }
+  [data-board-canvas]
+    .excalidraw
+    :is(label, button):has(> [data-testid="toolbar-line"], > [data-testid="toolbar-ellipse"]) {
+    display: none;
+  }
+}

@@ -16,7 +16,8 @@ export function BreakoutPanel(props: {
   onAction: (body: object) => Promise<void>;
 }) {
   const [status, setStatus] = useState<BreakoutStatus | null>(null);
-  const [count, setCount] = useState(2);
+  // Until the host picks a number: rooms of at least two, so nobody sits alone.
+  const [picked, setCount] = useState<number | null>(null);
   const [assign, setAssign] = useState<"auto" | "manual">("auto");
   const [timed, setTimed] = useState(false);
   const [minutes, setMinutes] = useState(10);
@@ -51,6 +52,8 @@ export function BreakoutPanel(props: {
 
   if (!status) return <p className="px-4 text-sm text-[#bdc1c6]">Loading...</p>;
   const participants = status.people.filter((p) => !isModRole(p.role));
+  const count = picked ?? Math.min(50, Math.max(1, Math.floor(participants.length / 2)));
+  const alone = participants.length > 1 && participants.length / count < 2;
   const field = "h-9 rounded-md border border-[#44474c] bg-[#1b1c1f] px-2 text-sm text-white";
 
   if (status.count === 0) {
@@ -79,7 +82,8 @@ export function BreakoutPanel(props: {
         </label>
         <p className="text-xs text-[#9aa0a6]">
           {participants.length} {participants.length === 1 ? "participant" : "participants"}, about{" "}
-          {Math.ceil(participants.length / count)} per room.
+          {Math.max(1, Math.round(participants.length / count))} per room.
+          {alone ? " Someone would be alone in a room." : ""}
         </p>
         <fieldset>
           <legend className="mb-1 font-medium">Who goes where</legend>
