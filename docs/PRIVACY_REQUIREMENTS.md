@@ -31,6 +31,8 @@
 | Authentication | Sessions, device class, IP address, MFA factors | Security | Legitimate interest | Sessions 90 days; security logs 12 months |
 | Consent records | Policy version, timestamp | Legal compliance | Legal obligation | Life of account plus limitation period (to confirm) |
 | Meeting metadata | Meeting IDs, host, participant IDs, join and leave times | Service, host history, operations | Contract / legitimate interest | 12 months |
+| Meeting notes | Plan, notes, to-dos, who wrote them | Service, chosen by people in the meeting | Contract | 12 months after the day they belong to |
+| Days in a meeting | Which days an account was in a meeting (no times, no durations) | Decides which days' notes the person can read (D-049) | Contract | 12 months |
 | Meeting media | Audio, video, screen | Real-time delivery only | Contract | Not stored unless recorded |
 | Recordings and transcripts | Video files, captions | User-requested feature | Contract plus participant notice | Local recordings stay on the recorder's computer (D-035); Connect keeps only who recorded and when. Cloud recording retention to decide with REC-02 |
 | Chat and messages | Message text, attachments | Communication | Contract | Meeting chat: with meeting unless saved; DMs: until deleted |
@@ -38,8 +40,12 @@
 | Classroom data | Classes, posts, materials, assignments, submissions, grades | Education features | Contract | Until class deleted; owner and student export available |
 | Files | Uploaded files | Storage | Contract | Until deleted |
 | Support | Tickets, emails | Support | Legitimate interest | 24 months |
-| Abuse reports | Reported content, decisions | Safety | Legitimate interest | 24 months |
+| Abuse reports | Reported content (last 30 messages if the reporter agrees), where the two met, the name a guest used, decisions (D-063) | Safety | Legitimate interest | 24 months |
+| Parent's permission | Parent's email, answer, policy versions agreed to, when they last opened the parent page, whether staff closed it (D-066) | Permission for a 12-year-old | Consent, legal obligation | With the child's account. Links and visits: 30 minutes |
+| Removals from a class | Class, account, date, whether they left by themselves (D-063) | A removed person can only ask to come back; both can still report someone from the class | Legitimate interest | Removed: until the class or account is deleted, or a teacher lets them back in. Left by themselves: 90 days |
+| Blocks | Who blocked whom, when, and the name at that moment (D-063) | Safety | Legitimate interest | Until taken back, or an account is deleted |
 | Analytics | Aggregated usage, signup source | Improve service, operate | Legitimate interest (or consent if cookies used) | Aggregates indefinitely; raw events 13 months |
+| Problem reports from browsers | Kind of page, type of error, line in our code, browser name and main version; no account, address or text (D-061) | Find and repair faults | Legitimate interest | Counts 30 days; hashed network address for limits, a few hours |
 | Email events | Delivery status | Deliverability | Legitimate interest | 12 months |
 | Audit logs | Admin actions | Security, accountability | Legitimate interest / legal obligation | 24 months minimum |
 
@@ -72,6 +78,7 @@ The minimum age is **12** (D-012). Users aged 12 are children under COPPA (US), 
 
 - Decide minimum age per region and implement a neutral age gate (no pre-filled values, no hints about the "right" answer).
 - If under-13 (US) users are allowed: COPPA-compliant verifiable parental consent, or a school-consent model under FTC guidance, plus restrictions on data use.
+- Built (D-066): a parent is told what is kept and who sees it, can look at the account's classes, take permission back and have it erased. Not built: a check of who the parent is (D-OPEN-21).
 - If schools adopt Connect: data processing agreements with schools, FERPA-aligned handling, school as controller where appropriate.
 - High-privacy defaults for minors (no public profiles, no DMs with adults outside classes, limited discoverability).
 - Teacher responsibilities clearly stated in terms and help center.

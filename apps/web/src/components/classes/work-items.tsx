@@ -1,12 +1,20 @@
 import Link from "next/link";
+import { pieceOf } from "@/lib/piece";
+import { ReadHere } from "./read-here";
 
 export type WorkItem = {
   id: string;
   kind: string;
   title: string;
   url: string | null;
-  file: { id: string; name: string; sizeBytes: number } | null;
-  board: { id: string; title: string } | null;
+  file: { id: string; name: string; sizeBytes: number; mime?: string } | null;
+  board: {
+    id: string;
+    title: string;
+    editedAt?: Date | null;
+    sizeBytes?: number;
+    viewersCanExport?: boolean;
+  } | null;
 };
 
 export function fileSize(bytes: number) {
@@ -25,64 +33,75 @@ export function WorkItems({
   empty,
   remove,
   boardNote,
+  extra,
 }: {
   items: WorkItem[];
   label: string;
   empty?: string;
   remove?: (itemId: string) => () => Promise<void>;
   boardNote?: string;
+  /** Something more to do with an item. */
+  extra?: (item: WorkItem) => React.ReactNode;
 }) {
   if (items.length === 0) {
-    return empty ? <p className="text-sm text-text-2">{empty}</p> : null;
+    return empty ? <p className="text-text-2">{empty}</p> : null;
   }
   return (
-    <ul
-      aria-label={label}
-      className="divide-y divide-border-subtle rounded-md border border-border-subtle"
-    >
-      {items.map((m) => (
-        <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-          <div className="min-w-0">
-            {m.kind === "file" && m.file ? (
-              <a href={`/api/files/${m.file.id}`} className="font-medium hover:underline">
-                {m.title}
-              </a>
-            ) : m.kind === "board" && m.board ? (
-              <Link href={`/boards/${m.board.id}`} className="font-medium hover:underline">
-                {m.title}
-              </Link>
-            ) : m.url ? (
-              <a
-                href={m.url}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="font-medium hover:underline"
-              >
-                {m.title}
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
+    <ul aria-label={label} className="divide-y divide-border-subtle border-y border-border-subtle">
+      {items.map((m) => {
+        const piece = m.kind === "file" ? pieceOf(m) : null;
+        return (
+          <li key={m.id} className="flex flex-wrap items-start justify-between gap-x-3 py-3">
+            {piece && m.file ? (
+              <ReadHere
+                piece={piece}
+                line={`${piece.kind === "pdf" ? "PDF" : "Picture"}, ${fileSize(m.file.sizeBytes)}.`}
+              />
             ) : (
-              <span className="font-medium">{m.title}</span>
+              <div className="min-w-0">
+                {m.kind === "file" && m.file ? (
+                  <a href={`/api/files/${m.file.id}`} className="font-medium hover:underline">
+                    {m.title}
+                  </a>
+                ) : m.kind === "board" && m.board ? (
+                  <Link href={`/boards/${m.board.id}`} className="font-medium hover:underline">
+                    {m.title}
+                  </Link>
+                ) : m.url ? (
+                  <a
+                    href={m.url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="font-medium hover:underline"
+                  >
+                    {m.title}
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                ) : (
+                  <span className="font-medium">{m.title}</span>
+                )}
+                <p className="text-sm text-text-2">
+                  {m.kind === "file" && m.file
+                    ? `File, ${fileSize(m.file.sizeBytes)}`
+                    : m.kind === "board"
+                      ? `Whiteboard${boardNote ? `, ${boardNote}` : ""}`
+                      : m.url
+                        ? `Link to ${new URL(m.url).hostname}`
+                        : ""}
+                </p>
+              </div>
             )}
-            <p className="text-sm text-muted">
-              {m.kind === "file" && m.file
-                ? `File, ${fileSize(m.file.sizeBytes)}`
-                : m.kind === "board"
-                  ? `Whiteboard${boardNote ? `, ${boardNote}` : ""}`
-                  : m.url
-                    ? `Link to ${new URL(m.url).hostname}`
-                    : ""}
-            </p>
-          </div>
-          {remove ? (
-            <form action={remove(m.id)}>
-              <button type="submit" className="text-sm text-text-2 hover:text-danger">
-                Remove<span className="sr-only"> {m.title}</span>
-              </button>
-            </form>
-          ) : null}
-        </li>
-      ))}
+            {extra?.(m)}
+            {remove ? (
+              <form action={remove(m.id)}>
+                <button type="submit" className="min-h-11 text-text-2 hover:text-danger">
+                  Remove<span className="sr-only"> {m.title}</span>
+                </button>
+              </form>
+            ) : null}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -107,10 +126,10 @@ export function PrivateComments({
   });
   return (
     <section aria-labelledby="pc-h" className="space-y-3">
-      <h3 id="pc-h" className="text-sm font-semibold">
+      <h3 id="pc-h" className="font-semibold">
         Private comments
       </h3>
-      <p className="text-sm text-muted">{note}</p>
+      <p className="text-sm text-text-2">{note}</p>
       {comments.length > 0 ? (
         <ul className="space-y-2">
           {comments.map((c) => (

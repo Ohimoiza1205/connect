@@ -36,6 +36,8 @@ async function person(browser: Browser, label: string, name: string) {
   return { ctx, page, email };
 }
 
+const base = `http://localhost:${process.env.E2E_PORT ?? 3100}`;
+
 async function check(
   page: Page,
   path: string,
@@ -44,6 +46,8 @@ async function check(
 ) {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    // Light is the default whatever the device says; dark is the person's own choice (D-045).
+    await page.context().addCookies([{ name: "connect.theme", value: scheme, url: base }]);
     const res = await page.goto(path);
     expect(res?.status(), path).toBeLessThan(400);
     await page.waitForLoadState("networkidle").catch(() => undefined);
@@ -94,24 +98,23 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
   await t.page.goto(`${classPath}/classwork`);
   await t.page.getByRole("link", { name: "Create assignment" }).click();
   await t.page.getByLabel("Title", { exact: true }).fill("Cell diagram");
-  await t.page.getByRole("button", { name: "Create assignment" }).click();
+  await t.page.getByRole("button", { name: "Assign", exact: true }).click();
   await expect(t.page.getByRole("heading", { level: 2, name: "Cell diagram" })).toBeVisible();
   const assignmentPath = new URL(t.page.url()).pathname;
 
   // A scheduled meeting, a board and a conversation.
   await t.page.goto("/meetings/new");
   await t.page.getByLabel("Title").fill("Parents evening");
-  await t.page.getByRole("button", { name: "Save and send invites" }).click();
+  await t.page.getByRole("button", { name: "Schedule meeting" }).click();
   await expect(t.page.getByText("Saved", { exact: true })).toBeVisible();
   const meetingPath = new URL(t.page.url()).pathname;
   const meetingCode = `/m/${(await t.page.locator("text=/^Code: /").textContent())!.match(/[a-z]{3}-[a-z]{4}-[a-z]{3}/)![0]}`;
   await t.page.goto("/boards");
-  await t.page.getByRole("button", { name: "New board" }).click();
+  await t.page.getByRole("button", { name: "New whiteboard" }).click();
   await expect(t.page).toHaveURL(/\/boards\/[0-9a-f-]{36}$/);
   const boardPath = new URL(t.page.url()).pathname;
   await s.page.goto("/messages");
-  await s.page.getByLabel("Someone from your classes").selectOption({ label: "Tess Teacher" });
-  await s.page.getByRole("button", { name: "Start conversation" }).click();
+  await s.page.getByRole("button", { name: "Message Tess Teacher" }).click();
   await expect(s.page.getByRole("heading", { level: 1, name: "Tess Teacher" })).toBeVisible();
   const convPath = new URL(s.page.url()).pathname;
   await s.page.getByLabel("Message", { exact: true }).fill("Hello");
@@ -131,9 +134,12 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
     convPath,
     "/notifications",
     "/settings",
+    "/settings/profile",
+    "/settings/appearance",
     "/settings/security",
     "/settings/notifications",
     "/settings/privacy",
+    "/report",
     "/classes",
     "/classes/new",
     classPath,
@@ -158,7 +164,7 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
   // Signed-out pages.
   const anonCtx = await browser.newContext();
   const anon = await anonCtx.newPage();
-  for (const path of ["/sign-in", "/sign-up", "/too-young"])
+  for (const path of ["/sign-in", "/sign-up", "/too-young", "/parent", "/parent/x", "/guardian/x"])
     await check(anon, path, problems, { skipLink: false });
   await anonCtx.close();
 
@@ -167,7 +173,14 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
   expect(problems).toEqual([]);
 });
 
-test("every Admin page passes WCAG 2.2 AA checks in light and dark", async ({ page }) => {
+test("every Admin page passes WCAG 2.2 AA checks in light and dark", async ({ browser, page }) => {
+  // Admin needs somebody to show, also when this is the first test on an empty database.
+  const someone = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
+  const visitor = await someone.newPage();
+  await signIn(visitor, testEmail("a11yuser"));
+  await finishWelcome(visitor, "Uma User", 3, 1988);
+  await expect(visitor).toHaveURL(/\/home$/);
+  await someone.close();
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
   await joinFromInvite(page, await ownerInvitePath(testEmail("a11yowner")), "Ada Admin");
   const problems: string[] = [];
@@ -182,7 +195,9 @@ test("every Admin page passes WCAG 2.2 AA checks in light and dark", async ({ pa
     "/admin/operations",
     "/admin/security",
     "/admin/audit",
-    "/admin/flags",
+    "/admin/brakes",
+    "/admin/joining",
+    "/admin/live",
     "/admin/legal",
     "/admin/staff",
     "/admin/settings",

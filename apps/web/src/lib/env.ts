@@ -26,6 +26,11 @@ const serverEnvSchema = z
     /** smtp: real email. outbox: write emails to a local file (local development and tests only). */
     EMAIL_TRANSPORT: z.enum(["smtp", "outbox"]).default("smtp"),
     SMTP_URL: optional(z.url()),
+    /**
+     * The most emails the mail account may send in 24 hours (Gmail: 500). Set it a little lower: at
+     * the limit other email waits, and a fifth is always kept for sign-in codes. Unset: no limit.
+     */
+    EMAIL_DAILY_LIMIT: optional(z.coerce.number().int().min(20)),
     EMAIL_FROM: z.string().min(3).default("Connect <joinconnect.team@gmail.com>"),
     GOOGLE_CLIENT_ID: optional(z.string().min(1)),
     GOOGLE_CLIENT_SECRET: optional(z.string().min(1)),
@@ -34,11 +39,20 @@ const serverEnvSchema = z
     // Read directly by src/proxy.ts; listed here so a typo is caught at start-up.
     ADMIN_IP_ALLOWLIST: optional(z.string().min(1)),
 
+    /**
+     * How many proxies of ours sit in front of the app (Caddy: 1). The visitor's address is read
+     * that many places from the right of X-Forwarded-For; everything further left can be made up
+     * by the visitor. Read by src/server/ip.ts.
+     */
+    TRUSTED_PROXY_COUNT: optional(z.coerce.number().int().min(1).max(5)),
+
     // Video calls (Phase 08): a LiveKit server. Locally `livekit-server --dev` uses
     // ws://localhost:7880 with key "devkey" and secret "secret". Set all three or none.
     LIVEKIT_URL: optional(z.url()),
     LIVEKIT_API_KEY: optional(z.string().min(3)),
     LIVEKIT_API_SECRET: optional(z.string().min(6)),
+    /** Video minutes a month before calls stop. Only needed when the plan is not the free one. */
+    LIVEKIT_MONTHLY_MINUTES: optional(z.coerce.number().int().positive()),
 
     // Whiteboards (Phase 09): the sync server in apps/collab. COLLAB_URL is the WebSocket address
     // browsers use; COLLAB_SECRET (32+ characters) is shared with that server. Set both or none.
@@ -47,9 +61,16 @@ const serverEnvSchema = z
     /** Where this app reaches the sync server for internal requests. Defaults to COLLAB_URL. */
     COLLAB_INTERNAL_URL: optional(z.url()),
 
+    // Call alerts (D-059): this server's own keys for Web Push, from `npm run push:keys`. Set both
+    // or none. Without them nothing about alerts is shown.
+    PUSH_PUBLIC_KEY: optional(z.string().regex(/^[\w-]{87}$/)),
+    PUSH_PRIVATE_KEY: optional(z.string().regex(/^[\w-]{43}$/)),
+
     // Background jobs (Phase 13): reminders and clean-up run when something calls
     // POST /api/jobs/tick with this secret (the `npm run worker` loop, or a scheduler).
     JOBS_SECRET: optional(z.string().min(32)),
+    /** Set by deploy/compose.yml, which makes backups: Admin raises an alert when there are none. */
+    BACKUPS_EXPECTED: optional(z.literal("1")),
   })
   .superRefine((env, ctx) => {
     // The outbox is allowed for local production builds (end-to-end tests), never on a real host.
@@ -76,6 +97,13 @@ const serverEnvSchema = z
         code: "custom",
         path: ["COLLAB_URL"],
         message: "set both COLLAB_URL and COLLAB_SECRET, or neither",
+      });
+    }
+    if (Boolean(env.PUSH_PUBLIC_KEY) !== Boolean(env.PUSH_PRIVATE_KEY)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["PUSH_PUBLIC_KEY"],
+        message: "set both PUSH_PUBLIC_KEY and PUSH_PRIVATE_KEY, or neither",
       });
     }
     if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
@@ -122,6 +150,13 @@ export function mediaEnv() {
   const env = serverEnv();
   if (!env.LIVEKIT_URL || !env.LIVEKIT_API_KEY || !env.LIVEKIT_API_SECRET) return null;
   return { url: env.LIVEKIT_URL, apiKey: env.LIVEKIT_API_KEY, apiSecret: env.LIVEKIT_API_SECRET };
+}
+
+/** The keys for call alerts, or null when they are not set up on this server. */
+export function pushEnv() {
+  const env = serverEnv();
+  if (!env.PUSH_PUBLIC_KEY || !env.PUSH_PRIVATE_KEY) return null;
+  return { publicKey: env.PUSH_PUBLIC_KEY, privateKey: env.PUSH_PRIVATE_KEY };
 }
 
 /** Whiteboard sync server settings, or null when whiteboards are not configured. */

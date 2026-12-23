@@ -16,14 +16,18 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   RateLimit: "metadata",
   PolicyAcceptance: "metadata",
   GuardianRequest: "metadata",
+  ParentAccess: "secret", // a way into the parent page
   AuditEvent: "metadata",
-  EmailSendLog: "metadata",
+  RateBucket: "metadata",
   StaffMember: "metadata",
   StaffSession: "metadata",
   StaffLoginCode: "secret",
   StaffInvite: "metadata",
   FeatureFlag: "metadata",
   FeatureFlagChange: "metadata",
+  Brake: "metadata",
+  // Typed in by the owner themselves, about people who have no account.
+  SignupInvite: "metadata",
   // Meeting titles and invite lists are people's own content: Admin never reads them.
   Meeting: "content",
   MeetingInvite: "content",
@@ -31,6 +35,13 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   // Display names typed by guests are content; state and timestamps are also kept here.
   MeetingAttendee: "content",
   MeetingRecording: "content",
+  // What people write down in a meeting (D-047).
+  MeetingDay: "content",
+  MeetingVisit: "content",
+  MeetingChange: "content",
+  MeetingAbsence: "content",
+  MeetingNote: "content",
+  MeetingTodo: "content",
   // Whiteboards (Phase 09): drawings, versions and who a board is shared with.
   Board: "content",
   BoardMember: "content",
@@ -38,6 +49,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   // Classes (Phase 11): names, members, posts, comments, materials and files are content.
   Classroom: "content",
   ClassMember: "content",
+  ClassRemoval: "content",
   ClassInvite: "content",
   ClassPost: "content",
   ClassComment: "content",
@@ -49,7 +61,9 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   AssignmentAttachment: "content",
   Submission: "content",
   SubmissionItem: "content",
+  ReturnedGrade: "content",
   SubmissionComment: "content",
+  WorkMark: "content",
   // Phase 13: notifications repeat content in their titles; messages, conversations, blocks and
   // calls are private. A report is sent to staff on purpose, with an excerpt only if the
   // reporter chooses (disclosed in the Privacy Policy), so Admin may read it.
@@ -62,9 +76,16 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   UserBlock: "content",
   UserReport: "metadata",
   DirectCall: "content",
+  // Device addresses and keys for call alerts (D-059): never shown to staff.
+  PushSubscription: "secret",
   // Phase 17: job runs and alerts hold counts and rule messages only.
   JobRun: "metadata",
+  CallMinutes: "metadata",
   OpsAlert: "metadata",
+  // D-048: an error's place and class. The email outbox holds sealed messages, so only
+  // src/server/email may read it; Admin gets counts from there.
+  ErrorCount: "metadata",
+  EmailJob: "content",
 };
 
 /**
@@ -73,10 +94,12 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
  */
 const AGGREGATES = new Set(["count", "aggregate", "groupBy"]);
 const OPS_EXCEPTIONS: Record<string, string> = {
+  "errors.ts: errorCount.upsert": "writes the error counts",
   // Live meetings: id, code, kind, host and whether recording, selected explicitly; no title.
   "operations.ts: meeting.findMany": "live meeting list selects ids and flags only",
   // Emergency end loads the meeting to run the host's own "end".
   "operations.ts: meeting.findUnique": "emergency end",
+  "operations.ts: meeting.update": "emergency end sets when the link opens again",
   // Daily usage report: creation times only, counted per day.
   "reports.ts: meeting.findMany": "createdAt only",
   "reports.ts: board.findMany": "createdAt only",
@@ -150,6 +173,39 @@ describe("admin content boundary (ADM-AC-07)", () => {
       }
     }
     expect(used).toEqual([]);
+  });
+
+  it("operations code selects only the listed fields from content tables", () => {
+    // Every field name inside the select of each content read, so adding a title here fails.
+    const allowed: Record<string, string[]> = {
+      "operations.ts: meeting": ["id", "code", "kind", "hostId", "recordingSince", "host", "name"],
+      "reports.ts: meeting": ["createdAt"],
+      "reports.ts: board": ["createdAt"],
+      "reports.ts: classroom": ["createdAt"],
+    };
+    const seen: string[] = [];
+    for (const file of filesUnder(path.join(root, "server", "ops"))) {
+      const source = readFileSync(file, "utf8");
+      for (const m of source.matchAll(/\b(meeting|board|classroom)\s*\.findMany\(/g)) {
+        const key = `${path.basename(file)}: ${m[1]}`;
+        seen.push(key);
+        const from = source.indexOf("select:", m.index);
+        let depth = 0;
+        let end = source.indexOf("{", from);
+        do {
+          if (source[end] === "{") depth++;
+          if (source[end] === "}") depth--;
+          end++;
+        } while (depth > 0);
+        const fields = [...source.slice(from + 7, end).matchAll(/(\w+):/g)].map((f) => f[1]!);
+        expect(from, `${key} has no select`).toBeGreaterThan(m.index);
+        expect(
+          fields.filter((f) => f !== "select" && !allowed[key]?.includes(f)),
+          key,
+        ).toEqual([]);
+      }
+    }
+    expect(new Set(seen)).toEqual(new Set(Object.keys(allowed)));
   });
 
   it("never selects tokens, codes or secrets about people", () => {

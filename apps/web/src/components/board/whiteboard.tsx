@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { setOwnAssetPath } from "./asset-path";
-import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
+import { SignedOut, type SyncStatus, type Ticket, type WhiteboardHandle } from "./types";
 
 const Canvas = dynamic(
   () => {
@@ -15,10 +15,14 @@ const Canvas = dynamic(
   },
 );
 
-function Loading() {
+function Loading({ again = false }: { again?: false | "offline" | "signed_out" }) {
   return (
     <div className="grid h-full place-items-center text-sm text-text-2" role="status">
-      Opening the board…
+      {again === "signed_out"
+        ? "You are signed out. Sign in again in another tab, and the board opens here."
+        : again
+          ? "No connection. Trying again…"
+          : "Opening the board…"}
     </div>
   );
 }
@@ -29,6 +33,10 @@ export async function fetchTicket(endpoint: string, boardId?: string): Promise<T
     method: "POST",
     headers: { "Content-Type": "application/json" },
   });
+  // The server is restarting or overloaded: ask again, like after a lost connection.
+  if (res.status >= 500 || res.status === 429) throw new Error("unavailable");
+  // The board stays open: signing in again in another tab is enough.
+  if (res.status === 401) throw new SignedOut();
   if (!res.ok) return { kind: "gone" };
   const body = (await res.json()) as
     | (Omit<Extract<Ticket, { kind: "ok" }>, "boardId"> & { boardId?: string })
@@ -43,6 +51,9 @@ export interface WhiteboardProps {
   boardId?: string;
   userName: string;
   canExport: boolean;
+  penReady?: boolean;
+  /** Whose board it is. In a meeting the ticket says who the hosts are. */
+  mine?: boolean;
   onReady?: (h: WhiteboardHandle | null) => void;
   onStatus?: (s: SyncStatus) => void;
   /** Called with the latest ticket, so the page can show "View only" or other changes. */
@@ -57,23 +68,39 @@ export function Whiteboard(props: WhiteboardProps) {
   const { ticketEndpoint, boardId, onTicket } = props;
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [generation, setGeneration] = useState(0);
+  const [failed, setFailed] = useState<false | "offline" | "signed_out">(false);
 
-  const getTicket = useCallback(
-    () => fetchTicket(ticketEndpoint, boardId),
-    [ticketEndpoint, boardId],
-  );
+  const getTicket = useCallback(async () => {
+    // Also on a reconnect, which is how someone whose own access stayed the same hears that
+    // the rest changed (only the hosts draw now).
+    const t = await fetchTicket(ticketEndpoint, boardId);
+    onTicket?.(t);
+    return t;
+  }, [ticketEndpoint, boardId, onTicket]);
 
   useEffect(() => {
     let live = true;
-    getTicket().then((t) => {
-      if (!live) return;
-      setTicket(t);
-      onTicket?.(t);
-    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ask = () =>
+      getTicket().then(
+        (t) => {
+          if (!live) return;
+          setFailed(false);
+          setTicket(t);
+        },
+        (e: unknown) => {
+          // No answer is not a refusal: the connection comes back, and so does the board.
+          if (!live) return;
+          setFailed(e instanceof SignedOut ? "signed_out" : "offline");
+          timer = setTimeout(ask, 2500);
+        },
+      );
+    void ask();
     return () => {
       live = false;
+      clearTimeout(timer);
     };
-  }, [getTicket, generation, onTicket]);
+  }, [getTicket, generation]);
 
   const onAccessChanged = useCallback(() => {
     props.onReady?.(null);
@@ -83,7 +110,7 @@ export function Whiteboard(props: WhiteboardProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!ticket) return <Loading />;
+  if (!ticket) return <Loading again={failed} />;
   if (ticket.kind === "not_configured") {
     return (
       <div className="grid h-full place-items-center p-6 text-center text-sm text-text-2">
@@ -105,6 +132,8 @@ export function Whiteboard(props: WhiteboardProps) {
       getTicket={getTicket}
       userName={props.userName}
       canExport={props.canExport}
+      penReady={props.penReady}
+      mayClear={props.mine ?? ticket.isHost ?? false}
       onStatus={(s) => props.onStatus?.(s)}
       onAccessChanged={onAccessChanged}
       onReady={(h) => props.onReady?.(h)}

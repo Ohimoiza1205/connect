@@ -1,4 +1,5 @@
 import "server-only";
+import { SIGNUP_INVITE_DAYS } from "../admin/joining";
 import { db } from "../db";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -10,17 +11,20 @@ const DAY = 24 * 60 * 60 * 1000;
  */
 export const RETENTION = {
   /** Sign-in sessions: "up to 90 days" (expired ones go at once). */
+  leftClassDays: 90,
   sessionDays: 90,
   /** Security logs (audit events): "up to 12 months". */
   auditDays: 365,
+  /** That an email was sent (its kind and time, never the email): "7 days". */
+  emailRecordDays: 7,
+  /** Counts of server errors. Not about anyone. */
+  errorCountDays: 30,
   /** Meeting details: "12 months" after the meeting was last used. */
   meetingDays: 365,
   /** Direct call records, with the meeting details. */
   callDays: 365,
   /** Abuse reports: "24 months". */
   reportDays: 730,
-  /** Sign-in code send records, kept only for the resend limits. */
-  emailLogDays: 2,
 } as const;
 
 export function cutoff(now: Date, days: number): Date {
@@ -53,7 +57,7 @@ export function meetingExpired(
 /** Delete what has passed its retention period. Safe to run any number of times. */
 export async function runRetention(now = new Date()) {
   const prisma = db();
-  const [sessions, verifications, emailLogs, audits, reports, calls, staffSessions, staffCodes] =
+  const [sessions, verifications, counters, audits, reports, calls, staffSessions, staffCodes] =
     await Promise.all([
       prisma.session.deleteMany({
         where: {
@@ -64,9 +68,7 @@ export async function runRetention(now = new Date()) {
         },
       }),
       prisma.verification.deleteMany({ where: { expiresAt: { lt: now } } }),
-      prisma.emailSendLog.deleteMany({
-        where: { sentAt: { lt: cutoff(now, RETENTION.emailLogDays) } },
-      }),
+      prisma.rateBucket.deleteMany({ where: { expiresAt: { lt: now } } }),
       prisma.auditEvent.deleteMany({
         where: { createdAt: { lt: cutoff(now, RETENTION.auditDays) } },
       }),
@@ -80,11 +82,58 @@ export async function runRetention(now = new Date()) {
       prisma.staffLoginCode.deleteMany({ where: { expiresAt: { lt: cutoff(now, 1) } } }),
     ]);
 
+  await prisma.signupInvite.deleteMany({
+    where: { createdAt: { lt: cutoff(now, SIGNUP_INVITE_DAYS) } },
+  });
+  await prisma.parentAccess.deleteMany({ where: { expiresAt: { lt: now } } });
+
+  // Who left a class by themselves: only kept so that they can still report someone from it.
+  await prisma.classRemoval.deleteMany({
+    where: { left: true, removedAt: { lt: cutoff(now, RETENTION.leftClassDays) } },
+  });
+
+  const emails = await prisma.emailJob.deleteMany({
+    where: { finishedAt: { lt: cutoff(now, RETENTION.emailRecordDays) } },
+  });
+
+  // A repeating or class meeting lives on, but what was written on one of its days does not.
+  const meetingDays = await prisma.meetingDay.deleteMany({
+    where: { day: { lt: cutoff(now, RETENTION.meetingDays).toISOString().slice(0, 10) } },
+  });
+
+  await prisma.meetingVisit.deleteMany({
+    where: { day: { lt: cutoff(now, RETENTION.meetingDays).toISOString().slice(0, 10) } },
+  });
+
+  // A file is saved just before the thing it belongs to. When that second step fails, nobody can
+  // see or remove the file, and it would use up their space for good.
+  const looseFiles = await prisma.storedFile.deleteMany({
+    where: {
+      createdAt: { lt: cutoff(now, 1) },
+      material: { is: null },
+      attachment: { is: null },
+      submissionItem: { is: null },
+      directMessage: { is: null },
+    },
+  });
+
+  const errors = await prisma.errorCount.deleteMany({
+    where: { hour: { lt: cutoff(now, RETENTION.errorCountDays) } },
+  });
+
   const candidates = await prisma.meeting.findMany({
     where: {
       updatedAt: { lt: cutoff(now, RETENTION.meetingDays) },
+      classroom: { is: null },
+      OR: [
+        { status: { not: "scheduled" } },
+        { recurrence: { not: "none" } },
+        { startsAt: null },
+        { startsAt: { lt: cutoff(now, RETENTION.meetingDays) } },
+      ],
       // Not used in the last year either.
       attendees: { none: { updatedAt: { gte: cutoff(now, RETENTION.meetingDays) } } },
+      visits: { none: {} },
     },
     select: {
       id: true,
@@ -94,6 +143,9 @@ export async function runRetention(now = new Date()) {
       startsAt: true,
       classroom: { select: { id: true } },
     },
+    // Filtered here as well as in meetingExpired, so rows that must stay cannot fill the batch
+    // and hide the ones that are due.
+    orderBy: { updatedAt: "asc" },
     take: 500,
   });
   const expired = candidates
@@ -106,12 +158,16 @@ export async function runRetention(now = new Date()) {
   return {
     sessions: sessions.count,
     verifications: verifications.count,
-    emailLogs: emailLogs.count,
+    counters: counters.count,
     audits: audits.count,
     reports: reports.count,
     calls: calls.count,
     staffSessions: staffSessions.count,
     staffCodes: staffCodes.count,
+    emails: emails.count,
+    errors: errors.count,
+    looseFiles: looseFiles.count,
     meetings,
+    meetingDays: meetingDays.count,
   };
 }

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { ACTION_LABEL, PageTitle, Section, Stat, Table, When } from "@/components/admin/ui";
+import { ACTION_LABEL, PageTitle, Section, Table, When } from "@/components/admin/ui";
+import { signOutOtherStaffSessions } from "@/app/admin/actions";
+import { ActionForm } from "@/components/admin/action-form";
 import { deviceName } from "@/lib/device";
 import { namesFor, securitySummary } from "@/server/admin/queries";
 import { requireStaff } from "@/server/admin/staff-auth";
@@ -7,24 +9,29 @@ import { requireStaff } from "@/server/admin/staff-auth";
 export const metadata: Metadata = { title: "Security" };
 
 export default async function SecurityPage() {
-  await requireStaff("view_security");
+  const staff = await requireStaff("view_security");
   const s = await securitySummary();
   const names = await namesFor(s.recent.map((r) => r.actorId));
   return (
     <>
       <PageTitle title="Security">
-        Staff sign-ins and refused access in the last 7 days, and who is signed in to Admin now.
+        {s.failed === 0
+          ? "Nobody failed to sign in to Admin in the last 7 days."
+          : `${s.failed} failed Admin ${s.failed === 1 ? "sign-in" : "sign-ins"} in the last 7 days, and ${s.staffSignIns} that worked.`}{" "}
+        {s.denied > 0
+          ? `${s.denied} ${s.denied === 1 ? "page or action was" : "pages or actions were"} refused.`
+          : ""}
       </PageTitle>
-      <div className="grid grid-cols-2 gap-6 lg:grid-cols-3">
-        <Stat label="Failed staff sign-ins" value={s.failed} />
-        <Stat label="Staff sign-ins" value={s.staffSignIns} />
-        <Stat label="Refused page or action" value={s.denied} />
-      </div>
       <Section title="Signed in to Admin now">
-        <Table head={["Who", "Device", "Network", "Signed in", "Last active"]}>
+        <Table head={["Who", "Device", "Network", "Signed in", "Last active", ""]}>
           {s.sessions.map((x) => (
             <tr key={x.id}>
-              <td>{x.staff.name}</td>
+              <td>
+                {x.staff.name}
+                {x.id === staff.sessionId ? (
+                  <span className="text-text-2"> (this device)</span>
+                ) : null}
+              </td>
               <td>{deviceName(x.userAgent)}</td>
               <td className="font-mono text-xs">{x.ipPrefix ?? "Unknown"}</td>
               <td>
@@ -33,9 +40,33 @@ export default async function SecurityPage() {
               <td>
                 <When date={x.lastSeenAt} />
               </td>
+              <td>
+                {x.staffId === staff.id && x.id !== staff.sessionId ? (
+                  <ActionForm
+                    action={signOutOtherStaffSessions}
+                    submitLabel="Sign out"
+                    variant="secondary"
+                  >
+                    <input type="hidden" name="session" value={x.id} />
+                  </ActionForm>
+                ) : null}
+              </td>
             </tr>
           ))}
         </Table>
+        {s.sessions.filter((x) => x.staffId === staff.id).length > 2 ? (
+          <div className="mt-4">
+            <ActionForm
+              action={signOutOtherStaffSessions}
+              submitLabel="Sign out all my other devices"
+              variant="secondary"
+            />
+          </div>
+        ) : null}
+        <p className="mt-3 max-w-prose text-sm text-text-2">
+          Lost a phone or laptop? Sign it out here. If the authenticator was on it, set up a new one
+          as well: on the server, as described in docs/RUNBOOKS.md, section 11.
+        </p>
       </Section>
       <Section title="Recent staff security events">
         <Table head={["When", "Event", "Staff", "Network"]}>

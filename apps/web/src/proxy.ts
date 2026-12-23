@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { adminIpAllowed } from "@/lib/admin-ip";
 import { buildCsp } from "@/lib/csp";
+import { clientIp } from "@/server/ip";
 
 /** Optional ADMIN_IP_ALLOWLIST (ADM-AC-05): when set, Connect Admin answers only those addresses. */
 function adminAllowed(request: NextRequest): boolean {
   const list = process.env.ADMIN_IP_ALLOWLIST;
   if (!list) return true;
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
-  return adminIpAllowed(ip, list);
+  return adminIpAllowed(clientIp(request.headers), list);
 }
 
 /**
@@ -24,6 +24,7 @@ export function proxy(request: NextRequest) {
     process.env.NODE_ENV === "development",
     process.env.LIVEKIT_URL,
     process.env.COLLAB_URL,
+    process.env.APP_URL,
   );
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
@@ -36,14 +37,14 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
+/**
+ * Every page goes through here, with no exceptions based on request headers. Skipping "prefetch"
+ * requests (as the framework's own example does) would let anyone add that header to open Admin
+ * from outside the address list and to get pages with no Content Security Policy. Only static
+ * files and API routes, which set their own policy, are left out.
+ */
 export const config = {
   matcher: [
-    {
-      source: "/((?!api|_next/static|_next/image|favicon.svg|\\.well-known).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
+    "/((?!api/|_next/static|_next/image|media/|favicon\\.svg$|sw\\.js$|icons/|robots\\.txt$|sitemap\\.xml$|manifest\\.webmanifest$|opengraph-image\\.png$|\\.well-known/).*)",
   ],
 };

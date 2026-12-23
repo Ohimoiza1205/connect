@@ -39,6 +39,21 @@ const nextConfig: NextConfig = {
       { source: "/(.*)", headers: securityHeaders },
       // Pages get their policy (with a nonce) from src/proxy.ts. API responses get a strict one.
       { source: "/api/(.*)", headers: [{ key: "Content-Security-Policy", value: API_CSP }] },
+      // The small program that shows call alerts: always the newest one, and it may load nothing.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Security-Policy", value: API_CSP },
+          { key: "Cache-Control", value: "no-cache" },
+        ],
+      },
+      // Website pictures and video: file names change when the content does.
+      ...["/media/:path*", "/backgrounds/:path*"].map((source) => ({
+        source,
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" },
+        ],
+      })),
       // Connect Admin is never indexed or cached by shared caches (ADM-AC-05).
       {
         source: "/admin/:path*",

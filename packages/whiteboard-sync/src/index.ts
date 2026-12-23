@@ -1,9 +1,9 @@
 export { ExcalidrawBinding, type BindingOptions, type PresenceUser } from "./binding";
 export {
-  getDeltaOperationsForAssets,
   getDeltaOperationsForElements,
   applyElementOperations,
   applyAssetOperations,
+  withoutErased,
   yjsToElements,
   knownElements,
   type KnownElement,

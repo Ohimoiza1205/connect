@@ -26,7 +26,12 @@ export function whenText(at: Date, timeZone: string): string {
 }
 
 /** Status words with a tone for the small status label. */
-export function statusTone(s: WorkStatus): { text: string; className: string } {
+export function statusTone(
+  s: WorkStatus,
+  /** Work without points is not "missing" from a grade: it is only not done yet. */
+  graded = true,
+): { text: string; className: string } {
+  if (s === "missing" && !graded) return { text: "Not done", className: "text-text-2" };
   const className =
     s === "missing" || s === "turned_in_late"
       ? "text-danger"

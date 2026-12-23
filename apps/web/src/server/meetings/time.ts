@@ -12,19 +12,32 @@ export function isTimeZone(tz: string): boolean {
   }
 }
 
+/** Making one takes far longer than using it, and there are only so many zones. */
+const formats = new Map<string, Intl.DateTimeFormat>();
+
+function formatFor(timeZone: string): Intl.DateTimeFormat {
+  let format = formats.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      weekday: "short",
+    });
+    if (formats.size > 600) formats.clear();
+    formats.set(timeZone, format);
+  }
+  return format;
+}
+
 /** Wall-clock parts of an instant in a time zone. */
 function partsIn(date: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    weekday: "short",
-  }).formatToParts(date);
+  const parts = formatFor(timeZone).formatToParts(date);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "0";
   return {
     year: Number(get("year")),
@@ -82,6 +95,24 @@ export function utcToZoned(date: Date, timeZone: string): { date: string; time: 
   };
 }
 
+/** Whether a repeat that began on `first` (YYYY-MM-DD) has this day. */
+function repeatsOn(recurrence: Recurrence, first: string, day: Date): boolean {
+  const weekday = day.getUTCDay();
+  return (
+    recurrence === "daily" ||
+    (recurrence === "weekdays" && weekday >= 1 && weekday <= 5) ||
+    (recurrence === "weekly" && weekday === new Date(`${first}T00:00:00Z`).getUTCDay())
+  );
+}
+
+/** The first day from this one on that a repeat can begin on: "every weekday" never on a Saturday. */
+export function firstDayOf(recurrence: Recurrence, day: string): string {
+  if (recurrence !== "weekdays") return day;
+  const d = new Date(`${day}T00:00:00Z`);
+  while (!repeatsOn(recurrence, day, d)) d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 /**
  * The start of the occurrence that is current or next at `now`: an occurrence still running
  * counts, so a meeting in progress stays on the list. Repeats keep the same wall-clock time in
@@ -95,22 +126,15 @@ export function currentOrNextStart(
   now: Date = new Date(),
 ): Date | null {
   const end = (start: Date) => start.getTime() + durationMin * 60_000;
-  if (end(first) > now.getTime()) return first;
-  if (recurrence === "none") return null;
-  const { time } = utcToZoned(first, timeZone);
-  const today = utcToZoned(now, timeZone).date;
+  if (recurrence === "none") return end(first) > now.getTime() ? first : null;
+  const { date: firstDay, time } = utcToZoned(first, timeZone);
+  const today = utcToZoned(first > now ? first : now, timeZone).date;
   // Start one day before today (an occurrence may still be running) and walk forward.
   const cursor = new Date(`${today}T00:00:00Z`);
   cursor.setUTCDate(cursor.getUTCDate() - 1);
   for (let i = 0; i < 9; i++) {
     const day = cursor.toISOString().slice(0, 10);
-    const weekday = cursor.getUTCDay();
-    const matches =
-      recurrence === "daily" ||
-      (recurrence === "weekdays" && weekday >= 1 && weekday <= 5) ||
-      (recurrence === "weekly" &&
-        weekday === new Date(`${utcToZoned(first, timeZone).date}T00:00:00Z`).getUTCDay());
-    if (matches) {
+    if (repeatsOn(recurrence, firstDay, cursor)) {
       const start = zonedToUtc(day, time, timeZone);
       if (start && start.getTime() >= first.getTime() && end(start) > now.getTime()) return start;
     }

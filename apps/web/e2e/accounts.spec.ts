@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   finishWelcome,
+  signOut,
   forgetCodeEmails,
   latestCode,
   latestEmail,
@@ -23,7 +24,7 @@ test("a new adult signs up with an email code and lands on Home", async ({ page 
   await signIn(page, email);
   await finishWelcome(page, "Ada Obi", 5, 1990);
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Ada");
+  await expect(page.getByRole("heading", { name: "Welcome, Ada" })).toBeVisible();
 
   // Consent was recorded with the policy versions (ACC-10).
   await page.goto("/settings/privacy");
@@ -72,7 +73,7 @@ test("signing up with an email that already has an account signs in", async ({ p
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByLabel("Digit 1").pressSequentially(await latestCode(email, started));
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Eli");
+  await expect(page.getByRole("heading", { name: "Welcome, Eli" })).toBeVisible();
 });
 
 test("a returning person goes straight to Home", async ({ page, context }) => {
@@ -80,12 +81,12 @@ test("a returning person goes straight to Home", async ({ page, context }) => {
   await signIn(page, email);
   await finishWelcome(page, "Sam Bello", 3, 1985);
   await expect(page).toHaveURL(/\/home$/);
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await expect(page).toHaveURL(/\/$/);
   await context.clearCookies();
   await signIn(page, email);
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Sam");
+  await expect(page.getByRole("heading", { name: "Welcome, Sam" })).toBeVisible();
 });
 
 test("a wrong code is rejected and the boxes clear", async ({ page }) => {
@@ -96,7 +97,7 @@ test("a wrong code is rejected and the boxes clear", async ({ page }) => {
   const code = await latestCode(email);
   const wrong = code === "000000" ? "111111" : "000000";
   await page.getByLabel("Digit 1").pressSequentially(wrong);
-  await expect(page.getByText("That code isn't right.")).toBeVisible();
+  await expect(page.getByText(/^That code isn't right\./)).toBeVisible();
   await expect(page.getByLabel("Digit 1")).toHaveValue("");
   await expect(page).toHaveURL(/\/sign-in(\?next=.*)?$/);
 });
@@ -143,22 +144,23 @@ test("age 12: a parent approves before the account works", async ({ page, browse
   await expect(page.getByRole("heading", { name: "Let's ask a parent" })).toBeVisible();
   await page.getByLabel("Parent or guardian's email").fill(parent);
   await page.getByRole("button", { name: "Send request" }).click();
-  await expect(page.getByRole("heading", { name: "Request sent" })).toBeVisible();
+  await expect(page).toHaveURL(/\/waiting$/);
+  await expect(page.getByRole("heading", { name: /^Waiting for your parent/ })).toBeVisible();
 
   // Before approval the app is closed to them.
   await page.goto("/home");
   await expect(page).toHaveURL(/\/waiting$/);
 
-  const mail = await latestEmail(parent, /would like to use Connect/);
+  const mail = await latestEmail(parent, /^Your permission is needed on Connect$/);
   const link = /http\S+\/guardian\/\S+/.exec(mail.text)?.[0] ?? "";
   const parentPage = await (await browser.newContext()).newPage();
   await parentPage.goto(link);
   await expect(
-    parentPage.getByRole("heading", { name: "Kemi Ade would like to use Connect" }),
+    parentPage.getByRole("heading", { name: "May Kemi Ade use Connect?" }),
   ).toBeVisible();
-  await parentPage.getByRole("button", { name: "Yes, I approve" }).click();
+  await parentPage.getByRole("button", { name: "Yes, I am their parent or guardian" }).click();
   await expect(
-    parentPage.getByRole("heading", { name: "Thank you, the account is active" }),
+    parentPage.getByRole("heading", { name: "Thank you, your answer is saved" }),
   ).toBeVisible();
 
   // The link cannot be used twice.
@@ -168,7 +170,7 @@ test("age 12: a parent approves before the account works", async ({ page, browse
   ).toBeVisible();
 
   await page.goto("/home");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Kemi");
+  await expect(page.getByRole("heading", { name: "Welcome, Kemi" })).toBeVisible();
 });
 
 test("signed-out visitors cannot open app pages", async ({ page }) => {
@@ -189,13 +191,16 @@ test("profile changes are saved", async ({ page }) => {
   await signIn(page, testEmail("profile"));
   await finishWelcome(page, "Old Name", 2, 1980);
   await expect(page).toHaveURL(/\/home$/);
-  await page.goto("/settings");
-  await page.getByLabel("Name").fill("New Name");
+  await page.goto("/settings/profile");
+  await page.getByLabel("Name", { exact: true }).fill("New Name");
   await page.getByLabel("Time zone").selectOption("Africa/Lagos");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await page.getByRole("button", { name: "Save" }).first().click();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  await page.getByLabel(/^Show short tips/).uncheck({ force: true });
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Name")).toHaveValue("New Name");
+  await expect(page.getByLabel(/^Show short tips/)).not.toBeChecked();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("New Name");
   await expect(page.getByLabel("Time zone")).toHaveValue("Africa/Lagos");
 });
 
@@ -227,6 +232,7 @@ test("deleting an account signs out and can be undone by signing in", async ({ p
   await expect(page).toHaveURL(/\/home$/);
   await page.goto("/settings/privacy");
   await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.locator("#delete-error")).toContainText('Type "delete"');
   await page.getByLabel('Type "delete" to confirm').fill("delete");
   await page.getByRole("button", { name: "Delete my account" }).click();
@@ -236,6 +242,9 @@ test("deleting an account signs out and can be undone by signing in", async ({ p
 
   await context.clearCookies();
   await signIn(page, email);
+  await expect(page).toHaveURL(/\/home$/);
+  // They may come back through a link and never see Home.
+  await page.goto("/messages");
   await expect(page.getByText("Your account is scheduled for deletion")).toBeVisible();
   await page.getByRole("button", { name: "Keep my account" }).click();
   await expect(page.getByText("Your account is scheduled for deletion")).toHaveCount(0);
@@ -286,4 +295,23 @@ test("repeated wrong codes are stopped (SEC-03, SEC-07)", async ({ page, context
   // Even the right code no longer works for this attempt.
   await page.getByLabel("Digit 1").pressSequentially(code);
   await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test("text size is chosen once and everything grows, on this device", async ({ page }) => {
+  await signIn(page, testEmail("letters"));
+  await finishWelcome(page, "Lara Large", 3, 1958);
+  await expect(page).toHaveURL(/\/home$/);
+  const size = () => page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+  expect(await size()).toBe("16px");
+  await page.goto("/settings/appearance");
+  await page.getByText("Larger", { exact: true }).click();
+  await expect.poll(size).toBe("20.8px");
+  for (const url of ["/home", "/meetings", "/calendar", "/messages", "/settings", "/classes"]) {
+    await page.goto(url);
+    expect(await size()).toBe("20.8px");
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(wide, `${url} scrolls sideways`).toBeLessThanOrEqual(0);
+  }
 });

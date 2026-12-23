@@ -17,19 +17,27 @@
 | Accounts | Data export | ACC-09 | P1 | 16 | Built (zip download in Settings, Privacy) |
 | Accounts | Policy acceptance records | ACC-10 | P0 | 05 | Built |
 | Accounts | Age gate (12+) | ACC-11 | P0 | 05 | Built |
-| Accounts | Parental consent and minor protections | ACC-12 | P0 | 05 / 16 | In progress (email approval by a parent built; needs legal review before any under-13 user, D-022) |
+| Accounts | Parental consent and minor protections | ACC-12 | P0 | 05 / 16 | In progress (email approval, parent page and taking permission back built, D-066; needs legal review before any under-13 user, D-022) |
 | Meetings | Instant meetings | MEET-01 | P0 | 07 / 08 | Built |
 | Meetings | Join by link or code, pre-join check | MEET-02 | P0 | 08 | Built (camera preview, device choice, microphone level, permission help) |
 | Meetings | Scheduling | MEET-03 | P0 | 07 | Built (create, edit, cancel, time zones) |
-| Meetings | Recurring meetings | MEET-04 | P1 | 07 | Built (daily, weekdays, weekly; whole series only, single occurrences later) |
-| Meetings | Invitations with .ics | MEET-05 | P0 | 07 | Built (email with calendar invite, updates and cancellations, .ics download) |
-| Meetings | Meeting history | MEET-06 | P1 | 07 / 08 | In progress (upcoming and cancelled lists; past meetings need real calls, Phase 08) |
+| Meetings | Recurring meetings | MEET-04 | P1 | 07 | Built (daily, weekdays, weekly; one date can be moved or left out, D-065) |
+| Meetings | Invitations with .ics | MEET-05 | P0 | 07 | Built (email with calendar invite, updates and cancellations, .ics download, invite by name D-045) |
+| Meetings | Meeting history | MEET-06 | P1 | 07 / 08 | Built (each day someone was there, with who came and the drawing, D-065) |
+| Meetings | Say "I can't come" to an invitation, signed in or from the email | MEET-05 | P1 | 07 | Built (one date or all, only the host sees it, D-067) |
+| Meetings | Join button on every page when a meeting is about to begin | MEET-05 | P1 | 07 | Built (time only, never the title, D-069) |
 | Meetings | Guest access | MEET-07 | P1 | 08 | Built (name, then lobby; host can turn guests off) |
 | Meetings | No time limits | MEET-08 | P0 | 08 | Built (no limit in the app; media server capacity is the only limit) |
-| Meetings | Direct 1:1 calls that ring (D-025) | MEET-09 | P0 | 13 | Built (D-033): Call button in a conversation, ringing for 45 seconds, accept, decline, missed-call notice |
+| Meetings | Direct 1:1 calls that ring (D-025) | MEET-09 | P0 | 13 | Built (D-033): Call button in a conversation, ringing for 60 seconds, accept, decline, missed-call notice. Calls show in Messages (D-059) |
+| Meetings | Call alert when Connect is closed | MEET-09 | P2 | App round 6 | Built (D-059), off until the server has keys. Adults only, opt in on each device. Not tried on a real phone yet |
 | Meetings | Optional passcode per meeting (D-025) | MEET-10 | P1 | 07 | Built (hashed, throttled, asked before the lobby) |
 | Meetings | Lobby: uninvited people and guests wait to be admitted (D-025) | MEET-11 | P0 | 07 / 08 | Built |
 | Meetings | Feature tips with OK and don't show again (D-026) | MEET-12 | P1 | 07 / 08 | Built (Home and in-call tips, Settings switch) |
+| Meetings | Plan, shared notes and to-dos that follow people home (D-047) | MEET-13 | P1 | 07 | Built (repeating meetings carry open to-dos forward; guests excluded) |
+| Home | Search across a person's own things, and planning a meeting by typing it (D-047) | HOME-01 | P1 | 07 | Built (Ctrl+K or the search box; messages are not searched) |
+| Home | A class that is meeting now shows on Home, in Classes and as a notification (D-049) | HOME-02 | P1 | 11 | Built |
+| Home | Missed calls with the caller's note and Call back (D-051) | HOME-02 | P2 | 13 | Built |
+| Home | Where the whiteboard was left at the last meeting, for the host (D-051) | HOME-02 | P2 | 09 | Built |
 | Video and audio | HD adaptive video | AV-01 | P0 | 08 | Built (720p, simulcast, adaptive stream) |
 | Video and audio | Device selection | AV-02 | P0 | 08 | Built (before joining; switching during a call comes later) |
 | Video and audio | Noise suppression | AV-03 | P1 | 14 | Built (browser noise suppression, on by default, switch in Effects) |
@@ -41,12 +49,12 @@
 | Screen sharing | Tab audio | SHARE-02 | P1 | 10 | Built (tab or system sound where the browser offers it, shown as "with sound") |
 | Screen sharing | Annotations | SHARE-03 | P2 | 10 | Built (pen in 5 colours over the shared screen for everyone in the call; presenter and host always, others when the presenter allows; not saved; not drawn on the presenter's real screen) |
 | Screen sharing | Share permissions | SHARE-04 | P0 | 10 | Built (everyone or only hosts, set when scheduling and changeable in the call; enforced by the media server; host can stop a share) |
-| Whiteboards | Core tools | WB-01 | P0 | 09 | Built (Excalidraw: pen, shapes, text, arrows, eraser, laser pointer, undo of your own changes) |
+| Whiteboards | Core tools | WB-01 | P0 | 09 | Built (Excalidraw: pen, shapes, text, arrows, eraser, laser pointer, undo of your own changes, one stroke at a time; examples from a teacher can be followed step by step, D-071) |
 | Whiteboards | Stylus support | WB-02 | P0 | 09 | Built (Excalidraw pen with pressure); owner stylus test still pending (D-017) |
 | Whiteboards | Real-time collaboration | WB-03 | P0 | 09 | Built (live sync, pointers with names, under 1 s locally) |
 | Whiteboards | Autosave and versions | WB-04 | P0 | 09 | Built (saved as you draw, automatic version every 10 minutes, Save version, restore) |
-| Whiteboards | In-meeting whiteboard | WB-05 | P0 | 09 | Built (host opens it for everyone, can let only themselves draw) |
-| Whiteboards | PDF and image import | WB-06 | P1 | 09 | Built (PDF pages, up to 30, and images, turned into pictures in the browser) |
+| Whiteboards | In-meeting whiteboard | WB-05 | P0 | 09 | Built (host opens it for everyone, can let only themselves draw, or give one person the pen, D-064; own whiteboards can be brought in, D-071) |
+| Whiteboards | PDF and image import | WB-06 | P1 | 09 | Built (PDF pages, up to 30, and images, turned into pictures in the browser, locked in place) |
 | Whiteboards | Export | WB-07 | P1 | 09 | Built (PNG and SVG) |
 | Whiteboards | Board permissions | WB-08 | P0 | 09 | Built (owner, link sharing off, view or draw, per-person changes and removal) |
 | Whiteboards | Multiple pages | WB-09 | P1 | 20 | Planned (deferred by D-032: one board per assignment covers handing in drawings) |
@@ -55,25 +63,26 @@
 | Classrooms | Class roles | CLS-03 | P0 | 11 | Built (owner teacher, co-teacher, student; remove, leave, transfer ownership) |
 | Classrooms | Announcements | CLS-04 | P0 | 11 | Built (stream; students can post if allowed; teachers can turn comments off) |
 | Classrooms | Materials | CLS-05 | P0 | 11 | Built (files, links, whiteboards; recordings come with Phase 15) |
+| Classrooms | A picture of the lesson's whiteboard for the class, after the teacher looked at it (D-055) | CLS-05 | P2 | 11 | Built |
 | Classrooms | Class meeting | CLS-06 | P0 | 11 | Built (standing class meeting; members skip the lobby; live indicator; co-teachers join as participants until co-hosts in Phase 14) |
 | Classrooms | Archive | CLS-07 | P1 | 11 | Built (archive is read-only for everyone; restore and delete by the owner) |
-| Assignments | Create assignment | ASG-01 | P0 | 12 | Built (D-032) |
-| Assignments | Submissions | ASG-02 | P0 | 12 | Built (D-032) |
+| Assignments | Create assignment | ASG-01 | P0 | 12 | Built (D-032); files first, then Assign or Save for later (D-064) |
+| Assignments | Submissions | ASG-02 | P0 | 12 | Built (D-032); answers save themselves and stay private until turned in (D-047); each student can write on their own copy of a whiteboard (D-071) |
 | Assignments | Deadlines and late work | ASG-03 | P0 | 12 | Built (D-032); reminders in Phase 13 |
-| Assignments | Grading and feedback | ASG-04 | P0 | 12 | Built (D-032) |
+| Assignments | Grading and feedback | ASG-04 | P0 | 12 | Built (D-032); comments, ticks and pen on the page itself (D-064) |
 | Assignments | Private comments | ASG-05 | P1 | 12 | Built (D-032) |
 | Assignments | Gradebook and export | ASG-06 | P1 | 12 | Built (D-032), CSV export |
 | Assignments | Rubrics | ASG-07 | P2 | 20 | Deferred (D-032) |
 | Communication | Meeting chat | COM-01 | P0 | 08 / 13 | Built (in-call chat, not saved by design; direct messages cover saved conversations, D-033) |
 | Communication | Class discussions | COM-02 | P0 | 11 | Built (class comments on announcements) |
-| Communication | Direct messages | COM-03 | P1 | 13 | Built (D-033) |
+| Communication | Direct messages | COM-03 | P1 | 13 | Built (D-033, two panes and live updates D-045) |
 | Communication | Attachments | COM-04 | P1 | 13 | Built (D-033); files are not virus scanned yet (see FILE-02) |
 | Communication | Report and block | COM-05 | P0 | 13 | Built (D-033): block, report with optional message excerpt, Admin report queue |
 | Host controls | Waiting room | HOST-01 | P0 | 08 | Built (lobby with admit, deny, admit all) |
 | Host controls | Mute, stop video, remove | HOST-02 | P0 | 08 / 14 | Built (mute, mute all, stop video, remove) |
 | Host controls | Lock meeting | HOST-03 | P0 | 08 | Built (plus end for everyone) |
 | Host controls | Co-hosts | HOST-04 | P0 | 14 | Built (host picks co-hosts; class teachers are co-hosts in class meetings) |
-| Host controls | Participant permissions | HOST-05 | P0 | 14 | Built (chat, unmute, video, screen share; Allow to talk per person) |
+| Host controls | Participant permissions | HOST-05 | P0 | 14 | Built (chat, unmute, video, screen share; Allow to talk and Let draw per person) |
 | Host controls | Breakout rooms | HOST-06 | P1 | 14 | Built (up to 50 rooms, auto or manual, move, join, message all, timer) |
 | Recording | Local recording | REC-01 | P1 | 15 | Built (hosts and co-hosts; call tab plus everyone's sound, saved on their computer) |
 | Recording | Cloud recording | REC-02 | P1 | 15 / 20 | Not started: needs object storage and LiveKit Egress chosen at launch (owner) |
@@ -81,7 +90,7 @@
 | Recording | Live captions | REC-04 | P1 | 15 | Built (on-device speech recognition only; browsers without it see others' captions) |
 | Recording | Transcripts | REC-05 | P2 | 15 | Built (text transcript saved next to a local recording when captions are on) |
 | Recording | Playback and download | REC-06 | P1 | 15 / 20 | Partly: local recordings play in any video player; playback in Connect waits for REC-02 |
-| Calendar | Calendar view | CAL-01 | P0 | 13 | Built (D-033): two-week agenda of meetings and due work |
+| Calendar | Calendar view | CAL-01 | P0 | 13 | Built (D-033): a week of hours on computers, a list of days on phones (D-045, D-059) |
 | Calendar | Reminders | CAL-02 | P1 | 13 | Built (D-033): 10 minutes before meetings, 24 hours before due work, needs the worker |
 | Calendar | iCal feed | CAL-03 | P2 | 13 | Built (D-033): private address, resettable |
 | Storage | Files and quotas | FILE-01 | P0 | 11 / 13 | In progress (class materials with a 500 MB per-person quota; personal files page in Phase 13) |
@@ -99,6 +108,7 @@
 | Admin | Optional IP allowlist, separate /admin path, not indexed | ADM-AC-05 | P0 | 06 | Built |
 | Admin | No content access, checked by an automated test | ADM-AC-07 | P0 | 06 | Built |
 | Admin | Staff invitations (72 hours), removal signs out at once | ADM-AC-08 | P0 | 06 | Built, switched off: Admin is owner-only (D-024) |
+| Admin | Who can join: anyone, or invited people only | M6 | P0 | 19 | Built (D-072), switched on by the owner |
 | Admin | Overview | ADM 3.1 | P0 | 06 | Built (open alerts and system checks on the page) |
 | Admin | User directory and account detail | ADM 3.2 | P0 | 06 | Built (storage per user on Operations) |
 | Admin | Sign-up analytics | ADM 3.3 | P0 | 06 | Built (no referral tracking, by choice) |
@@ -106,7 +116,8 @@
 | Admin | Security view | ADM 3.10 | P0 | 06 | Built (staff events; alerts for failed sign-ins and new networks, D-038) |
 | Admin | Account actions: pause, reactivate, sign out everywhere, mark for deletion | ADM 3.11 | P0 | 06 | Built (password reset not applicable: no passwords) |
 | Admin | Audit log, append-only, CSV export for Owner and Auditor | ADM 3.13 | P0 | 06 | Built |
-| Admin | Feature flags with percentage, named accounts and history | ADM 3.14 | P0 | 06 | Built |
+| Admin | Feature flags with percentage, named accounts and history (logic only: the page was removed until a feature uses one, D-050) | ADM 3.14 | P0 | 06 | In progress |
+| Admin | Pause new accounts or guests for everyone | D-050 | P0 | 18 | Built |
 | Admin | Legal compliance view | ADM 3.16 | P0 | 06 | Built (read-only; publishing policy versions from Admin comes in Phase 16) |
 | Admin | Operations: services, job history, alerts, live meetings with emergency end, class counts, use, storage | ADM 3.5 to 3.9 | P0 / P1 | 17 | Built (D-038). CPU, memory and bandwidth need the hosting provider |
 | Admin | Usage report download (CSV, daily counts) | ADM 3.18 | P1 | 17 | Built |

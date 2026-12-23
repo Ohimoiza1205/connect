@@ -3,16 +3,24 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { classesHear, cutConnections } from "@/server/account-state";
 import { audit } from "@/server/audit";
-import { auth } from "@/server/auth";
+import { auth, cleanName } from "@/server/auth";
+import { dropSignedOut } from "@/server/calls/live";
 import { db } from "@/server/db";
+import { safeNext } from "@/lib/safe-next";
 import { destinationFor, getSession, isFresh, requireActiveUser } from "@/server/session";
 import { policiesToAccept, recordAcceptance } from "@/server/consent";
 
 export type ActionState = { ok?: boolean; error?: string; message?: string };
 
 const profileSchema = z.object({
-  name: z.string().trim().min(1, "Please enter your name.").max(80, "That name is too long."),
+  name: z
+    .string()
+    .trim()
+    .max(80, "That name is too long.")
+    .transform(cleanName)
+    .pipe(z.string().min(1, "Please enter your name.")),
   timeZone: z.string().refine((tz) => {
     try {
       new Intl.DateTimeFormat("en", { timeZone: tz });
@@ -21,7 +29,6 @@ const profileSchema = z.object({
       return false;
     }
   }, "Please choose a time zone from the list."),
-  language: z.enum(["en"]),
 });
 
 export async function updateProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -43,6 +50,7 @@ export async function revokeSession(formData: FormData) {
   const target = await db().session.findFirst({ where: { id, userId: user.id } });
   if (target && target.id !== session.id) {
     await auth().api.revokeSession({ headers: h, body: { token: target.token } });
+    await dropSignedOut(user.id);
     await audit("session_revoked", { actorId: user.id, headers: h });
   }
   revalidatePath("/settings/security");
@@ -52,6 +60,7 @@ export async function revokeOtherSessions() {
   const { user } = await requireActiveUser();
   const h = await headers();
   await auth().api.revokeOtherSessions({ headers: h });
+  await dropSignedOut(user.id);
   await audit("session_revoked", { actorId: user.id, headers: h, meta: { scope: "others" } });
   revalidatePath("/settings/security");
 }
@@ -75,26 +84,42 @@ export async function requestDeletion(
   }
   const h = await headers();
   const prisma = db();
-  await prisma.user.update({
-    where: { id: session.user.id },
+  await prisma.user.updateMany({
+    where: { id: session.user.id, deletionRequestedAt: null },
     data: { deletionRequestedAt: new Date() },
   });
   await audit("deletion_requested", { actorId: session.user.id, headers: h });
   // Sign out everywhere: every session of this account is removed.
   await prisma.session.deleteMany({ where: { userId: session.user.id } });
+  await cutConnections(session.user.id);
+  // Last, when this sign-in can no longer be used to ask and cancel in turns. Their classes hear it,
+  // but a fault there must not keep anyone from leaving.
+  await classesHear(session.user.id);
   redirect("/goodbye");
 }
 
 export async function cancelDeletion() {
   const session = await getSession();
   if (!session) redirect("/sign-in");
-  await db().user.update({ where: { id: session.user.id }, data: { deletionRequestedAt: null } });
-  await audit("deletion_cancelled", { actorId: session.user.id, headers: await headers() });
-  revalidatePath("/home");
+  // A deletion that staff started is not the person's to cancel; they can write to us about it.
+  const kept = await db().user.updateMany({
+    where: {
+      id: session.user.id,
+      deletionRequestedAt: { not: null },
+      deletionByStaff: false,
+      status: { not: "suspended" },
+    },
+    data: { deletionRequestedAt: null },
+  });
+  if (kept.count === 1) {
+    await classesHear(session.user.id);
+    await audit("deletion_cancelled", { actorId: session.user.id, headers: await headers() });
+  }
+  revalidatePath("/", "layout");
 }
 
 /** Accept the policies that changed (PRIV-02), then carry on where the person was going. */
-export async function acceptUpdatedPolicies() {
+export async function acceptUpdatedPolicies(next: string) {
   const session = await getSession();
   if (!session) redirect("/sign-in");
   const elsewhere = destinationFor(session.user);
@@ -108,5 +133,5 @@ export async function acceptUpdatedPolicies() {
       meta: { policies: pending },
     });
   }
-  redirect("/home");
+  redirect(safeNext(next, "/home"));
 }

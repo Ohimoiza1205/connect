@@ -1,23 +1,36 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PrivateCommentForm, WorkForm, WorkLinkForm } from "@/components/classes/assignment-forms";
-import { AddMaterial, FileUpload } from "@/components/classes/material-forms";
-import { PrivateComments, WorkItems } from "@/components/classes/work-items";
-import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/app/avatar";
+import { AssignForm, PrivateCommentForm, RemindForm } from "@/components/classes/assignment-forms";
+import { AddWork, AnswerForm } from "@/components/classes/student-work";
+import { AddMaterial } from "@/components/classes/material-forms";
+import { ReadWork } from "@/components/classes/marked-work";
+import { countNotes, notesOf } from "@/lib/marks";
+import { pieceOf } from "@/lib/piece";
+import { WriteOnCopy } from "@/components/classes/write-on-copy";
+import { PrivateComments, WorkItems, type WorkItem } from "@/components/classes/work-items";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   addAttachmentBoardAction,
   addAttachmentLinkAction,
   addWorkLinkAction,
+  assignAction,
+  newAttachmentBoardAction,
+  copyWorkBoardAction,
   newWorkBoardAction,
   privateCommentAction,
+  remindMissingAction,
   removeAttachmentAction,
   removeWorkItemAction,
   turnInAction,
   unsubmitAction,
+  writeOnCopyAction,
 } from "@/server/actions/assignments";
 import { dueText, gradeText, statusTone, whenText } from "@/server/assignments/format";
 import {
+  groupOf,
+  isDraftGrade,
   mayTurnIn,
   mayUnsubmit,
   workStatus,
@@ -27,9 +40,12 @@ import {
   assignmentInClass,
   attachments,
   editable,
+  nextToGrade,
   submissionFor,
   submissionsForTeacher,
 } from "@/server/assignments/service";
+import { returnedMarks } from "@/server/assignments/marks";
+import { copyableBoards, worksheetCopyId } from "@/server/boards/service";
 import { ALLOWED_TEXT, MAX_FILE_BYTES } from "@/server/classes/files";
 import { classForMember } from "@/server/classes/service";
 import { db } from "@/server/db";
@@ -48,7 +64,7 @@ export default async function AssignmentPage({
   const { user } = await requireActiveUser();
   const { id, aid } = await params;
   const view = await classForMember(id, user.id);
-  const a = view ? await assignmentInClass(aid, id) : null;
+  const a = view ? await assignmentInClass(aid, id, view.role) : null;
   if (!view || !a) notFound();
   const { classroom: c, role } = view;
   const teacher = role !== "student";
@@ -57,59 +73,61 @@ export default async function AssignmentPage({
   const now = new Date();
   const files = await attachments(a.id);
 
-  return (
-    <div className="space-y-8">
-      <section aria-labelledby="a-h" className="space-y-3">
-        <p className="text-sm">
-          <Link href={`/classes/${c.id}/classwork`} className="text-accent hover:underline">
-            Back to classwork
-          </Link>
+  const intro = (extra?: (item: WorkItem) => React.ReactNode) => (
+    <section aria-labelledby="a-h" className="space-y-4">
+      <div>
+        <h2 id="a-h" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
+          {a.title}
+        </h2>
+        <p className="mt-1 text-text-2">
+          {dueText(a.dueAt, timeZone)}. {a.points ? `${a.points} points.` : "Not graded."}{" "}
+          {a.dueAt && (teacher || !a.allowLate)
+            ? a.allowLate
+              ? "Late work accepted."
+              : "No late work."
+            : ""}
         </p>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 id="a-h" className="text-xl font-semibold">
-              {a.title}
-            </h2>
-            <p className="text-sm text-text-2">
-              {dueText(a.dueAt, timeZone)}. {a.points ? `${a.points} points.` : "Not graded."}{" "}
-              {a.dueAt ? (a.allowLate ? "Late work accepted." : "No late work.") : ""}
-            </p>
-          </div>
-          {teacher && !archived ? (
-            <Link
-              href={`/classes/${c.id}/assignments/${a.id}/edit`}
-              className="text-sm text-accent hover:underline"
-            >
-              Edit or delete
-            </Link>
-          ) : null}
-        </div>
-        {a.instructions ? <p className="whitespace-pre-wrap">{a.instructions}</p> : null}
-        <WorkItems
-          items={files}
-          label="Attached to this assignment"
-          boardNote={teacher ? undefined : "view only"}
-          remove={
-            teacher && !archived
-              ? (itemId) => removeAttachmentAction.bind(null, c.id, a.id, itemId)
-              : undefined
-          }
-        />
-      </section>
-
-      {teacher ? (
-        <TeacherView classId={c.id} assignment={a} archived={archived} userId={user.id} />
-      ) : (
-        <StudentView
-          classId={c.id}
-          assignment={a}
-          archived={archived}
-          userId={user.id}
-          timeZone={timeZone}
-          now={now}
-        />
+        {teacher && !archived ? (
+          <Link
+            href={`/classes/${c.id}/assignments/${a.id}/edit`}
+            className="mt-1 inline-flex min-h-6 items-center font-medium text-accent hover:underline"
+          >
+            Edit or delete
+          </Link>
+        ) : null}
+      </div>
+      {a.instructions ? <p className="max-w-[70ch] whitespace-pre-wrap">{a.instructions}</p> : null}
+      <WorkItems
+        items={files}
+        label="Attached to this assignment"
+        boardNote={teacher || extra ? undefined : "view only"}
+        extra={extra}
+        remove={
+          teacher && !archived
+            ? (itemId) => removeAttachmentAction.bind(null, c.id, a.id, itemId)
+            : undefined
+        }
+      />
+    </section>
+  );
+  return teacher ? (
+    <div className="space-y-8">
+      {a.publishedAt || archived ? null : (
+        <AssignForm action={assignAction.bind(null, c.id, a.id)} />
       )}
+      {intro()}
+      <TeacherView classId={c.id} assignment={a} archived={archived} userId={user.id} />
     </div>
+  ) : (
+    <StudentView
+      classId={c.id}
+      assignment={a}
+      archived={archived}
+      userId={user.id}
+      timeZone={timeZone}
+      now={now}
+      intro={intro}
+    />
   );
 }
 
@@ -138,7 +156,15 @@ async function TeacherView({
           take: 100,
         }),
   ]);
-  const handedIn = rows.filter((r) => r.submission && r.submission.state !== "draft").length;
+  const toGrade = nextToGrade(rows);
+  const base = `/classes/${classId}/assignments/${a.id}`;
+  const sorted = rows.map((r) => {
+    const s = r.submission;
+    const status = workStatus(a, s ? { ...s, state: s.state as SubmissionState } : null, now);
+    return { ...r, status, group: groupOf(status) };
+  });
+  const waiting = sorted.filter((r) => r.group === "to_grade").length;
+  const handedIn = sorted.filter((r) => r.submission && r.submission.state !== "draft").length;
   return (
     <>
       {archived ? null : (
@@ -148,68 +174,98 @@ async function TeacherView({
           uploadUrl={`/api/classes/${classId}/assignments/${a.id}/attachments`}
           addLink={addAttachmentLinkAction.bind(null, classId, a.id)}
           addBoard={addAttachmentBoardAction.bind(null, classId, a.id)}
+          newBoard={newAttachmentBoardAction.bind(null, classId, a.id)}
           boards={boards}
           allowedText={ALLOWED_TEXT}
           maxMb={MAX_MB}
         />
       )}
-      <section aria-labelledby="work-h" className="space-y-2">
-        <h2 id="work-h" className="text-base font-semibold">
-          Student work
-        </h2>
-        <p className="text-sm text-text-2">
-          {handedIn} of {rows.length} turned in.
-        </p>
-        {rows.length === 0 ? (
-          <p className="text-sm text-text-2">No students in this class yet.</p>
-        ) : (
-          <div className="overflow-x-auto rounded-md border border-border-subtle">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface text-text-2">
-                <tr>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Student
-                  </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Status
-                  </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Grade
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-subtle">
-                {rows.map(({ student, submission: s }) => {
-                  const status = statusTone(
-                    workStatus(a, s ? { ...s, state: s.state as SubmissionState } : null, now),
-                  );
-                  const draftGrade = s && s.grade !== null && s.state !== "returned";
-                  return (
-                    <tr key={student.id}>
-                      <th scope="row" className="px-4 py-2 font-normal">
-                        <Link
-                          href={`/classes/${classId}/assignments/${a.id}/students/${student.id}`}
-                          className="font-medium hover:underline"
-                        >
-                          {student.name}
-                        </Link>
-                      </th>
-                      <td className={`px-4 py-2 ${status.className}`}>{status.text}</td>
-                      <td className="px-4 py-2">
-                        {s ? gradeText(s.grade, a.points) : ""}
-                        {draftGrade ? <span className="text-muted"> (draft)</span> : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+      {!a.publishedAt ? null : (
+        <section aria-labelledby="work-h" className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="work-h" className="text-lg font-semibold tracking-tight">
+                Student work
+              </h2>
+              <p className="text-text-2">
+                {rows.length === 0
+                  ? "No students in this class yet."
+                  : `${handedIn} of ${rows.length} turned in.`}
+                {handedIn > 0 && waiting === 0 ? (
+                  <>
+                    {" "}
+                    {handedIn === 1 ? "It is" : "All of it is"} returned.{" "}
+                    <Link
+                      href={`/classes/${classId}/grades`}
+                      className="font-medium text-accent hover:underline"
+                    >
+                      See the grades
+                    </Link>
+                  </>
+                ) : null}
+              </p>
+            </div>
+            {toGrade && !archived ? (
+              <Link
+                href={`${base}/students/${toGrade.student.id}`}
+                className={buttonVariants({ size: "lg" })}
+              >
+                Grade {waiting} {waiting === 1 ? "student" : "students"}
+              </Link>
+            ) : null}
           </div>
-        )}
-      </section>
+          {GROUPS.map(([group, title]) => {
+            const people = sorted.filter((r) => r.group === group);
+            if (people.length === 0) return null;
+            return (
+              <section key={group} aria-labelledby={`g-${group}`}>
+                <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 border-b border-border-subtle">
+                  <h3 id={`g-${group}`} className="font-medium">
+                    {title} <span className="font-normal text-text-2">{people.length}</span>
+                  </h3>
+                  {group === "missing" && !archived ? (
+                    <RemindForm action={remindMissingAction.bind(null, classId, a.id)} />
+                  ) : null}
+                </div>
+                <ul className="grid gap-x-6 sm:grid-cols-2">
+                  {people.map(({ student, submission: s, status }) => (
+                    <li key={student.id}>
+                      <Link
+                        href={`${base}/students/${student.id}`}
+                        className="-mx-2 flex min-h-14 items-center gap-3 rounded-lg px-2 hover:bg-surface"
+                      >
+                        <Avatar id={student.id} name={student.name} size={36} />
+                        <span className="min-w-0 flex-1 truncate font-medium">{student.name}</span>
+                        {status === "turned_in_late" ? (
+                          <span className="text-sm text-danger">Late</span>
+                        ) : null}
+                        {s && s.grade !== null ? (
+                          <span className="tabular-nums">
+                            {gradeText(s.grade, a.points)}
+                            {isDraftGrade(s) ? (
+                              <span className="text-sm text-text-2"> draft</span>
+                            ) : null}
+                          </span>
+                        ) : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </section>
+      )}
     </>
   );
 }
+
+const GROUPS = [
+  ["to_grade", "To grade"],
+  ["missing", "Missing"],
+  ["waiting", "Not turned in"],
+  ["returned", "Returned"],
+] as const;
 
 async function StudentView({
   classId,
@@ -218,6 +274,7 @@ async function StudentView({
   userId,
   timeZone,
   now,
+  intro,
 }: {
   classId: string;
   assignment: A;
@@ -225,105 +282,140 @@ async function StudentView({
   userId: string;
   timeZone: string;
   now: Date;
+  intro: (extra?: (item: WorkItem) => React.ReactNode) => React.ReactNode;
 }) {
   const s = await submissionFor(a.id, userId);
   const facts = s ? { ...s, state: s.state as SubmissionState } : null;
-  const status = statusTone(workStatus(a, facts, now));
+  const status = statusTone(workStatus(a, facts, now), a.points !== null);
   const canEdit = !archived && editable(s);
   const canTurnIn = !archived && mayTurnIn(a, now);
   const canUnsubmit = !archived && mayUnsubmit(a, facts, now);
   const items = s?.items ?? [];
+  const marked = await returnedMarks(a.id, userId);
+  const comments = [...marked.values()].reduce((n, m) => n + notesOf(m.marks).length, 0);
+  const boards = canEdit ? await copyableBoards(userId) : [];
+  const back = s?.state === "returned";
+  // What the teacher said stays in view while the student improves the work.
+  const answered = s?.returnedAt || s?.returnedFeedback ? s : back ? s : null;
   return (
-    <>
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[auto_1fr]">
+      <div className="min-w-0">
+        {intro(
+          canEdit
+            ? (item) =>
+                item.board?.viewersCanExport ? (
+                  <WriteOnCopy
+                    action={writeOnCopyAction.bind(null, classId, a.id, item.board.id)}
+                    title={item.title}
+                    copy={items.some(
+                      (i) => i.boardId === worksheetCopyId(a.id, item.board!.id, userId),
+                    )}
+                  />
+                ) : null
+            : undefined,
+        )}
+      </div>
       <section
         aria-labelledby="yw-h"
-        className="space-y-4 rounded-lg border border-border-subtle p-4"
+        className="space-y-5 border-t border-border-subtle pt-6 lg:col-start-1"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="yw-h" className="text-base font-semibold">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 id="yw-h" className="text-lg font-semibold tracking-tight">
             Your work
-          </h2>
+          </h3>
           <span className={`text-sm font-medium ${status.className}`}>{status.text}</span>
         </div>
-        {s?.turnedInAt && s.state !== "draft" ? (
-          <p className="text-sm text-text-2">
-            Turned in {whenText(s.turnedInAt, timeZone)}
-            {s.late ? ", after the due time" : ""}.
-          </p>
-        ) : null}
-        {s?.state === "returned" ? (
-          <div className="space-y-1 rounded-md bg-surface px-3 py-2 text-sm">
-            {a.points !== null ? (
+        {answered ? (
+          <div className="space-y-2">
+            {back ? null : <p className="text-sm font-medium text-text-2">Last time</p>}
+            {answered.returnedGrade !== null ? (
               <p>
-                <span className="font-medium">Grade:</span>{" "}
-                {s.returnedGrade !== null ? gradeText(s.returnedGrade, a.points) : "No grade"}
+                <span className="text-4xl font-semibold tracking-tight tabular-nums">
+                  {answered.returnedGrade}
+                </span>
+                {a.points ? <span className="text-text-2"> out of {a.points}</span> : null}
+              </p>
+            ) : a.points !== null ? (
+              <p className="text-text-2">Returned without a grade.</p>
+            ) : null}
+            {answered.returnedFeedback ? (
+              <p className="border-l-2 border-accent pl-3 whitespace-pre-wrap">
+                {answered.returnedFeedback}
               </p>
             ) : null}
-            {s.returnedFeedback ? (
-              <p className="whitespace-pre-wrap">
-                <span className="font-medium">Feedback:</span> {s.returnedFeedback}
-              </p>
+            {comments > 0 ? (
+              <p className="font-medium">{countNotes(comments)} on your work</p>
             ) : null}
           </div>
         ) : null}
+        {!canEdit && s?.text ? <p className="whitespace-pre-wrap">{s.text}</p> : null}
+        {items.map((i) => {
+          const m = marked.get(i.id);
+          const piece = m && pieceOf(i);
+          return piece ? (
+            <ReadWork key={i.id} piece={piece} marks={m.marks} there={m.there} />
+          ) : null;
+        })}
         <WorkItems
-          items={items}
+          items={canEdit ? items : items.filter((i) => !(marked.has(i.id) && pieceOf(i)))}
           label="Your work"
           remove={
             canEdit ? (itemId) => removeWorkItemAction.bind(null, classId, a.id, itemId) : undefined
           }
         />
         {canEdit ? (
-          <details className="rounded-md border border-border-subtle p-3">
-            <summary className="cursor-pointer text-sm font-medium">Add work</summary>
-            <div className="mt-3 space-y-5">
-              <FileUpload
-                url={`/api/classes/${classId}/assignments/${a.id}/work`}
+          <>
+            <AnswerForm
+              action={turnInAction.bind(null, classId, a.id)}
+              saveUrl={`/api/classes/${classId}/assignments/${a.id}/work`}
+              owner={userId}
+              text={s?.text ?? ""}
+              mayTurnIn={canTurnIn}
+              hasItems={items.length > 0}
+            >
+              <AddWork
+                uploadUrl={`/api/classes/${classId}/assignments/${a.id}/work`}
                 allowedText={ALLOWED_TEXT}
                 maxMb={MAX_MB}
-                idPrefix="work-"
-                withTitle={false}
+                addLink={addWorkLinkAction.bind(null, classId, a.id)}
+                newBoard={newWorkBoardAction.bind(null, classId, a.id)}
+                copyBoard={copyWorkBoardAction.bind(null, classId, a.id)}
+                boards={boards}
               />
-              <WorkLinkForm action={addWorkLinkAction.bind(null, classId, a.id)} />
-              <form action={newWorkBoardAction.bind(null, classId, a.id)}>
-                <Button type="submit" variant="secondary">
-                  New whiteboard
-                </Button>
-                <p className="mt-1 text-sm text-muted">
-                  Makes a board for this assignment. Your teachers can view it.
-                </p>
-              </form>
-            </div>
-          </details>
+            </AnswerForm>
+            {canTurnIn ? null : (
+              <p className="text-sm text-danger">
+                The due time has passed and this assignment does not take late work.
+              </p>
+            )}
+          </>
         ) : null}
-        <WorkForm
-          action={turnInAction.bind(null, classId, a.id)}
-          text={s?.text ?? ""}
-          editable={canEdit}
-          mayTurnIn={canTurnIn}
-          hasWork={items.length > 0 || Boolean(s?.text)}
-        />
-        {canEdit && !canTurnIn ? (
-          <p className="text-sm text-danger">
-            The due time has passed and this assignment does not take late work.
+        {s?.turnedInAt && s.state !== "draft" ? (
+          <p className="text-sm text-text-2" role="status">
+            Turned in {whenText(s.turnedInAt, timeZone)}
+            {s.late ? ", after the due time" : ""}.
           </p>
         ) : null}
         {canUnsubmit ? (
           <form action={unsubmitAction.bind(null, classId, a.id)}>
-            <Button type="submit" variant="secondary">
-              Unsubmit
+            <Button type="submit" variant="secondary" size="lg">
+              {back ? "Improve it and turn it in again" : "Take back to change"}
             </Button>
-            <p className="mt-1 text-sm text-muted">
-              Unsubmit to change your work, then turn it in again.
+            <p className="mt-2 text-sm text-text-2">
+              {back
+                ? "Your teacher grades it again after that."
+                : "It is not turned in until you turn it in again."}
             </p>
           </form>
         ) : null}
       </section>
-      <PrivateComments comments={s?.comments ?? []} timeZone={timeZone}>
-        {archived ? null : (
-          <PrivateCommentForm action={privateCommentAction.bind(null, classId, a.id, userId)} />
-        )}
-      </PrivateComments>
-    </>
+      <div className="min-w-0 max-lg:border-t max-lg:border-border-subtle max-lg:pt-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-2">
+        <PrivateComments comments={s?.comments ?? []} timeZone={timeZone}>
+          {archived ? null : (
+            <PrivateCommentForm action={privateCommentAction.bind(null, classId, a.id, userId)} />
+          )}
+        </PrivateComments>
+      </div>
+    </div>
   );
 }

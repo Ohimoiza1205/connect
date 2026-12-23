@@ -63,6 +63,7 @@ export function CodeInput({
       {Array.from({ length: CODE_LENGTH }, (_, i) => (
         <input
           key={i}
+          id={`code-${i + 1}`}
           ref={(el) => {
             refs.current[i] = el;
           }}
@@ -86,7 +87,7 @@ export function CodeInput({
           aria-label={`Digit ${i + 1}`}
           aria-invalid={invalid || undefined}
           className={cn(
-            "h-14 w-full min-w-0 rounded-[10px] border border-border-strong bg-raised text-center text-[22px] font-semibold outline-none transition-colors focus:border-accent focus:ring-3 focus:ring-accent/20",
+            "h-16 w-full min-w-0 rounded-lg border border-border-strong bg-raised text-center text-[26px] font-semibold outline-none transition-colors focus:border-accent focus:ring-3 focus:ring-accent/20",
             digits[i] && "connect-pop border-accent bg-accent-subtle",
             invalid && "border-danger bg-danger-subtle",
           )}

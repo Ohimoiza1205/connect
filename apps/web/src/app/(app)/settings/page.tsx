@@ -1,47 +1,64 @@
 import type { Metadata } from "next";
-import { ProfileForm } from "@/components/app/profile-form";
-import { setTips } from "@/server/actions/meetings";
+import { cookies } from "next/headers";
+import Link from "next/link";
+import { AppIcon } from "@/components/app/icons";
+import { ProfileSection } from "@/components/app/profile-section";
+import { LETTERS_COOKIE, THEME_COOKIE, lettersFrom, themeFrom } from "@/lib/theme";
 import { db } from "@/server/db";
 import { requireActiveUser } from "@/server/session";
 
-export const metadata: Metadata = { title: "Profile settings" };
+export const metadata: Metadata = { title: "Settings" };
 
-export default async function ProfileSettingsPage() {
+const LOOK = { light: "Light", dark: "Dark", system: "Same as my device" };
+const SIZE = { normal: "", large: ", large text", larger: ", larger text" };
+
+/**
+ * On a phone, a plain list that says how each thing is set now. On a wide screen the list is the
+ * menu on the left, and this page shows its first entry.
+ */
+export default async function SettingsPage() {
   const { user } = await requireActiveUser();
-  const prefs = await db().user.findUnique({ where: { id: user.id }, select: { tipsOff: true } });
+  const [jar, devices] = await Promise.all([
+    cookies(),
+    db().session.count({ where: { userId: user.id, expiresAt: { gt: new Date() } } }),
+  ]);
+  const rows = [
+    { href: "/settings/profile", label: "Profile", now: user.name },
+    {
+      href: "/settings/appearance",
+      label: "Text size and colors",
+      now:
+        LOOK[themeFrom(jar.get(THEME_COOKIE)?.value)] +
+        SIZE[lettersFrom(jar.get(LETTERS_COOKIE)?.value)],
+    },
+    { href: "/settings/notifications", label: "Notifications", now: user.email },
+    {
+      href: "/settings/security",
+      label: "Sign-in and devices",
+      now: devices === 1 ? "Only this device" : `${devices} devices`,
+    },
+    { href: "/settings/privacy", label: "Privacy and data", now: "" },
+  ];
   return (
-    <section aria-labelledby="profile-h" className="space-y-6">
-      <h2 id="profile-h" className="text-xl font-semibold">
-        Profile
-      </h2>
-      <dl className="text-sm">
-        <dt className="text-muted">Email</dt>
-        <dd>{user.email}</dd>
-      </dl>
-      <ProfileForm
-        name={user.name}
-        timeZone={user.timeZone ?? "UTC"}
-        language={user.language ?? "en"}
-        timeZones={Intl.supportedValuesOf("timeZone")}
-      />
-      <form action={setTips} className="space-y-2 border-t border-border-subtle pt-6">
-        <h3 className="font-semibold">Tips</h3>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="tips"
-            defaultChecked={!prefs?.tipsOff}
-            className="size-4 accent-accent"
-          />
-          Show short tips about features I have not tried
-        </label>
-        <button type="submit" className="text-sm font-medium text-accent underline">
-          Update tips
-        </button>
-      </form>
-      <p className="text-sm text-muted">
-        Profile pictures arrive with file storage in a later stage.
-      </p>
-    </section>
+    <>
+      <nav aria-label="Settings" className="lg:hidden">
+        <ul className="divide-y divide-border-subtle">
+          {rows.map((r) => (
+            <li key={r.href}>
+              <Link href={r.href} className="flex min-h-16 items-center gap-3 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{r.label}</span>
+                  {r.now ? <span className="block truncate text-text-2">{r.now}</span> : null}
+                </span>
+                <AppIcon name="chevronRight" className="text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="max-lg:hidden">
+        <ProfileSection user={user} />
+      </div>
+    </>
   );
 }

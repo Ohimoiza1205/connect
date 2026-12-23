@@ -1,6 +1,7 @@
 import "server-only";
 import { yjsToElements, type YElement } from "@connect/whiteboard-sync";
 import * as Y from "yjs";
+import { pushService } from "../push/endpoint";
 import { db } from "../db";
 import type { ZipEntry } from "./zip";
 
@@ -27,6 +28,8 @@ export const README = `Your Connect data
 This archive holds the data Connect keeps about you, as of the date in account.json.
 
 account.json         Your profile, sign-in sessions, policies you accepted, settings and blocks.
+notes.json           Notes you wrote in meetings, plans of meetings you host, your to-dos, and
+                     the days you were in each meeting.
 meetings.json        Meetings you host or were invited to or joined, and recordings you made.
 classes.json         Your classes, posts, comments and materials you added.
 assignments.json     Assignments you set, and your own work, grades and private comments.
@@ -40,7 +43,8 @@ files/               Files you uploaded, as you uploaded them.
 Recordings are not here: Connect never stores them. They are on the computer that made them.
 `;
 
-export async function exportEntries(userId: string): Promise<ZipEntry[]> {
+/** One entry at a time: whiteboards and files are read only when their turn comes. */
+export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
   const prisma = db();
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
@@ -60,12 +64,26 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
       tipsOff: true,
       calendarTokenHash: true,
       sessions: {
-        select: { createdAt: true, expiresAt: true, userAgent: true, ipAddress: true },
+        select: {
+          createdAt: true,
+          expiresAt: true,
+          userAgent: true,
+          ipAddress: true,
+          pushSubscriptions: { select: { endpoint: true, createdAt: true } },
+        },
       },
       accounts: { select: { providerId: true, createdAt: true } },
       policyAcceptances: { select: { policy: true, version: true, acceptedAt: true } },
       guardianRequests: {
-        select: { guardianEmail: true, createdAt: true, decision: true, decidedAt: true },
+        select: {
+          guardianEmail: true,
+          createdAt: true,
+          decision: true,
+          decidedAt: true,
+          agreedTo: true,
+          seenAt: true,
+          closedAt: true,
+        },
       },
       tipDismissals: { select: { tipId: true, at: true } },
       notificationPrefs: { select: { type: true, email: true } },
@@ -88,13 +106,18 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
         lobby: true,
         allowGuests: true,
         createdAt: true,
-        invites: { select: { email: true } },
+        // Addresses the host typed. People picked by name keep their address to themselves.
+        invites: { where: { byName: false }, select: { email: true } },
         attendees: { select: { displayName: true, role: true, state: true, createdAt: true } },
       },
     }),
     prisma.meetingInvite.findMany({
       where: { OR: [{ userId }, { email: user.email }] },
-      select: { meeting: { select: { title: true, code: true, startsAt: true } } },
+      select: {
+        meeting: { select: { title: true, code: true, startsAt: true } },
+        // The dates they said they cannot come on; no day stands for every date.
+        absences: { select: { day: true, createdAt: true } },
+      },
     }),
     prisma.meetingAttendee.findMany({
       where: { userId },
@@ -122,7 +145,7 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
     }),
   ]);
 
-  const [memberships, posts, comments, materials] = await Promise.all([
+  const [memberships, posts, comments, materials, removedFrom] = await Promise.all([
     prisma.classMember.findMany({
       where: { userId },
       select: {
@@ -156,6 +179,10 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
         classroom: { select: { name: true } },
       },
     }),
+    prisma.classRemoval.findMany({
+      where: { userId },
+      select: { removedAt: true, classroom: { select: { name: true } } },
+    }),
   ]);
 
   const [assignmentsSet, submissions] = await Promise.all([
@@ -181,10 +208,20 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
         returnedGrade: true,
         returnedFeedback: true,
         returnedAt: true,
+        given: { select: { at: true, grade: true, feedback: true }, orderBy: { at: "asc" } },
         assignment: {
           select: { title: true, points: true, classroom: { select: { name: true } } },
         },
-        items: { select: { kind: true, title: true, url: true, file: { select: { name: true } } } },
+        items: {
+          select: {
+            kind: true,
+            title: true,
+            url: true,
+            file: { select: { name: true } },
+            // What teachers wrote on it and gave back. Their unfinished notes are not here.
+            marks: { select: { returned: true } },
+          },
+        },
         comments: {
           select: { body: true, createdAt: true, author: { select: { name: true } } },
           orderBy: { createdAt: "asc" },
@@ -230,7 +267,7 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
     }),
     prisma.board.findMany({
       where: { ownerId: userId },
-      select: { id: true, title: true, state: true, createdAt: true, editedAt: true },
+      select: { id: true, title: true, createdAt: true, editedAt: true },
     }),
     prisma.storedFile.findMany({
       where: { ownerId: userId },
@@ -238,15 +275,53 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
     }),
   ]);
 
+  const inMeeting = { select: { day: true, meeting: { select: { title: true } } } } as const;
+  const [plans, meetingNotes, todos] = await Promise.all([
+    prisma.meetingDay.findMany({
+      where: { meeting: { hostId: userId }, plan: { not: "" } },
+      select: { day: true, plan: true, meeting: { select: { title: true } } },
+    }),
+    prisma.meetingNote.findMany({
+      where: { authorId: userId },
+      select: { text: true, createdAt: true, day: inMeeting },
+    }),
+    prisma.meetingTodo.findMany({
+      where: { OR: [{ ownerId: userId }, { giverId: userId }] },
+      select: {
+        text: true,
+        dueOn: true,
+        doneAt: true,
+        declinedAt: true,
+        createdAt: true,
+        owner: { select: { name: true } },
+        giver: { select: { name: true } },
+        day: inMeeting,
+      },
+    }),
+  ]);
+
   const now = new Date();
-  const { calendarTokenHash, ...profile } = user;
-  const entries: ZipEntry[] = [
+  const { calendarTokenHash, sessions, ...profile } = user;
+  const visits = await prisma.meetingVisit.findMany({
+    where: { userId },
+    orderBy: { day: "desc" },
+    select: { day: true, meeting: { select: { title: true } } },
+  });
+  yield* [
     { path: "README.txt", data: new TextEncoder().encode(README) },
     {
       path: "account.json",
       data: json({
         exportedAt: now,
         ...profile,
+        // The address itself would let its reader send alerts, so only whose service it is.
+        sessions: sessions.map(({ pushSubscriptions, ...s }) => ({
+          ...s,
+          callAlerts: pushSubscriptions.map((p) => ({
+            service: pushService(p.endpoint) ?? "other",
+            since: p.createdAt,
+          })),
+        })),
         calendarFeed: calendarTokenHash ? "on (the secret address is not stored readably)" : "off",
       }),
     },
@@ -260,7 +335,11 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
         calls,
       }),
     },
-    { path: "classes.json", data: json({ memberships, posts, comments, materials }) },
+    {
+      path: "notes.json",
+      data: json({ plans, notes: meetingNotes, todos, daysYouWereThere: visits }),
+    },
+    { path: "classes.json", data: json({ memberships, posts, comments, materials, removedFrom }) },
     {
       path: "assignments.json",
       data: json({ assignmentsYouSet: assignmentsSet, yourWork: submissions }),
@@ -284,16 +363,19 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
     { path: "reports.json", data: json(reports) },
   ];
   for (const b of boards) {
-    entries.push({
-      path: `boards/${b.title || "Untitled board"}.excalidraw`,
-      data: boardFile(b.state),
-      modified: b.editedAt ?? b.createdAt,
+    const drawing = await prisma.board.findUnique({
+      where: { id: b.id },
+      select: { state: true },
     });
+    if (!drawing) continue;
+    yield {
+      path: `boards/${b.title || "Untitled board"}.excalidraw`,
+      data: boardFile(drawing.state),
+      modified: b.editedAt ?? b.createdAt,
+    };
   }
-  // Files are read one at a time so a large account does not hold every file twice.
   for (const f of files) {
     const blob = await prisma.fileBlob.findUnique({ where: { fileId: f.id } });
-    if (blob) entries.push({ path: `files/${f.name}`, data: blob.data, modified: f.createdAt });
+    if (blob) yield { path: `files/${f.name}`, data: blob.data, modified: f.createdAt };
   }
-  return entries;
 }

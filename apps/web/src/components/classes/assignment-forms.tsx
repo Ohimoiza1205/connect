@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
 import { ActionForm, type FormResult } from "./action-form";
@@ -6,29 +7,30 @@ import { ActionForm, type FormResult } from "./action-form";
 type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
 
 const area =
-  "w-full rounded-[10px] border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20";
+  "w-full rounded-lg border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20";
 
-/** Create or edit an assignment (ASG-01). The due time is read in the teacher's time zone. */
-export function AssignmentForm({
-  action,
-  submitLabel,
+type Defaults = {
+  title: string;
+  instructions: string;
+  points: string;
+  dueDate: string;
+  dueTime: string;
+  allowLate: boolean;
+};
+
+/** What an assignment says (ASG-01). The due time is read in the teacher's time zone. */
+export function AssignmentFields({
   timeZone,
   defaults,
+  children,
 }: {
-  action: Action;
-  submitLabel: string;
   timeZone: string;
-  defaults?: {
-    title: string;
-    instructions: string;
-    points: string;
-    dueDate: string;
-    dueTime: string;
-    allowLate: boolean;
-  };
+  defaults?: Defaults;
+  /** What is attached, under the instructions. */
+  children?: ReactNode;
 }) {
   return (
-    <ActionForm action={action} className="max-w-xl space-y-4" resetOnSuccess={false}>
+    <>
       <Field label="Title" htmlFor="title">
         <TextInput
           id="title"
@@ -48,6 +50,7 @@ export function AssignmentForm({
           defaultValue={defaults?.instructions}
         />
       </Field>
+      {children}
       <Field label="Points" htmlFor="points" hint="Leave empty for work that is not graded.">
         <TextInput
           id="points"
@@ -79,18 +82,54 @@ export function AssignmentForm({
             />
           </Field>
         </div>
-        <p className="text-sm text-muted">Times are in your time zone ({timeZone}).</p>
+        <p className="text-sm text-text-2">
+          This is {timeZone.split("/").at(-1)!.replaceAll("_", " ")} time.
+        </p>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
             name="allowLate"
             defaultChecked={defaults?.allowLate ?? true}
-            className="size-4"
+            className="size-5 shrink-0 accent-accent"
           />
           Accept work after the due time (marked late)
         </label>
       </fieldset>
+    </>
+  );
+}
+
+/** Changes an assignment. */
+export function AssignmentForm({
+  action,
+  submitLabel,
+  timeZone,
+  defaults,
+}: {
+  action: Action;
+  submitLabel: string;
+  timeZone: string;
+  defaults?: Defaults;
+}) {
+  return (
+    <ActionForm action={action} className="max-w-2xl space-y-4" resetOnSuccess={false}>
+      <AssignmentFields timeZone={timeZone} defaults={defaults} />
       <Button type="submit">{submitLabel}</Button>
+    </ActionForm>
+  );
+}
+
+/** Gives work that was saved for later to the class. */
+export function AssignForm({ action }: { action: () => Promise<FormResult> }) {
+  return (
+    <ActionForm
+      action={action}
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-warning-subtle p-4"
+    >
+      <p className="min-w-0 flex-1 basis-52 font-medium">Your class does not see this yet.</p>
+      <Button type="submit" size="lg">
+        Assign
+      </Button>
     </ActionForm>
   );
 }
@@ -98,7 +137,7 @@ export function AssignmentForm({
 export function DeleteAssignmentForm({ action }: { action: Action }) {
   return (
     <ActionForm action={action} className="max-w-md space-y-3">
-      <p className="text-sm text-text-2">
+      <p className="text-text-2">
         Deleting removes the assignment and all work students handed in for it, including files.
       </p>
       <Field label='Type "delete" to confirm' htmlFor="confirm">
@@ -111,118 +150,26 @@ export function DeleteAssignmentForm({ action }: { action: Action }) {
   );
 }
 
-/** A student's typed answer, saved or handed in with the same form (ASG-02). */
-export function WorkForm({
-  action,
-  text,
-  editable,
-  mayTurnIn,
-  hasWork,
-}: {
-  action: Action;
-  text: string;
-  editable: boolean;
-  mayTurnIn: boolean;
-  hasWork: boolean;
-}) {
-  return (
-    <ActionForm action={action} className="space-y-3" resetOnSuccess={false}>
-      <Field label="Your answer (optional)" htmlFor="work-text">
-        <textarea
-          id="work-text"
-          name="text"
-          rows={5}
-          maxLength={20000}
-          className={area}
-          defaultValue={text}
-          readOnly={!editable}
-        />
-      </Field>
-      {editable ? (
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" name="intent" value="turn_in" disabled={!mayTurnIn}>
-            {hasWork ? "Turn in" : "Mark as done"}
-          </Button>
-          <Button type="submit" name="intent" value="save" variant="secondary">
-            Save answer
-          </Button>
-        </div>
-      ) : null}
-    </ActionForm>
-  );
-}
-
-/** Grade and feedback for one student (ASG-04). "Return" shows both to the student. */
-export function GradeForm({
-  action,
-  points,
-  grade,
-  feedback,
-}: {
-  action: Action;
-  points: number | null;
-  grade: string;
-  feedback: string;
-}) {
-  return (
-    <ActionForm action={action} className="max-w-xl space-y-3" resetOnSuccess={false}>
-      {points !== null ? (
-        <Field label={`Grade (out of ${points})`} htmlFor="grade">
-          <TextInput
-            id="grade"
-            name="grade"
-            inputMode="decimal"
-            className="max-w-32"
-            defaultValue={grade}
-          />
-        </Field>
-      ) : (
-        <p className="text-sm text-text-2">This assignment has no points.</p>
-      )}
-      <Field label="Feedback (optional)" htmlFor="feedback">
-        <textarea
-          id="feedback"
-          name="feedback"
-          rows={4}
-          maxLength={10000}
-          className={area}
-          defaultValue={feedback}
-        />
-      </Field>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" name="intent" value="return">
-          Return to student
-        </Button>
-        <Button type="submit" name="intent" value="save" variant="secondary">
-          Save draft
-        </Button>
-      </div>
-    </ActionForm>
-  );
-}
-
 export function PrivateCommentForm({ action }: { action: Action }) {
   return (
     <ActionForm action={action} className="space-y-2">
       <Field label="Add a private comment" htmlFor="private-comment">
         <textarea id="private-comment" name="body" rows={2} maxLength={2000} className={area} />
       </Field>
-      <Button type="submit" variant="secondary" size="sm">
+      <Button type="submit" variant="secondary" className="min-h-11">
         Send
       </Button>
     </ActionForm>
   );
 }
 
-export function WorkLinkForm({ action }: { action: Action }) {
+/** One press reminds every student whose work is missing. */
+export function RemindForm({ action }: { action: () => Promise<FormResult> }) {
   return (
-    <ActionForm action={action} className="max-w-xl space-y-3">
-      <Field label="Web address" htmlFor="work-url">
-        <TextInput id="work-url" name="url" required placeholder="https://" inputMode="url" />
-      </Field>
-      <Button type="submit" variant="secondary">
-        Add link
-      </Button>
+    <ActionForm action={action} className="flex flex-wrap items-center gap-3">
+      <button type="submit" className="min-h-11 font-medium text-accent hover:underline">
+        Remind them
+      </button>
     </ActionForm>
   );
 }

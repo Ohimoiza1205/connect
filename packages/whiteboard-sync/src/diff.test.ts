@@ -3,9 +3,9 @@ import * as Y from "yjs";
 import {
   applyAssetOperations,
   applyElementOperations,
-  getDeltaOperationsForAssets,
   getDeltaOperationsForElements,
   knownElements,
+  withoutErased,
   yjsToElements,
   type KnownElement,
   type YElement,
@@ -44,6 +44,32 @@ function link(a: Y.Doc, b: Y.Doc) {
 }
 
 describe("element diff", () => {
+  it("deletes the chosen elements, also when they were moved to the back", () => {
+    const a = side();
+    const b = side();
+    link(a.doc, b.doc);
+    const el = (id: string) => ({ id, version: 1 });
+    a.write(["s1", "s2", "s3", "s4", "s5"].map(el));
+    a.write(["s4", "s1", "s2", "s3", "s5"].map(el));
+    a.write(["s2", "s3", "s5"].map(el));
+    expect(a.read().map((e) => e.id)).toEqual(["s2", "s3", "s5"]);
+    expect(b.read().map((e) => e.id)).toEqual(["s2", "s3", "s5"]);
+  });
+  it("deletes the chosen elements of two people who drew at the same time", () => {
+    const a = side();
+    const b = side();
+    const el = (id: string) => ({ id, version: 1 });
+    a.write(["a1", "a2", "a3"].map(el));
+    b.write(["b1", "b2", "b3"].map(el));
+    const [ua, ub] = [Y.encodeStateAsUpdate(a.doc), Y.encodeStateAsUpdate(b.doc)];
+    Y.applyUpdate(a.doc, ub, "remote");
+    Y.applyUpdate(b.doc, ua, "remote");
+    link(a.doc, b.doc);
+    a.resync();
+    a.write(a.read().filter((e) => !["a1", "b1"].includes(e.id)));
+    expect([...a.read().map((e) => e.id)].sort()).toEqual(["a2", "a3", "b2", "b3"]);
+    expect([...b.read().map((e) => e.id)].sort()).toEqual(["a2", "a3", "b2", "b3"]);
+  });
   it("adds elements in order and syncs them to another document", () => {
     const a = side();
     const b = side();
@@ -125,18 +151,26 @@ describe("element diff", () => {
   });
 });
 
-describe("asset diff", () => {
-  it("appends new files and deletes missing ones", () => {
+describe("pictures taken off a board", () => {
+  it("are not in what is copied, and the ones on it are", () => {
     const doc = new Y.Doc();
-    const assets = doc.getMap<{ id: string }>("assets");
-    let known = new Set<string>();
-    let res = getDeltaOperationsForAssets(known, { f1: { id: "f1" }, f2: { id: "f2" } });
-    known = res.lastKnownFileIds;
-    applyAssetOperations(assets, res.operations, "local");
-    expect([...assets.keys()].sort()).toEqual(["f1", "f2"]);
-    res = getDeltaOperationsForAssets(known, { f2: { id: "f2" } });
-    expect(res.operations).toEqual([{ type: "delete", id: "f1" }]);
-    applyAssetOperations(assets, res.operations, "local");
-    expect([...assets.keys()]).toEqual(["f2"]);
+    const assets = doc.getMap<{ id: string; dataURL: string }>("assets");
+    const [on, off] = ["ON".repeat(400), "OFF".repeat(400)];
+    applyAssetOperations(
+      assets,
+      [
+        { type: "append", id: "f1", asset: { id: "f1", dataURL: on } },
+        { type: "append", id: "f2", asset: { id: "f2", dataURL: off } },
+      ],
+      "local",
+    );
+    const entry = new Y.Map<unknown>();
+    entry.set("pos", "a0");
+    entry.set("el", { id: "a", version: 1, fileId: "f1" });
+    doc.getArray<YElement>("elements").push([entry]);
+    const kept = withoutErased(Y.encodeStateAsUpdate(doc));
+    const text = Buffer.from(kept).toString("latin1");
+    expect(text).toContain(on);
+    expect(text).not.toContain(off);
   });
 });

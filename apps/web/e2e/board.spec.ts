@@ -73,9 +73,9 @@ test("owner draws, shares a link, a second person draws live, and access can be 
   const owner = await person(browser, "boardowner", "Olu Owner");
   const problems = watchPrivacy(owner.page);
 
-  await owner.page.getByRole("link", { name: "Boards", exact: true }).click();
-  await expect(owner.page.getByRole("heading", { name: "Boards", exact: true })).toBeVisible();
-  await owner.page.getByRole("button", { name: "New board" }).click();
+  await owner.page.getByRole("link", { name: "Whiteboards", exact: true }).click();
+  await expect(owner.page.getByRole("heading", { name: "Whiteboards", exact: true })).toBeVisible();
+  await owner.page.getByRole("button", { name: "New whiteboard" }).click();
   await expect(owner.page).toHaveURL(/\/boards\/[0-9a-f-]{36}$/);
   await expect(owner.page.getByText("All changes saved")).toBeVisible({ timeout: 30_000 });
 
@@ -115,17 +115,40 @@ test("owner draws, shares a link, a second person draws live, and access can be 
   expect(latency).toBeLessThan(1000);
 
   // Saved versions.
-  await owner.page.getByRole("button", { name: "Save version" }).click();
+  await owner.page.getByRole("button", { name: "More", exact: true }).click();
+  await owner.page.getByRole("button", { name: "Earlier versions" }).click();
+  await owner.page.getByRole("button", { name: "Save a version now" }).click();
   await expect(owner.page.getByText("Version saved.")).toBeVisible();
-  await owner.page.getByRole("button", { name: "Versions" }).click();
-  await expect(owner.page.getByRole("button", { name: "Restore" }).first()).toBeVisible();
+  const version = owner.page.getByRole("button", { name: /Saved version$/ }).first();
+  await expect(version).toBeVisible();
 
   // Draw once more, then restore the saved version: the new rectangle goes, for everyone.
   await drawRectangle(owner.page, 450, 450);
   await expect.poll(() => count(owner.page)).toBe("4");
   await expect.poll(() => count(guest.page)).toBe("4");
-  owner.page.once("dialog", (d) => void d.accept());
-  await owner.page.getByRole("button", { name: "Restore" }).first().click();
+  // Looking at it changes nothing.
+  await version.click();
+  await expect(owner.page.getByRole("img", { name: /^What was on the whiteboard/ })).toBeVisible();
+  await owner.page.keyboard.press("Escape");
+  await expect(version).toBeFocused();
+  expect(await count(owner.page)).toBe("4");
+  // From one version straight to another one: the way back has the focus.
+  await version.click();
+  await owner.page
+    .getByRole("button", { name: /^\w{3} .*Saved/ })
+    .last()
+    .focus();
+  await owner.page.keyboard.press("Enter");
+  await expect(owner.page.getByRole("button", { name: "Back to now" })).toBeFocused();
+  await owner.page.keyboard.press("Escape");
+  // When the board as it is now cannot be kept, nothing is replaced.
+  await owner.page.route("**/versions?kind=before_restore", (r) => r.abort());
+  await version.click();
+  await owner.page.getByRole("button", { name: "Restore this version" }).click();
+  await expect(owner.page.getByText("The version could not be restored.")).toBeVisible();
+  expect(await count(owner.page)).toBe("4");
+  await owner.page.unroute("**/versions?kind=before_restore");
+  await owner.page.getByRole("button", { name: "Restore this version" }).click();
   await expect(owner.page.getByText("Version restored.")).toBeVisible();
   await expect.poll(() => count(owner.page)).toBe("3");
   await expect.poll(() => count(guest.page)).toBe("3");
@@ -142,12 +165,34 @@ test("owner draws, shares a link, a second person draws live, and access can be 
   await owner.page.getByRole("button", { name: "Share" }).click();
   await owner.page.getByLabel("Access for Gina Guest").selectOption("viewer");
   await expect(guest.page.getByText("View only")).toBeVisible({ timeout: 15_000 });
+  // Who only watches and looked elsewhere has a way back to where something is drawn.
+  await expect.poll(() => count(guest.page)).toBe(await count(owner.page));
+  const there = guest.page.getByRole("button", { name: "See what is being drawn" });
+  await guest.page.waitForTimeout(500);
+  await expect(there).toHaveCount(0);
+  for (let i = 0; i < 6; i++)
+    await guest.page
+      .locator("[data-board-canvas] canvas.interactive")
+      .dispatchEvent("wheel", { deltaY: 3000 });
+  await drawRectangle(owner.page, 520, 300);
+  await there.click();
+  await expect(there).toHaveCount(0);
+  await expect(guest.page.getByRole("button", { name: "Scroll back to content" })).toHaveCount(0);
 
   // Turning the link off stops the guest.
   await owner.page.getByLabel("Link sharing").selectOption("none");
-  await expect(owner.page.getByText("Off. Only you can open this board.")).toBeVisible();
+  await expect(owner.page.getByText("Off. The link opens nothing.")).toBeVisible();
   await guest.page.reload();
   await expect(guest.page.getByRole("heading", { name: "Board not found" })).toBeVisible();
+
+  // Deleting asks first, and the safe answer has the focus.
+  await owner.page.getByRole("button", { name: "Close", exact: true }).click();
+  await owner.page.getByRole("button", { name: "More", exact: true }).click();
+  await owner.page.getByRole("button", { name: "Delete whiteboard" }).click();
+  await expect(owner.page.getByRole("button", { name: "Keep it" })).toBeFocused();
+  await owner.page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(owner.page).toHaveURL(/\/boards$/);
+  await expect(owner.page.getByRole("link", { name: "Fractions lesson" })).toHaveCount(0);
 
   // Everything came from our own site.
   expect(problems).toEqual([]);
@@ -170,7 +215,7 @@ test("a board you have no access to is not found", async ({ browser }) => {
 test("boards list is accessible and opens on a phone", async ({ browser }) => {
   const p = await person(browser, "boardlist", "Lia List");
   await p.page.goto("/boards");
-  await expect(p.page.getByText("No boards yet.")).toBeVisible();
+  await expect(p.page.getByRole("button", { name: "New whiteboard" })).toBeVisible();
   const { default: AxeBuilder } = await import("@axe-core/playwright");
   const results = await new AxeBuilder({ page: p.page }).analyze();
   expect(results.violations).toEqual([]);
@@ -204,7 +249,7 @@ test("the host opens the meeting whiteboard for everyone and can stop others dra
   await guest.goto(link);
   await guest.getByLabel("Your name").fill("Gabi Guest");
   await guest.getByRole("button", { name: "Ask to join" }).click();
-  await host.getByRole("button", { name: "Admit all" }).click({ timeout: 15_000 });
+  await host.getByRole("button", { name: "Admit", exact: true }).click({ timeout: 15_000 });
   await expect(guest.getByRole("toolbar", { name: "Call controls" })).toBeVisible({
     timeout: 15_000,
   });
@@ -223,9 +268,50 @@ test("the host opens the meeting whiteboard for everyone and can stop others dra
   await host.getByLabel("Everyone can draw").uncheck();
   await expect(guest.getByText("View only")).toBeVisible({ timeout: 15_000 });
 
+  // A hand goes up, and this one person gets the pen until the host takes it back (D-064).
+  await guest.getByRole("button", { name: "Raise hand" }).click();
+  await host.getByRole("button", { name: "Let them draw" }).click();
+  await expect(guest.getByText("You can draw on the whiteboard now.")).toBeVisible();
+  await expect(guest.getByText("All changes saved")).toBeVisible({ timeout: 15_000 });
+  await expect(guest.getByTestId("toolbar-freedraw")).toBeChecked();
+  await drawRectangle(guest, 500, 400);
+  await expect.poll(() => count(host)).toBe("2");
+  await host.getByRole("button", { name: /^Stop Gabi Guest/ }).click();
+  await expect(guest.getByText("View only")).toBeVisible({ timeout: 15_000 });
+  await expect(host.getByText(/can draw$/).filter({ hasText: "Gabi" })).toHaveCount(0);
+
   // After the call the board is in the host's Boards list.
   await host.goto("/boards");
-  await expect(host.getByText(/From the meeting/)).toBeVisible();
+  await expect(host.getByText(/from .*meeting/i)).toBeVisible();
   await hostCtx.close();
   await guestCtx.close();
+});
+
+test("signed out while drawing: the board says so, and sends the drawing after signing in again", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name === "phone", "it does not depend on the screen");
+  const { ctx, page } = await person(browser, "sam", "Sam Signedout");
+  const lines: { close: () => Promise<void> }[] = [];
+  await page.routeWebSocket(/:1234/, (ws) => {
+    ws.connectToServer();
+    lines.push(ws);
+  });
+  await page.goto("/boards");
+  await page.getByRole("button", { name: "New whiteboard" }).click();
+  await drawRectangle(page, 300, 150);
+  await expect(page.getByText("All changes saved")).toBeVisible();
+
+  const cookies = await ctx.cookies();
+  await ctx.clearCookies();
+  await lines.at(-1)!.close();
+  await expect(page.getByText(/^Signed out\. Sign in again/)).toBeVisible({ timeout: 20_000 });
+  await drawRectangle(page, 300, 300);
+  await expect.poll(() => count(page)).toBe("2");
+
+  await ctx.addCookies(cookies);
+  await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 20_000 });
+  const again = await ctx.newPage();
+  await again.goto(page.url());
+  await expect(canvas(again)).toHaveAttribute("data-elements", "2");
 });

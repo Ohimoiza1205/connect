@@ -22,6 +22,11 @@ describe("boardRoleFor", () => {
     expect(boardRoleFor({ ...none, memberRole: "viewer", linkAccess: "edit" })).toBe("viewer");
     expect(boardRoleFor({ ...none, memberRole: "editor", linkAccess: "view" })).toBe("editor");
     expect(boardRoleFor({ ...none, memberRole: "removed", linkAccess: "edit" })).toBeNull();
+    // Given by name: the link does not matter, being removed does.
+    expect(boardRoleFor({ ...none, memberRole: "editor" })).toBeNull();
+    expect(boardRoleFor({ ...none, memberRole: "editor", direct: true })).toBe("editor");
+    expect(boardRoleFor({ ...none, memberRole: "viewer", direct: true })).toBe("viewer");
+    expect(boardRoleFor({ ...none, memberRole: "removed", direct: true })).toBeNull();
   });
 });
 
@@ -53,6 +58,13 @@ describe("meetingBoardRoleFor", () => {
 
   it("lets people in the call draw unless the host turned it off", () => {
     expect(meetingBoardRoleFor({ attendeeRole: "guest", attendeesCanDraw: true })).toBe("editor");
+    expect(
+      meetingBoardRoleFor({
+        attendeeRole: "participant",
+        attendeesCanDraw: false,
+        drawAllowed: true,
+      }),
+    ).toBe("editor");
     expect(meetingBoardRoleFor({ attendeeRole: "participant", attendeesCanDraw: false })).toBe(
       "viewer",
     );
@@ -67,5 +79,15 @@ describe("meetingBoardRoleFor", () => {
     expect(canOnBoard(viewer, "restore_version").allowed).toBe(false);
     expect(canOnBoard(viewer, "export").allowed).toBe(true);
     expect(canOnBoard({ ...viewer, role: "editor" }, "delete").allowed).toBe(false);
+  });
+
+  it("lets nobody change or delete handed-in work, but its owner still shares it", () => {
+    const owner = { role: "owner" as const, viewersCanExport: true, locked: true };
+    expect(canOnBoard(owner, "draw").allowed).toBe(false);
+    expect(canOnBoard({ ...owner, role: "editor" }, "draw").allowed).toBe(false);
+    expect(canOnBoard(owner, "restore_version").allowed).toBe(false);
+    expect(canOnBoard(owner, "delete").allowed).toBe(false);
+    expect(canOnBoard(owner, "change_permissions").allowed).toBe(true);
+    expect(canOnBoard(owner, "view").allowed).toBe(true);
   });
 });

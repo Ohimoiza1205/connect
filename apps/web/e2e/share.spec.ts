@@ -1,5 +1,14 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import {
+  callMenu,
+  databaseUrl,
+  finishWelcome,
+  meetingControls,
+  openPeople,
+  randomIp,
+  signIn,
+  testEmail,
+} from "./helpers";
 
 // Screen sharing and annotations (Phase 10) through a local LiveKit server. Chrome's fake media
 // flags also answer the screen picker with a fake screen.
@@ -48,19 +57,19 @@ test("people share their screen, draw on it, and the host controls who may share
   await guest.getByLabel("Your name").fill("Pia Guest");
   await guest.getByRole("button", { name: "Turn off camera" }).click();
   await guest.getByRole("button", { name: "Ask to join" }).click();
-  await host.getByRole("button", { name: "Admit all" }).click({ timeout: 30_000 });
+  await host.getByRole("button", { name: "Admit", exact: true }).click({ timeout: 30_000 });
   await expect(guest.getByRole("toolbar", { name: "Call controls" })).toBeVisible({
     timeout: 15_000,
   });
   await expect(guest.getByText("Sara Host", { exact: true })).toBeVisible({ timeout: 20_000 });
 
   // Speaker view puts one person large.
-  await host.getByRole("button", { name: "Speaker view" }).click();
+  await callMenu(host, "Speaker view");
   await expect(host.getByLabel("Speaker", { exact: true })).toBeVisible();
 
   // The guest shares; everyone sees it on the stage.
   await guest.getByRole("button", { name: "Share screen" }).click();
-  await expect(guest.getByText("You are presenting to everyone")).toBeVisible();
+  await expect(guest.getByText("You are sharing your screen")).toBeVisible();
   await expect(host.getByRole("region", { name: "Shared screen" })).toContainText(
     "Pia Guest (Guest) is presenting",
     { timeout: 20_000 },
@@ -91,7 +100,8 @@ test("people share their screen, draw on it, and the host controls who may share
   });
 
   // Only hosts may share now: the media server refuses the guest.
-  await host.getByRole("button", { name: /^People/ }).click();
+  await openPeople(host);
+  await meetingControls(host);
   await host.getByLabel("Share their screen").uncheck();
   await host.getByRole("button", { name: "Close panel" }).click();
   await expect(async () => {
@@ -108,7 +118,10 @@ test("people share their screen, draw on it, and the host controls who may share
     "Sara Host is presenting",
     { timeout: 20_000 },
   );
-  await host.getByRole("button", { name: "Stop presenting" }).click();
+  await host
+    .getByRole("region", { name: "Shared screen" })
+    .getByRole("button", { name: "Stop sharing" })
+    .click();
   await expect(guest.getByRole("region", { name: "Shared screen" })).toHaveCount(0, {
     timeout: 15_000,
   });

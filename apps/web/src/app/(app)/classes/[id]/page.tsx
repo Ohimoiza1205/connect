@@ -1,20 +1,32 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Avatar } from "@/components/app/avatar";
+import { AppIcon } from "@/components/app/icons";
 import { CommentForm, PostForm } from "@/components/classes/forms";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
+import { buttonVariants } from "@/components/ui/button";
+import { clock, dayWord } from "@/lib/relative-time";
 import {
   commentAction,
   deleteCommentAction,
   deletePostAction,
   postAction,
 } from "@/server/actions/classes";
-import { classForMember, stream } from "@/server/classes/service";
+import { classForMember, dueNext, stream } from "@/server/classes/service";
 import { canInClass } from "@/server/policy";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Class stream" };
 
 /** Stream (CLS-04, COM-02): announcements and class comments. */
-export default async function StreamPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function StreamPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ before?: string | string[] }>;
+}) {
   const { user } = await requireActiveUser();
   const { id } = await params;
   const view = await classForMember(id, user.id);
@@ -27,74 +39,155 @@ export default async function StreamPage({ params }: { params: Promise<{ id: str
   };
   const canPost = canInClass(ctx, "post_announcement").allowed;
   const canComment = canInClass(ctx, "comment").allowed;
-  const posts = await stream(c.id);
-  const fmt = new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: user.timeZone ?? "UTC",
-  });
+  const { before } = await searchParams;
+  const [{ posts, work, older, first }, next] = await Promise.all([
+    stream(c.id, typeof before === "string" ? before : undefined),
+    ctx.archived || before ? [] : dueNext(c.id, role === "student" ? user.id : null),
+  ]);
+  type Entry =
+    | { at: Date; post: (typeof posts)[number]; set?: never }
+    | { at: Date; set: (typeof work)[number]; post?: never };
+  const entries = [
+    ...posts.map((post): Entry => ({ at: post.createdAt, post })),
+    ...work.map((set): Entry => ({ at: set.createdAt, set })),
+  ].sort((a, b) => b.at.getTime() - a.at.getTime());
+  const timeZone = user.timeZone ?? "UTC";
+  const now = new Date();
+  const when = (d: Date) => {
+    const day = dayWord(d, now, timeZone);
+    return `${day[0]!.toUpperCase()}${day.slice(1)}, ${clock(d, timeZone)}`;
+  };
   const mayDelete = (authorId: string) =>
     !ctx.archived && (authorId === user.id || role !== "student");
   return (
-    <div className="space-y-6">
-      {canPost ? <PostForm action={postAction.bind(null, c.id)} /> : null}
-      {posts.length === 0 ? (
-        <p className="text-sm text-text-2">
+    <div className="max-w-2xl space-y-8">
+      {next.length > 0 ? (
+        <section aria-labelledby="due-h">
+          <h2 id="due-h" className="text-lg font-semibold tracking-tight">
+            Due next
+          </h2>
+          <ul className="mt-1">
+            {next.map((a) => (
+              <li key={a.id}>
+                <Link
+                  href={`/classes/${c.id}/assignments/${a.id}`}
+                  className="-mx-3 flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface"
+                >
+                  <span className="grid w-10 shrink-0 place-items-center text-accent">
+                    <AppIcon name="work" size={22} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium wrap-anywhere">{a.title}</span>
+                    <span className="block text-sm text-text-2">{when(a.dueAt!)}</span>
+                  </span>
+                  <AppIcon name="chevronRight" className="text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {canPost && first ? (
+        <PostForm action={postAction.bind(null, c.id)} unsentKey={`${user.id}:post:${c.id}`} />
+      ) : null}
+      {posts.length + work.length === 0 ? (
+        <p className="text-text-2">
           Nothing here yet. Announcements from teachers{c.studentsCanPost ? " and students" : ""}{" "}
           show here.
         </p>
       ) : null}
-      <ul className="space-y-4" aria-label="Announcements">
-        {posts.map((p) => (
-          <li key={p.id} className="rounded-lg border border-border-subtle px-4 py-3">
-            <article aria-label={`Post by ${p.author.name}`}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-sm">
-                  <span className="font-semibold">{p.author.name}</span>{" "}
-                  <span className="text-muted">{fmt.format(p.createdAt)}</span>
-                </p>
-                {mayDelete(p.author.id) ? (
-                  <form action={deletePostAction.bind(null, c.id, p.id)}>
-                    <button type="submit" className="text-sm text-text-2 hover:text-danger">
-                      Delete post
-                    </button>
-                  </form>
-                ) : null}
-              </div>
-              <p className="mt-2 whitespace-pre-wrap break-words">{p.body}</p>
-              {p.comments.length > 0 ? (
-                <ul
-                  className="mt-3 space-y-2 border-t border-border-subtle pt-3"
-                  aria-label="Class comments"
-                >
-                  {p.comments.map((cm) => (
-                    <li key={cm.id} className="text-sm">
-                      <div className="flex flex-wrap items-baseline gap-2">
-                        <span className="font-semibold">{cm.author.name}</span>
-                        <span className="text-muted">{fmt.format(cm.createdAt)}</span>
-                        {mayDelete(cm.author.id) ? (
-                          <form
-                            action={deleteCommentAction.bind(null, c.id, cm.id)}
-                            className="ml-auto"
-                          >
-                            <button type="submit" className="text-text-2 hover:text-danger">
-                              Delete<span className="sr-only"> comment by {cm.author.name}</span>
-                            </button>
-                          </form>
-                        ) : null}
-                      </div>
-                      <p className="whitespace-pre-wrap break-words text-text-2">{cm.body}</p>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {canComment ? (
-                <CommentForm action={commentAction.bind(null, c.id, p.id)} postId={p.id} />
-              ) : null}
-            </article>
-          </li>
-        ))}
+      <ul className="divide-y divide-border-subtle" aria-label="Announcements">
+        {entries.map(({ post: p, set }) =>
+          set ? (
+            // Several pieces of work in a row read as one block.
+            <li key={set.id} className="work py-1.5 [&:has(+.work)]:border-b-0">
+              <Link
+                href={`/classes/${c.id}/assignments/${set.id}`}
+                className="-mx-3 flex min-h-11 flex-wrap items-center gap-x-3 rounded-lg px-3 py-1.5 text-text-2 hover:bg-surface"
+              >
+                <span className="grid w-10 shrink-0 place-items-center">
+                  <AppIcon name="work" size={22} />
+                </span>
+                <span className="min-w-0 flex-1 wrap-anywhere">
+                  New work: <span className="font-medium text-text">{set.title}</span>
+                </span>
+                <span className="text-sm max-sm:hidden">{when(set.createdAt)}</span>
+              </Link>
+            </li>
+          ) : (
+            <li key={p.id} className="py-6 first:pt-0">
+              <article aria-label={`Post by ${p.author.name}`}>
+                <div className="flex items-center gap-3">
+                  <Avatar id={p.author.id} name={p.author.name} size={40} />
+                  <p className="min-w-0 flex-1">
+                    <span className="block font-semibold">{p.author.name}</span>
+                    <span className="block text-sm text-text-2">{when(p.createdAt)}</span>
+                  </p>
+                  {mayDelete(p.author.id) ? (
+                    <ConfirmDelete
+                      action={deletePostAction.bind(null, c.id, p.id)}
+                      label="Delete post"
+                      question="Delete this post and its comments for the whole class?"
+                      className="grid size-11 place-items-center rounded-md text-muted hover:bg-surface hover:text-danger"
+                    >
+                      <AppIcon name="trash" size={18} />
+                    </ConfirmDelete>
+                  ) : null}
+                </div>
+                <div className="mt-1 sm:ml-[3.25rem]">
+                  <p className="wrap-anywhere whitespace-pre-wrap max-sm:mt-3">{p.body}</p>
+                  {p.comments.length > 0 ? (
+                    <ul className="mt-4 space-y-3" aria-label="Class comments">
+                      {p.comments.map((cm) => (
+                        <li key={cm.id} className="flex gap-3">
+                          <Avatar id={cm.author.id} name={cm.author.name} size={32} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-baseline gap-x-2">
+                              <span className="font-semibold">{cm.author.name}</span>
+                              <span className="text-sm text-text-2">{when(cm.createdAt)}</span>
+                              {mayDelete(cm.author.id) ? (
+                                <ConfirmDelete
+                                  action={deleteCommentAction.bind(null, c.id, cm.id)}
+                                  label={`Delete comment by ${cm.author.name}`}
+                                  question="Delete this comment for the whole class?"
+                                  className="ml-auto min-h-8 text-sm text-text-2 hover:text-danger"
+                                >
+                                  Delete
+                                </ConfirmDelete>
+                              ) : null}
+                            </div>
+                            <p className="wrap-anywhere whitespace-pre-wrap">{cm.body}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {canComment ? (
+                    <CommentForm action={commentAction.bind(null, c.id, p.id)} postId={p.id} />
+                  ) : null}
+                </div>
+              </article>
+            </li>
+          ),
+        )}
       </ul>
+      {older || !first ? (
+        <nav aria-label="More posts" className="flex flex-wrap gap-2.5">
+          {!first ? (
+            <Link href={`/classes/${c.id}`} className={buttonVariants({ variant: "secondary" })}>
+              Newest posts
+            </Link>
+          ) : null}
+          {older ? (
+            <Link
+              href={`/classes/${c.id}?before=${older}`}
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              Older posts
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
     </div>
   );
 }

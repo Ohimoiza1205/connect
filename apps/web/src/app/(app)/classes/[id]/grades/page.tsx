@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GradeGrid, type GridCell } from "@/components/classes/grade-grid";
 import { buttonVariants } from "@/components/ui/button";
-import { gradeText, statusTone } from "@/server/assignments/format";
-import { workStatus, type SubmissionState } from "@/server/assignments/rules";
+import { statusTone } from "@/server/assignments/format";
+import {
+  groupOf,
+  isDraftGrade,
+  workStatus,
+  type SubmissionState,
+} from "@/server/assignments/rules";
 import { gradebook, listAssignments } from "@/server/assignments/service";
 import { classForMember } from "@/server/classes/service";
 import { db } from "@/server/db";
@@ -23,7 +29,7 @@ export default async function GradesPage({ params }: { params: Promise<{ id: str
   const now = new Date();
   if (view.role === "student") {
     const [list, subs] = await Promise.all([
-      listAssignments(id),
+      listAssignments(id, view.role),
       db().submission.findMany({
         where: { studentId: user.id, assignment: { classId: id } },
         select: {
@@ -37,59 +43,52 @@ export default async function GradesPage({ params }: { params: Promise<{ id: str
       }),
     ]);
     const mine = new Map(subs.map((s) => [s.assignmentId, s]));
+    // Grades first, newest on top; then the rest in the order the class has it.
+    const rows = list
+      .map((a) => {
+        const s = mine.get(a.id) ?? null;
+        const status = workStatus(a, s ? { ...s, state: s.state as SubmissionState } : null, now);
+        return {
+          a,
+          status: statusTone(status, a.points !== null),
+          grade: s?.returnedGrade ?? null,
+          back: status === "returned" ? (s?.returnedAt?.getTime() ?? 1) : 0,
+        };
+      })
+      .sort((x, y) => y.back - x.back);
     return (
-      <section aria-labelledby="gr-h" className="space-y-3">
-        <h2 id="gr-h" className="text-base font-semibold">
+      <section aria-labelledby="gr-h" className="max-w-2xl space-y-3">
+        <h2 id="gr-h" className="text-lg font-semibold tracking-tight">
           Your grades
         </h2>
         {list.length === 0 ? (
-          <p className="text-sm text-text-2">No assignments yet.</p>
+          <p className="text-text-2">No assignments yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-border-subtle">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface text-text-2">
-                <tr>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Assignment
-                  </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Status
-                  </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Grade
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-subtle">
-                {list.map((a) => {
-                  const s = mine.get(a.id) ?? null;
-                  const status = statusTone(
-                    workStatus(a, s ? { ...s, state: s.state as SubmissionState } : null, now),
-                  );
-                  return (
-                    <tr key={a.id}>
-                      <th scope="row" className="px-4 py-2 font-normal">
-                        <Link
-                          href={`/classes/${id}/assignments/${a.id}`}
-                          className="font-medium hover:underline"
-                        >
-                          {a.title}
-                        </Link>
-                      </th>
-                      <td className={`px-4 py-2 ${status.className}`}>{status.text}</td>
-                      <td className="px-4 py-2">
-                        {s?.returnedAt && s.returnedGrade !== null
-                          ? gradeText(s.returnedGrade, a.points)
-                          : a.points
-                            ? `Out of ${a.points}`
-                            : "Not graded"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <ul className="divide-y divide-border-subtle">
+            {rows.map(({ a, status, grade }) => (
+              <li key={a.id}>
+                <Link
+                  href={`/classes/${id}/assignments/${a.id}`}
+                  className="-mx-3 flex min-h-18 items-center gap-4 rounded-lg px-3 py-2.5 hover:bg-surface"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium wrap-anywhere">{a.title}</span>
+                    <span className={`block text-sm ${status.className}`}>{status.text}</span>
+                  </span>
+                  {grade !== null ? (
+                    <span className="text-right whitespace-nowrap">
+                      <span className="text-2xl font-semibold tabular-nums">{grade}</span>
+                      {a.points ? <span className="text-text-2"> / {a.points}</span> : null}
+                    </span>
+                  ) : a.points ? (
+                    <span className="text-right text-sm whitespace-nowrap text-text-2">
+                      {a.points} points
+                    </span>
+                  ) : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
     );
@@ -99,84 +98,56 @@ export default async function GradesPage({ params }: { params: Promise<{ id: str
   return (
     <section aria-labelledby="gb-h" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="gb-h" className="text-base font-semibold">
+        <h2 id="gb-h" className="text-lg font-semibold tracking-tight">
           Gradebook
         </h2>
         {book.assignments.length > 0 && book.students.length > 0 ? (
           <a
             href={`/api/classes/${id}/grades`}
-            className={buttonVariants({ variant: "secondary", size: "sm" })}
+            className={buttonVariants({ variant: "secondary", className: "min-h-11" })}
           >
             Download CSV
           </a>
         ) : null}
       </div>
-      <p className="text-sm text-text-2">
-        Grades in italics are drafts that students cannot see until you return them.
-      </p>
       {book.assignments.length === 0 || book.students.length === 0 ? (
-        <p className="text-sm text-text-2">
+        <p className="text-text-2">
           {book.students.length === 0 ? "No students yet." : "No assignments yet."}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-border-subtle">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-surface text-text-2">
-              <tr>
-                <th scope="col" className="sticky left-0 bg-surface px-4 py-2 font-medium">
-                  Student
-                </th>
-                {book.assignments.map((a) => (
-                  <th key={a.id} scope="col" className="min-w-32 px-4 py-2 font-medium">
-                    <Link href={`/classes/${id}/assignments/${a.id}`} className="hover:underline">
-                      {a.title}
-                    </Link>
-                    <span className="block text-xs font-normal text-muted">
-                      {a.points ? `out of ${a.points}` : "not graded"}
-                    </span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-subtle">
-              {book.students.map((st) => (
-                <tr key={st.id}>
-                  <th scope="row" className="sticky left-0 bg-bg px-4 py-2 font-medium">
-                    {st.name}
-                  </th>
-                  {book.assignments.map((a) => {
-                    const c = book.cell(a.id, st.id);
-                    const status = workStatus(
-                      a,
-                      c ? { ...c, state: c.state as SubmissionState } : null,
-                      now,
-                    );
-                    const href = `/classes/${id}/assignments/${a.id}/students/${st.id}`;
-                    const tone = statusTone(status);
-                    return (
-                      <td key={a.id} className="px-4 py-2">
-                        <Link href={href} className="hover:underline">
-                          {c && c.grade !== null ? (
-                            <span className={c.state === "returned" ? "" : "italic"}>
-                              {gradeText(c.grade, a.points)}
-                            </span>
-                          ) : (
-                            <span className={tone.className}>
-                              {status === "assigned" ? "Not turned in" : tone.text}
-                            </span>
-                          )}
-                          <span className="sr-only">
-                            , {st.name}, {a.title}
-                          </span>
-                        </Link>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <GradeGrid
+          base={`/classes/${id}`}
+          work={book.assignments.map(({ id, title, points }) => ({ id, title, points }))}
+          students={book.students.map((st) => ({
+            id: st.id,
+            name: st.name,
+            cells: book.assignments.map((a): GridCell => {
+              const c = book.cell(a.id, st.id);
+              const status = workStatus(
+                a,
+                c ? { ...c, state: c.state as SubmissionState } : null,
+                now,
+              );
+              // Work without points is never "missing" from the grades.
+              const undone = status === "missing" && a.points === null;
+              const kind = undone ? "waiting" : groupOf(status);
+              const late = status === "turned_in_late" ? "Late" : null;
+              if (c && c.grade !== null) {
+                return {
+                  kind,
+                  text: String(c.grade),
+                  note: isDraftGrade(c) ? "draft" : late,
+                };
+              }
+              const words = {
+                to_grade: "To grade",
+                missing: "Missing",
+                waiting: undone ? "Not done" : "Not yet",
+              };
+              return { kind, text: kind === "returned" ? "Returned" : words[kind], note: late };
+            }),
+          }))}
+        />
       )}
     </section>
   );

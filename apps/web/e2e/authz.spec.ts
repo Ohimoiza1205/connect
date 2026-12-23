@@ -31,7 +31,7 @@ async function pageRefused(page: Page, path: string, secret: string) {
 
 async function apiRefused(
   page: Page,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   path: string,
   data?: unknown,
 ): Promise<void> {
@@ -39,7 +39,7 @@ async function apiRefused(
   const res =
     method === "GET"
       ? await page.request.get(path)
-      : await page.request.post(path, { data: data ?? {}, headers: { origin } });
+      : await page.request.fetch(path, { method, data: data ?? {}, headers: { origin } });
   expect(
     { path, status: REFUSED.includes(res.status()) },
     `${method} ${path} -> ${res.status()}`,
@@ -66,14 +66,14 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await t.page.goto(`${classPath}/classwork`);
   await t.page.getByRole("link", { name: "Create assignment" }).click();
   await t.page.getByLabel("Title", { exact: true }).fill("Hidden quiz");
-  await t.page.getByRole("button", { name: "Create assignment" }).click();
+  await t.page.getByRole("button", { name: "Assign", exact: true }).click();
   await expect(t.page.getByRole("heading", { level: 2, name: "Hidden quiz" })).toBeVisible();
   const assignmentPath = new URL(t.page.url()).pathname;
   const assignmentId = assignmentPath.split("/").at(-1)!;
 
   await t.page.goto("/meetings/new");
   await t.page.getByLabel("Title").fill("Private planning");
-  await t.page.getByRole("button", { name: "Save and send invites" }).click();
+  await t.page.getByRole("button", { name: "Schedule meeting" }).click();
   await expect(t.page.getByText("Saved", { exact: true })).toBeVisible();
   const meetingPath = new URL(t.page.url()).pathname;
   const meetingCode = (await t.page.locator("text=/^Code: /").textContent())!.match(
@@ -81,7 +81,7 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   )![0];
 
   await t.page.goto("/boards");
-  await t.page.getByRole("button", { name: "New board" }).click();
+  await t.page.getByRole("button", { name: "New whiteboard" }).click();
   await expect(t.page).toHaveURL(/\/boards\/[0-9a-f-]{36}$/);
   const boardId = new URL(t.page.url()).pathname.split("/").at(-1)!;
   await t.page.getByLabel("Board name").fill("Secret board");
@@ -92,20 +92,17 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await s.page.getByRole("button", { name: "Join class" }).click();
   await expect(s.page.getByRole("heading", { level: 1, name: "Secret Algebra" })).toBeVisible();
   await s.page.goto("/messages");
-  await s.page.getByLabel("Someone from your classes").selectOption({ label: "Tia Teacher" });
-  await s.page.getByRole("button", { name: "Start conversation" }).click();
+  await s.page.getByRole("button", { name: "Message Tia Teacher" }).click();
   await expect(s.page.getByRole("heading", { level: 1, name: "Tia Teacher" })).toBeVisible();
   const convPath = new URL(s.page.url()).pathname;
   const convId = convPath.split("/").at(-1)!;
   await s.page.getByLabel("Message", { exact: true }).fill("Private note to my teacher");
   await s.page.getByLabel("Message", { exact: true }).press("Enter");
-  await s.page.getByText("Send a file").click();
   await s.page.locator("input#dm-file").setInputFiles({
     name: "answers.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4\n% answers\n"),
   });
-  await s.page.getByRole("button", { name: "Upload" }).click();
   const fileHref = (await s.page.getByRole("link", { name: /answers\.pdf/ }).getAttribute("href"))!;
 
   // The stranger: pages.
@@ -123,6 +120,9 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await x.page.goto("/home");
   await apiRefused(x.page, "GET", fileHref);
   await apiRefused(x.page, "GET", `/api/classes/${classId}/grades`);
+  await apiRefused(x.page, "GET", `/api/classes/${classId}/lesson`);
+  await apiRefused(x.page, "POST", `/api/classes/${classId}/lesson`);
+  await apiRefused(x.page, "DELETE", `/api/classes/${classId}/lesson`);
   await apiRefused(x.page, "POST", `/api/classes/${classId}/files`);
   await apiRefused(x.page, "POST", `/api/classes/${classId}/assignments/${assignmentId}/work`);
   await apiRefused(
@@ -133,11 +133,48 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(x.page, "POST", `/api/messages/${convId}/files`);
   await apiRefused(x.page, "POST", `/api/boards/${boardId}/ticket`);
   await apiRefused(x.page, "POST", `/api/boards/${boardId}/versions`, { label: "mine now" });
+  await apiRefused(x.page, "GET", `/api/boards/${boardId}/versions/${boardId}?picture`);
+  await apiRefused(x.page, "GET", `/api/boards/${boardId}/picture`);
+  await apiRefused(x.page, "GET", `/api/boards/${boardId}/state`);
+  await apiRefused(x.page, "GET", `/api/classes/${classId}/assignments/${assignmentId}/work`);
+  await apiRefused(x.page, "POST", "/api/calls/hang-up", {
+    meeting: meetingPath.split("/").at(-1)!,
+  });
+  await apiRefused(x.page, "POST", "/api/calls/note", {
+    meeting: meetingPath.split("/").at(-1)!,
+    text: "let me in",
+  });
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/moderate`, { action: "end" });
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/recording`, { action: "start" });
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/lobby`);
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/breakouts`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/breakouts`, { count: 2 });
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/hand`, { up: true });
+  await apiRefused(x.page, "DELETE", `/api/meetings/${meetingCode}/room`);
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/report`, {
+    who: "00000000-0000-4000-8000-000000000000",
+    reason: "spam",
+  });
+  await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/missing`);
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/missing`);
+  await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/notes`);
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/notes`, {
+    kind: "note",
+    text: "mine now",
+  });
+  await apiRefused(x.page, "PATCH", "/api/me/todos", {
+    id: "00000000-0000-4000-8000-000000000000",
+    action: "done",
+  });
+  // Someone else's device cannot be alerted, and an address inside our network is not taken.
+  await apiRefused(x.page, "POST", "/api/me/push/test", {
+    endpoint: "https://fcm.googleapis.com/fcm/send/someone-else",
+  });
+  await apiRefused(x.page, "POST", "/api/me/push", {
+    endpoint: "https://localhost:5432/",
+    p256dh: "x",
+    auth: "x",
+  });
   await apiRefused(x.page, "POST", "/api/jobs/tick");
   await apiRefused(x.page, "GET", "/api/calendar/not-a-real-token");
 
@@ -147,6 +184,9 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await pageRefused(s.page, `${classPath}/settings`, "Delete class");
   await pageRefused(s.page, `${assignmentPath}/edit`, "Save changes");
   await apiRefused(s.page, "GET", `/api/classes/${classId}/grades`);
+  await apiRefused(s.page, "GET", `/api/classes/${classId}/lesson`);
+  await apiRefused(s.page, "POST", `/api/classes/${classId}/lesson`);
+  await apiRefused(s.page, "DELETE", `/api/classes/${classId}/lesson`);
   await apiRefused(
     s.page,
     "POST",
@@ -154,6 +194,8 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   );
   await apiRefused(s.page, "POST", `/api/meetings/${meetingCode}/moderate`, { action: "end" });
   await pageRefused(s.page, `/boards/${boardId}`, "Secret board");
+  await apiRefused(s.page, "GET", `/api/boards/${boardId}/picture`);
+  await apiRefused(s.page, "GET", `/api/boards/${boardId}/state`);
 
   // Someone signed out gets nothing either.
   const anonCtx = await browser.newContext();
@@ -165,7 +207,12 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   }
   await apiRefused(anon, "GET", fileHref);
   await apiRefused(anon, "POST", `/api/boards/${boardId}/ticket`);
+  await apiRefused(anon, "GET", `/api/boards/${boardId}/picture`);
+  await apiRefused(anon, "GET", `/api/boards/${boardId}/state`);
+  await apiRefused(anon, "GET", "/api/boards");
   await apiRefused(anon, "GET", "/api/account/export");
+  await apiRefused(anon, "GET", "/api/me/next");
+  await apiRefused(anon, "POST", "/api/me/busy", { date: "2027-01-04", time: "10:00" });
 
   await Promise.all([t.ctx.close(), s.ctx.close(), x.ctx.close(), anonCtx.close()]);
 });

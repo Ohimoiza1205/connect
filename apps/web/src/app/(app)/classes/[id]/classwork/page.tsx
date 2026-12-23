@@ -1,14 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AppIcon } from "@/components/app/icons";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { buttonVariants } from "@/components/ui/button";
+import { ShareLesson } from "@/components/classes/share-lesson";
 import { AddMaterial } from "@/components/classes/material-forms";
-import { addBoardAction, addLinkAction, deleteMaterialAction } from "@/server/actions/classes";
+import {
+  addBoardAction,
+  addLinkAction,
+  deleteMaterialAction,
+  newMaterialBoardAction,
+} from "@/server/actions/classes";
 import { dueText, statusTone } from "@/server/assignments/format";
 import { workStatus, type SubmissionState } from "@/server/assignments/rules";
 import { listAssignments } from "@/server/assignments/service";
 import { ALLOWED_TEXT, MAX_FILE_BYTES } from "@/server/classes/files";
 import { classForMember, materials } from "@/server/classes/service";
+import { lessonToShare } from "@/server/classes/lesson";
 import { db } from "@/server/db";
 import { canInClass } from "@/server/policy";
 import { requireActiveUser } from "@/server/session";
@@ -39,7 +48,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
   const teacher = role !== "student";
   const timeZone = user.timeZone ?? "UTC";
   const now = new Date();
-  const [items, boards, assignments, studentCount] = await Promise.all([
+  const [items, boards, assignments, studentCount, lesson] = await Promise.all([
     materials(c.id),
     canAdd
       ? db().board.findMany({
@@ -49,66 +58,98 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
           take: 100,
         })
       : [],
-    listAssignments(c.id),
+    listAssignments(c.id, role),
     teacher
       ? db().classMember.count({ where: { classId: c.id, role: "student", state: "active" } })
       : 0,
+    canAdd ? lessonToShare(c.id) : null,
   ]);
+  // What is due next comes first; what is over follows, newest first.
+  const due = (a: (typeof assignments)[number]) => a.dueAt?.getTime() ?? Infinity;
+  const sections = [
+    {
+      title: "Coming up",
+      work: assignments.filter((a) => due(a) >= now.getTime()).sort((a, b) => due(a) - due(b) || 0),
+    },
+    {
+      title: "Past",
+      work: assignments.filter((a) => due(a) < now.getTime()).sort((a, b) => due(b) - due(a)),
+    },
+  ].filter((s) => s.work.length > 0);
   const canAssign = teacher && !c.archivedAt;
   return (
-    <div className="space-y-6">
+    <div className="max-w-2xl space-y-8">
       <section aria-labelledby="asg-h">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="asg-h" className="text-base font-semibold">
+          <h2 id="asg-h" className="text-lg font-semibold tracking-tight">
             Assignments
           </h2>
           {canAssign ? (
-            <Link
-              href={`/classes/${c.id}/assignments/new`}
-              className={buttonVariants({ size: "sm" })}
-            >
+            <Link href={`/classes/${c.id}/assignments/new`} className={buttonVariants()}>
               Create assignment
             </Link>
           ) : null}
         </div>
         {assignments.length === 0 ? (
-          <p className="mt-2 text-sm text-text-2">No assignments yet.</p>
+          <p className="mt-1 text-text-2">No assignments yet.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-border-subtle rounded-md border border-border-subtle">
-            {assignments.map((a) => {
-              const mine = a.submissions.find((s) => s.studentId === user.id) ?? null;
-              const handedIn = a.submissions.filter((s) => s.state !== "draft").length;
-              const status = statusTone(
-                workStatus(a, mine ? { ...mine, state: mine.state as SubmissionState } : null, now),
-              );
-              return (
-                <li
-                  key={a.id}
-                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
-                >
-                  <div className="min-w-0">
-                    <Link
-                      href={`/classes/${c.id}/assignments/${a.id}`}
-                      className="font-medium hover:underline"
-                    >
-                      {a.title}
-                    </Link>
-                    <p className="text-sm text-muted">
-                      {dueText(a.dueAt, timeZone)}
-                      {a.points ? `. ${a.points} points` : ". Not graded"}
-                    </p>
-                  </div>
-                  {teacher ? (
-                    <span className="text-sm text-text-2">
-                      {handedIn} of {studentCount} turned in
-                    </span>
-                  ) : (
-                    <span className={`text-sm font-medium ${status.className}`}>{status.text}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          sections.map(({ title, work }) => (
+            <div key={title} className="mt-3">
+              {sections.length > 1 ? <h3 className="font-medium text-text-2">{title}</h3> : null}
+              <ul className="mt-2 divide-y divide-border-subtle">
+                {work.map((a) => {
+                  const mine = a.submissions.find((s) => s.studentId === user.id) ?? null;
+                  const handedIn = a.submissions.filter((s) => s.state !== "draft").length;
+                  const toGrade =
+                    a.points === null
+                      ? 0
+                      : a.submissions.filter((s) => s.state === "turned_in").length;
+                  const status = statusTone(
+                    workStatus(
+                      a,
+                      mine ? { ...mine, state: mine.state as SubmissionState } : null,
+                      now,
+                    ),
+                    a.points !== null,
+                  );
+                  return (
+                    <li key={a.id} className="py-1">
+                      <Link
+                        href={`/classes/${c.id}/assignments/${a.id}`}
+                        className="-mx-3 flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium wrap-anywhere">{a.title}</span>
+                          <span className="block text-sm text-text-2">
+                            {dueText(a.dueAt, timeZone)}
+                            {a.points ? `. ${a.points} points` : ". Not graded"}
+                            {a.publishedAt ? "" : ". Saved for later, only you see it"}
+                          </span>
+                        </span>
+                        {teacher ? (
+                          <span className="shrink-0 text-right text-sm text-text-2 tabular-nums">
+                            {toGrade > 0 ? (
+                              <span className="block font-semibold text-accent">
+                                {toGrade} to grade
+                              </span>
+                            ) : null}
+                            <span className="block">
+                              {handedIn} of {studentCount} turned in
+                            </span>
+                          </span>
+                        ) : (
+                          <span className={`shrink-0 text-sm font-medium ${status.className}`}>
+                            {status.text}
+                          </span>
+                        )}
+                        <AppIcon name="chevronRight" className="text-muted" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))
         )}
       </section>
       {canAdd ? (
@@ -116,25 +157,24 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
           classId={c.id}
           addLink={addLinkAction.bind(null, c.id)}
           addBoard={addBoardAction.bind(null, c.id)}
+          newBoard={newMaterialBoardAction.bind(null, c.id)}
           boards={boards}
           allowedText={ALLOWED_TEXT}
           maxMb={MAX_FILE_BYTES / 1024 / 1024}
         />
       ) : null}
+      {lesson ? <ShareLesson classId={c.id} className={c.name} offer={lesson} /> : null}
       <section aria-labelledby="mat-h">
-        <h2 id="mat-h" className="text-base font-semibold">
+        <h2 id="mat-h" className="text-lg font-semibold tracking-tight">
           Materials
         </h2>
         {items.length === 0 ? (
-          <p className="mt-2 text-sm text-text-2">No materials yet.</p>
+          <p className="mt-1 text-text-2">No materials yet.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-border-subtle rounded-md border border-border-subtle">
+          <ul className="mt-2 divide-y divide-border-subtle">
             {items.map((m) => (
-              <li
-                key={m.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
-              >
-                <div className="min-w-0">
+              <li key={m.id} className="flex items-center justify-between gap-3 py-2">
+                <div className="min-w-0 wrap-anywhere">
                   {m.kind === "file" && m.file ? (
                     <a href={`/api/files/${m.file.id}`} className="font-medium hover:underline">
                       {m.title}
@@ -156,7 +196,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
                   ) : (
                     <span className="font-medium">{m.title}</span>
                   )}
-                  <p className="text-sm text-muted">
+                  <p className="text-sm text-text-2">
                     {m.kind === "file" && m.file
                       ? `File, ${size(m.file.sizeBytes)}. `
                       : m.kind === "board"
@@ -168,11 +208,17 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
                   </p>
                 </div>
                 {canAdd ? (
-                  <form action={deleteMaterialAction.bind(null, c.id, m.id)}>
-                    <button type="submit" className="text-sm text-text-2 hover:text-danger">
-                      Remove<span className="sr-only"> {m.title}</span>
-                    </button>
-                  </form>
+                  <ConfirmDelete
+                    action={deleteMaterialAction.bind(null, c.id, m.id)}
+                    label={`Remove ${m.title}`}
+                    question={`Remove "${m.title}" for the whole class?`}
+                    verb="Remove"
+                    doing="Removing"
+                    failure="It was not removed."
+                    className="grid size-11 place-items-center rounded-md text-muted hover:bg-surface hover:text-danger"
+                  >
+                    <AppIcon name="trash" size={18} />
+                  </ConfirmDelete>
                 ) : null}
               </li>
             ))}

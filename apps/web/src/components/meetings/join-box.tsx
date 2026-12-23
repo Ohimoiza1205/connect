@@ -10,22 +10,24 @@ export function JoinBox() {
     <form action={action} className="flex min-w-0 flex-1 flex-col gap-1">
       <div className="flex gap-2">
         <label htmlFor="join-code" className="sr-only">
-          Meeting link or code
+          Meeting or class code, or link
         </label>
         <input
           id="join-code"
           name="code"
-          placeholder="Paste a meeting link or code"
+          // What was typed stays, so that one letter can be put right.
+          defaultValue={state.typed}
+          placeholder="Join with a code or link"
           autoComplete="off"
           aria-invalid={state.error ? true : undefined}
           aria-describedby={state.error ? "join-error" : undefined}
-          className="h-10 min-w-0 flex-1 rounded-md border border-border-strong bg-raised px-3 outline-none focus:border-accent focus:ring-3 focus:ring-accent/20"
+          className="h-12 min-w-0 flex-1 rounded-md border border-border-strong bg-raised px-3 outline-none focus:border-accent focus:ring-3 focus:ring-accent/20"
         />
-        <Button type="submit" variant="secondary" disabled={pending}>
+        <Button type="submit" variant="secondary" size="lg" disabled={pending}>
           Join
         </Button>
       </div>
-      <p id="join-error" role="status" className="min-h-5 text-sm text-danger">
+      <p id="join-error" role="status" className="text-sm text-danger empty:hidden">
         {state.error}
       </p>
     </form>

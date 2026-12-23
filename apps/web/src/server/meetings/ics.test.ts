@@ -38,7 +38,7 @@ describe("ics", () => {
     expect(ics).toContain("DTSTART:20261228T193000Z\r\n");
     expect(ics).toContain("DTEND:20261228T201500Z\r\n");
     expect(ics).toContain("SUMMARY:Weekly review\\; Q4\\, plans\r\n");
-    expect(ics).toContain("ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=TRUE:mailto:b@example.com");
+    expect(ics).toContain("ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=FALSE:mailto:b@example.com");
     expect(ics).not.toContain("RRULE");
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
   });
@@ -48,6 +48,27 @@ describe("ics", () => {
     expect(ics).toContain("DTSTART;TZID=America/Chicago:20261228T133000\r\n");
     expect(ics).toContain("RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR\r\n");
     expect(ics).toContain("SEQUENCE:2\r\n");
+  });
+
+  it("moves one date of a series, or takes one back", () => {
+    const weekly = { ...base, recurrence: "weekly" as const };
+    const was = new Date("2027-01-04T19:30:00Z");
+    const moved = { was, startsAt: new Date("2027-01-05T21:00:00Z"), durationMin: 30 };
+    const one = buildIcs({ ...weekly, only: moved }, "REQUEST", NOW);
+    expect(one).toContain("RECURRENCE-ID;TZID=America/Chicago:20270104T133000\r\n");
+    expect(one).toContain("DTSTART;TZID=America/Chicago:20270105T150000\r\n");
+    expect(one).toContain("DTEND;TZID=America/Chicago:20270105T153000\r\n");
+    expect(one).not.toContain("RRULE:FREQ=WEEKLY");
+    expect(one.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    const off = buildIcs({ ...weekly, only: { ...moved, startsAt: null } }, "CANCEL", NOW);
+    expect(off).toContain("METHOD:CANCEL\r\n");
+    expect(off).toContain("RECURRENCE-ID;TZID=America/Chicago:20270104T133000\r\n");
+    expect(off).not.toContain("RRULE:FREQ=WEEKLY");
+    // Someone invited later gets the whole series with its exceptions.
+    const gone = { was: new Date("2027-01-11T19:30:00Z"), startsAt: null, durationMin: 45 };
+    const all = buildIcs({ ...weekly, changes: [moved, gone] }, "REQUEST", NOW);
+    expect(all).toContain("EXDATE;TZID=America/Chicago:20270111T133000\r\n");
+    expect(all.match(/BEGIN:VEVENT/g)).toHaveLength(2);
   });
 
   it("builds a cancellation", () => {

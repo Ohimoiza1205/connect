@@ -3,23 +3,35 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
 /** Copies text and says so in words for screen readers. */
-export function CopyButton({ text, label = "Copy link" }: { text: string; label?: string }) {
-  const [copied, setCopied] = useState(false);
+export function CopyButton({
+  text,
+  label = "Copy link",
+  className,
+}: {
+  text: string;
+  label?: string;
+  className?: string;
+}) {
+  const [said, setSaid] = useState<"" | "Copied" | "Could not copy">("");
   return (
     <>
       <Button
         variant="secondary"
-        size="sm"
+        size={className ? undefined : "sm"}
+        className={className}
         onClick={async () => {
-          await navigator.clipboard.writeText(text);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
+          const ok = await navigator.clipboard.writeText(text).then(
+            () => true,
+            () => false,
+          );
+          setSaid(ok ? "Copied" : "Could not copy");
+          setTimeout(() => setSaid(""), 2000);
         }}
       >
-        {copied ? "Copied" : label}
+        {said || label}
       </Button>
       <span role="status" className="sr-only">
-        {copied ? "Copied to clipboard" : ""}
+        {said}
       </span>
     </>
   );

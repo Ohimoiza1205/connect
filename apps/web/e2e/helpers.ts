@@ -46,8 +46,8 @@ export async function latestCode(email: string, after = 0): Promise<string> {
 }
 
 /** Email step plus code step. Leaves the page wherever the app sends the person next. */
-export async function signIn(page: Page, email: string) {
-  await forgetCodeEmails(email);
+export async function signIn(page: Page, email: string, database = databaseUrl()) {
+  await forgetCodeEmails(email, database);
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   const started = Date.now() - 1000;
@@ -79,10 +79,62 @@ export function databaseUrl(): string {
  * Forget the code emails sent to an address, so a test can sign in again at once instead of
  * waiting out the 30-second resend gap (SEC-07). Test setup only.
  */
-export async function forgetCodeEmails(email: string) {
-  const client = new Client({ connectionString: databaseUrl() });
+export async function forgetCodeEmails(email: string, database = databaseUrl()) {
+  const client = new Client({ connectionString: database });
   await client.connect();
   const hash = createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
-  await client.query('DELETE FROM "email_send_log" WHERE "emailHash" = $1', [hash]);
+  await client.query('DELETE FROM "rate_bucket" WHERE "key" LIKE $1', [`code:${hash}:%`]);
   await client.end();
+}
+
+/** One question to the database, for what no page shows. */
+export async function sql<T = Record<string, unknown>>(
+  query: string,
+  params: unknown[] = [],
+): Promise<T[]> {
+  const client = new Client({ connectionString: databaseUrl() });
+  await client.connect();
+  try {
+    return (await client.query(query, params)).rows as T[];
+  } finally {
+    await client.end();
+  }
+}
+
+/** Sign out is in the account menu on computers and under More on phones. */
+export async function signOut(page: Page) {
+  const more = page.getByRole("button", { name: "More", exact: true });
+  await ((await more.isVisible()) ? more : page.getByRole("button", { name: /account/i })).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+}
+
+/** Something from the "More" menu of the call's toolbar. */
+export async function callMenu(page: Page, name: string | RegExp) {
+  const bar = page.getByRole("toolbar", { name: "Call controls" });
+  await bar.getByRole("button", { name: "More", exact: false }).click();
+  await bar.getByRole("button", { name }).last().click();
+}
+
+/** Opens People, also on a phone, where it is inside "More". */
+export async function openPeople(page: Page) {
+  const direct = page.getByRole("button", { name: /^People/ });
+  if (await direct.isVisible()) await direct.click();
+  else await callMenu(page, /^People/);
+}
+
+/** The host's settings for everyone, folded away in People. */
+export async function meetingControls(page: Page) {
+  await page.getByText("Meeting controls").click();
+}
+
+export async function endForEveryone(page: Page) {
+  await page.getByRole("button", { name: "Leave", exact: true }).click();
+  await page.getByRole("button", { name: "End meeting for everyone" }).click();
+}
+
+/** On the People page of a class: the menu beside the name, and the question that follows. */
+export async function removeFromClass(page: Page, name: string) {
+  await page.getByRole("button", { name: `Options for ${name}` }).click();
+  await page.getByRole("button", { name: `Remove ${name}` }).click();
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
 }

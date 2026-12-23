@@ -10,10 +10,14 @@ export const StepHeading = forwardRef<HTMLHeadingElement, { title: string; child
   function StepHeading({ title, children }, ref) {
     return (
       <div>
-        <h1 ref={ref} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
+        <h1
+          ref={ref}
+          tabIndex={-1}
+          className="text-[1.75rem] leading-tight font-semibold tracking-tight outline-none"
+        >
           {title}
         </h1>
-        {children ? <p className="mt-1.5 text-text-2">{children}</p> : null}
+        {children ? <p className="mt-2 text-text-2">{children}</p> : null}
       </div>
     );
   },
@@ -32,7 +36,7 @@ export function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="block text-sm font-medium">
+      <label htmlFor={htmlFor} className="block text-[0.9375rem] font-medium">
         {label}
       </label>
       {children}
@@ -42,14 +46,16 @@ export function Field({
 }
 
 const control =
-  "h-12 w-full rounded-[10px] border border-border-strong bg-raised px-3.5 text-base outline-none transition-colors focus:border-accent focus:ring-3 focus:ring-accent/20 aria-invalid:border-danger";
+  "h-12 w-full rounded-lg border border-border-strong bg-raised px-3.5 text-base outline-none transition-colors focus:border-accent focus:ring-3 focus:ring-accent/20 aria-invalid:border-danger";
 
-export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(control, className)} {...props} />;
-}
+export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function TextInput({ className, ...props }, ref) {
+    return <input ref={ref} className={cn(control, className)} {...props} />;
+  },
+);
 
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(control, "appearance-auto", className)} {...props} />;
+  return <select className={cn(control, "select-arrow", className)} {...props} />;
 }
 
 export function FinePrint({ children }: { children: ReactNode }) {

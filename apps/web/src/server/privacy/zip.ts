@@ -1,8 +1,12 @@
-import { crc32, deflateRawSync } from "node:zlib";
+import { promisify } from "node:util";
+import { crc32, deflateRaw } from "node:zlib";
+
+const deflate = promisify(deflateRaw);
 
 /**
  * A small ZIP writer for "Download my data" (PRIV-03). Files are deflated; already-compressed
  * files (images, PDFs, video) are stored as they are. No dependency: Node has deflate and CRC-32.
+ * It comes out in pieces, so an archive of any size needs memory for one file at a time.
  * Entries over 4 GB (ZIP64) are not supported; Connect's per-person quota is far below that.
  */
 export type ZipEntry = { path: string; data: Uint8Array; modified?: Date };
@@ -26,12 +30,14 @@ export function safePath(path: string): string {
     .join("/");
 }
 
-export function buildZip(entries: readonly ZipEntry[]): Buffer {
-  const locals: Buffer[] = [];
+export async function* zipChunks(
+  entries: AsyncIterable<ZipEntry> | Iterable<ZipEntry>,
+): AsyncGenerator<Uint8Array> {
   const centrals: Buffer[] = [];
   let offset = 0;
+  let count = 0;
   const used = new Set<string>();
-  for (const entry of entries) {
+  for await (const entry of entries) {
     let name = safePath(entry.path) || "file";
     // Two files with the same name: number the later ones ("notes (2).txt").
     for (let n = 2; used.has(name); n++) {
@@ -39,9 +45,9 @@ export function buildZip(entries: readonly ZipEntry[]): Buffer {
     }
     used.add(name);
     const nameBytes = Buffer.from(name, "utf8");
-    const raw = Buffer.from(entry.data);
+    const raw = entry.data;
     const store = STORED_TYPES.test(name);
-    const body = store ? raw : deflateRawSync(raw);
+    const body = store ? raw : await deflate(raw);
     const method = store ? 0 : 8;
     const crc = crc32(raw);
     const { time, date } = dosTime(entry.modified ?? new Date());
@@ -58,7 +64,8 @@ export function buildZip(entries: readonly ZipEntry[]): Buffer {
     local.writeUInt32LE(raw.length, 22);
     local.writeUInt16LE(nameBytes.length, 26);
     local.writeUInt16LE(0, 28);
-    locals.push(local, nameBytes, body);
+    yield Buffer.concat([local, nameBytes]);
+    yield body;
 
     const central = Buffer.alloc(46);
     central.writeUInt32LE(0x02014b50, 0);
@@ -74,14 +81,15 @@ export function buildZip(entries: readonly ZipEntry[]): Buffer {
     central.writeUInt16LE(nameBytes.length, 28);
     central.writeUInt32LE(offset, 42);
     centrals.push(central, nameBytes);
+    count++;
     offset += local.length + nameBytes.length + body.length;
   }
   const centralSize = centrals.reduce((n, b) => n + b.length, 0);
   const end = Buffer.alloc(22);
   end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt16LE(count, 8);
+  end.writeUInt16LE(count, 10);
   end.writeUInt32LE(centralSize, 12);
   end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...locals, ...centrals, end]);
+  yield Buffer.concat([...centrals, end]);
 }

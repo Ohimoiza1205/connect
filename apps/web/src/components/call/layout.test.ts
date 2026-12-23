@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   encodeCallMessage,
-  gridColumns,
   initials,
   parseCallMessage,
   parseServerMessage,
@@ -9,13 +8,6 @@ import {
 } from "./layout";
 
 describe("call layout helpers", () => {
-  it("chooses even grid columns", () => {
-    expect([1, 2, 3, 4, 5, 9, 10, 16, 17].map((n) => gridColumns(n))).toEqual([
-      1, 2, 2, 2, 3, 3, 4, 4, 5,
-    ]);
-    expect(gridColumns(3, true)).toBe(1);
-    expect(gridColumns(6, true)).toBe(2);
-  });
   it("round-trips and validates data messages", () => {
     expect(parseCallMessage(encodeCallMessage({ t: "hand", up: true }))).toEqual({
       t: "hand",
@@ -26,6 +18,11 @@ describe("call layout helpers", () => {
       id: "a",
       text: "hi",
     });
+    expect(parseCallMessage(encodeCallMessage({ t: "heard", ok: false }))).toEqual({
+      t: "heard",
+      ok: false,
+    });
+    expect(parseCallMessage(new TextEncoder().encode('{"t":"heard","ok":"yes"}'))).toBeNull();
     expect(parseCallMessage(new TextEncoder().encode("{bad"))).toBeNull();
     expect(
       parseCallMessage(new TextEncoder().encode('{"t":"chat","id":"a","text":"   "}')),

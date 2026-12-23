@@ -4,7 +4,9 @@ import {
   allowedSources,
   assignRooms,
   currentBreakout,
+  effectiveRole,
   isModerator,
+  meetingIsOpen,
   mayChat,
   publicPermissions,
   roomName,
@@ -100,5 +102,60 @@ describe("meetingIdOfRoom", () => {
     expect(meetingIdOfRoom("m1")).toBe("m1");
     expect(meetingIdOfRoom(roomName("m1", 3))).toBe("m1");
     expect(meetingIdOfRoom("m-b1x")).toBe("m-b1x");
+  });
+});
+
+describe("effectiveRole", () => {
+  const teacher = { userId: "t", role: "coteacher" };
+  const student = { userId: "s", role: "student" };
+  const m = { hostId: "h", classroom: { members: [teacher, student] } };
+
+  it("follows the host and the class, not what was stored on joining", () => {
+    expect(effectiveRole(m, { userId: "h", role: "participant" })).toBe("host");
+    expect(effectiveRole(m, { userId: "t", role: "participant" })).toBe("cohost");
+    expect(effectiveRole(m, { userId: "s", role: "participant" })).toBe("participant");
+    // The host handed the meeting over: the old host is not a host any more.
+    expect(effectiveRole(m, { userId: "old", role: "host" })).toBe("participant");
+  });
+
+  it("keeps a co-host the host picked, but never a guest", () => {
+    expect(effectiveRole(m, { userId: "s", role: "cohost" })).toBe("cohost");
+    expect(effectiveRole(m, { userId: null, role: "cohost" })).toBe("guest");
+    expect(effectiveRole(m, { userId: null, role: "host" })).toBe("guest");
+  });
+});
+
+describe("meetingIsOpen", () => {
+  const active = { status: "active" };
+  const paused = { status: "suspended" };
+  it("needs the meeting to be on", () => {
+    expect(meetingIsOpen({ closedUntil: null, status: "scheduled", host: active })).toBe(true);
+    const at = (min: number) => new Date(Date.now() + min * 60_000);
+    expect(meetingIsOpen({ closedUntil: at(5), status: "scheduled", host: active })).toBe(false);
+    expect(meetingIsOpen({ closedUntil: at(-5), status: "scheduled", host: active })).toBe(true);
+    expect(meetingIsOpen({ closedUntil: null, status: "cancelled", host: active })).toBe(false);
+  });
+  it("closes with its host's account, but a class meeting belongs to the class", () => {
+    expect(meetingIsOpen({ closedUntil: null, status: "scheduled", host: paused })).toBe(false);
+    const withdrawn = { status: "pending_guardian" };
+    expect(meetingIsOpen({ closedUntil: null, status: "scheduled", host: withdrawn })).toBe(false);
+    expect(
+      meetingIsOpen({
+        closedUntil: null,
+        status: "scheduled",
+        host: paused,
+        classroom: { archivedAt: null },
+      }),
+    ).toBe(true);
+  });
+  it("closes when the class is archived", () => {
+    expect(
+      meetingIsOpen({
+        closedUntil: null,
+        status: "scheduled",
+        host: active,
+        classroom: { archivedAt: new Date() },
+      }),
+    ).toBe(false);
   });
 });

@@ -49,7 +49,18 @@ export async function recordJob<T extends Record<string, unknown> | null>(
 
 /** The latest run of each job, and failures in the last day. */
 export async function jobStatus(now = new Date()) {
-  const names = ["tick", "retention", "alerts", "signup_digest"];
+  const names = [
+    "access",
+    "tick",
+    "email",
+    "erasure",
+    "retention",
+    "alerts",
+    "signup_digest",
+    "call_minutes",
+    "backup",
+    "restore_check",
+  ];
   const latest = await Promise.all(
     names.map((name) => db().jobRun.findFirst({ where: { name }, orderBy: { startedAt: "desc" } })),
   );

@@ -35,6 +35,9 @@ export function ShareStage(props: {
   isHost: boolean;
   onStopOwn: () => void;
   onStopTheirs: (trackSid: string) => void;
+  /** Drawing on the shared screen: it then needs the whole stage. */
+  drawing: boolean;
+  onDrawing: (on: boolean) => void;
 }) {
   const { room, presenter } = props;
   const local = room.localParticipant;
@@ -50,7 +53,7 @@ export function ShareStage(props: {
   useEffect(() => {
     annRef.current = ann;
   }, [ann]);
-  const [drawing, setDrawing] = useState(false);
+  const { drawing, onDrawing: setDrawing } = props;
   const [color, setColor] = useState(0);
   const pending = useRef<{ id: string; pts: number[] } | null>(null);
 
@@ -147,20 +150,31 @@ export function ShareStage(props: {
   const canDraw = mayAnnotate(senderOf(local), presenter.identity, ann.allowAll);
   const mayClearAll = mine || props.isHost;
   const name = presenter.name ?? "Someone";
+  // You know what is on your own screen. A small picture shows that it is being sent.
+  const small = mine && !drawing;
 
   return (
-    <section aria-label="Shared screen" className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[#25272b] px-3 py-2 text-sm">
+    <section
+      aria-label="Shared screen"
+      className={
+        small
+          ? "flex shrink-0 flex-row-reverse items-center gap-1 rounded-lg bg-[#25272b] p-2"
+          : "flex min-h-0 min-w-0 flex-1 flex-col gap-2"
+      }
+    >
+      <div
+        className={`flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-[#25272b] px-3 py-1.5 text-[0.9375rem] ${small ? "flex-1" : ""}`}
+      >
         <CallIcon name="share" size={18} />
         <p className="mr-auto font-medium">
-          {mine ? "You are presenting to everyone" : `${name} is presenting`}
+          {mine ? "You are sharing your screen" : `${name} is presenting`}
           {hasAudio ? <span className="text-[#bdc1c6]"> with sound</span> : null}
         </p>
         {canDraw && !drawing ? (
           <button
             type="button"
             onClick={() => setDrawing(true)}
-            className="flex items-center gap-1 rounded-md px-2 py-1 text-[#8ab4f8] hover:bg-white/10"
+            className="flex h-11 items-center gap-1.5 rounded-md px-3 text-[#8ab4f8] hover:bg-white/10"
           >
             <CallIcon name="pen" size={16} />
             Annotate
@@ -170,15 +184,15 @@ export function ShareStage(props: {
           <button
             type="button"
             onClick={props.onStopOwn}
-            className="rounded-md bg-[#d93025] px-3 py-1 font-medium text-white hover:bg-[#b3261e]"
+            className="h-11 rounded-md bg-[#d93025] px-4 font-medium text-white hover:bg-[#b3261e]"
           >
-            Stop presenting
+            Stop sharing
           </button>
         ) : props.isHost && pub ? (
           <button
             type="button"
             onClick={() => props.onStopTheirs(pub.trackSid)}
-            className="rounded-md border border-[#5c2b29] px-3 py-1 text-[#f28b82] hover:bg-white/10"
+            className="h-11 rounded-md border border-[#5c2b29] px-3 text-[#f28b82] hover:bg-white/10"
           >
             Stop their share
           </button>
@@ -257,7 +271,10 @@ export function ShareStage(props: {
           </p>
         </div>
       ) : null}
-      <div className="grid min-h-0 flex-1 place-items-center" style={{ containerType: "size" }}>
+      <div
+        className={`grid place-items-center ${small ? "h-20 w-36 shrink-0" : "min-h-0 flex-1"}`}
+        style={{ containerType: "size" }}
+      >
         <div
           className="relative"
           style={{ aspectRatio: String(ratio), width: `min(100cqw, calc(100cqh * ${ratio}))` }}

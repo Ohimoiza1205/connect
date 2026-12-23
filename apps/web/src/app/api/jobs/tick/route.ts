@@ -1,10 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
 import { serverEnv } from "@/lib/env";
 import { json } from "@/server/calls/http";
+import { reconcileRooms } from "@/server/calls/live";
 import { db } from "@/server/db";
+import { drainEmails } from "@/server/email/outbox";
 import { once, runReminders } from "@/server/jobs/reminders";
 import { runAlerts } from "@/server/ops/alerts";
 import { sendSignupDigest } from "@/server/ops/digest";
+import { countCallMinute } from "@/server/ops/call-minutes";
 import { JOB_HISTORY_DAYS, recordJob } from "@/server/ops/jobs";
 import { eraseDueAccounts } from "@/server/privacy/deletion";
 import { runRetention } from "@/server/privacy/retention";
@@ -25,26 +28,48 @@ export async function POST(req: Request) {
   }
   const now = new Date();
   const iso = now.toISOString();
-  const tick = await recordJob("tick", async () => {
-    const reminders = await runReminders(now);
-    const erased = await eraseDueAccounts(now);
-    return { ...reminders, erased };
-  });
   const slot = Math.floor(now.getUTCMinutes() / 5);
-  const alerts = (await once(`alerts:${iso.slice(0, 13)}:${slot}`))
-    ? await recordJob("alerts", () => runAlerts(now))
-    : null;
-  const retention = (await once(`retention:${iso.slice(0, 13)}`))
-    ? await recordJob("retention", async () => {
-        const removed = await runRetention(now);
-        const jobRuns = await db().jobRun.deleteMany({
-          where: { startedAt: { lt: new Date(now.getTime() - JOB_HISTORY_DAYS * 86_400_000) } },
-        });
-        return { ...removed, jobRuns: jobRuns.count };
-      })
-    : null;
-  const digest = (await once(`signup-digest:${iso.slice(0, 10)}`))
-    ? await recordJob("signup_digest", () => sendSignupDigest(now))
-    : null;
-  return json({ ok: true, ...tick, alerts, retention, digest });
+  const results: Record<string, unknown> = {};
+  let failed = 0;
+  // Each job on its own: a failure in one never stops the rest. Ending access goes first because
+  // it matters most, alerts last so they can report what went wrong above.
+  const run = async (
+    name: string,
+    job: () => Promise<Record<string, unknown> | null>,
+  ): Promise<boolean> => {
+    try {
+      results[name] = await recordJob(name, job);
+      return true;
+    } catch {
+      failed++; // recordJob wrote down and logged why.
+      results[name] = { failed: true };
+      return false;
+    }
+  };
+  // Hourly and daily jobs: a failed run gives its turn back, so the next minute tries again.
+  const runOnce = async (key: string, name: string, job: Parameters<typeof run>[1]) => {
+    if ((await once(key)) && !(await run(name, job))) {
+      await db().reminderSent.deleteMany({ where: { key } });
+    }
+  };
+  await run("access", async () => ({ disconnected: await reconcileRooms() }));
+  await run("call_minutes", async () => ({ minutes: await countCallMinute(now) }));
+  await run("tick", () => runReminders(now));
+  await run("email", () => drainEmails());
+  await run("erasure", async () => ({ erased: await eraseDueAccounts(now) }));
+  await runOnce(`retention:${iso.slice(0, 13)}`, "retention", async () => {
+    const removed = await runRetention(now);
+    const jobRuns = await db().jobRun.deleteMany({
+      where: {
+        startedAt: { lt: new Date(now.getTime() - JOB_HISTORY_DAYS * 86_400_000) },
+        // The last good backup is the one that matters when there has been none for weeks.
+        name: { notIn: ["backup", "restore_check"] },
+      },
+    });
+    return { ...removed, jobRuns: jobRuns.count };
+  });
+  await runOnce(`signup-digest:${iso.slice(0, 10)}`, "signup_digest", () => sendSignupDigest(now));
+  if (await once(`alerts:${iso.slice(0, 13)}:${slot}`)) await run("alerts", () => runAlerts(now));
+  const flat = Object.assign({}, results.tick, results.erasure) as Record<string, unknown>;
+  return json({ ok: failed === 0, ...flat, ...results }, failed === 0 ? 200 : 500);
 }

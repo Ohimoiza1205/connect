@@ -1,16 +1,11 @@
 "use client";
+import type { Zone } from "@/lib/zones";
 import { useActionState } from "react";
 import { Field, Select, TextInput } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
 import { updateProfile, type ActionState } from "@/server/actions/account";
-import { LANGUAGES } from "@/server/account";
 
-export function ProfileForm(props: {
-  name: string;
-  timeZone: string;
-  language: string;
-  timeZones: string[];
-}) {
+export function ProfileForm(props: { name: string; timeZone: string; timeZones: Zone[] }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(updateProfile, {});
   return (
     <form action={action} className="space-y-4">
@@ -26,18 +21,9 @@ export function ProfileForm(props: {
       </Field>
       <Field label="Time zone" htmlFor="timeZone">
         <Select id="timeZone" name="timeZone" defaultValue={props.timeZone}>
-          {props.timeZones.map((tz) => (
-            <option key={tz} value={tz}>
-              {tz.replaceAll("_", " ")}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <Field label="Language" htmlFor="language" hint="More languages will be added later.">
-        <Select id="language" name="language" defaultValue={props.language}>
-          {LANGUAGES.map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.label}
+          {props.timeZones.map((z) => (
+            <option key={z.id} value={z.id}>
+              {z.label}
             </option>
           ))}
         </Select>

@@ -1,7 +1,8 @@
 import "server-only";
 import { AccessToken, DataPacket_Kind, RoomServiceClient, TrackSource } from "livekit-server-sdk";
-import type { CallRole, Sources } from "./rules";
+import { roomName, type CallRole, type Sources } from "./rules";
 import { mediaEnv } from "@/lib/env";
+import { pairFor } from "@/lib/person-colour";
 
 /** The LiveKit HTTP API address for a ws:// or wss:// signalling URL. */
 export function apiUrl(url: string): string {
@@ -19,7 +20,11 @@ export async function mediaToken(opts: {
   attendeeId: string;
   name: string;
   role: CallRole;
+  /** Whose colour to show: the account, so it matches the rest of the app. Only a number is sent. */
+  colourOf: string;
   sources: Sources;
+  /** The host let this person draw on the whiteboard. */
+  draw?: boolean;
 }): Promise<{ url: string; token: string } | null> {
   const env = mediaEnv();
   if (!env) return null;
@@ -28,7 +33,11 @@ export async function mediaToken(opts: {
     name: opts.name,
     ttl: "10m",
     metadata: JSON.stringify({ role: opts.role }),
-    attributes: { role: opts.role },
+    attributes: {
+      role: opts.role,
+      tone: String(pairFor(opts.colourOf)),
+      draw: opts.draw ? "1" : "",
+    },
   });
   at.addGrant({
     room: opts.room,
@@ -71,5 +80,16 @@ export async function serverMessage(
       destinationIdentities: identities,
       topic: "connect",
     })
+    .catch(() => undefined);
+}
+
+/**
+ * The whiteboard is open for everyone in the main room. Kept on the media room itself, so it is
+ * known to people who join later (the host too, after leaving and coming back) and is forgotten
+ * when the call is over. Only the server can write it.
+ */
+export async function rememberBoardOpen(meetingId: string, open: boolean) {
+  await roomService()
+    ?.updateRoomMetadata(roomName(meetingId, null), JSON.stringify({ board: open }))
     .catch(() => undefined);
 }

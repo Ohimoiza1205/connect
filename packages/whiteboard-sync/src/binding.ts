@@ -3,7 +3,7 @@
  * Copyright (c) 2024 Rahul R Badenkal, MIT licence (see ../NOTICE.md).
  * Changes for Connect: Excalidraw 0.18 types and CaptureUpdateAction for remote changes, read-only
  * mode (a viewer never writes to the document), files are never deleted for everyone, Cmd+Z on Mac, no crash when the Undo button is
- * not on screen, and a change listener so the app can show "Saved".
+ * not on screen, undo of one stroke at a time and not of a text being written, and a change listener so the app can show "Saved".
  */
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type {
@@ -18,7 +18,6 @@ import type { Awareness } from "y-protocols/awareness";
 import {
   applyAssetOperations,
   applyElementOperations,
-  getDeltaOperationsForAssets,
   getDeltaOperationsForElements,
   knownElements,
   sameElements,
@@ -61,7 +60,6 @@ export class ExcalidrawBinding {
   private subscriptions: (() => void)[] = [];
   private collaborators = new Map<SocketId, Collaborator>();
   private lastKnownElements: KnownElement[] = [];
-  private lastKnownFileIds = new Set<string>();
   private readonly readOnly: boolean;
   private readonly captureNever: BindingOptions["captureNever"];
   readonly undoManager?: Y.UndoManager;
@@ -86,11 +84,14 @@ export class ExcalidrawBinding {
             this.lastKnownElements = res.lastKnownElements;
             applyElementOperations(this.yElements, res.operations, this);
           }
-          // Files are only ever added. A file missing locally (not loaded yet, or its image was
-          // deleted and may come back with undo) must not delete it for everyone.
-          const assets = getDeltaOperationsForAssets(this.lastKnownFileIds, files);
-          const added = assets.operations.filter((op) => op.type === "append");
-          for (const id of assets.lastKnownFileIds) this.lastKnownFileIds.add(id);
+          // Files are only ever added, and only for pictures on the board. A file missing locally
+          // (not loaded yet) must not delete it for everyone, and one that was taken off and
+          // comes back with undo is given again, because it was not saved while it was off.
+          const added = elements.flatMap((el) => {
+            const id = el.type === "image" && !el.isDeleted ? el.fileId : null;
+            const asset = id && !this.yAssets.has(id) ? files[id] : undefined;
+            return id && asset ? [{ type: "append" as const, id, asset }] : [];
+          });
           if (added.length > 0) applyAssetOperations(this.yAssets, added, this);
         }
         this.awareness?.setLocalStateField("selectedElementIds", state.selectedElementIds);
@@ -158,7 +159,6 @@ export class ExcalidrawBinding {
       captureUpdate: this.captureNever,
     });
     const files = [...this.yAssets.values()];
-    this.lastKnownFileIds = new Set(files.map((f) => f.id));
     if (files.length > 0) this.api.addFiles(files);
 
     if (this.awareness) {
@@ -186,6 +186,11 @@ export class ExcalidrawBinding {
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key?.toLowerCase();
       if (!mod) return;
+      if ((key === "z" || key === "y") && isWriting(event.target)) {
+        // In a text that is being written it takes back the last words, as anywhere else.
+        event.stopPropagation();
+        return;
+      }
       if ((key === "z" && event.shiftKey) || key === "y") {
         event.stopPropagation();
         event.preventDefault();
@@ -197,6 +202,30 @@ export class ExcalidrawBinding {
       }
     };
     dom.addEventListener("keydown", onKey, { capture: true });
+
+    // One stroke is one step back, however quickly the next one follows and however long it took.
+    const usual = undo.captureTimeout;
+    let lifted: ReturnType<typeof setTimeout> | undefined;
+    const onDown = () => {
+      clearTimeout(lifted);
+      undo.stopCapturing();
+      undo.captureTimeout = Infinity;
+    };
+    const onUp = () => {
+      // The last change of a stroke comes a moment after the pen was lifted.
+      clearTimeout(lifted);
+      lifted = setTimeout(() => {
+        undo.captureTimeout = usual;
+      }, 60);
+    };
+    dom.addEventListener("pointerdown", onDown, { capture: true });
+    window.addEventListener("pointerup", onUp, { capture: true });
+    window.addEventListener("pointercancel", onUp, { capture: true });
+    this.subscriptions.push(() => {
+      dom.removeEventListener("pointerdown", onDown, { capture: true });
+      window.removeEventListener("pointerup", onUp, { capture: true });
+      window.removeEventListener("pointercancel", onUp, { capture: true });
+    });
     this.subscriptions.push(() => dom.removeEventListener("keydown", onKey, { capture: true }));
 
     // Excalidraw's own Undo and Redo buttons would undo other people's changes too; send them to
@@ -238,6 +267,9 @@ export class ExcalidrawBinding {
     this.subscriptions = [];
   }
 }
+
+const isWriting = (t: EventTarget | null) =>
+  t instanceof HTMLTextAreaElement || t instanceof HTMLInputElement;
 
 function toCollaborator(state: Record<string, unknown>): Collaborator {
   const user = state.user as PresenceUser | undefined;

@@ -1,4 +1,7 @@
 "use client";
+import { openPdf } from "@/lib/pdf";
+import { panelRoom } from "./page-arrows";
+import { goTo, lookAt, lookAtPage } from "./view";
 import { loadExcalidraw } from "./asset-path";
 import type {
   BinaryFileData,
@@ -7,8 +10,6 @@ import type {
 } from "@excalidraw/excalidraw/types";
 import type { FileId } from "@excalidraw/excalidraw/element/types";
 
-/** Most pages read from one PDF, so one import cannot make a board too large to sync. */
-export const MAX_PDF_PAGES = 30;
 /** Pages are drawn at most this wide (pixels), enough to read and write on. */
 const PAGE_WIDTH = 1400;
 const MAX_FILE_BYTES = 40 * 1024 * 1024;
@@ -39,6 +40,12 @@ function imageSize(dataUrl: string): Promise<{ width: number; height: number }> 
   });
 }
 
+/** Where something that is added goes: to the right of what is there. */
+export function importedPlace(existing: readonly { x: number; width: number }[]) {
+  const right = existing.reduce((m, e) => Math.max(m, e.x + e.width), 0);
+  return { x: existing.length > 0 ? right + 80 : 0, y: 0 };
+}
+
 /** Re-encodes an image to at most PAGE_WIDTH wide, as JPEG, so boards stay small. */
 async function shrink(dataUrl: string): Promise<{ url: string; width: number; height: number }> {
   const { width, height } = await imageSize(dataUrl);
@@ -58,42 +65,34 @@ async function shrink(dataUrl: string): Promise<{ url: string; width: number; he
 }
 
 async function renderPdf(file: File, onProgress: (done: number, total: number) => void) {
-  const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs";
-  const task = pdfjs.getDocument({
-    data: new Uint8Array(await file.arrayBuffer()),
-    cMapUrl: "/vendor/pdfjs/cmaps/",
-    standardFontDataUrl: "/vendor/pdfjs/standard_fonts/",
-    wasmUrl: "/vendor/pdfjs/wasm/",
-    enableXfa: false,
-  });
-  const pdf = await task.promise;
-  const total = Math.min(pdf.numPages, MAX_PDF_PAGES);
+  const pdf = await openPdf(new Uint8Array(await file.arrayBuffer()));
   const pages: { url: string; width: number; height: number }[] = [];
-  for (let n = 1; n <= total; n++) {
-    const page = await pdf.getPage(n);
-    const base = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: PAGE_WIDTH / base.width });
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(viewport.width);
-    canvas.height = Math.round(viewport.height);
-    await page.render({ canvas, viewport }).promise;
-    pages.push({
-      url: canvas.toDataURL("image/jpeg", 0.85),
-      width: canvas.width,
-      height: canvas.height,
-    });
-    page.cleanup();
-    onProgress(n, total);
+  try {
+    for (let n = 1; n <= pdf.pages; n++) {
+      const canvas = document.createElement("canvas");
+      await pdf.draw(n, canvas, PAGE_WIDTH);
+      // The edge of the paper, which is as white as the board.
+      const ctx = canvas.getContext("2d")!;
+      ctx.strokeStyle = "#c3c7d1";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, canvas.width - 3, canvas.height - 3);
+      pages.push({
+        url: canvas.toDataURL("image/jpeg", 0.85),
+        width: canvas.width,
+        height: canvas.height,
+      });
+      onProgress(n, pdf.pages);
+    }
+  } finally {
+    pdf.close();
   }
-  const truncated = pdf.numPages > MAX_PDF_PAGES;
-  await task.destroy();
-  return { pages, truncated };
+  return { pages, truncated: pdf.more };
 }
 
 /**
  * Adds a PDF (one image per page, stacked top to bottom) or an image to the right of what is on
- * the board, so people can write on it. Everything happens in the browser.
+ * the board, so people can write on it. The pages are fixed in place: an eraser or an arrow key must
+ * not take the worksheet away from under the writing (see pages.ts). Everything happens in the browser.
  */
 export async function importFile(
   api: ExcalidrawImperativeAPI,
@@ -116,9 +115,8 @@ export async function importFile(
 
   const { convertToExcalidrawElements } = await loadExcalidraw();
   const existing = api.getSceneElements();
-  const right = existing.reduce((m, e) => Math.max(m, e.x + e.width), 0);
-  const x = existing.length > 0 ? right + 80 : 0;
-  let y = 0;
+  const { x, y: top } = importedPlace(existing);
+  let y = top;
   const files: BinaryFileData[] = [];
   const skeletons = [];
   const now = Date.now();
@@ -130,12 +128,25 @@ export async function importFile(
       mimeType: p.url.startsWith("data:image/png") ? "image/png" : "image/jpeg",
       created: now,
     });
-    skeletons.push({ type: "image" as const, fileId: id, x, y, width: p.width, height: p.height });
+    skeletons.push({
+      type: "image" as const,
+      fileId: id,
+      x,
+      y,
+      width: p.width,
+      height: p.height,
+      locked: true,
+      customData: { page: true },
+    });
     y += p.height + 40;
   }
   api.addFiles(files);
   const added = convertToExcalidrawElements(skeletons);
   api.updateScene({ elements: [...existing, ...added] });
-  api.scrollToContent(added, { fitToViewport: true });
+  const v = api.getAppState();
+  const place =
+    pages.length > 1 ? lookAtPage(added[0]!, v, panelRoom(v.width, false)) : lookAt(added, v);
+  if (place) goTo(api, place);
+  else api.scrollToContent(added, { fitToViewport: true });
   return { ok: true, pages: pages.length, truncated };
 }

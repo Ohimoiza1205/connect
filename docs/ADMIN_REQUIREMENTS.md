@@ -66,6 +66,8 @@ Ticket inbox from Contact and in-app help: status, assignee, priority, internal 
 Append-only list of admin actions and security-sensitive events: actor, action, target, timestamp, IP, reason. Filterable, exportable by Owner and Auditor. Retained per `PRIVACY_REQUIREMENTS.md`.
 
 ### 3.14 Feature flags (P0)
+
+> The page was removed in D-050 because no feature used a flag. The logic is kept.
 Create, enable, disable, target by percentage or user list, with change history.
 
 ### 3.15 Email management (P1)

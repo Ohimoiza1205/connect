@@ -10,6 +10,41 @@ export function isModerator(role: string): boolean {
   return role === "host" || role === "cohost";
 }
 
+/**
+ * What a person is in this meeting right now. The host and a class's teachers follow from the
+ * meeting and the class every time, never from what was stored when they first joined, so handing
+ * a class over or removing a teacher takes effect at once. Only a co-host the host picked by hand
+ * is stored ("cohost" on the attendee).
+ */
+export function effectiveRole(
+  m: { hostId: string; classroom?: { members: { userId: string; role: string }[] } | null },
+  a: { userId: string | null; role: string },
+): CallRole {
+  if (!a.userId) return "guest";
+  if (a.userId === m.hostId) return "host";
+  const inClass = m.classroom?.members.find((c) => c.userId === a.userId)?.role;
+  if (inClass === "owner" || inClass === "coteacher") return "cohost";
+  return a.role === "cohost" ? "cohost" : "participant";
+}
+
+/**
+ * Whether anyone may be in this meeting now: it is not over, staff did not close it, its
+ * class is not archived, and its host is not paused (a class meeting belongs to the class, so a paused teacher does not close it).
+ * Used for joining, for whiteboards and for the check of live connections, so they cannot differ.
+ */
+export function meetingIsOpen(m: {
+  status: string;
+  closedUntil: Date | null;
+  classroom?: { archivedAt: Date | null } | null;
+  host?: { status: string };
+}): boolean {
+  if (m.status !== "scheduled") return false;
+  if (m.closedUntil && m.closedUntil > new Date()) return false;
+  if (m.classroom) return m.classroom.archivedAt === null;
+  // Paused by staff, or a child whose parent took back permission.
+  return m.host?.status !== "suspended" && m.host?.status !== "pending_guardian";
+}
+
 export type MeetingPermissions = {
   screenShare: string;
   chatAllowed: boolean;

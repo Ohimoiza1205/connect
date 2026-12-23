@@ -77,6 +77,6 @@ describe("assignment rules", () => {
         ["Name", "Quiz (10)"],
         ["Ada", 9.5],
       ]),
-    ).toBe("Name,Quiz (10)\r\nAda,9.5\r\n");
+    ).toBe("\ufeffName,Quiz (10)\r\nAda,9.5\r\n");
   });
 });

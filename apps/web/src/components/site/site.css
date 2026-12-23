@@ -1,0 +1,2527 @@
+/* Public website (D-044). Loaded by the (site) layout only, so none of it reaches the app.
+   Blue always means "you": actions, and whatever the visitor draws. */
+
+/* Big desktop screens: the whole website grows instead of floating in white. Every size here is in
+   rem, so one number moves all of it. The size chosen in Settings still counts on top. */
+html.letters-large {
+  --letters: 1.15;
+}
+html.letters-larger {
+  --letters: 1.3;
+}
+@media (min-width: 100rem) and (min-height: 56.25rem) {
+  html:has(.site-light) {
+    font-size: calc(112.5% * var(--letters, 1));
+  }
+}
+@media (min-width: 130rem) and (min-height: 68rem) {
+  html:has(.site-light) {
+    font-size: calc(137.5% * var(--letters, 1));
+  }
+}
+@media (min-width: 200rem) and (min-height: 105rem) {
+  html:has(.site-light) {
+    font-size: calc(200% * var(--letters, 1));
+  }
+}
+
+/* The app keeps room for its bars when it scrolls. Here each place to land sets its own. */
+html:has(.site-light) {
+  scroll-padding-block: 0;
+}
+.site-h1 {
+  overflow-wrap: break-word;
+  /* The vw limits keep the longest word on a phone's screen when text is set very large. */
+  font-size: min(clamp(2.375rem, 1.6rem + 3.2vw, 3.5rem), 14vw);
+  line-height: 1.05;
+  font-weight: 650;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+.site-h2 {
+  font-size: min(clamp(1.875rem, 1.4rem + 2vw, 2.75rem), 12vw);
+  line-height: 1.1;
+  font-weight: 650;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+.site-h2-stop {
+  font-size: min(clamp(1.625rem, 1.3rem + 1.3vw, 2.125rem), 11vw);
+  line-height: 1.18;
+  font-weight: 650;
+  letter-spacing: -0.021em;
+  text-wrap: balance;
+}
+.site-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-weight: 550;
+  white-space: nowrap;
+  transition:
+    background-color 120ms,
+    transform 80ms;
+}
+/* Very large text, or a very small screen: a long label takes two lines. */
+@media (max-width: 22rem) {
+  .site-button {
+    max-width: 100%;
+    padding-block: 0.5rem;
+    text-align: center;
+    white-space: normal;
+  }
+}
+.site-button:hover {
+  background: var(--c-accent-hover);
+}
+.site-button:active {
+  transform: scale(0.98);
+}
+.site-button-lg {
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
+  font-size: 1.0625rem;
+}
+.site-button-small {
+  min-height: 2.375rem;
+  padding: 0 0.875rem;
+}
+.site-button-quiet {
+  background: #fff;
+  color: var(--c-text);
+  border-color: var(--c-border);
+}
+.site-button-quiet:hover {
+  background: var(--c-surface);
+}
+
+a.site-link,
+button.site-link {
+  color: var(--c-accent);
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.site-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 25rem) {
+  .site-header-button {
+    padding: 0 0.875rem;
+  }
+}
+/* On a phone the header would put a second solid blue button above the page's own. */
+@media (max-width: 39.9375rem) {
+  .site-header-button {
+    border-color: var(--c-border-strong);
+    background: #fff;
+    color: var(--c-text);
+  }
+  .site-header-button:hover {
+    background: var(--c-surface);
+  }
+}
+/* Keyboard focus never lands under the sticky header. */
+.site-light :is(a, button, input, summary) {
+  scroll-margin-top: 5.5rem;
+}
+
+/* The lesson: text and stage ------------------------------------------------------------- */
+
+.lesson {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 2.5rem 1.25rem 0;
+}
+.lesson-stop + .lesson-stop {
+  margin-top: 5.5rem;
+  scroll-margin-top: 5.5rem;
+}
+.lesson-stop > div:first-child,
+.lesson-own {
+  max-width: 40rem;
+}
+.lesson-own {
+  margin-top: 2rem;
+}
+@media (min-width: 40rem) {
+  .lesson-own {
+    max-width: none;
+  }
+}
+.lesson-caption {
+  margin-top: 0.875rem;
+  font-size: 0.8125rem;
+  color: var(--c-muted);
+}
+.lesson-stage {
+  display: none;
+}
+
+@media (min-width: 60rem) and (min-height: 37.5rem) and (scripting: enabled) {
+  .lesson {
+    --stage-h: clamp(29rem, calc(100svh - 12rem), 38rem);
+    display: grid;
+    grid-template-columns: minmax(0, 13fr) minmax(0, 25fr);
+    column-gap: clamp(2rem, 4vw, 3.5rem);
+    padding: 2.5rem 2rem 0;
+  }
+  .lesson-own {
+    display: none;
+  }
+  .lesson-stage {
+    display: block;
+  }
+  .lesson .lesson-h2 {
+    font-size: clamp(2.125rem, 3vw, 2.75rem);
+    line-height: 1.08;
+    letter-spacing: -0.028em;
+  }
+  .lesson-sticky {
+    container-type: inline-size;
+    position: sticky;
+    top: calc(4rem + max(1.5rem, (100svh - 4rem - var(--stage-h)) / 2));
+  }
+  .lesson-stop {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 82svh;
+  }
+  .lesson-stop + .lesson-stop {
+    margin-top: 0;
+  }
+  .lesson-hero {
+    min-height: var(--stage-h);
+    margin-bottom: 16svh;
+  }
+  .lesson-stop.lesson-hero {
+    justify-content: flex-start;
+    padding-top: max(0px, (100svh - 4rem - var(--stage-h)) / 2 - 2.5rem - 2.375rem);
+  }
+  .lesson .site-h1 {
+    font-size: clamp(2.5rem, 3.9vw, 3.5rem);
+  }
+  /* The last step ends level with the stage, so both leave the screen together. */
+  .lesson-stop:last-child {
+    min-height: var(--stage-h);
+    margin-top: 14svh;
+  }
+}
+
+/* The stage ------------------------------------------------------------------------------- */
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 1rem;
+  background: var(--c-surface);
+  box-shadow: 0 24px 48px -24px rgb(20 23 28 / 0.18);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.stage:not([data-wide]) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.75rem;
+}
+/* Classwork is a page, not a call: the frame turns white like the class page in the app. */
+.stage {
+  transition: background-color 400ms;
+}
+.stage:is([data-stop="2"], [data-stop="3"]) {
+  background: #fff;
+}
+.stage-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+}
+.stage-switch {
+  display: flex;
+  padding: 2px;
+  border-radius: 0.5rem;
+  background: #e7eaef;
+}
+@media (max-width: 29.9375rem) {
+  .stage-switch {
+    width: 100%;
+  }
+  .stage-switch button {
+    flex: 1;
+  }
+}
+.stage-switch button {
+  min-height: 1.875rem;
+  padding: 0 0.6875rem;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  font-size: 0.8438rem;
+  font-weight: 550;
+  color: var(--c-text-2);
+}
+.stage-switch button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--c-text);
+  box-shadow: 0 1px 2px rgb(20 23 28 / 0.14);
+}
+.stage-faces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+/* The faces keep one height, so the person who reacts can grow without moving the page. */
+.stage:not([data-wide]) .stage-faces {
+  aspect-ratio: 4.1;
+  transition: grid-template-columns 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stage:not([data-wide]) .stage-face {
+  aspect-ratio: auto;
+}
+@media (max-width: 39.9375rem) {
+  .stage:not([data-wide]) .stage-faces[data-done="true"] {
+    grid-template-columns: 2.1fr 1fr 1fr 1fr;
+  }
+}
+.stage-face {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: #dfe3ea;
+  aspect-ratio: 1;
+}
+/* All the calls' people stay in the tile; changing the call cross-fades between them. */
+.stage-seat {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 180ms;
+}
+.stage-seat[data-here="true"] {
+  opacity: 1;
+}
+.stage-name {
+  position: absolute;
+  bottom: 0.3125rem;
+  left: 0.3125rem;
+  max-width: calc(100% - 0.625rem);
+  overflow: hidden;
+  padding: 1px 0.375rem;
+  border-radius: 0.3125rem;
+  background: rgb(20 23 28 / 0.72);
+  color: #fff;
+  font-size: min(0.75rem, 4vw);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage-ring {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #1e7f4f;
+  border-radius: 0.5rem;
+}
+.stage-you {
+  display: grid;
+  place-items: center;
+  border: 2px dashed #a9bfec;
+  background: var(--c-accent-subtle);
+  color: var(--c-accent);
+  transition: border-color 160ms;
+}
+.stage-you[data-drawing="true"] {
+  border: 3px solid var(--c-accent);
+}
+.stage-board {
+  overflow: hidden;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 0.625rem;
+  background: #fff;
+}
+.stage:not([data-wide]) .stage-board {
+  aspect-ratio: 344 / 412;
+}
+@media (min-width: 40rem) {
+  .stage:not([data-wide]) .stage-board {
+    aspect-ratio: 1.15;
+  }
+}
+.stage:not([data-wide]):is([data-stop="2"], [data-stop="3"]) .stage-board {
+  aspect-ratio: 512 / 412;
+  order: 1;
+}
+.stage-slot {
+  display: contents;
+}
+.stage-stamp {
+  display: none;
+}
+.stage-mine {
+  width: min(58%, 4.5rem);
+}
+.stage-mine path {
+  fill: #dce7fb;
+  stroke: var(--c-accent);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.stage-mine path[fill="none"] {
+  fill: none;
+  stroke: #a9bfec;
+}
+.stage-you[data-drew="true"] {
+  border: 2px solid var(--c-accent);
+}
+.stage-teacher {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.5rem;
+}
+.stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+.stage-tool,
+.stage-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.375rem;
+  padding: 0 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-weight: 550;
+  color: var(--c-text-2);
+}
+/* Five controls on one row of a phone. */
+@media (max-width: 29.9375rem) {
+  .stage-tool,
+  .stage-leave {
+    padding: 0 0.5rem;
+  }
+  .stage-leave svg {
+    display: none;
+  }
+}
+.stage-pause {
+  gap: 0.28em;
+}
+.stage-tool:hover {
+  background: #e9ecf1;
+}
+.stage-tool[aria-pressed="true"] {
+  background: #dde6f9;
+  color: #123f99;
+}
+.stage-leave {
+  background: #c8302a;
+  color: #fff;
+}
+.stage-leave:hover {
+  background: #a82620;
+}
+.stage-class {
+  padding: 0.5rem 0.375rem 0.25rem;
+}
+.stage-comment {
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+@media (min-width: 60rem) and (max-width: 74.9375rem) {
+  .stage-comment {
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+}
+.stage-side {
+  padding: 0.25rem 0.375rem 0.5rem;
+}
+
+/* Wide: one stage, every part placed by hand, the board moving between steps. The old parts are
+   still leaving when the new ones arrive, so the board always moves through a filled frame. */
+.stage[data-wide] {
+  --homework: calc(62cqw * 412 / 512);
+  --returned: calc((38cqw - 4.75rem) * 412 / 512);
+  height: var(--stage-h);
+  transition:
+    background-color 400ms,
+    height 420ms var(--stage-ease);
+  --stage-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stage[data-wide]:is([data-stop="2"], [data-stop="3"]) {
+  height: min(var(--stage-h), calc(var(--homework) + 9.625rem));
+}
+.stage[data-wide]
+  > :is(.stage-title, .stage-class, .stage-faces, .stage-bar, .stage-side, .stage-teacher) {
+  position: absolute;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 120ms,
+    transform 300ms var(--stage-ease),
+    visibility 0s 300ms;
+}
+.stage[data-wide] > [data-on="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 200ms 80ms,
+    transform 420ms 40ms var(--stage-ease),
+    visibility 0s;
+}
+.stage[data-wide] .stage-title {
+  inset: 0.375rem 0.75rem auto 1.125rem;
+}
+.stage[data-wide] .stage-bar {
+  inset: auto 0.75rem 0.5rem 0.75rem;
+  flex-wrap: nowrap;
+  min-height: 2.75rem;
+}
+.stage[data-wide] .stage-faces {
+  inset: 3.125rem 0.75rem 3.875rem auto;
+  width: 24%;
+  grid-template-columns: none;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+.stage[data-wide] .stage-face {
+  transition: transform 420ms var(--stage-ease);
+}
+.stage[data-wide] .stage-faces[data-on="true"] {
+  transition:
+    opacity 200ms 80ms,
+    visibility 0s;
+}
+.stage[data-wide] .stage-faces[data-on="false"] .stage-face {
+  transform: translateX(24px);
+}
+.stage[data-wide] .stage-face:nth-child(2) {
+  transition-delay: 40ms;
+}
+.stage[data-wide] .stage-face:nth-child(3) {
+  transition-delay: 80ms;
+}
+.stage[data-wide] .stage-face:nth-child(4) {
+  transition-delay: 120ms;
+}
+.stage[data-wide] .stage-face {
+  aspect-ratio: auto;
+}
+.stage[data-wide] .stage-class {
+  top: 1.5rem;
+  left: 1.75rem;
+  padding: 0;
+}
+.stage[data-wide] .stage-side {
+  top: 7.875rem;
+  right: 1.5rem;
+  width: calc(38% - 4.75rem);
+  padding: 0;
+}
+.stage[data-wide] .stage-side[data-on="false"] {
+  transform: translateY(12px);
+}
+.stage[data-wide] .stage-board {
+  position: absolute;
+  top: 3.125rem;
+  left: 0.75rem;
+  width: calc(76% - 2.125rem);
+  height: calc(100% - 7rem);
+  transition:
+    top 420ms var(--stage-ease),
+    left 420ms var(--stage-ease),
+    width 420ms var(--stage-ease),
+    height 420ms var(--stage-ease);
+}
+.stage[data-wide][data-stop="1"] .stage-board {
+  width: calc(100% - 1.5rem);
+}
+.stage[data-wide]:is([data-stop="2"], [data-stop="3"]) .stage-board {
+  top: 7.875rem;
+  left: 1.75rem;
+  width: 62%;
+  height: min(var(--homework), calc(var(--stage-h) - 9.625rem));
+}
+/* High enough for the longest comment beside it. */
+.stage[data-wide][data-stop="3"] {
+  height: min(
+    var(--stage-h),
+    max(calc(var(--homework) + 9.625rem), calc(var(--returned) + 21.5rem))
+  );
+}
+.stage[data-wide] .stage-teacher {
+  top: 7.875rem;
+  left: 1.75rem;
+  width: 62%;
+  height: calc(100% - 9.625rem);
+  aspect-ratio: auto;
+}
+.stage[data-wide][data-stop="3"] .stage-board {
+  left: calc(62% + 3.25rem);
+  width: calc(38% - 4.75rem);
+  height: var(--returned);
+}
+.stage[data-wide] .stage-side[data-of="3"] {
+  top: calc(8.75rem + var(--returned));
+}
+
+@keyframes pin-in {
+  from {
+    transform: translateY(-100%);
+  }
+}
+/* Phones held upright: the call is laid straight onto the page, and its board stays at the top
+   while the steps scroll under it. The slot keeps the board's full height, so nothing jumps when
+   the board inside it gets smaller. Everything else keeps one card per step. */
+@media (min-width: 17rem) and (max-width: 39.9375rem) and (max-aspect-ratio: 3/4) and (min-height: 30em) and (scripting: enabled) {
+  .lesson-text {
+    --pin: 4.5rem;
+    --pinned: clamp(11.5rem, 28.5svh, 15rem);
+    /* The teacher and the comment under the pinned board, less the part of the slot that is empty. */
+    --gone: calc((100vw - 2.5rem) * (0.5625 - 412 / 344) + var(--pinned) + 10.5rem);
+  }
+  .lesson .lesson-hero,
+  .lesson-hero > .lesson-own,
+  .lesson-hero .stage:not([data-wide]) {
+    display: contents;
+  }
+  .lesson-hero .stage-title {
+    margin-top: 2.75rem;
+  }
+  .lesson-hero :is(.stage-faces, .stage-bar) {
+    margin-top: 0.625rem;
+  }
+  .lesson-hero .stage-slot {
+    position: relative;
+    z-index: 10;
+    top: 0;
+    display: block;
+    aspect-ratio: 344 / 412;
+    margin-top: 0.625rem;
+    pointer-events: none;
+  }
+  /* While the call is on, the board leaves with its buttons. It comes back, small, for the story,
+     and leaves again together with the teacher, who would otherwise pass behind it. */
+  .lesson-hero .stage-slot:not([data-at="0"]) {
+    position: sticky;
+    top: var(--pin);
+    margin-bottom: var(--gone);
+    animation: pin-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .lesson-hero .stage-slot:not([data-at="0"]) + .stage-bar {
+    margin-top: calc(0.625rem - var(--gone));
+  }
+  .lesson .lesson-hero .stage-slot > .stage-board {
+    position: relative;
+    height: 100%;
+    aspect-ratio: auto;
+    pointer-events: auto;
+  }
+  .lesson .lesson-hero .stage-slot:not([data-at="0"]) > .stage-board {
+    height: var(--pinned);
+    box-shadow:
+      0 0 0 10px #fff,
+      -20px -10px 0 10px #fff,
+      20px -10px 0 10px #fff;
+  }
+  .lesson .lesson-hero .stage-slot:not([data-at="0"]) .stage-stamp {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.75rem;
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 550;
+    color: var(--c-success);
+  }
+  /* Text goes under the pinned board softly, not cut through the middle of a line. */
+  .lesson .lesson-hero .stage-slot:not([data-at="0"])::after {
+    content: "";
+    position: absolute;
+    top: calc(var(--pinned) + 0.5625rem);
+    right: -1.25rem;
+    left: -1.25rem;
+    height: 1.25rem;
+    background: linear-gradient(#fff, rgb(255 255 255 / 0));
+  }
+  .lesson-stop + .lesson-stop {
+    min-height: 50svh;
+    margin-top: 0;
+    padding-top: 1.5rem;
+    scroll-margin-top: calc(var(--pin) + var(--pinned));
+  }
+  .lesson-stop:last-child {
+    min-height: 0;
+    padding-bottom: 3rem;
+  }
+  /* The same for the pinned board, which is taller while the call is on. */
+  .lesson-hero .stage-bar button {
+    scroll-margin-top: calc(var(--pin) + (100vw - 2.5rem) * 412 / 344 + 1rem);
+  }
+  .lesson-stop:not(.lesson-hero) button {
+    scroll-margin-top: calc(var(--pin) + var(--pinned) + 1rem);
+  }
+  .lesson-hero + .lesson-stop {
+    margin-top: 3.5rem;
+  }
+  .lesson-stop:not(.lesson-hero) .lesson-own {
+    margin-top: 1.25rem;
+  }
+  .lesson-stop:not(.lesson-hero) .stage:not([data-wide]) {
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .lesson-stop:not(.lesson-hero) :is(.stage-slot, .stage-title) {
+    display: none;
+  }
+  .lesson-stop:not(.lesson-hero) :is(.stage-class, .stage-side) {
+    padding: 0;
+  }
+  .lesson-stop[data-stop="3"] .stage-class {
+    display: none;
+  }
+  .stage-teacher {
+    margin-bottom: 1rem;
+  }
+}
+/* Tablets: the work and what the teacher says about it stay side by side. */
+@media (min-width: 40rem) and (max-width: 59.9375rem),
+  (min-width: 60rem) and (max-height: 37.4375rem) {
+  .stage:not([data-wide]):is([data-stop="2"], [data-stop="3"]) {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 0.875rem 1.25rem;
+    padding: 1.25rem;
+  }
+  .stage:not([data-wide]):is([data-stop="2"], [data-stop="3"]) .stage-class {
+    grid-column: 1 / -1;
+  }
+  .stage:not([data-wide]):is([data-stop="2"], [data-stop="3"]) .stage-side {
+    order: 2;
+  }
+  .stage:not([data-wide]):is([data-stop="2"], [data-stop="3"]) .stage-board {
+    width: 100%;
+    min-width: 0;
+    align-self: start;
+  }
+}
+@media (min-width: 40rem) and (max-width: 59.9375rem),
+  (min-width: 60rem) and (max-height: 37.4375rem) {
+  .stage:not([data-wide])[data-stop="3"] {
+    grid-template-rows: auto auto 1fr;
+  }
+  .stage:not([data-wide]) .stage-teacher {
+    grid-row: 2 / span 2;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+}
+/* A low window, such as a laptop that is zoomed in: as wide as still fits its height. */
+@media (min-width: 40rem) and (max-height: 37.4375rem) {
+  .stage:not([data-wide]) {
+    max-width: max(34rem, 140svh);
+  }
+  .stage:not([data-wide]) .stage-teacher {
+    height: auto;
+    max-height: calc(100svh - 6rem);
+  }
+}
+/* A phone on its side: the whole board has to fit on the screen. */
+@media (max-height: 29.9375rem) and (max-width: 59.9375rem) {
+  .stage:not([data-wide]) .stage-board {
+    height: calc(100svh - 6rem);
+    aspect-ratio: auto;
+  }
+}
+
+/* The drawing ----------------------------------------------------------------------------- */
+
+.drawing {
+  user-select: none;
+}
+.drawing-hand {
+  fill: #14171c;
+  font-family: var(--font-hand);
+}
+.drawing-label text {
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+.drawing-prompt text {
+  fill: var(--c-accent);
+}
+.drawing-prompt path {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drawing-prompt {
+  animation: prompt-in 420ms var(--ease-out) both;
+}
+@keyframes prompt-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+.ink-guest {
+  --ink: #1e7f4f;
+  --ink-fill: #e6f4ec;
+}
+.ink-you {
+  --ink: #1d5bd6;
+  --ink-fill: #dce7fb;
+}
+.ink-fill {
+  fill: var(--ink-fill);
+  animation: ink-in 300ms ease-out both;
+}
+.ink-hatch {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  opacity: 0.62;
+  stroke-dasharray: 1 1.2;
+  animation: scribble 460ms cubic-bezier(0.4, 0, 0.5, 1) both;
+}
+@keyframes ink-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes scribble {
+  from {
+    /* A little past the start, so no dot waits where the line will begin. */
+    stroke-dashoffset: 1.05;
+  }
+}
+.slice-hit {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+  transition: fill 120ms;
+}
+.slice-hit:hover {
+  fill: rgb(29 91 214 / 0.1);
+}
+.slice-hit:focus-visible {
+  stroke: var(--c-accent);
+  stroke-width: 5;
+}
+.pen-ink {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Browsers outline a clicked SVG shape too, which drew two lines across the board. */
+.pen-surface:focus {
+  outline: none;
+}
+:is(.drawing, .pad):has(.pen-surface:focus-visible) {
+  outline: 3px solid #1d5bd6;
+  outline-offset: -3px;
+  border-radius: 0.625rem;
+}
+.pen-hand {
+  display: none;
+  fill: #fff;
+  stroke: #1d5bd6;
+  stroke-width: 2.5;
+}
+.pen-hand[data-down] {
+  fill: #1d5bd6;
+}
+.pen-surface:focus-visible ~ .pen-hand {
+  display: block;
+}
+
+.pen-surface {
+  cursor: crosshair;
+}
+/* On the SVG itself: browsers ignore touch-action on shapes inside it. */
+.drawing[data-pen] {
+  touch-action: none;
+}
+.guest-cursor {
+  transition: transform 700ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+.guest-cursor[data-live="true"] {
+  transition: none;
+}
+.pen-guest {
+  stroke: #1e7f4f;
+}
+.guest-cursor path,
+.guest-cursor rect {
+  fill: #1e7f4f;
+}
+.guest-cursor path {
+  stroke: #fff;
+  stroke-width: 1.2;
+}
+.guest-cursor text {
+  fill: #fff;
+}
+
+/* The header stays on one line on the smallest phones, and lets go with very large text. */
+@media (max-width: 22.4375rem) {
+  .site-header-button,
+  .site-menu-button {
+    padding-inline: 0.625rem;
+  }
+}
+@media (max-width: 16em) {
+  .site-light > header {
+    position: static;
+  }
+}
+/* Windows high contrast: keep button edges, pressed states and the drawing visible. */
+@media (forced-colors: active) {
+  .stage-tool,
+  .stage-leave,
+  .stage-switch button {
+    border-color: ButtonText;
+  }
+  .stage-tool[aria-pressed="true"],
+  .stage-switch button[aria-pressed="true"] {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+  }
+  .drawing {
+    forced-color-adjust: none;
+    background: #fff;
+  }
+}
+
+/* Sections after the lesson --------------------------------------------------------------- */
+
+.site-section {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 5.5rem 1.25rem 0;
+}
+@media (min-width: 64rem) {
+  .site-section {
+    padding: 10rem 2rem 0;
+  }
+}
+
+/* Both sides of the lobby */
+.door {
+  display: grid;
+  gap: 2.5rem 1.5rem;
+}
+.door-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.door-label {
+  margin-bottom: 0.75rem;
+  font-weight: 550;
+  color: var(--c-text-2);
+}
+.door-guest,
+.door-host {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 1rem;
+  padding: 0.75rem;
+}
+.door-host {
+  min-height: 24rem;
+  background: var(--c-surface);
+}
+.door-tiles {
+  display: grid;
+  height: 100%;
+  min-height: 22.5rem;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 0fr;
+  transition: grid-template-rows 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.door-tiles .stage-face {
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.door-tiles .stage-face:nth-child(1) {
+  margin-right: 0.3125rem;
+}
+.door-tiles .stage-face:nth-child(2) {
+  margin-left: 0.3125rem;
+}
+.door-arrival {
+  grid-column: 1 / -1;
+  opacity: 0;
+  transition:
+    opacity 320ms,
+    margin-top 420ms;
+}
+.door-tiles[data-in="true"] {
+  grid-template-rows: 1fr 1.25fr;
+}
+.door-tiles[data-in="true"] .door-arrival {
+  margin-top: 0.625rem;
+  opacity: 1;
+}
+/* Wide, low tiles keep the faces, which are near the top of the picture. */
+.door-arrival :is(video, img) {
+  object-position: 50% 12%;
+}
+.door-tiles[data-in="true"] .stage-face :is(video, img) {
+  object-position: 50% 15%;
+}
+.door-knock {
+  position: absolute;
+  inset: auto 1.5rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 16px 36px -12px rgb(20 23 28 / 0.4);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(16px);
+  transition:
+    opacity 200ms,
+    transform 200ms,
+    visibility 0s 200ms;
+}
+.door-knock[data-on="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 260ms,
+    transform 420ms cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.door-waiting {
+  display: flex;
+  height: 2.75rem;
+  align-items: center;
+  gap: 0.4375rem;
+}
+.door-waiting span {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: 50%;
+  background: var(--c-accent);
+  animation: waiting 1.2s ease-in-out 5 both;
+}
+.door-waiting span:nth-child(2) {
+  animation-delay: 160ms;
+}
+.door-waiting span:nth-child(3) {
+  animation-delay: 320ms;
+}
+@keyframes waiting {
+  50% {
+    opacity: 0.25;
+    transform: translateY(-3px);
+  }
+}
+@media (min-width: 56.25rem) {
+  .door {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+/* One call, two views (security page) */
+.views-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.875rem;
+}
+.views-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0.25rem;
+  border-radius: 0.75rem;
+  background: #eceff4;
+}
+.views-switch button {
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border-radius: 0.5625rem;
+  color: var(--c-text-2);
+  font-weight: 550;
+}
+.views-switch button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--c-text);
+  box-shadow: 0 1px 3px rgb(20 23 28 / 0.18);
+}
+.views-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: 1rem;
+}
+.views-frame > * {
+  grid-area: 1 / 1;
+}
+.views-call {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0.875rem;
+  align-content: start;
+  background: var(--c-surface);
+  transition:
+    opacity 260ms,
+    visibility 0s;
+}
+.views-faces {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.views-faces .stage-face {
+  aspect-ratio: 16 / 10;
+}
+.views-board {
+  overflow: hidden;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 0.625rem;
+  background: #fff;
+  aspect-ratio: 1.15;
+}
+.views-row {
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  align-self: center;
+  margin: 1.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--c-border);
+  border-radius: 0.75rem;
+  background: #fff;
+  opacity: 0;
+  visibility: hidden;
+}
+.views-row > div:last-child {
+  border: 0;
+}
+.views-row > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  padding: 0.875rem 0;
+  border-bottom: 1px solid var(--c-border-subtle);
+}
+.views-row dt {
+  width: 7rem;
+  color: var(--c-text-2);
+}
+.views-row dd {
+  overflow-wrap: anywhere;
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+.views-row :is(dt, dd) {
+  transition: opacity 320ms;
+}
+/* What staff cannot see stays in its place, closed. */
+.views :is(.views-call > p, .stage-face > *, .views-board > *) {
+  transition:
+    opacity 260ms,
+    visibility 0s;
+}
+.views[data-staff="true"] :is(.views-call > p, .stage-face > *, .views-board > *) {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 260ms,
+    visibility 0s 260ms;
+}
+.views[data-staff="true"] :is(.stage-face, .views-board) {
+  border-color: transparent;
+  background: #e6e9ee;
+}
+.views[data-staff="true"] .views-row {
+  opacity: 1;
+  visibility: visible;
+}
+.views[data-staff="false"] .views-row > div:not(:first-child),
+.views[data-staff="false"] .views-row dt {
+  opacity: 0;
+}
+.views[data-staff="true"] .views-row > div:not(:first-child),
+.views[data-staff="true"] .views-row dt {
+  transition: opacity 360ms 420ms;
+}
+.views figcaption {
+  min-height: 3.5rem;
+  margin-top: 1rem;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.views-more summary {
+  padding-block: 0.5rem;
+  color: var(--c-accent);
+  font-weight: 550;
+  cursor: pointer;
+}
+.views-more p {
+  margin-top: 0.5rem;
+}
+@media (min-width: 45rem) {
+  .views-call {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 28rem;
+    align-content: stretch;
+  }
+  .views-call > p {
+    grid-column: 1 / -1;
+  }
+  .views-faces {
+    grid-template-rows: 1fr 1fr;
+    min-height: 0;
+  }
+  .views-faces .stage-face,
+  .views-board {
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .views-row {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin: 2rem;
+    padding: 0 1.75rem;
+  }
+  .views-row dd {
+    width: max-content;
+  }
+  .views-row > div {
+    display: block;
+    padding: 1.25rem 0;
+    border: 0;
+  }
+  .views-row dt {
+    width: auto;
+    margin-bottom: 0.375rem;
+  }
+  .views figcaption {
+    min-height: 0;
+  }
+}
+/* Practising a call (help page) */
+.practice {
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: 1rem;
+}
+.practice-top {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 3.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--c-border-subtle);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+}
+.practice-top p {
+  margin-right: auto;
+}
+.practice-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 1.25rem;
+}
+.practice-picture {
+  scroll-margin: 5.5rem 0 1rem;
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: var(--c-accent-subtle);
+  aspect-ratio: 16 / 10;
+}
+.practice[data-step="link"] .practice-picture {
+  background: var(--c-surface);
+}
+.practice-message {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.625rem;
+  padding: 1rem;
+}
+.practice-sender {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.practice-sender .practice-initial {
+  width: 100%;
+  max-width: none;
+  font-size: 1.25rem;
+}
+/* Somebody's drawing where their picture would be. */
+.practice-picture[data-made="call"] {
+  border: 1px solid var(--c-border-subtle);
+  background: #fff;
+}
+/* Your own picture stands beside the drawing, never on it. */
+.practice .practice-picture[data-made="call"] > .drawing {
+  width: 72%;
+  justify-self: start;
+}
+.practice .practice-picture[data-made="call"] > .practice-you {
+  width: 24%;
+  right: 0.5rem;
+}
+.practice-picture[data-made="call"] > .practice-name {
+  max-width: 70%;
+}
+.practice-make {
+  display: grid;
+  gap: 2rem;
+}
+.practice-make > * {
+  min-width: 0;
+}
+.practice-make .site-button {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 60rem) {
+  .practice-make {
+    grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: clamp(2.5rem, 5vw, 5rem);
+  }
+  .practice-make-board {
+    grid-area: 1 / 2 / span 2;
+  }
+}
+.practice-bubble {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 0.875rem 1.125rem;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 1.125rem 1.125rem 1.125rem 0.3125rem;
+  background: #fff;
+  font-size: 1.1875rem;
+}
+.practice-link {
+  min-height: 2.75rem;
+  color: var(--c-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.practice-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1rem;
+  color: var(--c-text-2);
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+.practice-side :is(h2, h3) {
+  color: var(--c-text);
+}
+.practice-side form {
+  width: 100%;
+}
+.practice-toggle,
+.practice-tools button {
+  min-height: 3.25rem;
+  padding: 0 1.125rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 0.625rem;
+  background: #fff;
+  color: var(--c-text);
+  font-weight: 550;
+}
+.practice :is(.practice-toggle, .practice-tools button)[data-warn="true"] {
+  border-color: #e3b1ad;
+  background: #fbeceb;
+  color: #8f211b;
+}
+.practice-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.practice-tools button[data-leave] {
+  border-color: transparent;
+  background: #c8302a;
+  color: #fff;
+}
+.practice-drawn {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.practice-hand {
+  transform-origin: 276px 190px;
+  animation: practice-wave 520ms ease-in-out 200ms 4 alternate;
+}
+@keyframes practice-wave {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+.practice-initial {
+  display: grid;
+  width: 5.5rem;
+  max-width: 60%;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 600;
+  aspect-ratio: 1;
+}
+.practice-you {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: grid;
+  width: 34%;
+  overflow: hidden;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 0.75rem;
+  background: var(--c-accent-subtle);
+  aspect-ratio: 16 / 11;
+}
+.practice-you .practice-initial {
+  width: 3rem;
+  font-size: 1.25rem;
+}
+.practice-muted {
+  position: absolute;
+  top: 0.3125rem;
+  right: 0.3125rem;
+  padding: 1px 0.375rem;
+  border-radius: 0.3125rem;
+  background: #c8302a;
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.practice-name {
+  bottom: 0.75rem;
+  left: 0.75rem;
+  font-size: 0.875rem;
+}
+.practice-dots {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.25rem;
+  padding: 0 1.25rem 1.25rem;
+}
+.practice-dots li {
+  height: 0.25rem;
+  border-radius: 2px;
+  background: var(--c-border-subtle);
+  transition: background-color 200ms;
+}
+.practice-dots li[data-on="true"] {
+  background: var(--c-accent);
+}
+@media (min-width: 50rem) {
+  .practice-body {
+    grid-template-columns: minmax(0, 1fr) min(22rem, 45%);
+    gap: 2.5rem;
+    min-height: 33rem;
+    align-items: center;
+    padding: 1.5rem;
+  }
+  .practice-dots {
+    padding: 0 1.5rem 1.5rem;
+  }
+}
+
+/* Checking a real camera and microphone (/check) */
+.check-picture[data-live="true"] {
+  background: var(--c-surface);
+}
+.check-picture video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.check-picture .check-live {
+  /* As in a mirror, and as in the call. The hello is played the other way round, as others see it. */
+  transform: scaleX(-1);
+}
+.check-picture .check-sound-only {
+  opacity: 0;
+}
+.check-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: clamp(5rem, 14vw, 9rem);
+  font-weight: 650;
+  text-shadow: 0 2px 24px rgb(20 23 28 / 0.55);
+  animation: check-count 750ms ease-out both;
+}
+.check-picture[data-live="false"] .check-count {
+  color: var(--c-accent);
+  text-shadow: 0 0 24px #fff;
+}
+@keyframes check-count {
+  from {
+    transform: scale(1.18);
+  }
+}
+.check-countdown {
+  position: absolute;
+  inset: auto 0 0;
+  height: 0.5rem;
+  background: var(--c-accent);
+  transform-origin: left;
+  animation: check-countdown 4s linear both;
+}
+@keyframes check-countdown {
+  from {
+    transform: scaleX(0);
+  }
+}
+.check-level {
+  position: relative;
+  width: 100%;
+  height: 0.875rem;
+  overflow: hidden;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 0.4375rem;
+}
+.check-level span {
+  position: absolute;
+  inset: 0;
+  background: var(--c-accent);
+  transform: scaleX(var(--level, 0));
+  transform-origin: left;
+  transition: transform 90ms linear;
+}
+.check-steps {
+  display: grid;
+  gap: 0.75rem;
+  padding-left: 1.5rem;
+  list-style: decimal;
+}
+.check-dots {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 39.9375rem) {
+  .views-bar {
+    flex-wrap: wrap;
+  }
+  .views-switch {
+    width: 100%;
+  }
+  .views-switch button {
+    padding: 0 0.5rem;
+  }
+  .views-bar .stage-pause {
+    margin-left: auto;
+  }
+  .practice-message {
+    padding: 0.625rem;
+  }
+  .practice-message > span {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .practice-bubble {
+    padding: 0.75rem 0.875rem;
+    font-size: 1rem;
+  }
+  .practice .practice-you {
+    width: 42%;
+  }
+  .practice .practice-tools {
+    width: 100%;
+  }
+  .practice-tools button {
+    flex: 1 1 auto;
+    padding: 0 0.625rem;
+    font-size: 1rem;
+  }
+}
+
+/* The small print, in large print */
+.print-row {
+  display: grid;
+  gap: 0.5rem 2rem;
+  padding: 1.75rem 0;
+  border-top: 1px solid var(--c-border);
+}
+.print-row:last-child {
+  border-bottom: 1px solid var(--c-border);
+}
+.print-row dt {
+  font-size: clamp(1.75rem, 1.2rem + 2.3vw, 3rem);
+  line-height: 1.08;
+  font-weight: 650;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+.print-row dd {
+  max-width: 30rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--c-text-2);
+}
+@media (min-width: 56.25rem) {
+  .print-row {
+    grid-template-columns: 7fr 5fr;
+    align-items: center;
+  }
+}
+
+/* The drawing to keep */
+.keepsake {
+  scroll-margin-top: 5.5rem;
+  display: grid;
+  align-items: center;
+  gap: 2.5rem;
+}
+.keepsake-frame {
+  width: 100%;
+  max-width: calc((100svh - 12rem) * 512 / 412);
+  min-width: min(100%, 24rem);
+  margin-left: auto;
+}
+.keepsake-board {
+  overflow: hidden;
+  aspect-ratio: 512 / 412;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 24px 48px -24px rgb(20 23 28 / 0.18);
+}
+@media (max-width: 56.1875rem) {
+  .keepsake-frame {
+    order: -1;
+  }
+}
+@media (min-width: 56.25rem) {
+  .keepsake {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 4rem;
+  }
+}
+/* A page folded across the middle: the flap covers what the other person drew. */
+.draw-page {
+  align-items: start;
+}
+.draw-page .keepsake-board {
+  position: relative;
+  perspective: 70rem;
+}
+.fold-line {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  padding: 0.125rem 0.875rem;
+  border-top: 2px dashed var(--c-border-strong);
+  color: var(--c-muted);
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+.fold-flap {
+  position: absolute;
+  inset: 0 0 50%;
+  border-bottom: 1px solid var(--c-border-strong);
+  background: repeating-linear-gradient(135deg, #eef1f6 0 0.75rem, #e7ebf2 0.75rem 1.5rem);
+  box-shadow: 0 10px 18px -10px rgb(20 23 28 / 0.4);
+  transform: rotateX(-96deg);
+  transform-origin: top;
+  visibility: hidden;
+  transition:
+    transform 760ms cubic-bezier(0.5, 0, 0.2, 1),
+    visibility 0s 760ms;
+}
+/* Only shown to the person who folded it: their pen goes on underneath. */
+.fold-flap[data-mine] {
+  pointer-events: none;
+}
+.fold-flap[data-on="true"] {
+  transform: none;
+  visibility: visible;
+  transition-delay: 0s;
+}
+/* /draw on a phone: what it is, then the page to draw on, then the button right under the hand. */
+@media (max-width: 34.9375rem) {
+  .draw-page {
+    gap: 0;
+  }
+  .draw-page .keepsake-text {
+    display: contents;
+  }
+  .draw-page .keepsake-text > * {
+    order: 2;
+  }
+  .draw-page .keepsake-text > :is(h1, h1 ~ p:not(.draw-actions ~ p)) {
+    order: 0;
+  }
+  .draw-page .keepsake-frame {
+    order: 1;
+    margin-top: 1.5rem;
+  }
+  .draw-page .draw-actions {
+    margin-top: 0.75rem;
+  }
+}
+/* A phone on its side: what a page is about and what to do there fit on the first screen. */
+@media (max-height: 29.9375rem) and (min-width: 35rem) and (max-width: 63.9375rem) {
+  .site-light > header {
+    position: static;
+  }
+  .site-light .site-h1 {
+    font-size: 2.125rem;
+  }
+  .page-intro {
+    padding-block: 1.25rem;
+  }
+  .page-intro .site-h1 + p {
+    margin-top: 0.75rem;
+  }
+  .check .practice-side {
+    align-self: start;
+  }
+  .keepsake-page {
+    padding-block: 1rem 3rem;
+  }
+  .keepsake {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: 2rem;
+  }
+  .keepsake-frame {
+    order: 0;
+    max-width: calc((100svh - 5rem) * 512 / 412);
+    min-width: 0;
+  }
+}
+
+/* Pen drawings beside page titles */
+.sketch {
+  width: 15rem;
+  overflow: visible;
+}
+.sketch path {
+  fill: none;
+  stroke: #14171c;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1.2;
+  animation: scribble 620ms cubic-bezier(0.4, 0, 0.5, 1) both;
+}
+.sketch .sketch-you {
+  stroke: var(--c-accent);
+}
+@media print {
+  .sketch path,
+  .ink-fill,
+  .ink-hatch {
+    animation: none;
+  }
+}
+
+/* Without JavaScript the samples are pictures, so their buttons would do nothing. */
+.only-without-js {
+  display: none;
+}
+@media (scripting: none) {
+  .only-without-js {
+    display: block;
+  }
+  /* Both views, one above the other, because nothing can switch between them. */
+  .views-frame > * {
+    grid-area: auto;
+  }
+  .views .views-row,
+  .views .views-row > div:not(:first-child),
+  .views .views-row dt {
+    opacity: 1;
+    visibility: visible;
+  }
+  .views-row {
+    padding-block: 2rem;
+  }
+}
+@media (forced-colors: active) {
+  .views-switch button,
+  .practice :is(.practice-toggle, .practice-tools button) {
+    border: 1px solid ButtonText;
+  }
+  .views-switch button[aria-pressed="true"] {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+  }
+  .practice-dots li[data-on="true"] {
+    background: Highlight;
+  }
+}
+@media (scripting: none) {
+  .stage-bar,
+  .stage-switch,
+  .demo-bar,
+  .stage-side button,
+  .door button,
+  .views-bar,
+  .practice,
+  .keepsake-frame [role="group"][aria-label="Board tools"],
+  .keepsake-text > p,
+  .drawing-prompt {
+    display: none;
+  }
+}
+
+/* Fingers get full-size targets, whatever the mouse version looks like. */
+@media (pointer: coarse) {
+  .stage-tool,
+  .stage-leave,
+  .stage-switch button,
+  .site-button-small,
+  .marking tbody button,
+  .marking-points button {
+    min-height: 2.75rem;
+  }
+  .marking-points button,
+  .pad-colour {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage *,
+  .rooms * {
+    transition-delay: 0s !important;
+  }
+}
+/* Unlayered rules above beat utilities, so the last section sets its own space. */
+.site-section-last {
+  padding-bottom: 6rem;
+}
+@media (min-width: 64rem) {
+  .site-section-last {
+    padding-bottom: 10rem;
+  }
+}
+
+/* One call, used in other ways: the accessibility page --------------------------------------- */
+
+.heard-switch {
+  grid-template-columns: repeat(3, minmax(0, auto));
+}
+.heard-call {
+  position: relative;
+  display: grid;
+  gap: 0.875rem;
+  margin-top: 1rem;
+  padding: 0.875rem;
+  border: 1px solid var(--c-border);
+  border-radius: 1rem;
+  background: var(--c-surface);
+}
+.heard-people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.heard-person {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: var(--c-accent-subtle);
+  aspect-ratio: 16 / 9;
+}
+.heard-said {
+  display: grid;
+  min-height: 3.5rem;
+  place-items: center;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  background: #fff;
+  font-size: 1.25rem;
+  font-weight: 550;
+  text-align: center;
+}
+.heard-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.625rem;
+}
+.heard-tools button {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 3rem;
+  padding: 0.375rem 1.125rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 0.625rem;
+  background: #fff;
+  font-weight: 550;
+}
+.heard-tools button[data-warn] {
+  border-color: #c8302a;
+  color: #a3231e;
+}
+.heard .stage-name {
+  font-size: 0.875rem;
+}
+.heard[data-view="large"] :is(.heard-tools button, .heard-said) {
+  font-size: clamp(1.25rem, 0.75rem + 5vw, 1.875rem);
+}
+.heard[data-view="large"] .stage-name {
+  font-size: clamp(1rem, 0.7rem + 1.2vw, 1.375rem);
+}
+/* Nothing to see: what is said takes the place of the pictures. */
+.heard[data-view="closed"] .heard-people {
+  grid-area: 1 / 1;
+  padding-bottom: 4.375rem;
+  opacity: 0;
+}
+.heard[data-view="closed"] .heard-said {
+  z-index: 1;
+  grid-area: 1 / 1;
+  background: #e9ecf1;
+  font-size: clamp(1.5rem, 0.8rem + 3.4vw, 3.5rem);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.heard[data-view="closed"] .heard-tools button:not(:focus-visible, :hover) {
+  border-color: var(--c-border);
+  background: #e9ecf1;
+}
+.heard figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.875rem;
+  color: var(--c-text-2);
+}
+.heard figcaption > span {
+  flex: 1 1 18rem;
+  max-width: 44rem;
+}
+@media (hover: none) {
+  .heard-keys {
+    display: none;
+  }
+}
+
+/* Things to try on the features page ------------------------------------------------------- */
+
+.demo-stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 1rem;
+  background-color: var(--c-surface);
+}
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+}
+.demo figcaption {
+  max-width: 44rem;
+  margin-top: 0.875rem;
+  color: var(--c-text-2);
+}
+.demo-caption {
+  position: absolute;
+  bottom: 1.125rem;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.5rem;
+  background: rgb(20 23 28 / 0.82);
+  color: #fff;
+  font-size: 1.0625rem;
+  text-align: center;
+  transform: translateX(-50%);
+}
+.room {
+  position: absolute;
+  top: 3%;
+  bottom: 3%;
+  width: 29%;
+  padding: 1.5%;
+  border: 2px dashed #a9bfec;
+  border-radius: 0.75rem;
+  color: var(--c-text-2);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 260ms;
+}
+.room:nth-child(1) {
+  left: 3.5%;
+}
+.room:nth-child(2) {
+  left: 35.5%;
+}
+.room:nth-child(3) {
+  left: 67.5%;
+}
+.rooms[data-split="true"] .room {
+  opacity: 1;
+  transition-delay: 240ms;
+}
+.room-person {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 0.625rem;
+  transition: all 620ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pad {
+  display: block;
+  width: 100%;
+  min-height: 18rem;
+  cursor: crosshair;
+  touch-action: none;
+}
+.pad path {
+  fill: none;
+  /* As thick on a phone as on a computer. */
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pad .guest-cursor path {
+  fill: #1e7f4f;
+}
+/* Units of the drawing: the name stays readable however small the board is. */
+.pad-sam-size {
+  transform: scale(1.5);
+}
+@media (max-width: 39.9375rem) {
+  .pad-sam-size {
+    transform: scale(3);
+  }
+}
+.demo-pad {
+  background-color: #fff;
+  background-image: radial-gradient(circle, #d5dae2 1.2px, transparent 1.3px);
+  background-size: 26px 26px;
+}
+.pad-hint text {
+  fill: var(--c-text-2);
+  /* Units of the drawing, not of the page. */
+  font-size: 44px;
+}
+@media (max-width: 39.9375rem) {
+  .pad-hint {
+    transform: scale(2);
+    transform-origin: 600px 300px;
+  }
+}
+.pad-hint path {
+  stroke: var(--c-accent);
+  stroke-width: 5;
+}
+.pad-colour {
+  display: grid;
+  width: 2.375rem;
+  height: 2.375rem;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+.pad-colour span:first-child {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  forced-color-adjust: none;
+}
+.pad-colour[aria-pressed="true"] {
+  border-color: var(--c-text);
+}
+.stage-tool:disabled {
+  opacity: 0.45;
+}
+.site-button:disabled {
+  background: var(--c-success-subtle);
+  color: var(--c-success);
+}
+.marking {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 1rem;
+}
+.marking table {
+  align-self: start;
+  width: 100%;
+  text-align: left;
+}
+.marking caption {
+  padding: 1.125rem 1.25rem 0.625rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: left;
+}
+.marking thead th {
+  padding: 0.375rem 1.25rem;
+  color: var(--c-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.marking tbody :is(th, td) {
+  padding: 0 1.25rem;
+  height: 3.25rem;
+  border-top: 1px solid var(--c-border-subtle);
+  font-weight: 400;
+}
+.marking tbody button {
+  min-height: 2.25rem;
+  font-weight: 550;
+  color: var(--c-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+.marking tr[data-open="true"] {
+  background: var(--c-accent-subtle);
+}
+.marking-work {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  border-top: 1px solid var(--c-border-subtle);
+  background: var(--c-surface);
+}
+.marking-board {
+  overflow: hidden;
+  max-width: 20rem;
+  aspect-ratio: 344 / 412;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 0.625rem;
+  background: #fff;
+}
+.marking-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 1.25rem;
+}
+.marking-points button {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 0.5rem;
+  background: #fff;
+  font-weight: 550;
+}
+.marking-points button[aria-pressed="true"] {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+}
+@media (max-width: 23.6875rem) {
+  .marking :is(thead th, tbody th, tbody td) {
+    padding-inline: 0.75rem;
+  }
+}
+@media (min-width: 40rem) {
+  .marking-work {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+@media (min-width: 64rem) {
+  .marking {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  .marking-work {
+    border-top: 0;
+    border-left: 1px solid var(--c-border-subtle);
+  }
+}
+
+/* Two column page body: a heading that stays, and what it is about. */
+.page-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 4rem;
+}
+@media (min-width: 64rem) {
+  .page-split {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+}
+
+/*
+ * Text set so large that a phone holds fewer than about 30 letters in a line. Widths in rem follow
+ * the person's own text size. A small phone at normal size (20rem) is not meant.
+ */
+@media (max-width: 19.5rem) {
+  header .site-header-button {
+    display: none; /* In the menu, as "Create an account". */
+  }
+  .join-row {
+    height: auto;
+    flex-wrap: wrap;
+    padding-bottom: 0.375rem;
+  }
+  .join-row input {
+    height: 3rem;
+    flex-basis: 100%;
+  }
+  .join-row button {
+    width: 100%;
+  }
+  .practice[data-step="link"] .practice-picture {
+    aspect-ratio: auto;
+  }
+  .practice-message > span {
+    display: none;
+  }
+  .practice-message {
+    overflow-wrap: anywhere;
+  }
+  .site-footer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .site-footer > div {
+    grid-column: auto;
+  }
+  /* A row becomes a name with its points and status below. */
+  .marking thead {
+    display: none;
+  }
+  .marking tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0.5rem 1.25rem;
+    border-top: 1px solid var(--c-border-subtle);
+    gap: 0 0.75rem;
+  }
+  .marking tbody :is(th, td) {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+  .marking tbody th {
+    flex-basis: 100%;
+  }
+  .marking tbody td:first-of-type::before {
+    content: "Points: ";
+  }
+}
+
+/* Notes that become to-dos (features page) */
+.todo-people {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.todo-face {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid transparent;
+  border-radius: 0.75rem;
+  background: var(--c-accent-subtle);
+  aspect-ratio: 16 / 10;
+  transition: border-color 160ms;
+}
+.todo-person[data-heard="true"] .todo-face {
+  border-color: var(--c-success);
+}
+.todo-face .stage-name {
+  top: 0.375rem;
+  bottom: auto;
+}
+.todo-person {
+  position: relative;
+}
+/* A to-do is a note put on the picture of the person who took it. */
+.todo-person ul {
+  position: absolute;
+  right: 0.625rem;
+  bottom: 0.625rem;
+  left: 0.625rem;
+  display: grid;
+  gap: 0.375rem;
+}
+.todo-person li {
+  padding: 0 0.75rem;
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 6px 16px -6px rgb(20 23 28 / 0.35);
+  animation: todo-land 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes todo-land {
+  from {
+    opacity: 0;
+    transform: translateY(6rem);
+  }
+}
+.todo-person label {
+  display: flex;
+  min-height: 2.75rem;
+  gap: 0.625rem;
+  padding: 0.5rem 0;
+  line-height: 1.35;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.todo-person input {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  accent-color: var(--c-accent);
+}
+.todo-person input:checked + span .todo-text {
+  color: var(--c-text-2);
+  text-decoration: line-through;
+}
+.todo-day {
+  display: block;
+  color: var(--c-text-2);
+  font-size: 0.875rem;
+}
+.todo-line {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.todo-line input {
+  width: 100%;
+  min-width: 0;
+  height: 3.25rem;
+  padding: 0 1rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 0.625rem;
+  background: #fff;
+  font-size: 1.125rem;
+}
+.todo-line input:focus {
+  border-color: var(--c-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(29 91 214 / 0.2);
+}
+.todo-line .site-button {
+  min-height: 3.25rem;
+}
+.todo-under {
+  display: flex;
+  min-height: 3.25rem;
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+}
+.todo-under ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.todo-under li button {
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border-radius: 0.5rem;
+  background: var(--c-surface);
+  text-align: left;
+}
+.todo-under li button:hover {
+  background: var(--c-accent-subtle);
+}
+.todo-person ul:empty::before {
+  display: none;
+  color: var(--c-text-2);
+  content: "Nothing to do yet";
+}
+.todo-hint:empty {
+  display: none;
+}
+.todo-form {
+  margin-top: 1.25rem;
+}
+.todo-hint {
+  font-weight: 550;
+}
+@media (max-width: 39.9375rem) {
+  .todo-people {
+    gap: 0.5rem;
+  }
+  .todo-line input {
+    padding: 0 0.75rem;
+    font-size: 1rem;
+  }
+  .todo-person ul:empty::before {
+    display: block;
+  }
+  .todo-people {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .todo-person {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .todo-person ul {
+    position: static;
+  }
+  .todo-person li {
+    padding: 0;
+    box-shadow: none;
+  }
+  .todo-under {
+    min-height: 6.25rem;
+    align-content: flex-start;
+  }
+}
+@media (scripting: none) {
+  .todo-form,
+  .todo-person ul {
+    display: none;
+  }
+}
+
+/*
+ * The samples, for text so large that a phone holds fewer than about 30 letters in a line (see
+ * "Text set so large" above): what stood side by side stands in a column. Last, so that it wins.
+ */
+@media (max-width: 19.5rem) {
+  .practice-picture:has(> .practice-message) {
+    place-items: center stretch;
+  }
+  .practice-body {
+    padding: 0.5rem;
+  }
+  .practice-message {
+    padding: 0.375rem;
+  }
+  .practice-bubble {
+    padding: 0.5rem 0.625rem;
+  }
+  .practice-message,
+  .practice-bubble {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .practice-bubble .whitespace-nowrap {
+    white-space: normal;
+  }
+  .stage-title {
+    flex-wrap: wrap;
+  }
+  .stage-title > *,
+  .stage-switch {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .stage-switch {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .door-knock {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .door-knock > * {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .views-row {
+    margin: 0.5rem;
+    padding-inline: 0.5rem;
+  }
+  .views-row dt {
+    width: 100%;
+  }
+  .door-knock {
+    inset-inline: 0.5rem;
+  }
+  .door-knock button {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+  .stage-title p {
+    flex-shrink: 1;
+  }
+  .print-row > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .todo-person {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .print-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

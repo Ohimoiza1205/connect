@@ -7,6 +7,9 @@ import {
   type Ticket,
   type WhiteboardHandle,
 } from "@/components/board/types";
+import { firstName } from "@/lib/names";
+import { BringBoard } from "@/components/board/bring-board";
+import { cn } from "@/lib/cn";
 import { Whiteboard } from "@/components/board/whiteboard";
 
 /**
@@ -14,17 +17,35 @@ import { Whiteboard } from "@/components/board/whiteboard";
  * draw unless the host turns that off. The board belongs to the meeting and the host can open it
  * later from Boards.
  */
-export function BoardStage(props: { code: string; userName: string; onClose: () => void }) {
+export function BoardStage(props: {
+  code: string;
+  userName: string;
+  /** Guests have no whiteboards of their own to bring. */
+  signedIn: boolean;
+  onClose: () => void;
+  /** Tells the call whether everyone draws or only the hosts. */
+  onEveryoneDraws: (value: boolean) => void;
+  /** People the host gave a pen to while everyone else watches. */
+  drawers: { id: string; name: string }[];
+  onStopDrawing: (id: string) => void;
+}) {
+  const { onEveryoneDraws } = props;
   const [status, setStatus] = useState<SyncStatus>("connecting");
   const [ticket, setTicket] = useState<Extract<Ticket, { kind: "ok" }> | null>(null);
   const [saving, setSaving] = useState(false);
+  const [options, setOptions] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const handle = useRef<WhiteboardHandle | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const onTicket = useCallback((t: Ticket) => {
-    if (t.kind === "ok") setTicket(t);
-  }, []);
+  const onTicket = useCallback(
+    (t: Ticket) => {
+      if (t.kind !== "ok") return;
+      setTicket(t);
+      onEveryoneDraws(t.attendeesCanDraw ?? true);
+    },
+    [onEveryoneDraws],
+  );
   const onReady = useCallback((h: WhiteboardHandle | null) => {
     handle.current = h;
   }, []);
@@ -59,17 +80,34 @@ export function BoardStage(props: { code: string; userName: string; onClose: () 
       aria-label="Whiteboard"
       className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-white text-text"
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-subtle px-3 py-2 text-sm">
-        <h2 className="font-semibold">Whiteboard</h2>
-        <span className="text-muted" role="status" aria-live="polite">
+      <div className="relative flex items-center gap-3 border-b border-border-subtle px-3 py-1.5 text-sm">
+        <h2 className="shrink-0 font-semibold whitespace-nowrap">Whiteboard</h2>
+        <span className="min-w-0 truncate text-muted" role="status" aria-live="polite">
           {note ?? STATUS_TEXT[status]}
         </span>
-        <div className="ml-auto flex flex-wrap items-center gap-3">
+        {ticket && (ticket.isHost || !ticket.readOnly) ? (
+          <button
+            type="button"
+            aria-expanded={options}
+            onClick={() => setOptions((o) => !o)}
+            className="ml-auto hidden h-11 shrink-0 rounded-md px-3 font-medium hover:bg-surface cramped:block"
+          >
+            Options
+          </button>
+        ) : null}
+        <div
+          className={cn(
+            "ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap",
+            // One row on a small screen: what is drawn needs the space.
+            "cramped:absolute cramped:top-full cramped:right-2 cramped:z-20 cramped:flex-col cramped:items-stretch cramped:rounded-lg cramped:border cramped:border-border cramped:bg-raised cramped:p-3 cramped:shadow-[0_8px_28px_rgba(20,23,28,0.2)]",
+            options ? null : "cramped:hidden",
+          )}
+        >
           {ticket?.isHost ? (
-            <label className="flex items-center gap-2">
+            <label className="flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
-                className="size-4"
+                className="size-5"
                 checked={ticket.attendeesCanDraw ?? true}
                 disabled={saving}
                 onChange={(e) => void setEveryoneDraws(e.target.checked)}
@@ -77,6 +115,20 @@ export function BoardStage(props: { code: string; userName: string; onClose: () 
               Everyone can draw
             </label>
           ) : null}
+          {ticket?.isHost && !ticket.attendeesCanDraw
+            ? props.drawers.map((d) => (
+                <span key={d.id} className="flex min-h-11 items-center gap-1 whitespace-nowrap">
+                  <span className="max-w-28 truncate">{firstName(d.name)}</span> can draw
+                  <button
+                    type="button"
+                    onClick={() => props.onStopDrawing(d.id)}
+                    className="h-11 rounded-md px-2 font-medium text-accent hover:bg-surface"
+                  >
+                    Stop<span className="sr-only"> {d.name} drawing</span>
+                  </button>
+                </span>
+              ))
+            : null}
           {ticket && !ticket.readOnly ? (
             <>
               <input
@@ -94,27 +146,41 @@ export function BoardStage(props: { code: string; userName: string; onClose: () 
               />
               <button
                 type="button"
-                onClick={() => fileInput.current?.click()}
-                className="rounded-md border border-border-strong px-3 py-1 hover:bg-surface"
+                onClick={() => {
+                  setOptions(false);
+                  fileInput.current?.click();
+                }}
+                className="h-11 rounded-md border border-border-strong px-3 hover:bg-surface"
               >
                 Import PDF or image
               </button>
+              {props.signedIn ? (
+                <BringBoard
+                  board={() => handle.current}
+                  onDone={() => setOptions(false)}
+                  onSay={setNote}
+                  className="h-11 rounded-md border border-border-strong px-3 hover:bg-surface"
+                />
+              ) : null}
             </>
           ) : null}
-          <button
-            type="button"
-            onClick={props.onClose}
-            className="rounded-md px-3 py-1 hover:bg-surface"
-          >
-            Close whiteboard
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={props.onClose}
+          aria-label="Close whiteboard"
+          className="h-11 shrink-0 rounded-md px-3 hover:bg-surface"
+        >
+          Close<span className="cramped:hidden"> whiteboard</span>
+        </button>
       </div>
       <div className="relative min-h-0 flex-1">
         <Whiteboard
           ticketEndpoint={`/api/meetings/${props.code}/board`}
           userName={props.userName}
           canExport
+          // In a call people come to the board to draw: the pen is already in their hand.
+          penReady
           onTicket={onTicket}
           onReady={onReady}
           onStatus={setStatus}

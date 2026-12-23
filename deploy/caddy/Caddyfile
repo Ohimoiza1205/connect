@@ -1,0 +1,72 @@
+# HTTPS for Connect (Phase 19 prep). Caddy gets and renews certificates by itself.
+# Caddy does not trust X-Forwarded-For sent by browsers, so the app sees the real address.
+{
+	servers {
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+		max_header_size 32KB
+	}
+}
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+	header -Server
+
+	# Only the other containers call these, and they do not come through here.
+	@internal path /api/internal/* /api/jobs/*
+	respond @internal 404
+
+	# The app has its own smaller limits. This one stops the rest before it reaches the app.
+	@files not path /api/boards/*/versions
+	request_body @files {
+		max_size 25MB
+	}
+	# A saved whiteboard holds its pictures: up to 50 MB, as in the app.
+	@boards path /api/boards/*/versions
+	request_body @boards {
+		max_size 53MB
+	}
+	reverse_proxy web:3000 {
+		# While the app restarts for an update, wait for it instead of showing an error.
+		lb_try_duration 60s
+		lb_try_interval 500ms
+	}
+
+	# It took longer than that. A page left open like this would stay broken, so it tries again.
+	handle_errors 502 503 504 {
+		header Cache-Control no-store
+		header Retry-After 10
+		@page header Accept *text/html*
+		handle @page {
+			header Content-Type "text/html; charset=utf-8"
+			header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'"
+			respond <<HTML
+				<!doctype html>
+				<html lang="en">
+				<meta charset="utf-8">
+				<meta name="viewport" content="width=device-width">
+				<meta http-equiv="refresh" content="10">
+				<title>Connect will be right back</title>
+				<style>:root{color-scheme:light dark}body{font:1rem/1.5 system-ui,sans-serif;max-width:28rem;margin:20vh auto 0;padding:0 20px}h1{font-size:1.25rem}</style>
+				<h1>Connect will be right back</h1>
+				<p>It is restarting. This page tries again by itself every few seconds.</p>
+				</html>
+				HTML
+		}
+		respond "Connect is restarting."
+	}
+}
+
+{$COLLAB_DOMAIN} {
+	header -Server
+	@internal path /internal/*
+	respond @internal 404
+	reverse_proxy collab:1234 {
+		lb_try_duration 60s
+		lb_try_interval 500ms
+		# New settings here do not cut everyone's whiteboard at the same moment.
+		stream_close_delay 5m
+	}
+}

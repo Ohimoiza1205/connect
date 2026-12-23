@@ -14,9 +14,15 @@ concurrency:
 
 jobs:
   checks:
-    name: Lint, types, unit tests, build, end-to-end
+    # The browser tests take longer than one job may, so each part runs a quarter of them.
+    # Everything that needs doing once is done in part 1.
+    name: Lint, types, unit tests, build, end-to-end (part ${{ matrix.part }} of 4)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:17-alpine
@@ -61,15 +67,19 @@ jobs:
           echo "JOBS_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
 
       - name: Check formatting
+        if: matrix.part == 1
         run: npm run format:check
 
       - name: Lint
+        if: matrix.part == 1
         run: npm run lint
 
       - name: Type check
+        if: matrix.part == 1
         run: npm run typecheck
 
       - name: Unit tests
+        if: matrix.part == 1
         run: npm test
 
       - name: Apply database migrations
@@ -81,18 +91,20 @@ jobs:
       - name: Start a LiveKit media server (development mode)
         run: docker run -d --name livekit --network host livekit/livekit-server:v1.14.1 --dev --bind 127.0.0.1 --node-ip 127.0.0.1
 
+      # GitHub's machines already have what a browser needs. Installing it again took six minutes
+      # on a slow day, enough to push a part over its limit.
       - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --only-shell chromium
         working-directory: apps/web
 
       - name: End-to-end and accessibility tests
-        run: npm run test:e2e
+        run: npm run test:e2e -w @connect/web -- --shard=${{ matrix.part }}/4
 
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: apps/web/playwright-report
           retention-days: 7
 

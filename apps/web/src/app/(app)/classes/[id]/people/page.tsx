@@ -1,5 +1,9 @@
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Avatar } from "@/components/app/avatar";
+import { MemberMenu } from "@/components/classes/member-menu";
+import { buttonVariants } from "@/components/ui/button";
 import { InviteForm } from "@/components/classes/forms";
 import {
   approveAction,
@@ -9,7 +13,9 @@ import {
   removeMemberAction,
 } from "@/server/actions/classes";
 import { classForMember, people } from "@/server/classes/service";
+import { longDate } from "@/lib/relative-time";
 import { canInClass, type ClassRole } from "@/server/policy";
+import { inviteOnly } from "@/server/admission";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Class people" };
@@ -17,7 +23,6 @@ export const metadata: Metadata = { title: "Class people" };
 const ROLE: Record<string, string> = {
   owner: "Teacher",
   coteacher: "Co-teacher",
-  student: "Student",
 };
 
 /** People (CLS-02, CLS-03): teachers, students, join requests and invitations. */
@@ -35,7 +40,10 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
   });
   const canInvite = canInClass(ctx(), "invite_member").allowed;
   const canLeave = canInClass(ctx(), "leave").allowed;
-  const { members, invites } = await people(c.id);
+  const [{ members, invites, removedAt }, byInvitation] = await Promise.all([
+    people(c.id),
+    canInvite ? inviteOnly() : false,
+  ]);
   const active = members.filter((m) => m.state === "active");
   const teachers = active.filter((m) => m.role !== "student");
   const students = active.filter((m) => m.role === "student");
@@ -44,24 +52,32 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
   const showEmail = role !== "student";
 
   const list = (rows: typeof active) => (
-    <ul className="mt-2 divide-y divide-border-subtle rounded-md border border-border-subtle">
+    <ul className="mt-2 divide-y divide-border-subtle">
       {rows.map((m) => (
-        <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-          <div className="min-w-0">
+        <li key={m.id} className="flex items-center gap-3 py-2">
+          <Avatar id={m.userId} name={m.user.name} size={40} />
+          <div className="min-w-0 flex-1">
             <p className="font-medium">
               {m.user.name}
               {m.userId === user.id ? " (you)" : ""}
             </p>
-            <p className="text-sm text-muted">
-              {[ROLE[m.role], showEmail ? m.user.email : null].filter(Boolean).join(". ")}
+            {/* Everyone under "Students" is one, so only teachers are told apart. */}
+            <p className="text-sm wrap-anywhere text-text-2 empty:hidden">
+              {[m.role === "student" ? null : ROLE[m.role], showEmail ? m.user.email : null]
+                .filter(Boolean)
+                .join(", ")}
             </p>
           </div>
-          {m.userId !== user.id && canInClass(ctx(m.role as ClassRole), "remove_member").allowed ? (
-            <form action={removeMemberAction.bind(null, c.id, m.userId)}>
-              <button type="submit" className="text-sm text-text-2 hover:text-danger">
-                Remove<span className="sr-only"> {m.user.name}</span>
-              </button>
-            </form>
+          {m.userId !== user.id ? (
+            <MemberMenu
+              id={m.userId}
+              name={m.user.name}
+              remove={
+                canInClass(ctx(m.role as ClassRole), "remove_member").allowed
+                  ? removeMemberAction.bind(null, c.id, m.userId)
+                  : undefined
+              }
+            />
           ) : null}
         </li>
       ))}
@@ -69,33 +85,36 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
   );
 
   return (
-    <div className="space-y-8">
+    <div className="max-w-2xl space-y-8">
       {canInvite && pending.length > 0 ? (
         <section aria-labelledby="req-h">
-          <h2 id="req-h" className="text-base font-semibold">
+          <h2 id="req-h" className="text-lg font-semibold tracking-tight">
             Asking to join ({pending.length})
           </h2>
-          <ul className="mt-2 divide-y divide-border-subtle rounded-md border border-border-subtle">
+          <ul className="mt-2 divide-y divide-border-subtle">
             {pending.map((m) => (
-              <li
-                key={m.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
-              >
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>
                   <p className="font-medium">{m.user.name}</p>
-                  <p className="text-sm text-muted">{m.user.email}</p>
+                  <p className="text-sm text-text-2">{m.user.email}</p>
+                  {removedAt.has(m.userId) ? (
+                    <p className="text-sm font-medium text-warning">
+                      Was removed from this class on{" "}
+                      {longDate(removedAt.get(m.userId)!, user.timeZone ?? "UTC")}
+                    </p>
+                  ) : null}
                 </div>
-                <div className="flex gap-3">
+                <div className="flex items-center gap-3">
                   <form action={approveAction.bind(null, c.id, m.userId, false)}>
-                    <button type="submit" className="text-sm text-text-2 hover:text-danger">
+                    <button
+                      type="submit"
+                      className="min-h-11 px-2 font-medium text-text-2 hover:text-danger"
+                    >
                       Decline<span className="sr-only"> {m.user.name}</span>
                     </button>
                   </form>
                   <form action={approveAction.bind(null, c.id, m.userId, true)}>
-                    <button
-                      type="submit"
-                      className="rounded-md bg-accent px-3 py-1 text-sm font-medium text-on-accent"
-                    >
+                    <button type="submit" className={buttonVariants()}>
                       Approve<span className="sr-only"> {m.user.name}</span>
                     </button>
                   </form>
@@ -106,19 +125,19 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
         </section>
       ) : null}
       <section aria-labelledby="teachers-h">
-        <h2 id="teachers-h" className="text-base font-semibold">
+        <h2 id="teachers-h" className="text-lg font-semibold tracking-tight">
           Teachers
         </h2>
         {list(teachers)}
       </section>
       <section aria-labelledby="students-h">
-        <h2 id="students-h" className="text-base font-semibold">
+        <h2 id="students-h" className="text-lg font-semibold tracking-tight">
           Students ({students.length})
         </h2>
         {students.length > 0 ? (
           list(students)
         ) : (
-          <p className="mt-2 text-sm text-text-2">
+          <p className="mt-1 text-text-2">
             No students yet.
             {canInvite ? " Share the class code or link, or invite them by email." : ""}
           </p>
@@ -126,9 +145,15 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
       </section>
       {canInvite ? (
         <section aria-labelledby="invite-h" className="space-y-3">
-          <h2 id="invite-h" className="text-base font-semibold">
+          <h2 id="invite-h" className="text-lg font-semibold tracking-tight">
             Invite
           </h2>
+          {byInvitation ? (
+            <p className="max-w-prose text-text-2">
+              Connect is by invitation for now. Someone who has no account yet can only make one
+              when you invite them here by email. The class code is for people who have an account.
+            </p>
+          ) : null}
           <InviteForm action={inviteAction.bind(null, c.id)} canInviteTeachers />
           {invites.length > 0 ? (
             <div>
@@ -152,11 +177,22 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
         </section>
       ) : null}
       {canLeave ? (
-        <form action={leaveAction.bind(null, c.id)}>
-          <button type="submit" className="text-sm text-danger hover:underline">
-            Leave this class
-          </button>
-        </form>
+        <ConfirmDelete
+          action={leaveAction.bind(null, c.id)}
+          label="Leave this class"
+          question={`Leave ${c.name}?`}
+          detail={
+            role !== "student"
+              ? "To teach it again you need a new invitation from its owner."
+              : "You no longer see its work and its meetings. The class code brings you back."
+          }
+          verb="Leave"
+          doing="Leaving"
+          failure="You are still in the class."
+          className="min-h-11 text-danger hover:underline"
+        >
+          Leave this class
+        </ConfirmDelete>
       ) : null}
     </div>
   );

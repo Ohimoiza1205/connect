@@ -4,7 +4,10 @@
  * D-029). Loaded only on board pages and when a board is opened in a call, because Excalidraw is
  * large. Fonts load from our own site (/vendor/excalidraw), never a CDN.
  */
-import { CaptureUpdateAction, Excalidraw, MainMenu, WelcomeScreen } from "@excalidraw/excalidraw";
+import { Button } from "@/components/ui/button";
+import { reportFailure } from "@/lib/report-problem";
+import { SignedOut } from "./types";
+import { CaptureUpdateAction, Excalidraw, MainMenu } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawImperativeAPI, BinaryFileData } from "@excalidraw/excalidraw/types";
 import { HocuspocusProvider, WebSocketStatus } from "@hocuspocus/provider";
@@ -13,6 +16,9 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
+import { fixPages, hasFixedPages } from "./pages";
+import { PageArrows, panelRoom } from "./page-arrows";
+import { allInView, goTo, lookAt, lookAtPage, pagesOf } from "./view";
 
 /** Pointer colours for other people, from the design system's data colours. */
 const COLORS = ["#1d5bd6", "#0f7b5f", "#b4540a", "#8a3ffc", "#c8302a", "#00708a", "#6b6b00"];
@@ -24,6 +30,10 @@ export interface CanvasProps {
   firstTicket: Extract<Ticket, { kind: "ok" }>;
   userName: string;
   canExport: boolean;
+  /** Emptying the whole board at once is for the person whose board it is. */
+  mayClear: boolean;
+  /** Start with the pen also when something is drawn already (in a call). */
+  penReady?: boolean;
   onStatus: (s: SyncStatus) => void;
   /** Called when the person's access changed (view only now, or removed). */
   onAccessChanged: () => void;
@@ -37,6 +47,10 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const binding = useRef<ExcalidrawBinding | null>(null);
+  const [pages, setPages] = useState<"none" | "fixed" | "loose">("none");
+  /** Somebody who only watches looks elsewhere, and drawing goes on outside their screen. */
+  const [behind, setBehind] = useState(false);
+  const catchUp = useRef(() => {});
   const latest = useRef(props);
   useEffect(() => {
     latest.current = props;
@@ -51,19 +65,56 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     let unsynced = 0;
     let status: WebSocketStatus = WebSocketStatus.Connecting;
     let synced = false;
+    let fitted = false;
+    let closed = false;
+    let signedOut = false;
+    let refused = false;
+    /** The page is gone, and what was drawn is still on its way (see the end of this effect). */
+    let finish: (() => void) | undefined;
+    /** The sync server refused to save a board this big (close code 4413), a moment ago. */
+    let full = false;
+    let fullAgain: ReturnType<typeof setTimeout> | undefined;
+    /** Drawn since everything was last known to be saved. */
+    let unsent = false;
+    /** Counts the times a ticket was needed again, so that only the newest one is used. */
+    let asking = 0;
     const report = () => {
       const s: SyncStatus =
-        status === WebSocketStatus.Disconnected
-          ? "offline"
-          : !synced
-            ? "connecting"
-            : readOnly
-              ? "view_only"
-              : unsynced > 0
-                ? "saving"
-                : "saved";
-      latest.current.onStatus(s);
+        signedOut && !synced
+          ? "signed_out"
+          : full && !readOnly
+            ? "full"
+            : status === WebSocketStatus.Disconnected || (!synced && fitted)
+              ? "offline"
+              : !synced
+                ? "connecting"
+                : readOnly
+                  ? "view_only"
+                  : unsynced > 0
+                    ? "saving"
+                    : "saved";
+      if (s === "saved") unsent = false;
+      if (finish) {
+        if (!unsent) finish();
+      } else latest.current.onStatus(s);
     };
+    doc.on("update", (_: Uint8Array, __: unknown, ___: Y.Doc, tr: Y.Transaction) => {
+      if (tr.local) unsent = true;
+    });
+    // What is not saved yet exists only in this page.
+    const onLeaving = (e: BeforeUnloadEvent) => {
+      if (unsent && !readOnly) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onLeaving);
+
+    // Half a minute without the board while the page is looked at: tell us (D-061). Counted in
+    // steps, so that a laptop that slept does not count.
+    let without = 0;
+    const watch = setInterval(() => {
+      const waiting = !synced && !signedOut && document.visibilityState === "visible";
+      without = waiting && navigator.onLine ? without + 1 : 0;
+      if (without === 6) reportFailure("board_sync");
+    }, 5000);
 
     const provider = new HocuspocusProvider({
       url: firstTicket.url,
@@ -74,9 +125,27 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           first = false;
           return firstTicket.token;
         }
-        const t = await latest.current.getTicket().catch(() => null);
-        if (!t || t.kind !== "ok" || t.readOnly !== readOnly) {
-          latest.current.onAccessChanged();
+        // No answer is not a refusal: the app may be restarting. Opening the board anew would throw
+        // away what was drawn meanwhile, so ask until there is one.
+        const mine = ++asking;
+        const ask = () =>
+          latest.current.getTicket().catch((e: unknown) => {
+            signedOut = e instanceof SignedOut;
+            report();
+            return null;
+          });
+        let t = await ask();
+        while (!t && !closed && mine === asking) {
+          await new Promise((again) => setTimeout(again, 1500));
+          if (!closed && mine === asking) t = await ask();
+        }
+        // The connection was lost meanwhile and another one asks for itself, or the board is closed.
+        if (!t || closed || mine !== asking) return new Promise<string>(() => undefined);
+        signedOut = false;
+        if (t.kind !== "ok" || t.readOnly !== readOnly) {
+          refused = true;
+          if (finish) finish();
+          else latest.current.onAccessChanged();
           return "";
         }
         return t.token;
@@ -86,9 +155,40 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
         if (s !== WebSocketStatus.Connected) synced = false;
         report();
       },
+      onClose: ({ event }) => {
+        if (event.code !== 4413) return;
+        // It connects again by itself, so pictures can be taken off. If the server is content for
+        // a while, the board fits.
+        full = true;
+        clearTimeout(fullAgain);
+        fullAgain = setTimeout(() => {
+          full = false;
+          report();
+        }, 30_000);
+        report();
+      },
       onSynced: ({ state }) => {
         synced = state;
         report();
+        if (state && !fitted) {
+          fitted = true;
+          // Open on the whole drawing, whatever the size of the screen; never larger than life.
+          requestAnimationFrame(() => {
+            if (closed || finish) return;
+            const drawn = api.getSceneElements();
+            const v = api.getAppState();
+            const pages = pagesOf(drawn);
+            const place =
+              pages.length > 1
+                ? lookAtPage(pages[0]!, v, panelRoom(v.width, readOnly))
+                : lookAt(drawn, v);
+            if (place) goTo(api, place);
+            else if (drawn.length > 0) api.scrollToContent(drawn, { fitToContent: true });
+            // An empty board waits for the first stroke, so the pen is ready.
+            if (!readOnly && (drawn.length === 0 || latest.current.penReady))
+              api.setActiveTool({ type: "freedraw" });
+          });
+        }
       },
       onUnsyncedChanges: ({ number }) => {
         unsynced = number;
@@ -102,6 +202,40 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
       color,
       colorLight: `${color}33`,
     });
+
+    // Someone who only watches follows the drawing: when a stroke lands outside their screen, it
+    // comes into view. The first touch, scroll or stroke of their own hands them the view.
+    const box = wrap.current;
+    let own = false;
+    const takeOver = () => {
+      own = true;
+    };
+    box.addEventListener("pointerdown", takeOver, true);
+    // Also a button that was pressed with the keyboard.
+    box.addEventListener("click", takeOver, true);
+    box.addEventListener("wheel", takeOver, { capture: true, passive: true });
+    let follow: ReturnType<typeof setTimeout> | undefined;
+    const onRemote = (_: unknown, tr: Y.Transaction) => {
+      if ((own && !readOnly) || tr.local || !fitted) return;
+      clearTimeout(follow);
+      follow = setTimeout(toNewest, 250);
+    };
+    const toNewest = () => {
+      const drawn = api.getSceneElements();
+      if (drawn.length === 0) return setBehind(false);
+      const newest = drawn.reduce((a, b) => (b.updated > a.updated ? b : a));
+      if (own) return setBehind(readOnly && !allInView([newest], api.getAppState()));
+      setBehind(false);
+      if (allInView(drawn, api.getAppState())) return;
+      const place = lookAt(drawn, api.getAppState(), newest.y + newest.height / 2);
+      if (place) goTo(api, place);
+      else api.scrollToContent(drawn, { fitToContent: true, animate: false });
+    };
+    catchUp.current = () => {
+      own = false;
+      toNewest();
+    };
+    yElements.observeDeep(onRemote);
 
     const undoManager = new Y.UndoManager(yElements);
     const b = new ExcalidrawBinding(yElements, yAssets, api, provider.awareness ?? undefined, {
@@ -125,18 +259,56 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     });
 
     return () => {
+      clearInterval(watch);
+      clearTimeout(follow);
+      yElements.unobserveDeep(onRemote);
+      box.removeEventListener("pointerdown", takeOver, true);
+      box.removeEventListener("click", takeOver, true);
+      box.removeEventListener("wheel", takeOver, true);
       b.destroy();
       binding.current = null;
       undoManager.destroy();
-      provider.destroy();
-      doc.destroy();
+      const end = () => {
+        if (closed) return;
+        closed = true;
+        clearTimeout(fullAgain);
+        clearTimeout(tooLong);
+        window.removeEventListener("beforeunload", onLeaving);
+        // Not from inside one of its own messages.
+        setTimeout(() => {
+          provider.destroy();
+          doc.destroy();
+        });
+      };
+      // Left the board while something was still on its way, perhaps without a connection: it goes
+      // on being sent for as long as Connect is open in this tab.
+      const tooLong = setTimeout(end, 60 * 60_000);
+      if (!unsent || readOnly || refused) return end();
+      provider.awareness?.setLocalState(null);
+      finish = end;
     };
     // The ticket and role are fixed for this canvas; the parent remounts it when they change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
 
   return (
-    <div ref={wrap} className="h-full w-full" data-board-canvas>
+    <div
+      ref={wrap}
+      className="relative h-full w-full"
+      data-board-canvas
+      onClick={(e) => {
+        // On a phone the panel covers the drawing: with a color picked, it is done.
+        const picked = (e.target as Element).closest(
+          '.App-mobile-menu :is([data-testid^="color-top-pick"], input[data-testid^="strokeWidth"])',
+        );
+        if (picked)
+          setTimeout(() =>
+            wrap.current
+              ?.querySelector<HTMLElement>('.App-toolbar-content button[aria-label="Edit"]')
+              ?.click(),
+          );
+      }}
+    >
       <Excalidraw
         excalidrawAPI={setApi}
         isCollaborating
@@ -148,6 +320,14 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
             "data-elements",
             String(elements.filter((e) => !e.isDeleted).length),
           );
+          if (!readOnly && api)
+            setPages(
+              hasFixedPages(api)
+                ? "fixed"
+                : elements.some((e) => e.type === "image" && !e.isDeleted)
+                  ? "loose"
+                  : "none",
+            );
         }}
         aiEnabled={false}
         langCode="en"
@@ -159,7 +339,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
             saveToActiveFile: false,
             export: false,
             saveAsImage: props.canExport,
-            clearCanvas: !readOnly,
+            clearCanvas: props.mayClear && !readOnly,
             toggleTheme: true,
             changeViewBackgroundColor: !readOnly,
           },
@@ -170,17 +350,27 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           {props.canExport ? <MainMenu.DefaultItems.SaveAsImage /> : null}
           <MainMenu.DefaultItems.SearchMenu />
           <MainMenu.DefaultItems.Help />
-          {readOnly ? null : <MainMenu.DefaultItems.ClearCanvas />}
+          {api && pages !== "none" ? (
+            <MainMenu.Item onSelect={() => fixPages(api, pages === "loose")}>
+              {pages === "fixed" ? "Move or remove pages" : "Fix pages in place"}
+            </MainMenu.Item>
+          ) : null}
+          {props.mayClear && !readOnly ? <MainMenu.DefaultItems.ClearCanvas /> : null}
           <MainMenu.Separator />
           <MainMenu.DefaultItems.ToggleTheme />
           {readOnly ? null : <MainMenu.DefaultItems.ChangeCanvasBackground />}
         </MainMenu>
-        <WelcomeScreen>
-          <WelcomeScreen.Hints.ToolbarHint />
-          <WelcomeScreen.Hints.MenuHint />
-          <WelcomeScreen.Hints.HelpHint />
-        </WelcomeScreen>
       </Excalidraw>
+      {behind ? (
+        <Button
+          size="lg"
+          className="absolute top-3 left-1/2 z-10 -translate-x-1/2 shadow-md"
+          onClick={() => catchUp.current()}
+        >
+          See what is being drawn
+        </Button>
+      ) : null}
+      {api ? <PageArrows api={api} readOnly={readOnly} /> : null}
     </div>
   );
 }

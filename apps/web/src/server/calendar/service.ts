@@ -3,8 +3,10 @@ import { createHash } from "node:crypto";
 import { serverEnv } from "@/lib/env";
 import { randomToken, normaliseEmail } from "../crypto";
 import { db } from "../db";
-import { buildFeed } from "../meetings/ics";
-import { occurrencesBetween, type Recurrence } from "../meetings/time";
+import { isAway } from "../meetings/absence";
+import { buildFeed, changesFor, keptFor } from "../meetings/ics";
+import { occurrencesOf } from "../meetings/series";
+import type { Recurrence } from "../meetings/time";
 
 export type CalendarEvent = {
   key: string;
@@ -14,22 +16,54 @@ export type CalendarEvent = {
   title: string;
   href: string;
   detail: string;
+  /** Events with the same person or class share a colour. */
+  colour: string;
+  /** Due work the person has handed in. */
+  done?: boolean;
 };
 
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
-/** Scheduled meetings the person hosts or was invited to. */
-async function meetingsFor(user: { id: string; email: string }) {
+/** Scheduled meetings the person hosts or was invited to that can fall between two instants. */
+async function meetingsFor(user: { id: string; email: string }, from: Date, to: Date) {
+  // A meeting lasts at most a day, so one that began a day before `from` can still be on.
+  const dayBefore = new Date(from.getTime() - 86_400_000);
   const email = normaliseEmail(user.email);
   return db().meeting.findMany({
     where: {
       status: "scheduled",
       kind: "scheduled",
-      startsAt: { not: null },
-      OR: [{ hostId: user.id }, { invites: { some: { OR: [{ userId: user.id }, { email }] } } }],
+      // A repeat that begins later can still have dates kept from before it was changed.
+      AND: [
+        { startsAt: { not: null } },
+        { OR: [{ startsAt: { lt: to } }, { changes: { some: { startsAt: { lt: to } } } }] },
+        {
+          OR: [
+            { recurrence: { not: "none" } },
+            { startsAt: { gte: dayBefore } },
+            { changes: { some: { startsAt: { gte: dayBefore } } } },
+          ],
+        },
+      ],
+      OR: [
+        { hostId: user.id },
+        {
+          invites: { some: { OR: [{ userId: user.id }, { email }] } },
+          // Someone the person blocked cannot put things on their calendar.
+          host: { blockedBy: { none: { blockerId: user.id } } },
+        },
+      ],
     },
-    include: { host: { select: { name: true } } },
-    take: 500,
+    include: {
+      host: { select: { name: true } },
+      changes: true,
+      invites: {
+        where: { OR: [{ userId: user.id }, { email }] },
+        select: { absences: true },
+      },
+    },
+    orderBy: { startsAt: "desc" },
+    take: 1000,
   });
 }
 
@@ -37,6 +71,7 @@ async function meetingsFor(user: { id: string; email: string }) {
 async function dueFor(userId: string, from: Date, to: Date) {
   return db().assignment.findMany({
     where: {
+      publishedAt: { not: null },
       dueAt: { gte: from, lt: to },
       classroom: { archivedAt: null, members: { some: { userId, state: "active" } } },
     },
@@ -57,25 +92,28 @@ export async function calendarFor(
   from: Date,
   to: Date,
 ): Promise<CalendarEvent[]> {
-  const [meetings, due] = await Promise.all([meetingsFor(user), dueFor(user.id, from, to)]);
+  const [meetings, due] = await Promise.all([
+    meetingsFor(user, from, to),
+    dueFor(user.id, from, to),
+  ]);
   const events: CalendarEvent[] = [];
   for (const m of meetings) {
-    for (const start of occurrencesBetween(
-      m.startsAt!,
-      m.durationMin,
-      m.recurrence as Recurrence,
-      m.timeZone,
-      from,
-      to,
-    )) {
+    for (const date of occurrencesOf(m, from, to)) {
+      const { start, durationMin } = date;
       events.push({
         key: `${m.id}:${start.toISOString()}`,
         kind: "meeting",
         start,
-        end: new Date(start.getTime() + m.durationMin * 60_000),
+        end: new Date(start.getTime() + durationMin * 60_000),
         title: m.title,
         href: `/meetings/${m.id}`,
-        detail: m.hostId === user.id ? "You are the host" : `Hosted by ${m.host.name}`,
+        detail:
+          m.hostId === user.id
+            ? "You are the host"
+            : isAway(m.invites[0]?.absences, date)
+              ? "You said you can't come"
+              : `With ${m.host.name}`,
+        colour: m.hostId,
       });
     }
   }
@@ -89,7 +127,9 @@ export async function calendarFor(
       end: null,
       title: a.title,
       href: `/classes/${a.classroom.id}/assignments/${a.id}`,
-      detail: `${a.classroom.name}. ${teacher ? "Due" : handedIn ? "Turned in" : "Due, not turned in yet"}`,
+      detail: `${a.classroom.name}. ${teacher ? "Your class" : handedIn ? "Turned in" : "Not turned in yet"}`,
+      colour: a.classroom.id,
+      done: !teacher && Boolean(handedIn),
     });
   }
   return events.sort((x, y) => x.start.getTime() - y.start.getTime());
@@ -116,13 +156,11 @@ export async function feedForToken(token: string, now = new Date()): Promise<str
   const user = await db().user.findUnique({ where: { calendarTokenHash: hash(token) } });
   if (!user || user.status !== "active" || user.deletionRequestedAt) return null;
   const app = serverEnv().APP_URL;
+  const since = new Date(now.getTime() - 60 * 86_400_000);
+  const until = new Date(now.getTime() + 365 * 86_400_000);
   const [meetings, due] = await Promise.all([
-    meetingsFor(user),
-    dueFor(
-      user.id,
-      new Date(now.getTime() - 60 * 86_400_000),
-      new Date(now.getTime() + 365 * 86_400_000),
-    ),
+    meetingsFor(user, since, until),
+    dueFor(user.id, since, until),
   ]);
   return buildFeed(
     "Connect",
@@ -134,6 +172,8 @@ export async function feedForToken(token: string, now = new Date()): Promise<str
       timeZone: m.timeZone,
       recurrence: m.recurrence as Recurrence,
       sequence: m.icsSequence,
+      changes: changesFor(m),
+      kept: keptFor(m),
       link: new URL(`/m/${m.code}`, app).toString(),
     })),
     due.map((a) => ({

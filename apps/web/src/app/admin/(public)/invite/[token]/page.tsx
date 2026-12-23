@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import QRCode from "qrcode";
 import { acceptInvite } from "@/app/admin/actions";
+import { CopyKey } from "@/components/admin/copy-key";
 import { ActionForm } from "@/components/admin/action-form";
 import { Field, FinePrint, StepHeading, TextInput } from "@/components/auth/parts";
 import { accountsEnv } from "@/lib/env";
@@ -25,7 +26,8 @@ export default async function InvitePage({ params }: PageProps<"/admin/invite/[t
   ) {
     return (
       <StepHeading title="This invitation has expired">
-        Invitations work once, for 72 hours. Ask the owner to send a new one.
+        A link like this works once, for 72 hours. Make a new one on the server: docs/RUNBOOKS.md,
+        section 11, has the command.
       </StepHeading>
     );
   }
@@ -49,12 +51,18 @@ export default async function InvitePage({ params }: PageProps<"/admin/invite/[t
   return (
     <div className="space-y-6">
       <StepHeading title="Join Connect Admin">
-        You were invited as {STAFF_ROLE_NAMES[invite.role]} with {invite.email}. Staff accounts are
-        separate from personal Connect accounts and always use two-step sign-in.
+        This makes {invite.email} the way into Admin, as {STAFF_ROLE_NAMES[invite.role]}. It is
+        separate from your personal Connect account, and always asks for a second code from an app.
       </StepHeading>
       <ol className="list-decimal space-y-2 pl-5 text-text-2">
         <li>Open an authenticator app (Google Authenticator, Microsoft Authenticator or 2FAS).</li>
-        <li>Scan this code, or type the setup key.</li>
+        <li>
+          Scan this code. Are you on that phone now?{" "}
+          <a href={uri} className="text-accent underline">
+            Open it in the app
+          </a>{" "}
+          instead, or copy the setup key.
+        </li>
         <li>Enter the 6-digit code the app shows.</li>
       </ol>
       <div
@@ -69,6 +77,7 @@ export default async function InvitePage({ params }: PageProps<"/admin/invite/[t
         <p className="font-mono text-sm break-all" data-testid="totp-secret">
           {grouped}
         </p>
+        <CopyKey text={secret} />
       </div>
       <ActionForm action={acceptInvite} submitLabel="Finish setup">
         <input type="hidden" name="token" value={token} />
@@ -89,7 +98,8 @@ export default async function InvitePage({ params }: PageProps<"/admin/invite/[t
         </Field>
       </ActionForm>
       <FinePrint>
-        If you lose your phone, the owner can remove you and send a new invitation.
+        If you lose this phone, you need a command on the server to get back in: docs/RUNBOOKS.md,
+        section 11. Many authenticator apps can keep a backup, so switch that on.
       </FinePrint>
     </div>
   );

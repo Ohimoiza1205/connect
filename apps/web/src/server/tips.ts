@@ -37,7 +37,7 @@ export const TIPS: readonly Tip[] = [
     id: "call-background-blur",
     place: "call",
     title: "Blur your background",
-    body: "Keep the focus on you. Press Effects to blur what is behind you or pick a background.",
+    body: "Keep the focus on you. Press More, then Background and sound, to blur what is behind you or pick a background.",
   },
   {
     id: "call-whiteboard",
@@ -55,7 +55,7 @@ export const TIPS: readonly Tip[] = [
     id: "call-raise-hand",
     place: "call",
     title: "Raise your hand",
-    body: "Want to speak without interrupting? Press Raise. The host sees your hand in order.",
+    body: "Want to speak without interrupting? Press Raise hand. The host sees your hand in order.",
   },
 ];
 
@@ -64,9 +64,11 @@ export function pickTip(
   place: TipPlace,
   dismissed: ReadonlySet<string>,
   tipsOff: boolean,
+  /** What the person has plainly done already: nobody is told how to do that. */
+  known: ReadonlySet<string> = new Set(),
 ): Tip | null {
   if (tipsOff) return null;
-  return TIPS.find((t) => t.place === place && !dismissed.has(t.id)) ?? null;
+  return TIPS.find((t) => t.place === place && !dismissed.has(t.id) && !known.has(t.id)) ?? null;
 }
 
 export function isTipId(id: string): boolean {

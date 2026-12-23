@@ -1,25 +1,80 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { LogoLoader } from "@/components/brand/logo";
-import { Button } from "@/components/ui/button";
+import { AppIcon } from "@/components/app/icons";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/cn";
+import { inboxFor, suggestEmail } from "@/lib/mail-help";
 import { CODE_LENGTH, CodeInput } from "./code-input";
 import { Field, FinePrint, StepHeading, TextInput } from "./parts";
 
 type Step = "email" | "code" | "checking" | "done";
 const RESEND_SECONDS = 30;
 
+/** Codes last 10 minutes (OTP_SECONDS on the server). */
+const CODE_MS = 600_000;
+const PENDING_KEY = "connect.pendingSignIn";
+
+/**
+ * Phones often drop a page from memory while the person reads their email. The address and time
+ * (never the code) are kept for this tab only, so coming back lands on the code step.
+ */
+function rememberPending(email: string | null) {
+  try {
+    if (email) sessionStorage.setItem(PENDING_KEY, JSON.stringify({ email, at: Date.now() }));
+    else sessionStorage.removeItem(PENDING_KEY);
+  } catch {
+    // Storage can be off in private windows; the flow works without it.
+  }
+}
+
+function readPending(): { email: string; at: number } | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "null") as unknown;
+    if (!v || typeof v !== "object" || !("email" in v) || !("at" in v)) return null;
+    if (typeof v.email !== "string" || typeof v.at !== "number") return null;
+    return Date.now() - v.at < CODE_MS ? { email: v.email, at: v.at } : null;
+  } catch {
+    return null;
+  }
+}
+
 const empty = () => Array.from({ length: CODE_LENGTH }, () => "");
 
-function messageFor(error: { status?: number; code?: string } | null | undefined): string {
+/** The server takes this many wrong tries for one code (auth.ts). */
+const TRIES = 5;
+
+function wrongCode(tries: number): string {
+  if (tries >= TRIES)
+    return "That code isn't right, and it can't be used any more. Ask for a new one.";
+  if (tries === TRIES - 1)
+    return "That code isn't right. You have one more try, or ask for a new one.";
+  return "That code isn't right. If you got more than one email, use the newest.";
+}
+
+function messageFor(
+  error: { status?: number; code?: string } | null | undefined,
+  tries = 1,
+): string {
+  if (typeof navigator !== "undefined" && !navigator.onLine)
+    return "You are offline. Your place is kept: try again when you are connected.";
   if (!error) return "Something went wrong. Please try again.";
   if (error.status === 429) return "Too many tries. Please wait a minute and try again.";
+  if (error.code === "SIGNUPS_PAUSED") {
+    return "New accounts are paused for now, and there is no account with this email yet. Please try again later.";
+  }
+  if (error.code === "NOT_INVITED") {
+    return "Connect is by invitation for now, and this email address was not invited. Ask the person who told you about Connect to invite exactly this address. If you were invited at another one, use that. With Google, it is the address of your Google account that counts.";
+  }
   if (error.code === "OTP_EXPIRED") return "That code has expired. Ask for a new one.";
   if (error.code === "TOO_MANY_ATTEMPTS") return "Too many wrong tries. Ask for a new code.";
-  if (error.code === "INVALID_OTP") return "That code isn't right.";
+  if (error.code === "INVALID_OTP") return wrongCode(tries);
   return "Something went wrong. Please try again.";
 }
+
+/** The code was right, or Google said yes, and still no account can be made. */
+const REFUSED = new Set(["SIGNUPS_PAUSED", "NOT_INVITED"]);
 
 const COPY = {
   "sign-in": {
@@ -33,7 +88,7 @@ const COPY = {
   },
   "sign-up": {
     title: "Create your account",
-    intro: "Free for everyone. It takes less than a minute.",
+    intro: "Free for everyone, with nothing held back.",
     submit: "Create account",
     note: "We'll email you a 6-digit code to confirm it's you. No password to remember.",
     question: "Already have an account?",
@@ -41,6 +96,18 @@ const COPY = {
     otherPath: "/sign-in",
   },
 } as const;
+
+/** When a link brought them here, say what signing in is for. Never names the meeting or class. */
+function purposeOf(next: string): string | null {
+  if (next.startsWith("/m/")) return "Then you go straight to your meeting.";
+  if (next.startsWith("/classes/join/") || next.startsWith("/classes/invite/"))
+    return "Then you go straight to your class.";
+  if (next === "/boards/keep") return "Then your drawing becomes your first whiteboard.";
+  if (next.startsWith("/boards/")) return "Then you go straight to the whiteboard.";
+  return null;
+}
+
+const EMAIL = /^\S+@\S+\.\S+$/;
 
 /**
  * The sign-in and sign-up screens (D-016, D-043, F1): Google, or email plus a 6-digit code. Both
@@ -51,26 +118,63 @@ export function SignInFlow({
   mode,
   googleEnabled,
   next,
+  toMeet,
+  invited = false,
+  problem,
 }: {
   mode: keyof typeof COPY;
   googleEnabled: boolean;
   next: string;
+  /** They pressed "Start a meeting" on the website, and did not ask for an account. */
+  toMeet?: boolean;
+  /** New accounts are only for invited people now (D-072). */
+  invited?: boolean;
+  /** The code of a Google sign-in that did not work, from the address. */
+  problem?: string;
 }) {
   const copy = COPY[mode];
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [digits, setDigits] = useState<string[]>(empty);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    problem
+      ? REFUSED.has(problem)
+        ? messageFor({ code: problem })
+        : "Signing in with Google did not work. Try again, or use your email."
+      : null,
+  );
   const [shake, setShake] = useState(0);
+  /** Wrong tries for the code that is out now. Asking again sends the same code. */
+  const wrong = useRef({ email: "", tries: 0 });
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
+  const suggestion = suggestEmail(email);
+  const inbox = inboxFor(email);
   const nextQuery = `?next=${encodeURIComponent(next)}`;
   const continueUrl = `/continue${nextQuery}`;
 
+  // Focus follows the steps, but the page never takes focus just because it loaded.
+  const firstStep = useRef(true);
   useEffect(() => {
-    heading.current?.focus();
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    if (step === "code") document.getElementById("code-1")?.focus();
+    else heading.current?.focus();
   }, [step]);
+
+  useEffect(() => {
+    const pending = readPending();
+    if (!pending) return;
+    // Runs once after the first paint: storage cannot be read while rendering on the server.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEmail(pending.email);
+    setStep("code");
+    setResendIn(Math.max(0, RESEND_SECONDS - Math.floor((Date.now() - pending.at) / 1000)));
+  }, []);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -79,34 +183,57 @@ export function SignInFlow({
   }, [resendIn]);
 
   async function sendCode() {
+    if (!EMAIL.test(email.trim())) {
+      setError("Enter your full email address, like name@example.com.");
+      emailInput.current?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
-    const { error: err } = await authClient.emailOtp.sendVerificationOtp({
-      email,
-      type: "sign-in",
-    });
+    const { error: err } = await authClient.emailOtp
+      .sendVerificationOtp({ email: email.trim(), type: "sign-in" })
+      .catch(() => ({ error: {} }));
     setBusy(false);
     if (err) return setError(messageFor(err));
+    if (wrong.current.email !== email.trim() || wrong.current.tries >= TRIES)
+      wrong.current = { email: email.trim(), tries: 0 };
     setDigits(empty());
     setStep("code");
     setResendIn(RESEND_SECONDS);
+    rememberPending(email.trim());
+  }
+
+  function changeEmail() {
+    rememberPending(null);
+    setError(null);
+    setStep("email");
   }
 
   async function verify(code: string) {
     setStep("checking");
     setError(null);
-    const { error: err } = await authClient.signIn.emailOtp({ email, otp: code });
+    const { error: err } = await authClient.signIn
+      .emailOtp({ email: email.trim(), otp: code })
+      .catch(() => ({ error: {} }));
     if (err) {
-      setStep("code");
-      setError(messageFor(err));
+      // The code was right but no account may be made now: it will not work again, so start over.
+      const paused = "code" in err && REFUSED.has(String(err.code));
+      if (paused) rememberPending(null);
+      setStep(paused ? "email" : "code");
+      const refused = "code" in err ? err.code : null;
+      if (refused === "INVALID_OTP") wrong.current.tries += 1;
+      else if (refused) wrong.current.tries = 0;
+      setError(messageFor(err, wrong.current.tries));
       setDigits(empty());
       setShake((n) => n + 1);
       return;
     }
     setStep("done");
+    rememberPending(null);
     // A full page load on purpose: the server reads the new session cookie and redirects.
+    // The short wait lets the ring close: the person sees that the code was right.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign(continueUrl);
+    setTimeout(() => window.location.assign(continueUrl), 550);
   }
 
   function onDigits(nextDigits: string[]) {
@@ -118,55 +245,74 @@ export function SignInFlow({
 
   if (step === "checking" || step === "done") {
     return (
-      <div className="connect-step flex min-h-64 items-center">
-        <LogoLoader
-          label={step === "checking" ? "Checking your code" : "Signing you in"}
-          className="items-start"
-        />
+      <div data-auth-step={step} className="connect-step flex min-h-72 items-center">
+        {/* The ring beside it is what moves: one thing at a time. */}
+        <p role="status" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
+          {step === "checking" ? "Checking your code" : "Signing you in"}
+        </p>
       </div>
     );
   }
 
   if (step === "code") {
     return (
-      <div className="connect-step space-y-6">
-        <button
-          type="button"
-          onClick={() => setStep("email")}
-          className="text-sm text-text-2 hover:text-text"
-        >
-          ← Back
-        </button>
+      <div data-auth-step="code" className="connect-step space-y-6">
         <StepHeading ref={heading} title="Check your email">
-          Enter the code we sent to <b className="font-semibold text-text">{email}</b>
+          Enter the 6-digit code we sent to{" "}
+          <b className="font-semibold wrap-anywhere text-text">{email}</b>{" "}
+          <button type="button" className="font-medium text-accent underline" onClick={changeEmail}>
+            Change
+          </button>
         </StepHeading>
-        <CodeInput digits={digits} onChange={onDigits} invalid={Boolean(error)} shakeKey={shake} />
-        <p role="alert" className="min-h-5 text-sm text-danger">
-          {error}
-        </p>
-        <FinePrint>
-          <button
-            type="button"
-            disabled={resendIn > 0 || busy}
-            onClick={() => void sendCode()}
-            className="font-medium text-accent underline disabled:text-muted disabled:no-underline"
+        <div>
+          <CodeInput
+            digits={digits}
+            onChange={onDigits}
+            invalid={Boolean(error)}
+            shakeKey={shake}
+          />
+          <p role="alert" className="mt-3 text-danger empty:hidden">
+            {error}
+          </p>
+        </div>
+        {inbox ? (
+          <a
+            href={inbox.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full")}
           >
-            Resend code
-          </button>
-          {resendIn > 0 ? <span aria-live="off"> in {resendIn}s</span> : null}
-          {" · "}
-          <button type="button" className="text-accent underline" onClick={() => setStep("email")}>
-            Use a different email
-          </button>
+            {inbox.label}
+          </a>
+        ) : null}
+        <FinePrint>
+          No email? Look in your spam folder, or{" "}
+          {resendIn > 0 ? (
+            <span>
+              ask for a new code in <span className="tabular-nums">{resendIn}</span> seconds.
+            </span>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void sendCode()}
+              className="font-medium text-accent underline"
+            >
+              send a new code
+            </button>
+          )}
         </FinePrint>
       </div>
     );
   }
 
   return (
-    <div className="connect-step space-y-6">
+    <div data-auth-step="email" className="connect-step space-y-6">
       <StepHeading ref={heading} title={copy.title}>
-        {copy.intro}
+        {toMeet
+          ? "You need one to start a meeting. Your guests do not: they just open your link."
+          : (purposeOf(next) ??
+            (invited ? "Use the email address you were invited at." : copy.intro))}
       </StepHeading>
       {googleEnabled ? (
         <>
@@ -178,6 +324,7 @@ export function SignInFlow({
               void authClient.signIn.social({
                 provider: "google",
                 callbackURL: continueUrl,
+                errorCallbackURL: `/${mode}${nextQuery}`,
                 newUserCallbackURL: `/welcome${nextQuery}`,
               })
             }
@@ -192,6 +339,7 @@ export function SignInFlow({
       ) : null}
       <form
         className="space-y-4"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void sendCode();
@@ -199,29 +347,54 @@ export function SignInFlow({
       >
         <Field label="Email" htmlFor="email">
           <TextInput
+            ref={emailInput}
             id="email"
             type="email"
+            inputMode="email"
             autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
             required
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError(null);
+            }}
+            aria-invalid={error ? true : undefined}
+            aria-describedby="email-error"
+            placeholder="name@example.com"
           />
         </Field>
-        <p role="alert" className="min-h-0 text-sm text-danger empty:hidden">
+        {suggestion ? (
+          <button
+            type="button"
+            onClick={() => setEmail(suggestion)}
+            className="flex min-h-11 w-full items-center gap-2 rounded-md bg-warning-subtle px-3 py-2 text-left"
+          >
+            <span>
+              Did you mean <b className="font-semibold">{suggestion}</b>?
+            </span>
+          </button>
+        ) : null}
+        <p id="email-error" role="alert" className="text-danger empty:hidden">
           {error}
         </p>
         <Button
           type="submit"
           size="lg"
           className="w-full"
-          disabled={busy || !/^\S+@\S+\.\S+$/.test(email)}
+          aria-disabled={busy}
+          onClick={(e) => {
+            if (busy) e.preventDefault();
+          }}
         >
           {copy.submit}
+          {busy ? <span className="sr-only"> (sending your code)</span> : null}
+          <AppIcon name="chevronRight" size={18} className="-mr-1" />
         </Button>
       </form>
       <FinePrint>{copy.note}</FinePrint>
-      <p className="border-t border-border pt-5 text-text-2">
+      <p className="text-text-2">
         {copy.question}{" "}
         <Link
           href={next === "/home" ? copy.otherPath : `${copy.otherPath}${nextQuery}`}

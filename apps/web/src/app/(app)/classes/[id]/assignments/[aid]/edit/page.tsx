@@ -18,7 +18,7 @@ export default async function EditAssignmentPage({
   const { user } = await requireActiveUser();
   const { id, aid } = await params;
   const view = await classFor(id, user.id, "create_assignment");
-  const a = view ? await assignmentInClass(aid, id) : null;
+  const a = view ? await assignmentInClass(aid, id, view.role) : null;
   if (!a) notFound();
   const timeZone = user.timeZone ?? "UTC";
   const due = a.dueAt ? utcToZoned(a.dueAt, timeZone) : null;
@@ -30,7 +30,7 @@ export default async function EditAssignmentPage({
             Back to the assignment
           </Link>
         </p>
-        <h2 id="edit-h" className="text-lg font-semibold">
+        <h2 id="edit-h" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
           Edit assignment
         </h2>
         <AssignmentForm
@@ -48,7 +48,7 @@ export default async function EditAssignmentPage({
         />
       </section>
       <section aria-labelledby="del-h" className="space-y-3 border-t border-border-subtle pt-6">
-        <h2 id="del-h" className="text-base font-semibold">
+        <h2 id="del-h" className="text-lg font-semibold tracking-tight">
           Delete assignment
         </h2>
         <DeleteAssignmentForm action={deleteAssignmentAction.bind(null, id, aid)} />

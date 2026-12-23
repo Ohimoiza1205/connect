@@ -5,39 +5,46 @@ Architecture and product decision records. Newest decisions take precedence over
 ## Accepted
 
 ### D-001 Documentation-first Phase 00
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner instruction)
 - **Decision:** Phase 00 produces documentation only. No application code, dependencies, services or deployments.
 - **Consequence:** Implementation starts in Phase 03.
 
 ### D-002 One application, four product areas
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner instruction)
 - **Decision:** Meet, Classroom, Whiteboard and Admin share one account system, navigation, file store and calendar.
 
 ### D-003 No subscription feature restrictions
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner instruction)
 - **Decision:** No paid tiers gate features. Published fair-use limits protect infrastructure and apply equally to all.
 
 ### D-004 Admin has no access to private content
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner instruction)
 - **Decision:** Admin console exposes operational metadata only. Reported content attached to abuse reports is the documented exception.
 
 ### D-005 Context-based product roles
+
 - **Date:** 2026-12-20
 - **Status:** Proposed
 - **Decision:** No "teacher account" type. Roles are per meeting, class and board. Staff roles are separate.
 - **Why:** Matches real use (a teacher is also a participant in other meetings) and keeps the account model simple.
 
 ### D-006 Modular monolith
+
 - **Date:** 2026-12-20
 - **Status:** Proposed
 - **Decision:** One Next.js application with domain modules, plus LiveKit, a Yjs collaboration server and a background worker as separate runtimes. No microservices initially.
 - **Why:** Small team, simpler operations, clear extraction seams later. See `ARCHITECTURE.md`.
 
 ### D-007 Better Auth instead of Auth.js
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (re-verified in Phase 03: Better Auth 1.7 is current, has email OTP, passkeys, two-factor and admin plugins; adopted in Phase 05)
 - **Context:** Auth.js became part of Better Auth in 2025 and is now in maintenance mode, with Better Auth as the recommended path. Connect needs MFA, passkeys, session management and admin capabilities.
@@ -45,22 +52,26 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequence:** Re-verify library status and features in Phase 03 before adopting.
 
 ### D-008 Excalidraw plus Yjs, subject to spike
+
 - **Date:** 2026-12-20
 - **Status:** Superseded by D-017 after the Phase 03 spike
 - **Decision:** Start with Excalidraw (MIT) and Yjs. Run a Phase 03 spike on stylus quality, PDF annotation and the community Yjs binding. Fallbacks: custom canvas with perfect-freehand on Yjs, or tldraw (commercial licence).
 
 ### D-009 Managed-first hosting for beta
+
 - **Date:** 2026-12-20
 - **Status:** Proposed
 - **Decision:** Managed Postgres, Redis, storage and (initially) LiveKit Cloud; all components containerised so self-hosting is a configuration change.
 
 ### D-010 Keep the name "Connect"
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner decision)
 - **Decision:** Keep "Connect" as the working name. Phase 01 records the trademark and domain risk and proposes a distinctive domain and wordmark so the brand can still be protected.
 - **Consequence:** Before any commercial launch, the owner should still run a formal trademark search; the generic name may be hard to register on its own.
 
 ### D-011 Free first, built on free tiers (resolves D-OPEN-02 and D-OPEN-09)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner decision)
 - **Context:** The owner is not building Connect to maximise profit. The first real user is the owner's father and a small circle of family and students.
@@ -71,6 +82,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequences:** Architecture choices must fit free-tier limits (see `INFRASTRUCTURE.md`). Self-hosting LiveKit on a free or very low cost VM, or LiveKit Cloud's free allowance, becomes a key Phase 03 and Phase 08 question. Cost dashboards and free-tier usage alerts matter from the start.
 
 ### D-012 Minimum age 12 (resolves D-OPEN-06)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner decision), with legal follow-up required
 - **Decision:** Users aged 12 and over may have accounts.
@@ -82,23 +94,27 @@ Architecture and product decision records. Newest decisions take precedence over
   - Until these are built and legally reviewed (Phase 16), private beta accounts are limited to the owner's invited users, and any under-13 user joins only with a parent setting up or approving the account.
 
 ### D-013 Private GitHub repository plus local clone (resolves D-OPEN-13)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner decision)
 - **Decision:** Source lives in a private GitHub repository under the owner's account. The owner clones it to their Windows computer, Claude Code works from the local copy, and changes are pushed to GitHub.
 
 ### D-014 Logo A (Ring), blue accent, Inter
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner chose logo A; palette and type adopted as defaults)
 - **Decision:** The Ring mark with the lowercase "connect" wordmark is the Connect logo. Accent #1D5BD6, Inter for interface text. Phase 01 is closed.
 - **Consequence:** Domain purchase is still open (D-OPEN-15); Connect stays on a free hosting subdomain until the owner decides.
 
 ### D-015 Design system basics
+
 - **Date:** 2026-12-20
 - **Status:** Proposed (Phase 02, awaiting owner review)
 - **Decision:** Lists and sections instead of cards; Lucide icons (ISC, free); meetings use the dark theme by default with whiteboards on a light canvas; whiteboard toolbar at the top on desktop and at the bottom on tablets and phones; parent consent step in sign up for under-13 users.
 - **Consequence:** Phase 03 sets these up as the Tailwind theme and restyled shadcn/ui components, using `design/tokens.json`.
 
 ### D-016 Seamless, passwordless sign-in and motion
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner direction after Phase 02 review, based on two reference videos of polished mobile sign-in flows)
 - **What the owner liked:** a sign-in sheet rising over a brand area; soft, roomy inputs; a 6-box verification code that moves to the next box by itself; a branded "checking" animation; a friendly retry ("That code isn't right"); a clear success moment; and a smooth hand-off into a personal greeting on Home.
@@ -113,6 +129,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequence:** Phase 05 uses Better Auth's email OTP plugin plus Google, then passkeys. Email deliverability becomes critical (free tier email provider with good reputation). Prototype: `design/prototype/signup.html`.
 
 ### D-017 Whiteboard: Excalidraw plus Yjs, own sync binding (resolves D-OPEN-04)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (Phase 03 spike, see `spikes/whiteboard/README.md`), pending the owner's stylus test
 - **Findings:** Excalidraw 0.18.1 runs on React 19.3; two-way Yjs sync of ink, shapes and moves works; pen pressure is stored per point; no outside requests while drawing. The community binding y-excalidraw (MIT) works but is unmaintained since December 2024 and declares Excalidraw 0.17 only. Excalidraw pulls in Mermaid, which brings 9 high audit findings. PDF import is not built in.
@@ -120,6 +137,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Fallback:** If the owner finds the stylus feel poor, build our own ink layer with perfect-freehand (MIT) on the same Yjs document. tldraw stays out because it needs a commercial licence (conflicts with D-011).
 
 ### D-018 Phase 03 stack and versions
+
 - **Date:** 2026-12-20
 - **Status:** Accepted
 - **Decision:**
@@ -135,12 +153,14 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added and why:** next, react, react-dom (app framework); tailwindcss and @tailwindcss/postcss (styling with tokens); class-variance-authority, clsx, tailwind-merge (component variants); zod (validation); @fontsource-variable/inter and jetbrains-mono (self-hosted fonts); typescript, @types/* (types); eslint, eslint-config-next, prettier (code quality); vitest (unit tests); @playwright/test, @axe-core/playwright (end-to-end and accessibility tests). The whiteboard spike has its own isolated dependencies in `spikes/whiteboard` that are not part of the app.
 
 ### D-019 Content Security Policy now, nonces in Phase 05
+
 - **Date:** 2026-12-20
 - **Status:** Accepted
 - **Decision:** Ship strict security headers from day one (CSP with `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, HSTS in production, COOP, Permissions-Policy limiting camera, microphone and screen share to our own origin). Scripts currently allow `'unsafe-inline'` because the holding page has no user content and Next.js needs inline bootstrap scripts. In Phase 05, before any user data or sign-in exists, switch to per-request nonces with `'strict-dynamic'` through the Next.js proxy.
 - **Consequence:** A Phase 05 exit criterion: no `'unsafe-inline'` in `script-src`.
 
 ### D-020 Public website approach (Phase 04)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted, pending owner review
 - **Decision:**
@@ -155,6 +175,7 @@ Architecture and product decision records. Newest decisions take precedence over
   - Nothing is deployed (CLAUDE.md rule 7). Hosting choice remains D-OPEN-08.
 
 ### D-021 Every page rendered per request, with nonce CSP (amends D-018 and D-019)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted
 - **Context:** D-019 required removing `'unsafe-inline'` from `script-src` before sign-in exists. Nonces only work when each page is rendered per request. Next.js cache components and partial prefetching (D-018) prerender static shells that cannot carry a per-request nonce. Next's experimental `sri` option was tried: it hashes the bundled script files but not Next's inline bootstrap scripts (16 CSP violations, pages did not hydrate).
@@ -162,6 +183,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequence:** Slightly more server work per page view, which is fine at our scale. Revisit if Next.js adds nonce support to prerendered shells.
 
 ### D-022 Accounts and sign-in (Phase 05)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted, pending owner review
 - **Decision:**
@@ -177,6 +199,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Deferred:** optional password (ACC-04), MFA and passkeys (ACC-07), avatar upload, data export (ACC-09).
 
 ### D-023 Connect Admin (Phase 06)
+
 - **Date:** 2026-12-20
 - **Status:** Accepted, pending owner review
 - **Context:** The owner chose to keep the roadmap order (admin console before a meeting slice), which answers D-OPEN-10.
@@ -196,12 +219,14 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added and why:** qrcode 1.5.4 and @types/qrcode (QR code for setting up the authenticator app, rendered as SVG on the server).
 
 ### D-024 Connect Admin is owner-only
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner: "just let it be limited to me only")
 - **Decision:** Only the owner uses Connect Admin. Inviting other staff is switched off (`STAFF_INVITES_ENABLED = false` in `src/server/admin/constants.ts`): the Staff page shows no invite form and the server action refuses. The first owner is still created with `npm run admin:invite-owner`, which refuses when an owner exists. The six-role system stays in the code and its tests stay, so switching staff back on later is a one-line change plus a new decision record.
 - **Consequence:** If the owner loses their authenticator, recovery is through the setup script with `--force` on a machine with database access. A self-service portal for schools or families to manage their own people is a separate, later idea (around the Classroom phases), not part of Admin.
 
 ### D-025 How people meet: links, direct calls, lobby, plain UI
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner asked Claude to decide: "I need you to decide... I need an actual realistic industry standard ui")
 - **Decision:**
@@ -213,6 +238,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequence:** The ideas page options are withdrawn. "Organization" membership needs a model before the lobby rule can use it; until then, "invited" and "signed in with an account" stand in for it. Direct calls (MEET-09) need presence and ringing, planned for Phase 08.
 
 ### D-026 Feature tips and background effects
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner asked for pop-up tips with "OK" and "don't show again", and for background blur and backgrounds like Meet and Zoom)
 - **Decision:**
@@ -221,6 +247,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Consequence:** Tips need a small catalogue and a per-account "seen" list (Phase 07 for app tips, Phase 08 for call tips). Background effects need a device performance check: on slow devices Connect offers blur only, or turns effects off with a plain message.
 
 ### D-027 Phase 07 meetings: links, invitations and what waits for Phase 08
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner: "Build... make every good engineering decision")
 - **Decision:**
@@ -234,6 +261,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies:** none added.
 
 ### D-028 Phase 08: video calls on LiveKit
+
 - **Date:** 2026-12-20
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -248,6 +276,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** `livekit-client` 2.26.3 (browser media), `livekit-server-sdk` 2.21.0 (tokens and host controls), `@livekit/track-processors` 0.9.1 (background effects; brings `@mediapipe/tasks-vision`). All Apache 2.0.
 
 ### D-029 Phase 09: whiteboards
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -263,6 +292,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** `@excalidraw/excalidraw` 0.18.1 (MIT), `yjs` 13.6.33 and `y-protocols` 1.0.7 (MIT), `@hocuspocus/provider` and `@hocuspocus/server` 4.11.0 (MIT), `fractional-indexing` 3.2.0 (CC0, same version Excalidraw uses), `pdfjs-dist` 6.5.438 (Apache 2.0), `pg` 8.23.1 (MIT, sync server database access). Test only: `ws` 8.23.4, `@types/pg`, `@types/ws`.
 
 ### D-030 Phase 10: screen sharing and annotations
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -274,6 +304,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-031 Phase 11: classrooms
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -288,6 +319,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-032 Phase 12: assignments, submissions and grading
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -300,6 +332,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-033 Phase 13: messages, notifications, calendar and ringing calls
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -312,6 +345,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-034 Phase 14: co-hosts, participant permissions, breakout rooms, noise suppression, E2EE
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated)
 - **Decision:**
@@ -324,6 +358,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-035 Phase 15: recording on the device, recording notices, on-device captions
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated). Legal wording pending review.
 - **Decision:**
@@ -336,6 +371,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-036 Phase 16: data download, erasure, retention, policy changes
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated). Retention periods and policy wording pending legal review.
 - **Decision:**
@@ -348,6 +384,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-037 Website: expressive landing page, live product film and a playful 404
+
 - **Date:** 2026-12-21
 - **Status:** Superseded by D-041, except the 404 idea (point 5), which stays with a light look
 - **Decision:**
@@ -360,6 +397,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** `@fontsource/instrument-serif` 5.3.1 (OFL-1.1), self-hosted serif italic for display words.
 
 ### D-038 Phase 17: monitoring, alerts and operations inside Connect
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated).
 - **Decision:**
@@ -374,6 +412,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-039 Phase 18: testing, performance and accessibility checks
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "Build it all", engineering calls delegated).
 - **Decision:**
@@ -387,6 +426,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none.
 
 ### D-040 Phase 19 prep: hosting plan and deploy setup (nothing deployed)
+
 - **Date:** 2026-12-21
 - **Status:** Proposed. The owner chose "Prepare a hosting plan first"; deployment waits for the owner's go-ahead.
 - **Decision:**
@@ -398,6 +438,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Dependencies added:** none (Caddy and Postgres are container images used only on the server). Two security overrides in the root `package.json`: `katex` 0.18.11 (GHSA-238p-pmpm-9mq7, pulled in by Excalidraw's Mermaid import) and `mysql2` 3.27.0 (GHSA-f763-mv98-7rv9, pulled in by Prisma and Better Auth, unused because Connect runs on Postgres). Both advisories were published after Phase 18; same-major patch versions, board tests pass.
 
 ### D-041 Website: a light, structured company site with product pictures
+
 - **Date:** 2026-12-21
 - **Status:** Accepted (owner: "I don't like the dark background ... it looks AI ... too much text ... get this thing looking like an actual company and a product that we can present as a Zoom competitor")
 - **Decision:**
@@ -428,16 +469,455 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Decision:** `/sign-up` ("Create your account") and `/sign-in` ("Sign in to Connect") are separate screens that link to each other. The website's "Start free" and "Start a meeting" open sign-up. Underneath, the emailed code flow from D-016 is unchanged: either screen works for any email, and neither says whether an email already has an account. New people now also return to the page they came for after the welcome step.
 - **Dependencies:** none added.
 
+### D-044 Website: one lesson, all the way through
+
+- **Date:** 2026-12-23. **Status:** accepted (owner: "invent something genuinely original ... anything that feels static, generic, or AI-generated is unacceptable", with full authority for the night and a request that big decisions be debated by several agents first).
+- **Context:** a designer, a critic and a front-end architect reviewed the D-042 site separately. The designer and the critic asked for the same thing without seeing each other's work: stop listing features and let one thing the visitor makes travel through the product. A second round then attacked the proposal and checked every claim against the code. Notes in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. The home page is one playable lesson. The visitor shades a quarter of a hand-drawn circle in a sample call; the same drawing is then the saved board, the homework that is turned in, and the work a teacher comments on, and at the end they can save it as a picture. On wide screens this happens on one stage that never leaves the screen (`components/site/lesson`); on phones, and without JavaScript, each step has its own picture.
+  2. Every visible control works. Nothing on the page looks like a button without being one.
+  3. Three conversations around the same circle (Family, Team, Class) so the page is not only about schools. Family comes first.
+  4. After the lesson: both sides of the lobby, played by the visitor; the terms in large plain words, including what is not finished; and the visitor's drawing. Removed: the sample gallery call, the scroll story, the demo grid, the audience cards, the wall of people and the small blue labels above headings.
+  5. Blue means "you" on these pages: actions and whatever the visitor draws. Handwriting (Excalifont) appears only where a person wrote something.
+  6. No camera on the website. Asking there could leave the camera blocked for the whole address, including the visitor's first real call.
+  7. The Features page has four samples to try (captions, rooms, a drawing pad, marking homework) and lists only what is built. Its limits now say what the app enforces (20 MB per file, 500 MB per person) and which numbers are goals. The website no longer mentions emoji reactions or filtering barking, which Connect does not do.
+  8. Link previews, `robots.txt`, `sitemap.xml`, a web manifest and a canonical address per page.
+- **Replaces:** points 3 and 5 of D-042. Real people, self-hosted clips, one pause switch and the motion rules stay.
+
+### D-045 The signed-in app: a place in the day, people with faces, light by default
+
+- **Date:** 2026-12-23
+- **Status:** Accepted (autonomous round requested by the owner; argued by several reviewers, see `AUTONOMOUS_LOG.md`). Changes the Home rules of `DESIGN_PRINCIPLES.md` and part of D-016, D-018 and D-031.
+- **Decision:**
+  - A sidebar with icons on computers and five tabs on phones (Home, Messages, Classes, Meetings, More). Boards are called Whiteboards everywhere.
+  - Home shows the next thing, what needs the person, and today as a line with a gap for each meeting and a dot for "now". No greeting. New people get three plain ways in.
+  - People and classes have a colour made from their id, used for avatars, class tiles and the calendar. There are no profile pictures to moderate.
+  - Light for everyone. Dark, or the same as the device, is a choice in Settings, Appearance, kept in a cookie on that device.
+  - One request every few seconds (`/api/me/pulse`) carries unread counts, new messages and incoming calls. It replaces the separate call polling.
+  - Messages: list and conversation side by side, live. A message counts as read when the conversation is on screen in a visible tab.
+  - Calendar: a week of hours on wide screens and a list of days on phones.
+  - People can be invited to a meeting by name. The host never sees their address (`meeting_invite.byName`). Each calendar file names only the person it is for.
+  - When a host ends a meeting, attendees with an account are kept in the state "ended" (no way back in). They can look back at the meeting and keep a copy of its whiteboard, following the owner's export setting. Students can hand in such a copy.
+- **Privacy:** no new personal data is collected. The host is no longer told whether an invited address has an account, and starting a conversation by email gives one answer for every address that cannot be reached.
+- **Consequence:** no new dependency. Migration `20261223090000_invite_by_name`.
+
+### D-046 Security hardening: limits, live access and account states
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate: "Harden everything like production software at scale"). The debate behind it is in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. Limits live in Postgres (`rate_bucket`, `src/server/rate.ts`): one statement counts and decides, so parallel requests and restarts cannot get around them. This replaces the in-memory limiter and the email send log. Keys hold hashes, never an address.
+  2. The visitor's address is read from the right of `X-Forwarded-For`, past our own proxies (`TRUSTED_PROXY_COUNT`, default 1).
+  3. Better Auth is reached through a list of the endpoints Connect uses; everything else answers 404. Asking for a code again sends the same code while it lasts (stored encrypted instead of hashed for that reason).
+  4. Meeting roles are derived on every request (`effectiveRole`) from the host and the class. The only stored role is a co-host the host picked.
+  5. Taking access away also ends live connections (`src/server/calls/live.ts`, `src/server/account-state.ts`), and a check every minute compares real connections with the database: calls in the jobs tick, whiteboards by the sync server asking `/api/internal/board-access` (signed). LiveKit can also call `/api/livekit/webhook` to have it checked the moment someone connects.
+  6. Lifting a pause returns a 12-year-old without a parent's approval to waiting. A deletion started by staff can be stopped only by staff.
+  7. A whiteboard handed in as homework is read-only for everyone until the student takes the work back, leaves the class or the class is archived.
+  8. A browser that has signed in as someone before carries a signed mark (`connect_known`, 180 days, essential cookie) that gives it its own allowance of codes. It signs nobody in.
+  9. Board owners see the names of people who opened their link, no longer their email addresses.
+- **Not done, and why:** hash-chained audit log, Admin recovery codes, rotating call rooms (see the log). Passkeys wait for a permanent domain, because they are bound to it.
+- **Later the same day:** on upright phones only the call's board is pinned while the steps scroll. The visitor can keep the drawing as their first whiteboard: held in the tab (sessionStorage) for one hour after they choose it, confirmed after sign-in at `/boards/keep`, checked by a strict schema (`lib/kept-drawing.ts`) and rebuilt on the server as editable elements (`server/boards/kept-drawing.ts`).
+- **Dependencies:** none added.
+
+### D-048 Reliability: email outbox, isolated jobs, tested backups, visible errors
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. All email except sign-in codes goes through a table (`email_job`, `src/server/email`): saved first, sent a moment later, retried after 1, 3, 10, 30 and then every 60 minutes until it is too late to be useful. Payloads are encrypted and erased when sent. No queue service: Postgres with `SKIP LOCKED` does it on one server.
+  2. Sign-in codes are sent directly, because someone is waiting. With `EMAIL_DAILY_LIMIT` set (450 for Gmail), a fifth of any 24 hours is kept for them, counted from what was really sent.
+  3. Every background job runs and is recorded on its own. A failed hourly, daily or reminder job gives its turn back and is tried again.
+  4. Backups use the custom `pg_dump` format without a pipe (a failed dump used to look like a good one), keep the last 14 good copies, and once a week the newest is restored into an empty database. Results are written to `job_run`; late or broken backups raise a critical alert.
+  5. Unexpected server errors are logged with the route file and a code, counted per hour in `error_count`, and shown to people as a page with "Try again" and that code. Never the address or the message, which can hold private text.
+  6. The production setup limits memory and log size, drops Linux capabilities, gives the whiteboard server and worker only the settings they need, stops cleanly, and keeps `/api/internal` and `/api/jobs` off the internet.
+- **Dependencies:** none added.
+
+### D-047 App round 2: meetings that remember, work that saves itself, search
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. Meetings keep a plan, notes and to-dos for each day they take place (`meeting_day`, `meeting_note`, `meeting_todo`, `src/server/meetings/notebook.ts`). People with an account read them if they are the host, were invited, belong to the class (from the day they joined) or were there (those days only). Guests see nothing. With chat turned off, only hosts write.
+  2. Only hosts give to-dos to others, and only to people they could also message (same rule as COM-03, so an adult cannot reach a child they share no class with). The person can say no. To-dos show on Home.
+  3. Notes are kept for 12 months, are in the data download, and are erased with their writer. Privacy policy draft 0.14 asks people to agree again.
+  4. Student answers and grades save themselves. Teachers cannot see text, files or boards of work that was not turned in, on any page or address.
+  5. Search covers a person's own meetings, classes, work, whiteboards and people they already know, their own conversations, and settings. Other people's email addresses are never searched or shown, and queries are not kept. A line that names a time becomes a planned meeting, with rules that run in the browser.
+  6. AI summaries of meetings are not built: they cost money and would store speech.
+- **Dependencies:** none added.
+
+### D-049 App round 3: words are never lost, one press to call, classes that say when they meet
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. Answers, grades with feedback, and meeting plans go through `Draft` (`src/lib/draft.ts`, `useDraft`). A save names the version it started from (`src/server/stamp.ts`), and the server refuses to write over a newer one. Unsaved words stay in the tab (`sessionStorage`) under the account's id and are cleared on signing out.
+  2. The days a person was in a meeting are kept (`meeting_visit`, 12 months), because they decide which days' notes that person can read. They are in the data download. No times and no durations.
+  3. Calling someone takes one press, and the caller is in the call while it rings. The person called can decline, answer with voice only, or answer. No button takes the keyboard. People under 18 have no call button on Home.
+  4. A class meeting tells its students by a notification and on Home while it is on (`src/server/classes/live.ts`), never by email.
+  5. Whiteboard lists show a picture drawn on request (`src/server/boards/picture.ts`): plain shapes, no scripts or addresses, boards up to 1.5 MB, one at a time. Nothing is stored.
+  6. Lists never use Prisma's `_count` on relations, which counts the whole table. Use `groupBy` for the rows on the page.
+- **Dependencies:** none added.
+
+### D-050 Admin starts with what needs the owner
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`. Replaces the overview of D-023 and the feature flags page.
+- **Decision:**
+  1. The first page ("Today") lists what needs a person, most urgent first, with what to do. Below it: the last 24 hours of each service, with gaps where nothing was checked, and what happened since the last visit. Totals are on Usage.
+  2. Reports are cases, one for each person reported. Staff decide where they read, with a reason, and can take a decision back. Reports survive the deletion of either account, for the 24 months in the Privacy Policy.
+  3. "Pause features" (`brake`, `src/server/brakes.ts`) stops new accounts, or guests in meetings, for everyone. Existing accounts are not affected.
+  4. A meeting ended by staff stays shut for 24 hours (`meeting.closedUntil`).
+  5. A staff action that cannot be written to the audit log does not happen (`auditFirst`). Opening the people list, the reports or the live calls is logged once in 15 minutes.
+  6. Staff see only the last part of a meeting code, because the whole code opens the meeting.
+  7. The feature flags page is removed because nothing used it. `flags.ts` and its tables stay for the first feature that needs one.
+- **Dependencies:** none added.
+
+### D-051 App round 4: a bad moment never costs anyone their words
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. Forms go through `ActionForm`, `OnceForm` or `steady` (`apps/web/src/lib/steady.ts`): a failed action becomes a message, nothing typed is cleared, and a second press within 700 ms is ignored.
+  2. A teacher sees schoolwork only while it is turned in or returned (`mayTeacherSee`). Returning checks that the page showed the newest version of the work.
+  3. Two people calling each other at once join one call. After a missed or declined call the caller can send a typed note as a direct message, for one hour. No handwriting, because it cannot be moderated.
+  4. "Where you left off" shows a meeting's whiteboard to its host only.
+  5. Access to copy a meeting's whiteboard ends six hours after the person was let in.
+- **Dependencies:** none added.
+
+### D-052 Limits that hold when everything arrives at once
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Findings in `AUTONOMOUS_LOG.md`, round 4.
+- **Decision:**
+  1. A person's file space (500 MB) is checked and used in one step, with a lock for each person. Four files at a time for each person. Uploads go only through `receiveUpload` (`src/server/classes/upload.ts`). Files that belong to nothing are removed after a day (`src/server/privacy/retention.ts`).
+  2. "Download my data" is sent in pieces: one file in memory at a time. The limit of one in 10 minutes is counted before the work starts.
+  3. The zero character, which Postgres refuses, is dropped from everything on its way to the database (`src/server/clean.ts`), in one place instead of in every form.
+  4. New reports are emailed to Admin owners and administrators: ones to read first at most once an hour, others once a day. The email never says who or what.
+- **Dependencies:** none added.
+
+### D-054 A restore is one script, practised by a test
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Context:** Backups were made and tested, but bringing one back was a page of hand-typed commands. Practising it showed what those commands forgot: accounts erased since the backup came back, a half-loaded backup could have been put in use, and nothing said that `deploy/.env` is in no backup, although the owner's authenticator cannot be read without it.
+- **Decision:** `deploy/restore.sh` (list, load, switch, undo, clean) loads next to the current database and swaps both names at once. Content goes back to the backup; decisions do not: erasures, pauses, parents' answers, sign-outs, blocks, reports, removals, staff, paused features, unsubscribes and the audit log are read from the database that is replaced. A table that cannot be read is named and handled on the safe side (no sessions, no open Admin invitations). `switch --as-is` leaves all of this out, for a restore that must reverse a decision. `e2e/restore.spec.ts` runs the real script on every change. Runbooks cover a lost server (10) and a lost authenticator (11). An authenticator that cannot be read is refused like a wrong code and logged as `authenticator_unreadable`.
+- **Rejected:** Copying whole tables both ways (it would bring back the damage a restore is meant to repair), and point-in-time recovery with archived logs (more to run and to go wrong on one server; worth another look with a hosted database).
+- **Consequence:** A new table that stores a decision about safety or access must be added to `WANTED` in the script. A restore keeps a second copy until `clean`, and needs room for it. Backups that leave the server should be encrypted (rclone `crypt`), which the owner sets up.
+
+### D-055 App round 5: true calls, large text, and the lesson's whiteboard as a picture
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. A teacher can give the class a picture of what was drawn in a class meeting: a PNG made in their browser from the picture they see, stored as an ordinary class file. Never a copy of the board, because a copy keeps what was erased. `Board.sharedAt` holds the change that was last shared or put away. Code in `src/server/classes/lesson.ts` and `src/components/classes/share-lesson.tsx`.
+  2. Whether a meeting's whiteboard is open is kept in the room's data at the media server, written only by our server, so it survives people leaving and coming back.
+  3. Hands from breakout rooms go through our server to the hosts. In the main room they still go from person to person.
+  4. Sizes are in rem. Layouts for large text use the `tight:` variant (`globals.css`), which measures the width in the reader's own letters.
+  5. Deleting something for other people asks first (`ConfirmDelete`). `KeepPlace` keeps the focus near where it was when its element disappears.
+- **Dependencies:** none added.
+
+### D-059 App round 6: call alerts, calls in Messages, plain settings
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. Call alerts by Web Push for direct calls to adults, opt in on each device. Code in `src/server/push`, `public/sw.js`, `src/lib/call-alerts.ts`. Off until `PUSH_PUBLIC_KEY` and `PUSH_PRIVATE_KEY` are set (`npm run push:keys -w @connect/web`).
+  2. The server posts only to the push services of Google, Mozilla, Apple and Microsoft (`endpoint.ts`). A device belongs to one sign-in and goes with it. At most 3 alerts in 10 minutes and 10 a day from one person to another. The caller is never told.
+  3. The words never promise ringing or delivery. The missed-call email is now on unless turned off.
+  4. The service worker only shows alerts. It has no fetch handler and keeps nothing.
+  5. Calls are part of a conversation: `Conversation.lastCallAt`, read together with the messages.
+  6. Text size is a cookie on the device, like light and dark.
+- **Consequences:** the draft privacy policy (0.18 on the joined branch) names the push services, and everyone is asked to agree again. Counsel has to say whether they are sub-processors. Under-18s stay out until the DPIA covers it.
+- **Dependencies:** none added.
+
+### D-064 App round 7: the call on every screen, work given out when it is ready, marks on the page
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. An assignment exists before the class sees it: `Assignment.publishedAt` is null until "Assign". Every list, search, reminder and notice for students asks for it.
+  2. Teachers write on handed-in files and whiteboards in a layer of its own (`WorkMark`, `src/lib/marks.ts`, `src/server/assignments/marks.ts`). `draft` is the teachers' and is never selected for a student or an export. "Return" copies it to `returned` in the same step as the grade. Marks on a whiteboard belong to the version they were made on.
+  3. PDFs are drawn in the browser by the pdf.js that is already here, in a worker of its own, with limits on pages, pixels and time.
+  4. A whiteboard is shared with one person by name (`BoardMember.direct`), with a message in the conversation.
+  5. While only the hosts draw in a meeting, one person can be given the pen (`MeetingAttendee.drawAllowed`). It ends with the session, and with any change of "Everyone can draw".
+- **Rejected:** changing the student's file, red ink, a grade counted from ticks, seeing marks before they are returned.
+- **Consequences:** migrations `20261223220000_assign_later_and_marks` and `20261223221000_draw_allowed`, both only add. The version before gives an assignment out at once, as it always did.
+- **Dependencies:** none added.
+
+### D-056 What a host decides counts for one session of a meeting
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Context:** A meeting row is used again for every occurrence of a weekly meeting and every lesson of a class. Locks, removals, denials and admissions stayed on it for ever, unless the host pressed "End meeting for everyone".
+- **Decision:** A session lasts from the first person coming in until nobody has been in the call for 15 minutes (`meeting.seenLiveAt`), or until the host ends it. Then the lock, admissions and denials are forgotten. Someone removed waits for the host next time, whatever the settings, and sees nothing of the meeting until let in (`meeting_attendee.askFirst`). Within a session, people already let in pass a lock, and people in the call at that moment also pass a new passcode or guest setting when they change rooms. Someone denied can ask again after five minutes. If the media server does not answer, nothing is forgotten.
+- **Rejected:** One row for each occurrence (a large change to links, boards and notes for the same result), and a permanent ban from a meeting (removing someone from the class or guest list does that).
+- **Consequence:** Built on the app track's call code (`apps/web/src/server/calls/session.ts`), tested in `e2e/sessions.spec.ts`. Migration `20261223170000_meeting_session`.
+
+### D-057 A camera and sound check on the website, on its own page
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`, website round 15.
+- **Context:** "Nobody can see or hear me" is the commonest trouble on a first call, and the page before a call can only help once somebody is waiting. D-044 kept cameras off the website because a refusal also blocks the first real call.
+- **Decision:** `/check` asks for the camera and microphone, only after a press and only there. The person records four seconds and plays them back. Devices are off before playback, and whenever the page is hidden or left. The recording stays in the page's memory. Nothing is sent or stored. No other page of the website asks for a camera.
+- **Replaces:** point 6 of D-044.
+- **Dependencies:** none added.
+
+### D-058 Admin answers its owner's questions and says what each button did
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Context:** Someone who had never seen Admin did ten real jobs in it. Taking back a decision about reports left the person paused under the words "Closed without action", actions finished in silence, and the audit log could not say what was done on one day.
+- **Decision:**
+  - Undoing a decision can also end the pause, and a paused account is never described as "no action". It is refused when a later decision kept the person paused. Letting someone back in can be undone the same way.
+  - The result of an action stays on screen after the thing it was about has gone. What was typed stays when the server refuses.
+  - The audit log opens on what staff did, by day, without the pages they only looked at. Its download is complete and streamed.
+  - An account page shows the last five emails to that person: kind, time and result. Only sign-in codes and account notices are named, because other kinds would say what someone does. The Privacy Policy says so (0.17).
+  - People get an email when staff pause their account, end the pause, mark it for deletion or stop that. It never gives the reason, mentions a report or names anyone.
+  - Usage compares 30 days with the 30 before, in numbers and never in percent.
+- **Rejected:** One-time backup codes for Admin: one more secret to lose, and the link made on the server already works without email and without the old phone (`docs/RUNBOOKS.md` section 11). Weekly active people: Connect does not record who comes back, and starting to would need a reason and a policy change. Counts of one person's classes, files or messages on their account page, and data files made by staff: both go beyond what the Privacy Policy says staff see.
+
+### D-060: Updates that people do not notice
+
+**Date:** 2026-12-23. **Status:** accepted (security and reliability track, after a review by a skeptic and a rehearsal on a local copy of the server).
+
+**Problem.** Every build gave all server actions new names, so a form that was open during an update failed and lost its text. In a call, "OK" on a tip could load the page again, which ended the call and threw away a recording that exists only in that page. A whiteboard that reconnected before the app was back dropped what had been drawn meanwhile. Going back to an earlier version meant building it again while Connect was down.
+
+**Decision.**
+
+1. `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is a required production setting, the same for every build. Actions then keep their names for as long as their file and function name stay the same. Actions must accept forms of the version before: new fields are optional.
+2. `scripts/keep-static.mjs` keeps the script files of the last four versions, because open pages load parts such as the whiteboard only when they are needed.
+3. Nothing in a call uses a server action. Leaving the page while recording asks first.
+4. No answer from the app is never treated as a refusal. The whiteboard, the lobby and a change of room ask again. A host's action that fails says so. A page that refreshes by itself waits while someone is filling something in.
+5. `deploy/update.sh` makes a backup, builds beside the running version, changes the database, switches, opens a page, and goes back by itself when that fails. The whiteboard server restarts only when its code changed.
+6. Database changes happen completely or not at all (`BEGIN;` and `COMMIT;` in the file: Prisma does not do this by itself), and only add. Removing or renaming takes two updates: first a version that no longer uses it, then one that removes it. `src/lib/migrations.test.ts` checks both. An exception needs the comment `-- breaks the version before: <reason>`, and then `update.sh back` is not possible past it.
+
+**Rejected.** A banner that asks people to load the new version (nobody needs to act). Two copies of the app side by side (twice the memory for a gain of about one second). `deploymentId` (one server never runs two versions at once, and the build id already tells them apart).
+
+**Measured** on the local copy, one page every 0.2 seconds: no failed request, longest wait 1.5 seconds.
+
+### D-061: Browsers report what breaks in them, and nothing else
+
+**Problem.** Connect counted only its own server's errors. A page that breaks in one browser, a call that stays silent or a whiteboard that never connects looks fine to the server. In a small beta people do not write in: they leave.
+
+**Decision.**
+
+1. The browser reports to our own server (`/api/problems`), not to an outside service. No new dependency, no other company involved.
+2. A report holds the kind of page (`/classes/[id]`), the type of error, the line in our own code and the browser's name and main version. Never the message, the address, the account or a cookie. Five failures that throw no error are reported by name: a call that did not connect, a call that was cut off, someone's sound or picture that did not arrive, a whiteboard without a connection for 30 seconds, a camera background that did not start.
+3. The server trusts none of it. Each part is looked up in a fixed list (`src/lib/problem.ts`) and becomes "Other" or "[id]" when it is not there. A test compares the list with the pages that exist. The place in our code is kept only when our server has that file; Admin shows the code around it, because the scripts are made small and a line number alone leads nowhere.
+4. One network counts at most 5 times an hour for one problem and 20 times in all, and one hour holds at most 50 different problems. The alert needs 6 reports of the same problem in one clock hour, in any browser, so one network alone cannot raise it. At most 3 such alerts are open at a time. The price: a fault that only one school has shows in the list, but raises no alert.
+5. Not reported, because nothing of ours is broken: a lost connection, an update while the page was open, an error that starts in a browser extension, a page changed by a translator before it was read (React repairs that).
+6. Admin shows these reports in a list of their own, says that they are not verified, and keeps them out of the service history.
+
+**Rejected.** Sentry and similar (another company receives data about children, and session details are hard to keep out). Keeping the message or the full trace (they hold names and typed words). Counting people affected (needs an identity). Reports about slow pages (no question of the owner that they would answer yet).
+
+### D-062 A press before the page is ready counts
+
+- **Date:** 2026-12-23
+- **Status:** Accepted (autonomous website work)
+- **Context:** On a weak phone with a weak connection the words of a page are there after 3 seconds and its scripts after 6 to 10. A button pressed in between did nothing. "Create account" was worse: the browser sent the form itself, the page loaded again and the email address was gone.
+- **Decision:** A small script at the top of every page (`apps/web/src/components/early`) remembers the last press and what was typed until React listens, shows the button as busy, and carries it out once. Links and forms that work without scripts are left to the browser.
+  - Only the last press counts, only for 20 seconds, and only if the button is still there. Pressing twice out of impatience does it once.
+  - It runs with the page's nonce, so the content security policy is unchanged. Nothing is stored or sent.
+- **Rejected:** Buttons that look switched off until the page is ready: honest, but it makes everyone wait and hides the page's purpose. Making every form work without scripts: right for joining with a code, which already does, but sign-up needs steps on one page.
+- **Consequence:** A new form that is sent by hand needs nothing extra. Give a button that is not for sending `type="button"`, as before.
+
+### D-063: Blocking, reporting and removing people have to hold
+
+**Problem.** Two reviewers tried to get past each of these and did so 13 times. A student removed from a class came back with the same code a second later. A blocked adult still reached a child through a class invitation with words in the class name, a changed meeting, a whiteboard link, or the room of an old call. Somebody in a call who was being shouted at had no way to report it. What a sender deleted was missing from the report.
+
+**Decision.**
+
+1. **Removed stays removed.** A class remembers who was removed (`class_removal`). The code and the link only let them ask; a teacher sees "Was removed from this class on ..." beside the request. Invitations from before the removal, and those a removed co-teacher sent, no longer work. Leaving on your own is not a removal.
+2. **A block closes every private way between two people:** messages, calls (also one that is running and rooms of earlier ones), class invitations, meetings by name, and whiteboards by link or by name. Classes and group meetings stay: a block must not shut a student out of a lesson, and must not be a tool to shut someone else out. Unblocking brings shared whiteboards back by itself.
+3. **Nobody is told.** One sentence for every refusal: "You can't message or call this person on Connect." It is the same for a block, for someone under 18 and for an account that is gone. An invitation to someone who blocked you counts as sent.
+4. **Everyone you meet can be reported:** from the call (guests too, about guests too), and at `/report`, which lists only people you share a class, meeting, conversation or whiteboard with. Someone else can be named in words.
+5. **A report holds** the last 30 messages of the reported person if the reporter agrees, where they met, and for guests the name they used. A deleted message shows as "(deleted by the sender, time)", without its words. Reports by guests count as urgent, because their age is unknown.
+6. **Signing out a device means it:** the call and the whiteboard on it end too.
+7. **Under 12:** the answer to "too young" is no longer another birthday. A cookie without a name or date stops new accounts in that browser for a day. A parent's address that leads to the child's own mailbox (`name+mum@`, dots in Gmail) is refused.
+
+**Changed after a second attack (14 findings).**
+
+8. A block also shuts the blocker's own meetings: the other person can knock, and nobody hears it. Meetings, to-dos, search hits and notes of someone blocked leave the blocker's lists. In lists they keep the name they had when they were blocked, because a new name is a way to write.
+9. School goes on through a block. If one of the two teaches a class they share, homework, returned work and lessons are still announced, without the other's words.
+10. Who left a class or was removed can still block or report the people they were with, for 90 days. In meetings the list holds people who were there on the same day, not everyone who ever used the link.
+11. A co-teacher who goes leaves the class a copy of their whiteboards. As owner of the originals they could otherwise go on drawing in front of the class.
+12. Staff see when the reporter chose the title of the place themselves.
+
+**Rejected.** Telling people that they are blocked (retaliation). A block that takes both out of shared classes (a pupil could remove another from a lesson). Staff reading the conversation themselves (no undisclosed surveillance: only what a reporter sends). Automatic suspension after some number of reports (a class could do that to one child).
+
+**Known limits.** Nobody is told about a block, but someone in the same class can work it out: the other is in the list of people and cannot be messaged. The only way around that would be to pretend that messages arrive. A guest leaves no trace once the session is over, so afterwards they can only be described in words. A second account with another address is a new person. A teacher who approves by hand sees a name, not an identity. Whether deleted messages may be kept for reports is D-OPEN-18.
+
+## D-065: One date of a repeating meeting, and honest emails about changes
+
+**Date:** 2026-12-23. **Status:** accepted (app round 8).
+
+1. A single date is named by the day the repeat puts it on, in the meeting's time zone (`meeting_change`). It holds a new time, or none when the date is left out. All reading of dates goes through `src/server/meetings/series.ts`; nothing else may work out dates of a repeating meeting.
+2. A new time for every date starts from the next one. Dates of the last 120 days that were held are kept as they were. Single changes to later dates go.
+3. An email about a change goes out only when the name or the time is different. People taken off the list are told that they are no longer invited, not that the meeting is cancelled.
+4. News about a time stores the time (`notification.aboutAt`), and is written out on the reader's clock.
+5. The host, and nobody else, sees who was asked and is not in the call. One reminder in ten minutes for a meeting, and 20 a day for a host.
+6. A host and someone they asked by name or address, who then came, count as people who know each other. A shared link does not make anyone known.
+7. Search shows a line from a plan, a note or a to-do only when the notebook itself would show that day to the person.
+
+**Rejected.** A copy of the meeting for the changed date (two links for one meeting, and notes apart). Free times of other people.
+
+### D-066: A parent's permission can be seen and taken back
+
+**Status:** accepted, 2026-12-23 (round 12, decided without the owner present; the log is in `AUTONOMOUS_LOG.md`)
+
+**Context.** A 12-year-old needs a parent's yes (D-012). That yes was one press on a link, and then nothing: no way to see what it led to, none to take it back, and "No" deleted the account even when the address was a typing mistake.
+
+**Decision.**
+
+1. `/parent` controls the permission and does not watch. It shows the child's name and address, whether the account is on, and the names of classes and teachers. Not messages, calls, meetings, grades, contacts, blocks or reports. The page says so, and the child reads the same list in Settings, with the day the parent last looked.
+2. No account for parents. A link goes to the address that said yes, works once within 30 minutes, and opens the page for 30 minutes. The answer to "email me a link" is the same for every address.
+3. Taking permission back closes the account at once (devices, calls and boards too) and erases it after 7 days. The parent can undo it until then. "This is not my child" closes it and asks for the right parent.
+4. "No" asks one more thing: my child, or not my child. An account that was in use before is never erased at one press by an address that may be wrong.
+5. Staff can close the page for a parent a child is afraid of, or put a parent aside and ask for another. The second also stops a deletion. Both need a reason and are in the audit log.
+6. Every decision about one account (parent, staff, clean-up) waits for the others behind a lock on it (`src/server/lock-user.ts`) and looks again.
+7. Emails to parents have a fixed subject. A name typed by a child cannot hold a link or a phone number there.
+8. It ends when the child turns 13. Somebody who turns 13 while waiting is let in.
+
+**Rejected.** A list of the people a child writes to, or of their activity (a child who asks for help must not be seen doing it). A download of the child's data for the parent on the page (it holds the same things; a person answers such requests). A parent password. Asking for an identity card or a bank card (a decision for the owner and a lawyer, D-OPEN-21).
+
+**Known limits.** An email address does not prove who somebody is: a child with a second mailbox can say yes to themselves. That is why D-OPEN-21 is open. Strangers can still get up to 10 such emails a day in one mailbox.
+
+### D-067: One answer to an invitation, and forms that are kept
+
+**Status:** accepted, 2026-12-23 (round 9 of the app, decided without the owner present; the debate is in `AUTONOMOUS_LOG.md`)
+
+**Decision.**
+
+1. The only answer to an invitation is "I can't come", for one date or for all. No yes, no maybe, no reason. Only the host sees it. It works signed in and from the email, without an account.
+2. The address in the email is signed for one invitation and does nothing when it is opened. It ends with the invitation or the meeting.
+3. An answer is about a start time. When that moves, the answer is gone and the email about the new time asks to say it again.
+4. A block is never revealed: what the host knew before stays as it is, nothing new is shown.
+5. Forms that make something new are kept in the browser tab, by account, until they are sent or the person signs out. Never a passcode, never a file.
+6. During a call, Back closes what is open and then asks. After a call it works as everywhere else.
+
+**Where.** `src/server/meetings/absence.ts`, page `(auth)/invitation/[id]`, table `meeting_absence` (migration `20261223250000_cant_come`), `src/lib/keep-form.tsx`, `src/components/call/back-button.tsx`, `src/lib/spell.ts`. Tests in `e2e/first-hour.spec.ts` and `e2e/meetings.spec.ts`.
+
+**Known limits.** Taking an answer back after a block removes what the host saw of it. A kept form does not hold files, links or whiteboards of an assignment.
+
+### D-068: Nothing people made disappears without a word
+
+**Status:** accepted, 2026-12-23 (round 14, decided without the owner present; the log is in `AUTONOMOUS_LOG.md`)
+
+**Context.** An engineer who had not seen the code before looked for ways to lose what people made. Seven were proved. The worst: when a co-teacher deleted their account, every assignment they had set went too, with the students' work and grades.
+
+**Decision.**
+
+1. What a teacher makes for a class belongs to the class. When an account is erased, its assignments, materials and their files pass to the class's owner, also in classes the teacher left before. Of a whiteboard the class keeps a copy as it is now; older versions are the teacher's own and go. Announcements, comments and messages are the person's own words and go too, but an announcement that others answered stays as an empty one, with the answers. Before that, the page about deleting an account lists the classes and shared meeting notes that go with it, and members of a class that ends are told the day.
+2. A whiteboard that says "saved" stays in the sync server's memory until the database has it. A failed save is tried again every 5 seconds, also when everyone has left and while the server is stopping. Admin says how many are waiting.
+3. Automatic whiteboard versions get thinner with age: at most 30 and 100 MB for a board, close together for today and further apart before, back to the oldest. The newest always stays.
+4. Every returned grade is written down with who gave it (`returned_grade`), and teachers can read earlier ones, or delete the words of one that was meant for someone else. A page that did not show another teacher's newer grade cannot return over it: the teacher sees both and picks.
+5. The backup program measures the disk every half hour. Admin warns below 20% free and again below 10%. Old backups go before the disk fills, never the newest three, and no copy is started that would not fit.
+6. `/api/health/ready` answers 503 on the production server when jobs have stopped. With a full disk the database still answers, but no alert can be sent from inside, so the outside monitor has to call.
+7. Video minutes are added up for everyone together, one number a day, and Admin warns at 60% and 85% of the free plan. Never per person or per meeting.
+8. For failed calls, one network is enough for an alert: a school is one network. It says so, and it is not emailed, because it may also be one person who tried five times.
+9. A whiteboard above 50 MB says that the last changes are not saved, instead of "saved".
+
+**Rejected.** Keeping a deleted teacher's name on their assignments (they asked to be erased). Showing students their earlier grades (the teacher corrected them on purpose; they are in the student's data download). A limit on whiteboards per person (nothing shows that it is needed). A test write to the database at every readiness check.
+
+**Known limits.** When the owner of a class without a second teacher deletes their account, the class goes, as the page before it says. A meeting goes with its host, and the notes that others wrote in it; the page says that too. Files that pass to a class owner count towards their space. If the sync server is killed while the database refuses to save, the drawing is lost unless someone still has it open.
+
+### D-069: A door to the next meeting on every page, and two page widths
+
+**Status:** accepted, 2026-12-23 (round 10 of the app, decided without the owner present; the debate is in `AUTONOMOUS_LOG.md`)
+
+**Decision.**
+
+1. From ten minutes before a meeting until 15 minutes after it began, every page of the app except Home has one line and one button: "Meeting at 3:00 PM", Join (or Start for the host). For students also while their class is meeting. In the sidebar on a computer, in the top bar on a phone.
+2. It never shows a title, a name or a class, because others may be looking at the screen. The request behind it (`/api/me/next`) does not contain them either.
+3. No countdown, no red, no motion, and nothing at any other time.
+4. Pages have two widths: full for lists, 42rem for reading and forms.
+5. People have 16 looks (eight colour pairs, each also reversed).
+6. Removing a person or a material asks first.
+7. In a call, a button has either a name that changes or "pressed", never both.
+
+**Where.** `src/lib/soon.ts` (when and what, tested), `src/server/home/soon.ts`, `src/components/app/soon.tsx`, `src/components/classes/member-menu.tsx`. Tests in `e2e/soon.spec.ts`.
+
+**Known limits.** A meeting that was made or moved in the last minutes can appear up to five minutes late. The page of an open whiteboard has no sidebar, so nothing appears there.
+
+## D-070: One person gets a share, not everything
+
+Date: 2026-12-23. Status: accepted (technical).
+
+**Context.** On free plans everybody shares one mailbox (450 emails a day), one video plan (5,000 minutes a month) and one disk. An attacker with an ordinary account used them up for all: a replayed "Return" emailed a student each time, invitations alone allowed 400 a day where 360 exist, and saved whiteboard versions had a limit in number (50) but not in size. A walk through the go-live guide found the other half: a server that says "online" while nobody can reach it.
+
+**Decision.**
+
+1. All email that one person causes comes out of allowances of 40% of a day's ordinary email (144 of 360), in `src/server/email/allowance.ts`. There are three apart: meetings (invitations and changes), cancelling, and the email that goes with notifications (reminders are charged to the host, due work to its author). New invitations over it are refused, with the number that still fits. A change or a cancelled meeting always goes through, and the host reads how many people got no email. A notification always arrives in the app.
+2. Between ordinary email (80% of the day) and sign-in codes there is a second reserve of 10% for parent approvals, account notices and alerts.
+3. The same news is told once: returning a grade with nothing new in it, or handing in again and again, does not add news.
+4. 20 invitations a day from one person to one address. 40 new guests an hour from one network in one meeting.
+5. Saved versions of a whiteboard: 100 MB for the owner's and 100 MB for everyone else's, the newest always stays. 1 GB for all whiteboards of one owner. Automatic versions do not count in that. The copy made before a restore is never refused: over the total, the oldest such copies go. The page says how many older versions made room.
+6. `tellIfClassEnds` is the only way a class hears that it ends. It looks at how things are and makes the news match: it also covers the last co-teacher leaving, staff pausing or deleting a teacher, and takes the news back when someone can take over.
+7. `deploy/update.sh` ends by opening both addresses with their certificates. Certificates are only given out when the server can be reached from outside, so this is the check that "online" was missing.
+
+8. A parent can take permission back at any time, and give it again 5 times a day: those emails go before everyone else's.
+
+**Changed after review.** At first there was one allowance for everything. A day of a teacher with 28 students used it up: invitations, an assignment, a reminder and 28 returned papers, and then moving a lesson was refused. That is why there are three, and why a change is never refused.
+
+**Not done.** Several accounts together can still use up a day; making accounts can be paused in Admin. A cap on the video minutes of one host. A real teacher with three lessons a day would hit any number that also stops an attacker, so this stays an alert (D-068), the pause for guests and ending a live call in Admin.
+
+## D-071: Worksheets people write on, and nothing lost to a bad connection
+
+**Status:** accepted, 2026-12-23 (round 11 of the app, decided without the owner present; the debate is in `AUTONOMOUS_LOG.md`)
+
+**Decision.**
+
+1. "Write on your copy": a student gets one copy of a whiteboard that came with an assignment. It is part of their work, teachers see it once it is turned in, and pressing again leads to the same copy. It follows the owner's export setting and has a limit of 10 MB. A copy that nobody wrote on yet is taken anew when the original changed.
+2. "Step by step": a whiteboard that a teacher gave a class can be written again in the browser, one line for each press, in the hand of whoever wrote it. The pace is ours, because times are not stored. Pages, locked things and filled shapes are there from the start, so what covers an answer goes on covering it. Nobody is told that it was used.
+3. Pages and pictures that are brought in are locked in place. "Move or remove pages" in the board's own menu loosens them.
+4. One undo is one stroke. Emptying the whole board is for the owner, in a call for the hosts.
+5. Hosts and others who may draw in a call can bring in one of their own whiteboards, as a copy.
+6. A form that got no answer is sent again under the same mark (`once`), so messages, posts, comments and meetings are not made twice. Other words make another id.
+7. What was drawn goes on being sent after the board's page was left, for an hour, while Connect is open in that tab.
+8. A dropped call is entered again by itself: at most 5 minutes later, 3 times in 3 minutes, with microphone and camera as they were. Not for calls between two people, and not after the same person joined elsewhere.
+9. Offline, a link in the app does nothing and says why.
+
+**Where.** `src/lib/steps.ts`, `src/components/board/steps-view.tsx`, `bring-board.tsx`, `pages.ts`, `src/lib/fresh-ids.ts`, `src/server/once.ts`, `copyWorksheet` in `src/server/boards/service.ts`, `src/components/app/offline-links.tsx`. Tests in `e2e/worksheet.spec.ts` and `e2e/lost-answer.spec.ts`.
+
+**Known limits.** Order is the order of the board, so a line that was corrected later comes later. Steps are guessed from where the writing stands. A whiteboard with several pages still opens on the first page and has no page arrows, and marks on such a board are made on one picture of it.
+
+## D-072: A private test by invitation
+
+Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when to use it.
+
+**Context.** The roadmap has an invite-only beta in Phase 19. Until now anyone who found the address could make an account, or, with the pause, nobody. Every new tester would have opened the door for everyone.
+
+**Decision.** Admin, "Who can join": anyone, or only invited people. Invited are addresses on a list there (with an email if the owner wants), and addresses that a member invited by email to a class, or to a meeting (until a week after it, because guests are offered an account when they leave). Class codes and links do not count, because they are passed on and never end. People who have an account are never asked, and guests join meetings as before. The pause for new accounts wins over it.
+
+- It is asked in `src/server/admission.ts`, called where an account is made (`auth.ts`), after the emailed code was right. So it covers Google too, and nobody can find out whether someone else was invited.
+- The list holds an address until its account is finished, or 60 days. Not until the code is accepted: a slip in the birth year would use the invitation up. Gmail addresses match with or without dots.
+- After a restore, people who joined since the backup go back on the list, or nobody of them could come back. Staff actions are in the audit log without addresses.
+- It starts switched off. `docs/GO_LIVE.md` switches it on before the address is given to anyone.
+
+**What it is not.** A wall. One member can let a second address of their own in by inviting it. It keeps a small test small; the pause is for abuse.
+
+**Turned down.** Letting a class code admit people (a teacher would like it, and it would be on the internet within a week). Starting switched on (somebody who installs Connect would meet a closed door before they have an Admin account, and every test would start by opening it).
+
+## D-073: Whiteboards with several pages, and looking before restoring
+
+**Status:** accepted, 2026-12-23 (round 12 of the app, decided without the owner present)
+
+**Decision.**
+
+1. A whiteboard with several imported pages opens on the first one, as wide as the screen, and says "Page 2 of 4" with a button to the page before and after. Pages are what was imported (`customData.page`) or what is locked. The order is down, then the next pile to the right.
+2. An earlier version is shown as a picture before anything changes. "Restore this version" is there, not in the list. The question that the browser asked before is gone, because the picture answers it.
+3. Nothing is restored before the whiteboard as it is now is saved. Before this, a restore went ahead when saving had failed.
+4. A picture that people read (marking, sharing a lesson, an earlier version) keeps the shape of a tall whiteboard instead of putting it as a strip into four by three. Small pictures in lists stay four by three.
+5. Somebody who may only watch and scrolled away gets "See what is being drawn" as soon as something is drawn outside their screen. Not for people who draw themselves: two people often draw in two places.
+
+**Where.** `src/components/board/page-arrows.tsx`, `view.ts`, `version-view.tsx`, `src/server/boards/picture.ts`, `?picture` at `/api/boards/[id]/versions/[versionId]`. Tests in `e2e/worksheet.spec.ts`, `e2e/board.spec.ts` and `e2e/authz.spec.ts`.
+
+**Known limit.** Marks are kept as places on the picture. Marks that were made on a tall whiteboard before this change stand in another place now. Nothing is online yet, so this touches test data only.
+
 ## Open decisions (owner input needed)
 
-| ID | Question | Recommendation |
-| --- | --- | --- |
-| D-OPEN-03 | Fair-use limits (participants, storage, recording retention) | Use the proposed values in `FEATURE_MATRIX.md`, then adjust to fit free tiers and load tests |
-| D-OPEN-07 | Source code licence (proprietary or open source) | Given the owner's non-commercial goals, consider AGPL-3.0 open source later; private for now |
-| D-OPEN-08 | Hosting providers and region | Proposed in D-040: one Oracle Always Free server in the region nearest the first users (for example US Midwest, Chicago), LiveKit Cloud free. Waiting for the owner |
-| D-OPEN-11 | Jurisdiction of incorporation | Owner and counsel |
-| D-OPEN-12 | Native mobile and desktop apps | Web-first; revisit after beta |
-| D-OPEN-15 | Buy a domain (connect.study or joinconnect.org were available) | Not yet; use a free subdomain under D-011 |
-| D-OPEN-14 | Whether and how a Pro plan exists | Defer until after private beta; if added, only for costly extra capacity or voluntary support |
+| ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |
+| --------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D-OPEN-03 | Fair-use limits (participants, storage, recording retention)                              | Use the proposed values in `FEATURE_MATRIX.md`, then adjust to fit free tiers and load tests                                                                                                                                                                                                                                                   |
+| D-OPEN-07 | Source code licence (proprietary or open source)                                          | Given the owner's non-commercial goals, consider AGPL-3.0 open source later; private for now                                                                                                                                                                                                                                                   |
+| D-OPEN-08 | Hosting providers and region                                                              | Proposed in D-040: one Oracle Always Free server in the region nearest the first users (for example US Midwest, Chicago), LiveKit Cloud free. Waiting for the owner                                                                                                                                                                            |
+| D-OPEN-11 | Jurisdiction of incorporation                                                             | Owner and counsel                                                                                                                                                                                                                                                                                                                              |
+| D-OPEN-12 | Native mobile and desktop apps                                                            | Web-first; revisit after beta                                                                                                                                                                                                                                                                                                                  |
+| D-OPEN-15 | Buy a domain (connect.study or joinconnect.org were available)                            | Not yet; use a free subdomain under D-011                                                                                                                                                                                                                                                                                                      |
+| D-OPEN-17 | May adults email meeting invitations to people under 18 they share no class with?         | Allowed today, as in any calendar; direct messages and calls between them are blocked. Consider sending such invitations to the parent for 12-year-olds                                                                                                                                                                                        |
+| D-OPEN-18 | Keep the words of a deleted message for 30 days, hidden from everyone, only for a report? | Yes before children use Connect, after legal review and a line in the privacy policy. Not built: today the words are gone at once                                                                                                                                                                                                              |
+| D-OPEN-19 | Should new classes ask a teacher to approve everyone who joins?                           | Consider it for classes with people under 18. Today the teacher can turn it on; it is off for a new class                                                                                                                                                                                                                                      |
+| D-OPEN-20 | Who looks at urgent reports when the owner is asleep or away?                             | Name a second person before the beta, or state plainly how long an answer can take                                                                                                                                                                                                                                                             |
+| D-OPEN-21 | Admit 12-year-olds before a lawyer has approved how a parent proves who they are?         | No: start with 13 and over. US rules (COPPA, 16 CFR 312.5) ask for more than an email when others can see what a child writes, as teachers and classmates do. Options later: the school consents, a card check, or a short video call. Also ask what happens to a child who turns 13 after a parent took permission back (today: still erased) |
+| D-OPEN-14 | Whether and how a Pro plan exists                                                         | Defer until after private beta; if added, only for costly extra capacity or voluntary support                                                                                                                                                                                                                                                  |
 
 Resolved: D-OPEN-05 and D-OPEN-10 (D-023), D-OPEN-01 (D-010), D-OPEN-04 (D-017), D-OPEN-02 and D-OPEN-09 (D-011), D-OPEN-06 (D-012), D-OPEN-13 (D-013).

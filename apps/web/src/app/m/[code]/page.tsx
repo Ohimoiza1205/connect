@@ -3,20 +3,38 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { CallApp } from "@/components/call/call-app";
-import { CallerStatus } from "@/components/call/caller-status";
 import { MeetingShell } from "@/components/call/shell";
 import { PasscodeForm } from "@/components/meetings/passcode-form";
 import { Notice } from "@/components/site/page";
 import { buttonVariants } from "@/components/ui/button";
-import { mediaEnv } from "@/lib/env";
-import { meetingByCode, routeFor } from "@/server/calls/attendees";
+import { mediaEnv, serverEnv } from "@/lib/env";
+import { linkPreview } from "@/lib/link-preview";
+import { inviteOnly } from "@/server/admission";
+import { meetingByCode, routeForPage } from "@/server/calls/attendees";
+import { whoIsHere } from "@/server/calls/presence";
 import { db } from "@/server/db";
+import { guestCookieName } from "@/server/calls/http";
+import { describeWhen } from "@/server/meetings/format";
+import { nextOf } from "@/server/meetings/series";
 import { isMeetingCode } from "@/server/meetings/code";
 import { passCookieName } from "@/server/meetings/pass";
 import { destinationFor, getSession } from "@/server/session";
 import { pickTip } from "@/server/tips";
 
-export const metadata: Metadata = { title: "Join meeting", robots: { index: false } };
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: new URL(serverEnv().APP_URL),
+    title: "Join meeting",
+    robots: { index: false },
+    // The same for every meeting: a chat app that fetches the link learns nothing about it.
+    ...linkPreview({
+      title: "You are invited to a call",
+      description: "Open the link and type your name. There is nothing to install.",
+      picture: "invitation",
+      alt: "You are invited to a call. A hand-drawn open door.",
+    }),
+  };
+}
 
 export default async function MeetingLinkPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -26,14 +44,38 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
     const elsewhere = destinationFor(session.user);
     if (elsewhere) redirect(elsewhere);
   }
-  const m = await meetingByCode(code);
-  if (!m) notFound();
+  const now = new Date();
+  const found = await meetingByCode(code);
+  if (!found) notFound();
+  const user = session?.user ?? null;
+  const jar = await cookies();
+  const { meeting: m, route } = await routeForPage(
+    found,
+    user,
+    jar.get(passCookieName(found.id))?.value,
+    jar.get(guestCookieName(found.id))?.value,
+  );
   const host = await db().user.findUnique({ where: { id: m.hostId }, select: { name: true } });
   const hostName = host?.name ?? "the host";
 
-  const user = session?.user ?? null;
-  const jar = await cookies();
-  const route = routeFor(m, user, jar.get(passCookieName(m.id))?.value);
+  // A call between two people is named after the other one.
+  const callee = m.kind === "call" ? m.invites[0]?.userId : null;
+  const otherId = callee && user ? (user.id === m.hostId ? callee : m.hostId) : null;
+  const other = otherId
+    ? await db().user.findUnique({ where: { id: otherId }, select: { id: true, name: true } })
+    : null;
+  const c = m.classroom;
+  const inClass = c?.members.find((x) => x.userId === user?.id);
+  const myClass =
+    c?.id && c.name && inClass
+      ? { id: c.id, name: c.name, teacher: inClass.role !== "student" }
+      : null;
+  // Someone who is early sees when it is, on their own clock where we know it.
+  const next = m.kind === "scheduled" ? nextOf(m) : null;
+  const when =
+    next && next.start.getTime() - now.getTime() > 5 * 60_000
+      ? describeWhen(next.start, next.durationMin, user?.timeZone ?? m.timeZone, "none", now)
+      : null;
   const backHere = `?next=${encodeURIComponent(`/m/${code}`)}`;
   // Uninvited people see only the title and host's name, never the invite list or settings.
   const heading = (
@@ -56,13 +98,20 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
         : null;
       return (
         <>
-          {m.kind === "call" && user?.id === m.hostId ? <CallerStatus meetingId={m.id} /> : null}
           <CallApp
             code={code}
             title={m.title}
             hostName={hostName}
+            when={when}
             isHost={user?.id === m.hostId}
             isGuest={!user}
+            inviteOnly={!user && (await inviteOnly())}
+            userId={user?.id ?? null}
+            meetingId={m.id}
+            classroom={myClass}
+            other={other}
+            invited={user?.id === m.hostId ? m.invites.length : 0}
+            peopleHere={route === "join" ? (await whoIsHere(m)).people : 0}
             goesToLobby={route === "lobby"}
             defaultName={user?.name ?? ""}
             recordingBy={m.recordingSince ? (m.recordingBy ?? "Someone") : null}
@@ -93,7 +142,11 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
         </>
       ) : route === "sign_in" ? (
         <>
-          <p className="text-text-2">This meeting is only for people with a Connect account.</p>
+          <p className="text-text-2">
+            {m.guestsPaused
+              ? "Joining without an account is paused on Connect for now. With an account you can join as usual."
+              : "This meeting is only for people with a Connect account."}
+          </p>
           <Link href={`/sign-in${backHere}`} className={`${buttonVariants()} mt-6 self-start`}>
             Sign in to join
           </Link>
@@ -109,7 +162,9 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
           {route === "cancelled"
             ? "The host cancelled this meeting. If you think this is a mistake, ask them for a new link."
             : route === "ended"
-              ? "This meeting has ended."
+              ? m.kind === "call"
+                ? "This call has ended."
+                : "This meeting has ended."
               : "The host has locked this meeting, so nobody new can join right now."}
         </p>
       )}

@@ -1,20 +1,8 @@
-/** Columns for an even gallery grid of n tiles, wider than tall (like Meet and Teams). */
-export function gridColumns(n: number, narrow = false): number {
-  if (n <= 1) return 1;
-  if (narrow) return n <= 4 ? 1 : 2;
-  if (n <= 2) return 2;
-  if (n <= 4) return 2;
-  if (n <= 9) return 3;
-  if (n <= 16) return 4;
-  return 5;
-}
-
-/** Most tiles shown at once; the rest are listed as "+N more" (big lectures, D-025). */
-export const MAX_TILES = 25;
-
 export type CallMessage =
   | { t: "chat"; id: string; text: string }
   | { t: "hand"; up: boolean }
+  /** A host puts this person's hand down (sent to that person only). */
+  | { t: "lower" }
   /** The host opened or closed the whiteboard for everyone (Phase 09). */
   | { t: "board"; open: boolean }
   /** Part of an annotation stroke over a shared screen (Phase 10). */
@@ -25,6 +13,10 @@ export type CallMessage =
   | { t: "ann-allow"; on: boolean }
   /** This person turned captions on or off; speakers caption while anyone wants them. */
   | { t: "cc"; on: boolean }
+  /** "Your sound plays here", sent once to someone who starts to talk. ok: false when blocked. */
+  | { t: "heard"; ok: boolean }
+  /** The meeting's notes changed: read them again. Carries no text, so nothing can be faked. */
+  | { t: "notes" }
   /** A caption of the sender's own speech, made on their device (REC-04). */
   | { t: "cap"; id: string; text: string; final: boolean };
 
@@ -46,11 +38,14 @@ export function parseCallMessage(bytes: Uint8Array): CallMessage | null {
       const text = v.text.trim().slice(0, 2000);
       return text ? { t: "chat", id: v.id.slice(0, 40), text } : null;
     }
+    if (v.t === "notes") return { t: "notes" };
+    if (v.t === "lower") return { t: "lower" };
     if (v.t === "hand" && typeof v.up === "boolean") return { t: "hand", up: v.up };
     if (v.t === "board" && typeof v.open === "boolean") return { t: "board", open: v.open };
     if (v.t === "ann") return parseStroke(v);
     if (v.t === "ann-clear" && typeof v.all === "boolean") return { t: "ann-clear", all: v.all };
     if (v.t === "ann-allow" && typeof v.on === "boolean") return { t: "ann-allow", on: v.on };
+    if (v.t === "heard" && typeof v.ok === "boolean") return { t: "heard", ok: v.ok };
     if (v.t === "cc" && typeof v.on === "boolean") return { t: "cc", on: v.on };
     if (
       v.t === "cap" &&
@@ -88,8 +83,12 @@ export type ServerMessage =
   | { t: "move"; closed: boolean }
   /** A message from the host to every room. */
   | { t: "notice"; from: string; text: string }
-  /** The host let you talk, or made you a co-host. */
-  | { t: "you"; action: "allow_talk" | "cohost" }
+  /** The host let you talk or draw, or made you a co-host. */
+  | { t: "you"; action: "allow_talk" | "allow_draw" | "cohost" }
+  /** A host in another room dealt with your hand. */
+  | { t: "lower" }
+  /** For hosts: a hand went up or down in a breakout room they are not in. */
+  | { t: "hand"; id: string; name: string; room: number; up: boolean }
   /** Someone started or stopped recording (REC-03). */
   | { t: "rec"; on: boolean; by: string };
 
@@ -98,6 +97,7 @@ export function parseServerMessage(bytes: Uint8Array): ServerMessage | null {
   try {
     const v = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
     if (typeof v !== "object" || v === null) return null;
+    if (v.t === "lower") return { t: "lower" };
     if (v.t === "perm") {
       const { chat, unmute, camera, share } = v;
       if (typeof chat !== "boolean" || typeof unmute !== "boolean" || typeof camera !== "boolean")
@@ -111,12 +111,33 @@ export function parseServerMessage(bytes: Uint8Array): ServerMessage | null {
     if (v.t === "rec" && typeof v.on === "boolean") {
       return { t: "rec", on: v.on, by: typeof v.by === "string" ? v.by.slice(0, 100) : "" };
     }
-    if (v.t === "you" && (v.action === "allow_talk" || v.action === "cohost")) {
+    if (
+      v.t === "hand" &&
+      typeof v.id === "string" &&
+      typeof v.name === "string" &&
+      typeof v.room === "number" &&
+      typeof v.up === "boolean"
+    ) {
+      return { t: "hand", id: v.id, name: v.name.slice(0, 100), room: v.room, up: v.up };
+    }
+    if (
+      v.t === "you" &&
+      (v.action === "allow_talk" || v.action === "allow_draw" || v.action === "cohost")
+    ) {
       return { t: "you", action: v.action };
     }
     return null;
   } catch {
     return null;
+  }
+}
+
+/** Whether the media room says that its whiteboard is open. Only Connect's server writes it. */
+export function boardIsOpen(metadata: string | undefined): boolean {
+  try {
+    return (JSON.parse(metadata || "{}") as { board?: unknown } | null)?.board === true;
+  } catch {
+    return false;
   }
 }
 

@@ -3,8 +3,8 @@ import { HocuspocusProvider } from "@hocuspocus/provider";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import * as Y from "yjs";
-import { createCollabServer } from "./server.ts";
-import { memoryStore } from "./store.ts";
+import { createCollabServer, withoutErasedPictures } from "./server.ts";
+import { AUTO_BYTES_KEPT, memoryStore, versionsToDrop } from "./store.ts";
 import type { BoardTicket } from "./token.ts";
 
 const SECRET = "test-secret-0123456789abcdef0123456789"; // gitleaks:allow (test value, not a secret)
@@ -13,7 +13,10 @@ const boards = new Map<string, Uint8Array>([
   ["b1", new Uint8Array()],
   ["b2", new Uint8Array()],
 ]);
+/** Stands in for the web app's answer about who may be connected. */
+let access: ((b: string, s: string) => string) | null = null;
 const server = createCollabServer({
+  checkAccess: async (checks) => (access ? checks.map((c) => access!(c.b, c.s)) : null),
   secret: SECRET,
   appOrigin: ORIGIN,
   store: memoryStore(boards),
@@ -153,6 +156,42 @@ describe("whiteboard sync server", () => {
     b.provider.destroy();
   });
 
+  it("closes only the connections whose access changed", async () => {
+    const stays = connect(ticket({ s: "stays" }));
+    const gone = connect(ticket({ s: "gone" }));
+    const demoted = connect(ticket({ s: "demoted" }));
+    const all = [stays, gone, demoted];
+    await until(() => all.every((c) => c.events.synced));
+    // The web app cannot answer: nobody is thrown out.
+    access = null;
+    expect(await server.recheckAccess()).toBe(0);
+    access = (_b, s) => (s === "gone" ? "none" : s === "demoted" ? "view" : "edit");
+    expect(await server.recheckAccess()).toBe(2);
+    await until(() => !gone.provider.isSynced && !demoted.provider.isSynced);
+    expect(stays.provider.isSynced).toBe(true);
+    access = null;
+    all.forEach((c) => c.provider.destroy());
+  });
+
+  it("closes every board of one person, with a valid signature only", async () => {
+    const mine = connect(ticket({ s: "u7" }));
+    const other = connect(ticket({ s: "u8" }));
+    await until(() => mine.events.synced && other.events.synced);
+    const http = `http://127.0.0.1:${server.address.port}/internal/close-subject`;
+    const ts = String(Math.floor(Date.now() / 1000));
+    const sign = (s: string) =>
+      createHmac("sha256", SECRET).update(`/internal/close-subject\n${s}\n${ts}`).digest("hex");
+    const bad = await fetch(`${http}?subject=u7&ts=${ts}&mac=${sign("u8")}`, { method: "POST" });
+    expect(bad.status).toBe(403);
+    expect(mine.provider.isSynced).toBe(true);
+    const ok = await fetch(`${http}?subject=u7&ts=${ts}&mac=${sign("u7")}`, { method: "POST" });
+    expect(ok.status).toBe(204);
+    await until(() => !mine.provider.isSynced);
+    expect(other.provider.isSynced).toBe(true);
+    mine.provider.destroy();
+    other.provider.destroy();
+  });
+
   it("answers health checks and checks signatures on internal requests", async () => {
     const http = `http://127.0.0.1:${server.address.port}`;
     expect(await (await fetch(`${http}/health`)).text()).toBe("ok");
@@ -170,8 +209,122 @@ describe("whiteboard sync server", () => {
     expect(await stats.json()).toEqual({
       boards: expect.any(Number),
       connections: expect.any(Number),
+      unsaved: 0,
     });
     expect((await fetch(`${http}/internal/stats?ts=${ts}&mac=00`)).status).toBe(403);
     expect((await fetch(`${http}/other`)).status).toBe(404);
+  });
+
+  it("does not save pictures that were taken off the board", () => {
+    const doc = new Y.Doc();
+    const assets = doc.getMap("assets");
+    assets.set("on", { dataURL: "ON".repeat(400) });
+    assets.set("off", { dataURL: "OFF".repeat(400) });
+    const entry = new Y.Map();
+    entry.set("el", { id: "a", fileId: "on" });
+    doc.getArray("elements").push([entry]);
+    const text = Buffer.from(withoutErasedPictures(doc)).toString("latin1");
+    expect(text).toContain("ONON");
+    expect(text).not.toContain("OFFOFF");
+    // Whoever has the board open can still undo.
+    expect(assets.has("off")).toBe(true);
+  });
+
+  it("keeps a drawing until it is saved, also when everyone has left", async () => {
+    const kept = new Map<string, Uint8Array>([["b1", new Uint8Array()]]);
+    let broken = true;
+    let tries = 0;
+    const store = memoryStore(kept);
+    const own = createCollabServer({
+      secret: SECRET,
+      appOrigin: ORIGIN,
+      port: 0,
+      retrySaveMs: 50,
+      store: {
+        ...store,
+        save: async (id, state) => {
+          tries++;
+          if (broken) throw new Error("no space left on device");
+          await store.save(id, state);
+        },
+      },
+    });
+    own.hocuspocus.configuration.debounce = 20;
+    await own.listen();
+    const main = url;
+    url = `ws://127.0.0.1:${own.address.port}`;
+    const drawn = () => {
+      const doc = new Y.Doc();
+      Y.applyUpdate(doc, kept.get("b1")!);
+      return doc.getArray("elements").toArray();
+    };
+    try {
+      const a = connect(ticket({}));
+      await until(() => a.events.synced);
+      a.doc.getArray("elements").push(["one"]);
+      await until(() => tries >= 2);
+      a.provider.destroy();
+      await until(() => own.hocuspocus.getConnectionsCount() === 0);
+      const before = tries;
+      await until(() => tries > before + 1);
+      expect(own.hocuspocus.getDocumentsCount()).toBe(1);
+      expect(own.hocuspocus.failedStores.size).toBe(1);
+      broken = false;
+      await until(() => own.hocuspocus.getDocumentsCount() === 0);
+      expect(drawn()).toEqual(["one"]);
+
+      // The same while the server is being stopped: it waits for the database.
+      const b = connect(ticket({}));
+      await until(() => b.events.synced);
+      broken = true;
+      b.doc.getArray("elements").push(["two"]);
+      await until(() => own.hocuspocus.failedStores.size === 1);
+      setTimeout(() => (broken = false), 150);
+      await own.destroy();
+      b.provider.destroy();
+      expect(drawn()).toEqual(["one", "two"]);
+    } finally {
+      url = main;
+      broken = false;
+      await own.destroy();
+    }
+  });
+
+  it("keeps versions from long ago as well as from today", () => {
+    const start = Date.UTC(2026, 0, 1, 9);
+    const DAY = 86_400_000;
+    /** Six months of drawing, an hour a day, as the store does it: one more, then thin out. */
+    const after = (bytes: number) => {
+      let kept: { id: string; at: Date; bytes: number }[] = [];
+      let now = start;
+      for (let d = 0; d < 180; d++)
+        for (let i = 0; i < 6; i++) {
+          now = start + d * DAY + i * 600_000;
+          kept.push({ id: `${now}`, at: new Date(now), bytes });
+          const gone = new Set(versionsToDrop(kept, now));
+          kept = kept.filter((v) => !gone.has(v.id));
+        }
+      return kept.map((v) => (now - v.at.getTime()) / DAY).sort((x, y) => x - y);
+    };
+    const small = after(1000);
+    expect(small).toHaveLength(30);
+    expect(small[0]).toBe(0);
+    expect(small.filter((d) => d < 1).length).toBeGreaterThan(3);
+    for (const [from, to] of [
+      [1, 7],
+      [7, 30],
+      [30, 90],
+      [90, 180],
+    ])
+      expect(small.filter((d) => d >= from! && d < to!).length).toBeGreaterThan(1);
+    // Three of these fit. One is the newest, and one is from another day.
+    const big = after(AUTO_BYTES_KEPT / 3);
+    expect(big).toHaveLength(3);
+    expect(big[0]).toBe(0);
+    expect(big[1]).toBeGreaterThan(0);
+    expect(big[2]).toBeGreaterThan(1);
+    // Too big for two: the newest stays.
+    const at = (ago: number, bytes: number) => ({ id: `${ago}`, at: new Date(start - ago), bytes });
+    expect(versionsToDrop([at(0, AUTO_BYTES_KEPT * 2), at(DAY, 1)], start)).toEqual([`${DAY}`]);
   });
 });

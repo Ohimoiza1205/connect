@@ -1,5 +1,14 @@
 import { expect, test, type Browser } from "@playwright/test";
-import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import {
+  callMenu,
+  databaseUrl,
+  finishWelcome,
+  meetingControls,
+  openPeople,
+  randomIp,
+  signIn,
+  testEmail,
+} from "./helpers";
 
 // Real calls through a local LiveKit server (`livekit-server --dev`), with fake devices.
 databaseUrl(); // loads .env.local, where LIVEKIT_URL is set for local runs
@@ -43,7 +52,7 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
     if (!r.url().startsWith("http://localhost")) blocked.push(r.url());
     if (r.url().includes("/vendor/mediapipe/")) assets.push(r.url());
   });
-  await host.getByRole("button", { name: "Effects" }).click();
+  await callMenu(host, "Background and sound");
   await host.getByRole("button", { name: "Blur", exact: true }).click();
   await expect(host.getByRole("button", { name: "Blur", exact: true })).toHaveAttribute(
     "aria-pressed",
@@ -68,11 +77,11 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
   await guest.goto(link);
   await guest.getByLabel("Your name").fill("Gus Guest");
   await guest.getByRole("button", { name: "Ask to join" }).click();
-  await expect(guest.getByText("Waiting for the host to let you in")).toBeVisible();
+  await expect(guest.getByText(/ can see that you are here$/)).toBeVisible();
 
   // The host is told and admits them.
-  await expect(host.getByText("1 person is waiting in the lobby")).toBeVisible({ timeout: 30_000 });
-  await host.getByRole("button", { name: "Admit all" }).click();
+  await expect(host.getByText(/ wants to join$/)).toBeVisible({ timeout: 30_000 });
+  await host.getByRole("button", { name: "Admit", exact: true }).click();
   await expect(guest.getByRole("toolbar", { name: "Call controls" })).toBeVisible({
     timeout: 15_000,
   });
@@ -93,20 +102,23 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
   await guest.getByRole("button", { name: "Close panel" }).click();
 
   // Raised hands show on the tile.
-  await guest.getByRole("button", { name: "Raise hand" }).click();
+  if (test.info().project.name === "phone") await callMenu(guest, "Raise hand");
+  else await guest.getByRole("button", { name: "Raise hand" }).click();
   await expect(host.getByText("Hand raised").first()).toBeAttached();
 
   // The host removes the guest, who cannot come back.
-  await host.getByRole("button", { name: /^People/ }).click();
+  await openPeople(host);
   await host.getByRole("button", { name: "More options for Gus Guest (Guest)" }).click();
   await host.getByRole("button", { name: "Remove from meeting" }).click();
-  await expect(guest.getByText("The host removed you from this meeting.")).toBeVisible({
+  await expect(guest.getByText("The host removed you from this meeting")).toBeVisible({
     timeout: 15_000,
   });
 
   // Ending for everyone closes an instant meeting for good.
+  // Alone again, the host finds it among the meeting controls.
+  await meetingControls(host);
   await host.getByRole("button", { name: "End meeting for everyone" }).click();
-  await expect(host.getByText("The meeting was ended for everyone.")).toBeVisible({
+  await expect(host.getByText("The meeting has ended for everyone")).toBeVisible({
     timeout: 15_000,
   });
   await host.goto(link);

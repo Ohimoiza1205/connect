@@ -5,10 +5,14 @@ import { meetingIdOfRoom } from "../calls/rules";
 import { db } from "../db";
 
 const DAY = 86_400_000;
+const LIVE_TIMEOUT_MS = 3000;
+/** How long a meeting stays shut after staff ended it. */
+export const STAFF_CLOSE_HOURS = 24;
 
 export type LiveMeeting = {
   id: string;
-  code: string;
+  /** The end of the meeting code: enough to match what someone reports, not enough to join. */
+  codeEnd: string;
   kind: string;
   hostId: string;
   hostName: string;
@@ -24,6 +28,21 @@ export type LiveMeeting = {
  * are not configured or the media server does not answer.
  */
 export async function liveMeetings(): Promise<LiveMeeting[] | null> {
+  // An answer that takes longer is as good as none, and must not hold up the page.
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<null>((done) => {
+    timer = setTimeout(() => done(null), LIVE_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([askMediaServer(), late]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function askMediaServer(): Promise<LiveMeeting[] | null> {
   const service = roomService();
   if (!service) return null;
   let rooms;
@@ -70,7 +89,7 @@ export async function liveMeetings(): Promise<LiveMeeting[] | null> {
       const live = byMeeting.get(m.id)!;
       return {
         id: m.id,
-        code: m.code,
+        codeEnd: m.code.slice(-3),
         kind: m.kind,
         hostId: m.hostId,
         hostName: m.host.name,
@@ -84,14 +103,12 @@ export async function liveMeetings(): Promise<LiveMeeting[] | null> {
 }
 
 /** Class counts and growth (ADM 3.7). Counts only, no content. */
-export async function classroomStats(now = new Date()) {
-  const since30 = new Date(now.getTime() - 30 * DAY);
+export async function classroomStats() {
   const prisma = db();
-  const [classes, archived, newClasses, teachers, students, assignments, submissions, turnedIn] =
+  const [classes, archived, teachers, students, assignments, submissions, turnedIn] =
     await Promise.all([
       prisma.classroom.count({ where: { archivedAt: null } }),
       prisma.classroom.count({ where: { archivedAt: { not: null } } }),
-      prisma.classroom.count({ where: { createdAt: { gte: since30 } } }),
       prisma.classMember
         .groupBy({
           by: ["userId"],
@@ -105,20 +122,28 @@ export async function classroomStats(now = new Date()) {
       prisma.submission.count(),
       prisma.submission.count({ where: { turnedInAt: { not: null } } }),
     ]);
-  return { classes, archived, newClasses, teachers, students, assignments, submissions, turnedIn };
+  return { classes, archived, teachers, students, assignments, submissions, turnedIn };
 }
 
-/** Product use in the last 30 days (ADM 3.5, aggregated). */
+/** Product use in the last 30 days and the 30 before them (ADM 3.5, aggregated). */
 export async function usageStats(now = new Date()) {
-  const since = new Date(now.getTime() - 30 * DAY);
+  const ago = (days: number) => new Date(now.getTime() - days * DAY);
+  const [last, before] = await Promise.all([made(ago(30), now), made(ago(60), ago(30))]);
+  return { last, before };
+}
+
+async function made(gte: Date, lt: Date) {
   const prisma = db();
-  const [meetings, boards, messages, recordings] = await Promise.all([
-    prisma.meeting.count({ where: { createdAt: { gte: since } } }),
-    prisma.board.count({ where: { createdAt: { gte: since } } }),
-    prisma.directMessage.count({ where: { createdAt: { gte: since } } }),
-    prisma.meetingRecording.count({ where: { startedAt: { gte: since } } }),
+  const createdAt = { gte, lt };
+  const [people, meetings, boards, classes, messages, recordings] = await Promise.all([
+    prisma.user.count({ where: { createdAt } }),
+    prisma.meeting.count({ where: { createdAt } }),
+    prisma.board.count({ where: { createdAt } }),
+    prisma.classroom.count({ where: { createdAt } }),
+    prisma.directMessage.count({ where: { createdAt } }),
+    prisma.meetingRecording.count({ where: { startedAt: createdAt } }),
   ]);
-  return { meetings, boards, messages, recordings };
+  return { people, meetings, boards, classes, messages, recordings };
 }
 
 /**
@@ -150,7 +175,12 @@ export async function storageStats() {
 /** Alerts for Admin: open ones first, then the latest resolved. */
 export async function alertList() {
   const [open, resolved] = await Promise.all([
-    db().opsAlert.findMany({ where: { resolvedAt: null }, orderBy: { lastAt: "desc" }, take: 50 }),
+    // "critical" sorts before "warning".
+    db().opsAlert.findMany({
+      where: { resolvedAt: null },
+      orderBy: [{ severity: "asc" }, { firstAt: "asc" }],
+      take: 50,
+    }),
     db().opsAlert.findMany({
       where: { resolvedAt: { not: null } },
       orderBy: { resolvedAt: "desc" },
@@ -161,12 +191,17 @@ export async function alertList() {
 }
 
 /**
- * Emergency end (ADM 3.6): the same "end" a host uses, so everyone leaves every room. Staff never
- * join or see the call. Returns false when the meeting no longer exists.
+ * Emergency end (ADM 3.6): the same "end" a host uses, so everyone leaves every room, and the link
+ * stays shut for a day, for the host too. Staff never join or see the call. Returns false when the meeting no longer exists.
  */
 export async function endMeetingById(meetingId: string): Promise<boolean> {
   const meeting = await db().meeting.findUnique({ where: { id: meetingId } });
   if (!meeting) return false;
+  // Closed first, so nobody can walk back in while the rooms are being emptied.
+  await db().meeting.update({
+    where: { id: meetingId },
+    data: { closedUntil: new Date(Date.now() + STAFF_CLOSE_HOURS * 3_600_000) },
+  });
   await moderate(meeting, "end");
   return true;
 }

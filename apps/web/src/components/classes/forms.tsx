@@ -1,16 +1,20 @@
 "use client";
+import { useState } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
+import { useUnsent } from "@/lib/unsent";
 import { Button } from "@/components/ui/button";
+import { KeepForm } from "@/lib/keep-form";
 import { ActionForm, type FormResult } from "./action-form";
 
 type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
 
 const area =
-  "w-full rounded-[10px] border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20";
+  "w-full rounded-lg border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20";
 
-export function CreateClassForm({ action }: { action: Action }) {
+export function CreateClassForm({ action, me }: { action: Action; me: string }) {
   return (
-    <ActionForm action={action} className="max-w-xl space-y-5">
+    <ActionForm action={action} className="max-w-2xl space-y-5">
+      <KeepForm id="class" me={me} />
       <Field label="Class name" htmlFor="name">
         <TextInput id="name" name="name" required maxLength={100} placeholder="Biology 101" />
       </Field>
@@ -37,7 +41,7 @@ export function JoinClassForm({ action }: { action: Action }) {
           <TextInput id="code" name="code" required autoComplete="off" placeholder="k7mq2zp" />
         </Field>
       </div>
-      <Button type="submit" variant="secondary" className="h-12">
+      <Button type="submit" variant="secondary" size="lg">
         Join class
       </Button>
     </ActionForm>
@@ -62,30 +66,51 @@ export function SingleButtonForm({
   );
 }
 
-export function PostForm({ action }: { action: Action }) {
+export function PostForm({ action, unsentKey }: { action: Action; unsentKey: string }) {
+  const [text, setText] = useUnsent(unsentKey);
+  const [on, setOn] = useState(false);
+  // One quiet line until someone wants to write.
+  const open = on || text !== "";
   return (
-    <ActionForm action={action} className="space-y-2">
+    <ActionForm action={action} className="space-y-2" onDone={() => setText("")}>
       <label htmlFor="post-body" className="sr-only">
         Share something with your class
       </label>
       <textarea
+        data-kept
         id="post-body"
         name="body"
-        rows={3}
+        rows={open ? 3 : 1}
         maxLength={5000}
+        value={text}
+        onFocus={() => setOn(true)}
+        onBlur={() => setOn(false)}
+        onChange={(e) => setText(e.target.value)}
         required
-        placeholder="Share something with your class"
-        className={area}
+        placeholder="Write to your class"
+        className={`${area} field-sizing-content max-h-80 ${open ? "min-h-24" : "min-h-12"}`}
       />
-      <Button type="submit">Post</Button>
+      {open ? <Button type="submit">Post</Button> : null}
     </ActionForm>
   );
 }
 
 export function CommentForm({ action, postId }: { action: Action; postId: string }) {
   const id = `comment-${postId}`;
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-1 -ml-2 min-h-11 rounded-md px-2 text-text-2 hover:bg-surface hover:text-text"
+      >
+        Add a comment
+      </button>
+    );
+  }
   return (
-    <ActionForm action={action} className="mt-2 flex flex-wrap items-start gap-2">
+    <ActionForm action={action} className="mt-4 flex flex-wrap items-start gap-2">
       <label htmlFor={id} className="sr-only">
         Add a class comment
       </label>
@@ -94,10 +119,11 @@ export function CommentForm({ action, postId }: { action: Action; postId: string
         name="body"
         maxLength={2000}
         required
-        placeholder="Add a class comment"
-        className="h-10 min-w-0 flex-1 rounded-md border border-border-strong bg-raised px-3 text-sm"
+        autoFocus
+        placeholder="Everyone in the class can read it"
+        className="h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-raised px-3 outline-none focus:border-accent focus:ring-3 focus:ring-accent/20"
       />
-      <Button type="submit" variant="secondary" size="md">
+      <Button type="submit" variant="secondary" className="min-h-11">
         Comment
       </Button>
     </ActionForm>
@@ -124,11 +150,22 @@ export function InviteForm({
         <fieldset className="flex flex-wrap gap-4 text-sm">
           <legend className="sr-only">Invite as</legend>
           <label className="flex items-center gap-2">
-            <input type="radio" name="role" value="student" defaultChecked className="size-4" />
+            <input
+              type="radio"
+              name="role"
+              value="student"
+              defaultChecked
+              className="size-5 shrink-0 accent-accent"
+            />
             Students
           </label>
           <label className="flex items-center gap-2">
-            <input type="radio" name="role" value="coteacher" className="size-4" />
+            <input
+              type="radio"
+              name="role"
+              value="coteacher"
+              className="size-5 shrink-0 accent-accent"
+            />
             Co-teachers
           </label>
         </fieldset>
@@ -153,7 +190,7 @@ export function SettingsForm({
   };
 }) {
   return (
-    <ActionForm action={action} className="max-w-xl space-y-5" resetOnSuccess={false}>
+    <ActionForm action={action} className="max-w-2xl space-y-5" resetOnSuccess={false}>
       <Field label="Class name" htmlFor="name">
         <TextInput id="name" name="name" required maxLength={100} defaultValue={values.name} />
       </Field>
@@ -177,7 +214,7 @@ export function SettingsForm({
             type="checkbox"
             name="joinApproval"
             defaultChecked={values.joinApproval}
-            className="mt-0.5 size-4"
+            className="mt-0.5 size-5 shrink-0 accent-accent"
           />
           <span>
             <span className="font-medium">
@@ -191,7 +228,7 @@ export function SettingsForm({
             type="checkbox"
             name="studentsCanPost"
             defaultChecked={values.studentsCanPost}
-            className="size-4"
+            className="size-5 shrink-0 accent-accent"
           />
           Students can post on the stream
         </label>
@@ -200,7 +237,7 @@ export function SettingsForm({
             type="checkbox"
             name="studentsCanComment"
             defaultChecked={values.studentsCanComment}
-            className="size-4"
+            className="size-5 shrink-0 accent-accent"
           />
           Students can comment
         </label>
@@ -212,7 +249,7 @@ export function SettingsForm({
 
 export function DeleteClassForm({ action, name }: { action: Action; name: string }) {
   return (
-    <ActionForm action={action} className="max-w-xl space-y-3">
+    <ActionForm action={action} className="max-w-2xl space-y-3">
       <Field label={`Type "${name}" to delete this class for everyone`} htmlFor="confirm">
         <TextInput id="confirm" name="confirm" autoComplete="off" required />
       </Field>

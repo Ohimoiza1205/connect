@@ -1,76 +1,78 @@
+import { FreshPictures } from "@/components/board/fresh-pictures";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { BoardTile } from "@/components/board/board-tile";
+import { AppIcon } from "@/components/app/icons";
+import { dayWord } from "@/lib/relative-time";
 import { newBoard } from "@/server/actions/boards";
 import { listBoards, type BoardListItem } from "@/server/boards/service";
+import { SLOW_DOWN } from "@/server/limits";
 import { requireActiveUser } from "@/server/session";
 
-export const metadata: Metadata = { title: "Boards" };
+export const metadata: Metadata = { title: "Whiteboards" };
 
-const ROLE_LABEL = { owner: "Owner", editor: "Can edit", viewer: "Can view" } as const;
+const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
-function BoardRows({ items, timeZone }: { items: BoardListItem[]; timeZone: string }) {
-  const fmt = new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone,
-  });
-  return (
-    <ul className="mt-2 divide-y divide-border-subtle rounded-md border border-border-subtle">
-      {items.map((b) => (
-        <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <div className="min-w-0">
-            <Link href={`/boards/${b.id}`} className="font-medium hover:underline">
-              {b.title}
-            </Link>
-            <p className="text-sm text-muted">
-              {b.meetingTitle ? `From the meeting "${b.meetingTitle}". ` : ""}
-              {b.role === "owner" ? "" : `Shared by ${b.ownerName}. `}
-              Changed {fmt.format(b.editedAt)}
-            </p>
-          </div>
-          <span className="text-sm text-text-2">{ROLE_LABEL[b.role]}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export default async function BoardsPage() {
+export default async function BoardsPage({ searchParams }: PageProps<"/boards">) {
+  const { slow } = await searchParams;
   const { user } = await requireActiveUser();
   const boards = await listBoards(user.id);
   const mine = boards.filter((b) => b.role === "owner");
   const shared = boards.filter((b) => b.role !== "owner");
-  const timeZone = user.timeZone ?? "UTC";
+  const now = new Date();
+  const tile = (b: BoardListItem) => (
+    <BoardTile
+      key={b.id}
+      id={b.id}
+      title={b.title}
+      editedAt={b.editedAt}
+      drawn={b.drawn}
+      line={[
+        capital(dayWord(b.editedAt, now, user.timeZone ?? "UTC")),
+        b.role === "owner" ? null : b.ownerName,
+        b.meetingTitle ? `from ${b.meetingTitle}` : null,
+        b.role === "viewer" ? "view only" : null,
+      ]
+        .filter(Boolean)
+        .join(", ")}
+    />
+  );
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Boards</h1>
-        <form action={newBoard}>
-          <Button type="submit">New board</Button>
-        </form>
-      </div>
+    <div className="space-y-10">
+      <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">Whiteboards</h1>
+      <FreshPictures />
+      {slow ? <p role="alert">{SLOW_DOWN}</p> : null}
       <section aria-labelledby="mine-h">
-        <h2 id="mine-h" className="text-base font-semibold">
-          Your boards
+        <h2
+          id="mine-h"
+          className={shared.length > 0 ? "mb-4 text-lg font-semibold tracking-tight" : "sr-only"}
+        >
+          Yours
         </h2>
-        {mine.length > 0 ? (
-          <BoardRows items={mine} timeZone={timeZone} />
-        ) : (
-          <p className="mt-2 text-sm text-text-2">
-            No boards yet. A board is a shared page to draw, write and teach on. Boards you use in
-            meetings also appear here.
-          </p>
-        )}
+        <ul className={GRID}>
+          <li>
+            <form action={newBoard}>
+              <button
+                type="submit"
+                className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-lg bg-accent-subtle font-medium text-accent hover:brightness-[0.97]"
+              >
+                <AppIcon name="plus" size={28} />
+                New whiteboard
+              </button>
+            </form>
+          </li>
+          {mine.map(tile)}
+        </ul>
       </section>
       {shared.length > 0 ? (
         <section aria-labelledby="shared-h">
-          <h2 id="shared-h" className="text-base font-semibold">
+          <h2 id="shared-h" className="mb-4 text-lg font-semibold tracking-tight">
             Shared with you
           </h2>
-          <BoardRows items={shared} timeZone={timeZone} />
+          <ul className={GRID}>{shared.map(tile)}</ul>
         </section>
       ) : null}
     </div>
   );
 }
+
+const GRID = "grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:gap-x-6 xl:grid-cols-4";

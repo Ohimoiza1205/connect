@@ -8,7 +8,10 @@ export function buildCsp(
   isDev: boolean,
   mediaServer?: string,
   collabServer?: string,
+  appUrl?: string,
 ): string {
+  // Safari upgrades http://localhost too, and then loads neither styles nor scripts.
+  const upgrade = !isDev && !appUrl?.startsWith("http://");
   return [
     "default-src 'self'",
     // 'wasm-unsafe-eval' lets the background-effects model (WebAssembly, served from our own
@@ -24,7 +27,7 @@ export function buildCsp(
     "base-uri 'self'",
     "form-action 'self' https://accounts.google.com",
     "frame-ancestors 'none'",
-    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+    ...(upgrade ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }
 

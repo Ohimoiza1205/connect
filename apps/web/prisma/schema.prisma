@@ -31,6 +31,10 @@ model User {
   onboardedAt         DateTime?
   /// Set when the person asks to delete their account; the account is removed after the grace period.
   deletionRequestedAt DateTime?
+  /// True when staff asked for the deletion: the person cannot cancel it themselves.
+  deletionByStaff     Boolean   @default(false)
+  /// When a parent took back their permission (D-066). The account waits, and is erased a week later.
+  guardianWithdrawnAt DateTime?
   /// "Don't show tips again" (D-026).
   tipsOff             Boolean   @default(false)
 
@@ -44,12 +48,14 @@ model User {
   boardMemberships  BoardMember[]
   ownedClasses      Classroom[]
   classMemberships  ClassMember[]
+  classRemovals     ClassRemoval[]
   classPosts        ClassPost[]
   classComments     ClassComment[]
   classMaterials    ClassMaterial[]
   files             StoredFile[]
   assignments       Assignment[]
   submissions       Submission[]          @relation("studentSubmissions")
+  gradesGiven       ReturnedGrade[]       @relation("gradesGiven")
   submissionNotes   SubmissionComment[]
   notifications     Notification[]
   notificationPrefs NotificationSetting[]
@@ -61,10 +67,16 @@ model User {
   reportsAbout      UserReport[]          @relation("reported")
   callsMade         DirectCall[]          @relation("caller")
   callsReceived     DirectCall[]          @relation("callee")
+  meetingNotes      MeetingNote[]
+  meetingVisits     MeetingVisit[]
+  meetingTodos      MeetingTodo[]         @relation("todoOwner")
+  todosGiven        MeetingTodo[]         @relation("todoGiver")
 
   /// SHA-256 of the secret in the person's private calendar feed address (CAL-03). Null when off.
   calendarTokenHash String? @unique
 
+  @@index([createdAt])
+  @@index([deletionRequestedAt])
   @@map("user")
 }
 
@@ -78,6 +90,8 @@ model Session {
   userAgent String?
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  pushSubscriptions PushSubscription[]
 
   @@index([userId])
   @@map("session")
@@ -150,11 +164,34 @@ model GuardianRequest {
   expiresAt     DateTime
   createdAt     DateTime  @default(now())
   decidedAt     DateTime?
-  /// "approved" or "declined"
+  /// "approved", "declined", "not_parent" (the address is not their parent's) or "superseded".
   decision      String?
+  /// The policies and versions the parent agreed to for the child, when they said yes.
+  agreedTo      String?
+  /// When the parent last opened the parent page. The child sees it.
+  seenAt        DateTime?
+  /// Staff closed the parent page for this parent.
+  closedAt      DateTime?
 
   @@index([userId])
+  @@index([guardianEmail])
   @@map("guardian_request")
+}
+
+/// How a parent without an account opens the parent page (D-066): an emailed link, then half an hour.
+model ParentAccess {
+  id        String    @id @default(cuid())
+  /// SHA-256 of the token in the link or in the cookie.
+  tokenHash String    @unique
+  email     String
+  /// "link" or "session"
+  kind      String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email])
+  @@map("parent_access")
 }
 
 /// Security-relevant events (SEC-40). Never holds message content, codes or full IP addresses.
@@ -173,20 +210,23 @@ model AuditEvent {
   meta      Json?
   createdAt DateTime @default(now())
 
+  @@index([targetId, createdAt])
   @@index([actorId])
   @@index([createdAt])
   @@index([action, createdAt])
   @@map("audit_event")
 }
 
-/// Sign-in code emails sent, by hashed address, to enforce resend limits (SEC-07).
-model EmailSendLog {
-  id        String   @id @default(cuid())
-  emailHash String
-  sentAt    DateTime @default(now())
+/// Counters for security and cost limits that must survive restarts and be shared by every server
+/// process (SEC-03). One row per key, reset when the window ends. Keys never hold a full address:
+/// emails and networks are hashed.
+model RateBucket {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
 
-  @@index([emailHash, sentAt])
-  @@map("email_send_log")
+  @@index([expiresAt])
+  @@map("rate_bucket")
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -235,14 +275,16 @@ model StaffSession {
 
 /// The emailed 6-digit code, the first of the two sign-in steps for staff.
 model StaffLoginCode {
-  id        String      @id @default(cuid())
-  staffId   String
-  staff     StaffMember @relation(fields: [staffId], references: [id], onDelete: Cascade)
-  codeHash  String
-  attempts  Int         @default(0)
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime    @default(now())
+  id          String      @id @default(cuid())
+  staffId     String
+  staff       StaffMember @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  codeHash    String
+  /// SHA-256 of a random cookie in the browser that asked, so nobody else can use up its tries.
+  browserHash String?
+  attempts    Int         @default(0)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime    @default(now())
 
   @@index([staffId, createdAt])
   @@map("staff_login_code")
@@ -323,6 +365,8 @@ model Meeting {
   /// scrypt hash of an optional passcode (off by default, D-025).
   passcodeHash   String?
   locked         Boolean   @default(false)
+  /// Staff ended it in an emergency: nobody, the host included, can open it before this time.
+  closedUntil    DateTime?
   /// Participant permissions (HOST-05, Phase 14). Hosts and co-hosts are never limited.
   chatAllowed    Boolean   @default(true)
   unmuteAllowed  Boolean   @default(true)
@@ -336,33 +380,145 @@ model Meeting {
   recordingBy    String?
   /// Calendar SEQUENCE, increased on every change so calendars update the event.
   icsSequence    Int       @default(0)
+  /// When someone was last known to be in the call. A longer gap with nobody there starts a new
+  /// session (D-056): lock, removals and admissions of the last one no longer count.
+  seenLiveAt     DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
   invites    MeetingInvite[]
   attendees  MeetingAttendee[]
   recordings MeetingRecording[]
+  days       MeetingDay[]
+  visits     MeetingVisit[]
+  changes    MeetingChange[]
   board      Board?
   /// Set for a class's standing meeting (Phase 11).
   classroom  Classroom?
 
+  @@index([status, recurrence, startsAt])
   @@index([hostId, startsAt])
   @@map("meeting")
 }
 
 /// A person invited to a scheduled meeting, by email. userId is filled when they have an account.
 model MeetingInvite {
-  id        String   @id
+  id        String           @id
   meetingId String
-  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  meeting   Meeting          @relation(fields: [meetingId], references: [id], onDelete: Cascade)
   email     String
   userId    String?
-  createdAt DateTime @default(now())
+  /// The host picked this person by name and never saw their address, so it is never shown.
+  byName    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  absences  MeetingAbsence[]
 
   @@unique([meetingId, email])
   @@index([userId])
   @@index([email])
   @@map("meeting_invite")
+}
+
+/// Someone who was invited said "I can't come" (D-067). There is no "yes" and no "maybe": saying
+/// nothing means that nothing was said. Only the host sees it.
+model MeetingAbsence {
+  inviteId  String
+  invite    MeetingInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  /// The day the repeat puts it on, as in MeetingChange. Empty: every date, or a one-off meeting.
+  day       String
+  /// When that date was to begin. Moved since, the answer counts no more.
+  aboutAt   DateTime?
+  createdAt DateTime      @default(now())
+
+  @@id([inviteId, day])
+  @@map("meeting_absence")
+}
+
+/// What people wrote down about one day of a meeting (D-047): the plan, notes and to-dos. A repeating
+/// or class meeting has one row for each day. Content: staff tooling never reads it.
+model MeetingDay {
+  id        String   @id
+  meetingId String
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  /// YYYY-MM-DD in the meeting's time zone.
+  day       String
+  /// Written by the host, one point on each line.
+  plan      String   @default("")
+  updatedAt DateTime @updatedAt
+
+  notes MeetingNote[]
+  todos MeetingTodo[]
+
+  @@unique([meetingId, day])
+  @@index([day])
+  @@map("meeting_day")
+}
+
+/// One date of a repeating meeting that is not like the others (D-065): moved, or left out when
+/// startsAt is null. `day` is the day the repeat puts it on, YYYY-MM-DD in the meeting's time zone.
+model MeetingChange {
+  meetingId   String
+  meeting     Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  day         String
+  startsAt    DateTime?
+  durationMin Int?
+  createdAt   DateTime  @default(now())
+
+  @@id([meetingId, day])
+  @@map("meeting_change")
+}
+
+/// Someone with an account was in a meeting on this day. It decides which notes they may read; no
+/// times and no length are kept.
+model MeetingVisit {
+  meetingId String
+  meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day       String
+
+  @@id([meetingId, userId, day])
+  @@index([userId])
+  @@index([day])
+  @@map("meeting_visit")
+}
+
+/// One written line. Never edited: the author or a host can delete it.
+model MeetingNote {
+  id        String     @id
+  dayId     String
+  day       MeetingDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime   @default(now())
+
+  @@index([dayId, createdAt])
+  @@index([authorId])
+  @@map("meeting_note")
+}
+
+/// Something one person will do after the meeting.
+model MeetingTodo {
+  id         String     @id
+  dayId      String
+  day        MeetingDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  ownerId    String
+  owner      User       @relation("todoOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  giverId    String?
+  giver      User?      @relation("todoGiver", fields: [giverId], references: [id], onDelete: SetNull)
+  text       String
+  /// YYYY-MM-DD, or null when no day was set.
+  dueOn      String?
+  doneAt     DateTime?
+  /// The owner said it is not for them. It leaves their list and the host sees it.
+  declinedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([dayId, createdAt])
+  @@index([ownerId, doneAt])
+  @@index([giverId])
+  @@map("meeting_todo")
 }
 
 /// Feature tips a person has closed (D-026). Turning tips off is User.tipsOff.
@@ -379,24 +535,33 @@ model TipDismissal {
 /// One person's place in a meeting (Phase 08): waiting in the lobby, admitted, denied or removed.
 /// Guests have no userId; their browser holds a random key whose hash is keyHash.
 model MeetingAttendee {
-  id          String   @id
+  id          String    @id
   meetingId   String
-  meeting     Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  meeting     Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
   userId      String?
   displayName String
   /// "host", "cohost" (signed-in people only, Phase 14), "participant" or "guest".
   role        String
-  /// "waiting", "admitted", "denied" or "removed".
+  /// "waiting", "admitted", "denied", "removed" or "ended" (was there when the host ended it).
   state       String
-  keyHash     String?  @unique
+  keyHash     String?   @unique
   /// The breakout room this person is in (1 to breakoutCount), or null for the main room.
   breakout    Int?
+  /// When this person raised their hand in that breakout room, until it is dealt with (D-055).
+  handAt      DateTime?
   /// The host let this person talk while unmuting is turned off for participants.
-  talkAllowed Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  talkAllowed Boolean   @default(false)
+  /// The host let this person draw while only the hosts draw on the meeting's whiteboard.
+  drawAllowed Boolean   @default(false)
+  /// Was removed from an earlier session (D-056): waits for the host, whatever the settings say.
+  askFirst    Boolean   @default(false)
+  /// The sign-in used to enter. When that device is signed out, it leaves the call (D-063).
+  sessionId   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   @@unique([meetingId, userId])
+  @@index([userId])
   @@index([meetingId, state])
   @@map("meeting_attendee")
 }
@@ -421,6 +586,8 @@ model Board {
   sizeBytes        Int       @default(0)
   /// Last time the sync server saved a change.
   editedAt         DateTime?
+  /// A class board: the change the teacher last shared with the class, or chose not to (D-055).
+  sharedAt         DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -444,6 +611,8 @@ model BoardMember {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Set by the owner: "editor", "viewer" or "removed". Null follows the link setting.
   role      String?
+  /// Given by the owner by name: it does not need the link.
+  direct    Boolean  @default(false)
   createdAt DateTime @default(now())
   /// Last time this person opened the board, for "Shared with you" ordering.
   openedAt  DateTime @default(now())
@@ -493,6 +662,7 @@ model Classroom {
 
   members     ClassMember[]
   invites     ClassInvite[]
+  removals    ClassRemoval[]
   posts       ClassPost[]
   materials   ClassMaterial[]
   assignments Assignment[]
@@ -516,6 +686,22 @@ model ClassMember {
   @@unique([classId, userId])
   @@index([userId, state])
   @@map("class_member")
+}
+
+/// A person a teacher removed, not one who left (D-063). Until a teacher approves or invites them
+/// again, the class code only lets them ask.
+model ClassRemoval {
+  classId   String
+  classroom Classroom @relation(fields: [classId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  removedAt DateTime  @default(now())
+  /// They left by themselves: kept 90 days so they can still block or report, and stops nobody.
+  left      Boolean   @default(false)
+
+  @@id([classId, userId])
+  @@index([userId])
+  @@map("class_removal")
 }
 
 /// An email invitation to a class. Only the token's hash is stored.
@@ -548,6 +734,7 @@ model ClassPost {
   comments ClassComment[]
 
   @@index([classId, createdAt])
+  @@index([authorId])
   @@map("class_post")
 }
 
@@ -562,6 +749,7 @@ model ClassComment {
   createdAt DateTime  @default(now())
 
   @@index([postId, createdAt])
+  @@index([authorId])
   @@map("class_comment")
 }
 
@@ -585,6 +773,7 @@ model ClassMaterial {
 
   @@index([classId, createdAt])
   @@index([boardId])
+  @@index([authorId])
   @@map("class_material")
 }
 
@@ -634,12 +823,16 @@ model Assignment {
   dueAt        DateTime?
   /// When false, work cannot be turned in after the due time (ASG-03).
   allowLate    Boolean   @default(true)
+  /// When it was given to the class. Null while only the teachers see it.
+  publishedAt  DateTime? @default(now())
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
   attachments AssignmentAttachment[]
   submissions Submission[]
 
+  @@index([dueAt])
+  @@index([authorId])
   @@index([classId, createdAt])
   @@map("assignment")
 }
@@ -687,10 +880,28 @@ model Submission {
 
   items    SubmissionItem[]
   comments SubmissionComment[]
+  given    ReturnedGrade[]
 
   @@unique([assignmentId, studentId])
   @@index([studentId])
   @@map("submission")
+}
+
+/// Each grade and feedback a student was given back, so that a new one never replaces the last
+/// without a trace (D-068). Only added to. `byId` is null when the teacher's account is gone.
+model ReturnedGrade {
+  id           String     @id
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  byId         String?
+  by           User?      @relation("gradesGiven", fields: [byId], references: [id], onDelete: SetNull)
+  grade        Float?
+  feedback     String?
+  at           DateTime   @default(now())
+
+  @@index([submissionId, at])
+  @@index([byId])
+  @@map("returned_grade")
 }
 
 model SubmissionItem {
@@ -705,10 +916,27 @@ model SubmissionItem {
   boardId      String?
   board        Board?      @relation(fields: [boardId], references: [id], onDelete: Cascade)
   createdAt    DateTime    @default(now())
+  marks        WorkMark?
 
   @@index([submissionId])
   @@index([boardId])
   @@map("submission_item")
+}
+
+/// What a teacher wrote on one handed-in file, picture or whiteboard: notes, ticks and lines.
+model WorkMark {
+  itemId        String         @id
+  item          SubmissionItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  /// The teacher's, private until the work is returned.
+  draft         Json
+  /// Which version of a whiteboard was marked; null for files, which do not change.
+  draftBasis    String?
+  /// What the student was given back.
+  returned      Json?
+  returnedBasis String?
+  updatedAt     DateTime       @updatedAt
+
+  @@map("work_mark")
 }
 
 /// Private comments between the student and the class's teachers (ASG-05).
@@ -722,23 +950,31 @@ model SubmissionComment {
   createdAt    DateTime   @default(now())
 
   @@index([submissionId, createdAt])
+  @@index([authorId])
   @@map("submission_comment")
 }
 
 /// An in-app notification (NOT-01). Title and body are written when the event happens.
 model Notification {
-  id        String    @id
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String    @id
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// One of the types in src/server/notify/types.ts.
-  type      String
-  title     String
-  body      String?
+  type        String
+  title       String
+  body        String?
   /// A path inside Connect, such as /classes/<id>/assignments/<id>.
-  href      String
-  createdAt DateTime  @default(now())
-  readAt    DateTime?
+  href        String
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+  /// The time the news is about, shown on the reader's own clock in place of the body (D-065).
+  aboutAt     DateTime?
+  aboutMin    Int?
+  aboutRepeat String?
+  /// The time it was before.
+  wasAt       DateTime?
 
+  @@index([createdAt])
   @@index([userId, createdAt])
   @@map("notification")
 }
@@ -769,6 +1005,8 @@ model Conversation {
   pairKey       String               @unique
   createdAt     DateTime             @default(now())
   lastMessageAt DateTime             @default(now())
+  /// The newest call between the two, so calls have their place in Messages (D-059).
+  lastCallAt    DateTime?
   members       ConversationMember[]
   messages      DirectMessage[]
 
@@ -802,6 +1040,7 @@ model DirectMessage {
   deletedAt      DateTime?
 
   @@index([conversationId, createdAt])
+  @@index([authorId])
   @@map("direct_message")
 }
 
@@ -812,6 +1051,8 @@ model UserBlock {
   blockedId String
   blocked   User     @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+  /// Their name at that moment: a new name would be a way to write to the blocker (D-063).
+  name      String?
 
   @@id([blockerId, blockedId])
   @@index([blockedId])
@@ -820,22 +1061,35 @@ model UserBlock {
 
 /// A report about a person (COM-05). The excerpt is what the reporter chose to send to staff.
 model UserReport {
-  id         String    @id
-  reporterId String
-  reporter   User      @relation("reporter", fields: [reporterId], references: [id], onDelete: Cascade)
-  targetId   String
-  target     User      @relation("reported", fields: [targetId], references: [id], onDelete: Cascade)
+  id            String    @id
+  /// Null once that account is erased. The report stays: deleting an account must not delete the
+  /// evidence against it, or the case someone else made.
+  reporterId    String?
+  reporter      User?     @relation("reporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  targetId      String?
+  target        User?     @relation("reported", fields: [targetId], references: [id], onDelete: SetNull)
   /// "harassment", "spam", "inappropriate", "safety" or "other".
-  reason     String
-  details    String?
+  reason        String
+  details       String?
+  /// Where they met, such as "Class: Chemistry". Names and titles only.
+  place         String?
+  /// The name a person without an account typed, when one of the two had none. Then the id is null
+  /// from the start; otherwise null means that the account was erased.
+  reporterGuest String?
+  targetGuest   String?
   /// Text of the reported message, copied with the reporter's consent.
-  excerpt    String?
+  excerpt       String?
   /// "open" or "closed".
-  status     String    @default("open")
-  createdAt  DateTime  @default(now())
-  closedAt   DateTime?
+  status        String    @default("open")
+  createdAt     DateTime  @default(now())
+  closedAt      DateTime?
+  /// "paused" or "no_action", what staff wrote about it, and who decided.
+  outcome       String?
+  note          String?
+  closedById    String?
 
   @@index([status, createdAt])
+  @@index([targetId])
   @@map("user_report")
 }
 
@@ -851,9 +1105,28 @@ model DirectCall {
   state      String    @default("ringing")
   createdAt  DateTime  @default(now())
   answeredAt DateTime?
+  /// When a call alert went to the devices of the person called (D-059). Never shown to the caller.
+  alertedAt  DateTime?
 
+  @@index([callerId, calleeId, createdAt])
+  @@index([meetingId])
   @@index([calleeId, state])
   @@map("direct_call")
+}
+
+/// A device where someone turned on call alerts (D-059): an address at the push service of their
+/// browser and the keys to write to it. It belongs to one sign-in and goes with it.
+model PushSubscription {
+  id        String   @id
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([sessionId])
+  @@map("push_subscription")
 }
 
 /// Consent record for a recording (PRIV-07, LEG-07): who recorded and when. Metadata only: the
@@ -896,6 +1169,14 @@ model JobRun {
   @@map("job_run")
 }
 
+/// Minutes of video calls a day, everybody's together: never whose (D-068).
+model CallMinutes {
+  day     DateTime @id @db.Date
+  minutes Int      @default(0)
+
+  @@map("call_minutes")
+}
+
 /// Something staff should look at (SEC-42, ADM 3.8). One open alert per key; repeats count up.
 model OpsAlert {
   id         String    @id @default(cuid())
@@ -916,4 +1197,84 @@ model OpsAlert {
   @@index([key, resolvedAt])
   @@index([resolvedAt, lastAt])
   @@map("ops_alert")
+}
+
+/// Email waiting to go out, and a short record of what went out (D-048). The email itself is
+/// encrypted and is erased the moment it is sent or given up on: what stays is the kind and time.
+model EmailJob {
+  id         String    @id @default(cuid())
+  /// "sign_in_code", "meeting_invite", "notification" and so on. See src/server/email/rules.ts.
+  kind       String
+  /// "queued", "sent", "refused" (the address does not work) or "failed"
+  state      String    @default("queued")
+  /// Sealed JSON of the email. Null once it is sent or given up on, and for sign-in codes.
+  payload    String?
+  /// Keyed hash of the address, so waiting email can be dropped when an account is erased.
+  toHash     String
+  /// Makes queueing safe to repeat: the same key is never queued twice.
+  dedupeKey  String?   @unique
+  /// What it is about, for one person. A newer email with the same subject replaces a waiting one,
+  /// so nobody gets "Cancelled" and then the old invitation.
+  topic      String?
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now())
+  /// Not before this time. Also the lease while a worker is sending it.
+  nextAt     DateTime  @default(now())
+  /// Too late to be useful after this: a reminder for a meeting that is over is not sent.
+  expiresAt  DateTime
+  finishedAt DateTime?
+  /// Short reason for the last failure. Never the address or the text of the email.
+  error      String?
+
+  @@index([state, nextAt])
+  @@index([toHash])
+  @@index([topic])
+  @@index([finishedAt])
+  @@map("email_job")
+}
+
+/// Unexpected server errors, counted per hour and place (D-048), so Admin can show that something
+/// is broken. Never the message: it can hold what someone typed.
+model ErrorCount {
+  id     String   @id @default(cuid())
+  /// Start of the hour.
+  hour   DateTime
+  /// The route file, such as /classes/[id], never the address that was opened.
+  route  String
+  /// "render", "route", "action" or "proxy"
+  kind   String
+  /// Error class, such as TypeError, with a database error code when there is one.
+  name   String
+  count  Int      @default(1)
+  /// The code people see on the error page, from the newest one. The full error is in the logs.
+  digest String?
+  lastAt DateTime @default(now())
+
+  @@unique([hour, route, kind, name])
+  @@index([lastAt])
+  @@map("error_count")
+}
+
+/// An address the owner invited to make an account while Connect is by invitation (D-072). It goes
+/// when the account is finished, or after 60 days.
+model SignupInvite {
+  id        String    @id
+  email     String    @unique
+  staffId   String?
+  createdAt DateTime  @default(now())
+  emailedAt DateTime?
+
+  @@map("signup_invite")
+}
+
+/// A switch the owner can pull when something is being abused (D-050): see src/server/brakes.ts.
+model Brake {
+  /// "signups", "guests", or "invite_only" (D-072)
+  key       String   @id
+  on        Boolean  @default(false)
+  reason    String?
+  staffId   String?
+  changedAt DateTime @default(now())
+
+  @@map("brake")
 }

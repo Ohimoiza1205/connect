@@ -18,14 +18,14 @@ Each clip was cut to 7 seconds, cropped to the face, scaled to 640 x 360, stripp
 | `8439256.mp4` | [An elderly couple using a tablet](https://www.pexels.com/video/8439256/) | Kampus Production | Grandma and Grandpa |
 | `7686335.mp4` | [Man working on laptop](https://www.pexels.com/video/7686335/) | ArtHouse Studio | Leo |
 
+The sign-in and sign-up screens use two stills from these same videos: `ring-family.webp` (8439256, square crop with the plain wall extended upwards) and `ring-caller.webp` (8685438, cropped to the face).
+
 ## Photos (`media/photos/`)
 
 Resized to 1200 pixels wide and saved as WebP.
 
 | File | Pexels photo | Creator | Used for |
 | --- | --- | --- | --- |
-| `7014805.webp` | [Distance learning](https://www.pexels.com/photo/7014805/) | cottonbro studio | Schools |
-| `8440984.webp` | [Elderly couple on a video call](https://www.pexels.com/photo/8440984/) | Kampus Production | Families |
-| `6985526.webp` | [Man in a video meeting](https://www.pexels.com/photo/6985526/) | Diva Plavalaguna | Teams |
+| `8440984.webp` | [Elderly couple on a video call](https://www.pexels.com/photo/8440984/) | Kampus Production | About page |
 
 Titles above are short descriptions; the Pexels pages are the source of truth for each item. Before launch, re-check each link still resolves and keep this file next to any new media.

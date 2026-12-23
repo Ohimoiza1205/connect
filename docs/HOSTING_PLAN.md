@@ -71,8 +71,8 @@ Set a budget alert of $1 in the Oracle console so any accidental paid resource i
 | `Dockerfile` | One image for the web app, sync server and worker (Node 22, runs as a non-root user) |
 | `.dockerignore` | Keeps `.env` files, tests, design files and local data out of the image |
 | `deploy/compose.yml` | Postgres, one-off migrations, web, whiteboard sync, worker, Caddy (HTTPS) and daily database backups (14 kept) |
-| `deploy/Caddyfile` | HTTPS and reverse proxy for the app and the sync server |
-| `deploy/backup.sh` | The daily `pg_dump` used by the backup service |
+| `deploy/caddy/Caddyfile` | HTTPS and reverse proxy for the app and the sync server |
+| `deploy/backup.sh` | The daily `pg_dump` and weekly test restore used by the backup service |
 | `deploy/production.env.example` | Every production setting with instructions; copied to `deploy/.env` on the server only |
 | `apps/web/scripts/preflight.mjs` | `npm run preflight -w @connect/web` refuses unsafe settings (http addresses, development keys, short or repeated secrets, no email) |
 
@@ -83,7 +83,7 @@ Tested in the build container on 2026-12-21: the image builds, migrations apply 
 1. **Oracle reclaim of an idle VM.** Mitigated by off-server backups and the Pay As You Go option.
 2. **Single server.** If it fails, Connect is down until it is rebuilt from a backup (target: within a few hours). Acceptable for a private beta, not for schools at scale.
 3. **Files inside Postgres.** Simple now; move to object storage (Cloudflare R2 free tier, 10 GB) before files grow past roughly 50 GB.
-4. **LiveKit free minutes.** Watch usage in Admin, Operations and the LiveKit dashboard; switch to self-hosted LiveKit if needed.
+4. **LiveKit free minutes.** Admin, Operations shows our own count and warns at 60% and 85% (D-068). One class of 25 for 45 minutes uses 1,125 of the 5,000 minutes, so four such lessons use up a month. The LiveKit dashboard is exact; switch to self-hosted LiveKit if needed.
 5. **No malware scanning of uploads yet** (D-031). Keep the beta invite-only.
 6. **Legal.** Policies are drafts. A lawyer must review them before anyone outside the family uses Connect (ROADMAP Phase 19 exit criterion), especially the under-13 parental consent flow.
 

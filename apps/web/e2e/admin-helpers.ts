@@ -8,9 +8,13 @@ import { databaseUrl, latestEmail } from "./helpers";
  * An invitation straight in the database, as scripts/invite-owner.mjs does. Other roles can only
  * be created this way while Admin is owner-only (D-024); tests use them to prove roles still work.
  */
-export async function ownerInvitePath(email: string, role = "owner"): Promise<string> {
+export async function ownerInvitePath(
+  email: string,
+  role = "owner",
+  database = databaseUrl(),
+): Promise<string> {
   const token = randomBytes(32).toString("base64url");
-  const client = new Client({ connectionString: databaseUrl() });
+  const client = new Client({ connectionString: database });
   await client.connect();
   await client.query(
     `INSERT INTO "staff_invite" (id, email, role, "tokenHash", "expiresAt")
@@ -56,6 +60,14 @@ export class Authenticator {
   }
 }
 
+/** On an account page: open one of the things that can be done, unless it is open already. */
+export async function openAct(page: Page, title: string) {
+  const act = page.locator("details").filter({
+    has: page.locator("summary").filter({ hasText: title }),
+  });
+  if ((await act.getAttribute("open")) === null) await act.locator("summary").click();
+}
+
 /** Open an invitation, set up the authenticator and land in Admin. */
 export async function joinFromInvite(page: Page, invitePath: string, name: string) {
   await page.goto(invitePath);
@@ -70,10 +82,10 @@ export async function joinFromInvite(page: Page, invitePath: string, name: strin
   return auth;
 }
 
-export async function staffSignIn(page: Page, email: string, auth: Authenticator) {
+export async function staffSignIn(page: Page, email: string, auth: Authenticator, base = "") {
   const started = Date.now();
-  await page.goto("/admin/sign-in");
-  await page.getByLabel("Staff email").fill(email);
+  await page.goto(`${base}/admin/sign-in`);
+  await page.getByLabel("Your Admin email").fill(email);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Two codes" })).toBeVisible();
   const mail = await latestEmail(email, /is your Connect Admin code/, started);

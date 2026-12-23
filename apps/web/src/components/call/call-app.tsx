@@ -1,103 +1,201 @@
 "use client";
+import { keepGuestName } from "@/lib/guest-name";
+import { firstName } from "@/lib/names";
+import { takeFocus } from "@/lib/take-focus";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/brand/logo";
-import { InCall, type Admitted, type LeaveReason } from "./in-call";
+import { Avatar } from "@/components/app/avatar";
+import { clearCallIntent, peekCallIntent } from "@/lib/call-intent";
+import { IncomingCall } from "./incoming-call";
+import { PulseProvider } from "@/components/app/pulse";
+import type { PulseState } from "@/server/home/pulse";
+import { leaveCallHistory } from "./back-button";
+import { CallOver } from "./call-over";
+import type { Other } from "./calling";
+import { Button, buttonVariants } from "@/components/ui/button";
+import type { ChatLine } from "./chat-panel";
+import { InCall, type Admitted } from "./in-call";
+import { ShareLesson } from "@/components/classes/share-lesson";
 import { PreJoin, type JoinChoices } from "./prejoin";
 
 type Phase =
   | { kind: "prejoin" }
-  | { kind: "waiting"; choices: JoinChoices; tick: number }
+  | { kind: "waiting"; choices: JoinChoices; tick: number; hostHere: boolean }
   | { kind: "call"; admitted: Admitted; choices: JoinChoices; arrival: string | null }
-  | { kind: "done"; message: string; rejoin: boolean };
+  | {
+      kind: "done";
+      message: string;
+      rejoin: boolean;
+      inside: boolean;
+      lost?: boolean;
+      /** The connection went: they are brought back like this when it returns. */
+      again?: JoinChoices;
+    };
 
 type EnterReply =
   | ({ kind: "admitted" } & Admitted)
-  | { kind: "waiting" }
+  | { kind: "waiting"; hostHere: boolean }
   | { kind: "refused"; reason: string }
-  | { kind: "full" }
+  | { kind: "full"; network?: true }
   | { kind: "not_configured" }
   | { error: string };
 
 const REFUSED: Record<string, string> = {
-  denied: "The host did not let you in.",
+  denied: "The host did not let you in. You can ask again in a few minutes.",
   removed: "The host removed you from this meeting.",
   locked: "The host has locked this meeting, so nobody new can join right now.",
   cancelled: "The host cancelled this meeting.",
   ended: "This meeting has ended.",
   passcode: "This meeting needs a passcode. Reload the page to enter it.",
+  guests_paused:
+    "Joining without an account is paused on Connect for now. Sign in, then open the link again.",
   sign_in: "Please enter your name to join.",
 };
 
-const LEFT: Record<LeaveReason, string> = {
-  left: "You left the meeting.",
-  removed: "The host removed you from this meeting.",
-  ended: "The meeting was ended for everyone.",
-  error: "The connection to the meeting was lost.",
+const NO_NEWS: PulseState = {
+  call: null,
+  notifications: 0,
+  messages: 0,
+  messagesAt: null,
+  live: [],
 };
 
-/** Pre-join, lobby and call, in one page at the meeting link (F3, F4, F6). */
-function Frame({ children }: { children: React.ReactNode }) {
+/** Before and after a call people can be called, as everywhere else in Connect. */
+function Reachable({ signedIn, children }: { signedIn: boolean; children: React.ReactNode }) {
+  return signedIn ? (
+    <PulseProvider initial={NO_NEWS}>
+      {children}
+      <IncomingCall />
+    </PulseProvider>
+  ) : (
+    children
+  );
+}
+
+function Frame({ signedIn, children }: { signedIn: boolean; children: React.ReactNode }) {
   return (
-    <>
+    <Reachable signedIn={signedIn}>
       <header className="border-b border-border-subtle">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center px-5">
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center px-5 flat:h-10">
           <Link href="/" aria-label="Connect home" className="rounded-md">
             <Logo />
           </Link>
         </div>
       </header>
-      <main id="main" className="flex flex-1 flex-col justify-center">
+      <main id="main" className="flex flex-1 flex-col md:justify-center">
         {children}
       </main>
-    </>
+    </Reachable>
   );
 }
 
+/** Pre-join, lobby and call, in one page at the meeting link (F3, F4, F6). */
 export function CallApp(props: {
   code: string;
   title: string;
   hostName: string;
+  /** For someone who is early: when it begins. */
+  when: string | null;
   isHost: boolean;
   isGuest: boolean;
+  /** New accounts are only for invited people now (D-072). */
+  inviteOnly: boolean;
   goesToLobby: boolean;
   defaultName: string;
   recordingBy?: string | null;
   tip?: { id: string; title: string; body: string } | null;
+  userId: string | null;
+  /** Where a signed-in person can look back at this meeting. */
+  meetingId: string;
+  /** For a class meeting: the class, to go back to. */
+  /** The class this meeting belongs to, for someone who is in it. */
+  classroom: { id: string; name: string; teacher: boolean } | null;
+  /** A call to one person: the other of the two. */
+  other: Other | null;
+  invited: number;
+  /** People in the call now, told only to those who can walk in. */
+  peopleHere: number;
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
   const [busy, setBusy] = useState(false);
+  const [chat, setChat] = useState<ChatLine[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // Pressed Call or Answer a moment ago: no second press on this page.
+  const [intent] = useState(() => (props.other ? peekCallIntent() : null));
+  const [opening, setOpening] = useState(intent !== null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  /** When this page went back into the call by itself. */
+  const returns = useRef<number[]>([]);
+  /** Not again and again: a call that keeps breaking off waits for a press. */
+  const mayReturn = (choices: JoinChoices | undefined) =>
+    choices !== undefined &&
+    !props.other &&
+    returns.current.filter((t) => Date.now() - t < 3 * 60_000).length < 3;
+
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
+
+  /** Counts the ways in. Whoever chooses anew is not taken in with what they chose before. */
+  const run = useRef(0);
+  const choose = () => {
+    run.current++;
+    setBusy(false);
+    setPhase({ kind: "prejoin" });
+  };
   const enter = useCallback(
-    async (choices: JoinChoices, arrival: string | null = null) => {
+    async (choices: JoinChoices, arrival: string | null = null, patience = 1) => {
+      const mine = ++run.current;
+      const over = () => gone.current || mine !== run.current;
       setBusy(true);
       setError(null);
       try {
-        const res = await fetch(`/api/meetings/${props.code}/enter`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: choices.name }),
-        });
+        const ask = () =>
+          fetch(`/api/meetings/${props.code}/enter`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: choices.name }),
+          }).catch(() => null);
+        let res = await ask();
+        // Someone in the lobby or changing rooms is already in: no answer does not send them away.
+        for (let left = patience; left > 0 && (!res || res.status >= 502); left--) {
+          await new Promise((again) => setTimeout(again, 2000));
+          if (over()) return;
+          res = await ask();
+        }
+        if (over()) return;
+        if (!res) throw new Error("no_answer");
         const reply = (await res.json()) as EnterReply;
+        if (over()) return;
         if ("error" in reply) throw new Error(reply.error);
+        if (props.isGuest) keepGuestName(choices.name);
         switch (reply.kind) {
           case "admitted":
             setPhase({ kind: "call", admitted: reply, choices, arrival });
             return;
           case "waiting":
-            setPhase({ kind: "waiting", choices, tick: Date.now() });
+            setPhase({ kind: "waiting", choices, tick: Date.now(), hostHere: reply.hostHere });
             return;
           case "refused":
             setPhase({
               kind: "done",
               message: REFUSED[reply.reason] ?? "You cannot join this meeting.",
               rejoin: false,
+              inside: false,
             });
             return;
           case "full":
-            setError("The lobby is full right now. Please try again in a few minutes.");
+            setError(
+              reply.network
+                ? "Many guests have joined from your network in the last hour. Sign in to join now, or try again later."
+                : "The lobby is full right now. Please try again in a few minutes.",
+            );
             setPhase({ kind: "prejoin" });
             return;
           case "not_configured":
@@ -106,23 +204,63 @@ export function CallApp(props: {
             return;
         }
       } catch {
+        if (over()) return;
         setError("Something went wrong. Check your connection and try again.");
         setPhase({ kind: "prejoin" });
       } finally {
-        setBusy(false);
+        if (!over()) {
+          setOpening(false);
+          setBusy(false);
+        }
       }
     },
-    [props.code],
+    [props.code, props.isGuest],
   );
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (!intent || started.current) return;
+    started.current = true;
+    clearCallIntent();
+    void enter({ micOn: true, camOn: intent.camOn, name: props.defaultName });
+  }, [intent, enter, props.defaultName]);
 
   // While waiting in the lobby, ask again every 2.5 seconds until the host decides.
   const waitingTick = phase.kind === "waiting" ? phase.tick : null;
   const waitingChoices = phase.kind === "waiting" ? phase.choices : null;
   useEffect(() => {
     if (waitingTick === null || !waitingChoices) return;
-    timer.current = setTimeout(() => void enter(waitingChoices), 2500);
+    timer.current = setTimeout(() => void enter(waitingChoices, null, 60), 2500);
     return () => clearTimeout(timer.current);
   }, [waitingTick, waitingChoices, enter]);
+
+  // Dropped: back in by itself, for as long as somebody can be expected to still want that.
+  const back = phase.kind === "done" ? phase.again : undefined;
+  useEffect(() => {
+    if (!back) return;
+    let soon: ReturnType<typeof setTimeout> | undefined;
+    const dropped = Date.now();
+    const go = () => {
+      clearTimeout(soon);
+      soon = setTimeout(() => {
+        // By the clock: a laptop that was shut in between stops its timers, not the time.
+        if (Date.now() - dropped > 5 * 60_000) return;
+        returns.current.push(Date.now());
+        void enter(back, null, 15);
+      }, 1500);
+    };
+    if (navigator.onLine) go();
+    else window.addEventListener("online", go, { once: true });
+    const tooLate = setTimeout(() => {
+      window.removeEventListener("online", go);
+      setPhase((p) => (p.kind === "done" ? { ...p, again: undefined } : p));
+    }, 5 * 60_000);
+    return () => {
+      clearTimeout(soon);
+      clearTimeout(tooLate);
+      window.removeEventListener("online", go);
+    };
+  }, [back, enter]);
 
   if (phase.kind === "call") {
     return (
@@ -134,81 +272,195 @@ export function CallApp(props: {
         choices={phase.choices}
         arrival={phase.arrival}
         tip={props.tip}
-        onMove={(choices, arrival) => void enter(choices, arrival)}
-        onLeave={(reason) =>
+        direct={
+          props.other
+            ? { meetingId: props.meetingId, other: props.other, caller: props.isHost }
+            : null
+        }
+        chat={chat}
+        setChat={setChat}
+        invited={props.invited}
+        className={props.classroom?.name ?? null}
+        signedIn={!props.isGuest}
+        onMove={(choices, arrival) => void enter(choices, arrival, 30)}
+        onLeave={(reason, again) => {
+          leaveCallHistory();
+          // Signing out this device from another one also ends the call here (D-063).
+          if (reason === "removed" && !props.isGuest) {
+            void fetch("/api/me/pulse", { cache: "no-store" })
+              .then((r) => {
+                if (r.status !== 401) return;
+                setPhase((p) =>
+                  p.kind === "done" ? { ...p, message: "This device was signed out" } : p,
+                );
+              })
+              .catch(() => undefined);
+          }
           setPhase({
             kind: "done",
-            message: LEFT[reason],
-            rejoin: reason === "left" || reason === "error",
-          })
-        }
+            message: {
+              left: `You left ${props.title}`,
+              removed: "The host removed you from this meeting",
+              ended: props.isHost
+                ? "The meeting has ended for everyone"
+                : `${props.hostName} ended the meeting`,
+              elsewhere: "You joined from another tab or device",
+              error: "You were disconnected",
+            }[reason],
+            rejoin: reason === "left" || reason === "elsewhere" || reason === "error",
+            inside: reason !== "removed",
+            lost: reason === "error",
+            again: mayReturn(again) ? again : undefined,
+          });
+        }}
       />
+    );
+  }
+  if (opening && props.other) {
+    return (
+      <main
+        id="main"
+        className="flex h-dvh flex-col items-center justify-center gap-5 bg-[#1b1c1f] px-5 text-center text-[#e8eaed]"
+      >
+        <Avatar id={props.other.id} name={props.other.name} size={144} />
+        <h1 className="text-[1.75rem] leading-tight font-semibold wrap-anywhere">
+          {props.other.name}
+        </h1>
+        <p role="status" className="text-xl text-[#bdc1c6]">
+          {props.isHost ? "Calling" : "Connecting"}
+        </p>
+      </main>
+    );
+  }
+  if (phase.kind === "done" && props.other) {
+    return (
+      <Reachable signedIn={!props.isGuest}>
+        <CallOver other={props.other} lost={phase.lost} />
+      </Reachable>
     );
   }
   if (phase.kind === "done") {
     return (
-      <Frame>
-        <div className="mx-auto max-w-md px-5 py-20 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">{phase.message}</h1>
-          <div className="mt-6 flex justify-center gap-3">
-            {phase.rejoin ? (
-              <button
-                type="button"
-                onClick={() => setPhase({ kind: "prejoin" })}
-                className="h-10 rounded-md border border-border-strong px-4 font-medium"
-              >
-                Rejoin
-              </button>
-            ) : null}
-            <Link
-              href={props.isGuest ? "/" : "/home"}
-              className="inline-flex h-10 items-center rounded-md bg-accent px-4 font-medium text-on-accent"
-            >
-              {props.isGuest ? "Go to Connect" : "Back to Home"}
-            </Link>
-          </div>
-        </div>
-      </Frame>
-    );
-  }
-  if (phase.kind === "waiting") {
-    return (
-      <Frame>
-        <div className="mx-auto max-w-md px-5 py-20" role="status" aria-live="polite">
-          <p className="text-sm text-muted">Meeting with {props.hostName}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">{props.title}</h1>
-          <div className="mt-6 rounded-lg border border-border-subtle bg-raised p-5">
-            <p className="font-semibold">Waiting for the host to let you in</p>
-            <p className="mt-1 text-sm text-text-2">
-              The host has been told you are here. You can stay on this page.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              clearTimeout(timer.current);
-              setPhase({ kind: "prejoin" });
-            }}
-            className="mt-4 h-10 rounded-md border border-border-strong px-4 font-medium"
+      <Frame signedIn={!props.isGuest}>
+        <div className="mx-auto w-full max-w-[30rem] px-5 py-16">
+          <h1
+            ref={takeFocus}
+            tabIndex={-1}
+            className="text-[1.75rem] leading-tight font-semibold tracking-tight wrap-anywhere outline-none"
           >
-            Leave
-          </button>
+            {phase.message}
+          </h1>
+          <p role="status" className="mt-3 text-lg text-text-2 empty:hidden">
+            {phase.again ? "We bring you back in as soon as the connection returns." : ""}
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            {phase.rejoin ? (
+              <Button size="lg" onClick={choose}>
+                Rejoin
+              </Button>
+            ) : null}
+            {props.isGuest ? null : (
+              <Link
+                href={props.classroom ? `/classes/${props.classroom.id}` : "/home"}
+                className={buttonVariants({
+                  variant: phase.rejoin ? "secondary" : "primary",
+                  size: "lg",
+                })}
+              >
+                Back to {props.classroom?.name ?? "Home"}
+              </Link>
+            )}
+          </div>
+          {props.classroom?.teacher && phase.inside ? (
+            <ShareLesson
+              classId={props.classroom.id}
+              className={props.classroom.name}
+              fresh
+              style="mt-10 border-t border-border-subtle pt-7"
+            />
+          ) : null}
+          {props.isGuest ? (
+            <div className="mt-8 border-t border-border-subtle pt-6">
+              <p className="text-text-2">
+                You can close this page. To call{" "}
+                {props.hostName ? firstName(props.hostName) : "people"} yourself next time, make a
+                free account.{" "}
+                {props.inviteOnly
+                  ? "Connect is by invitation for now: it works with the email address this meeting was sent to."
+                  : "You only need your email address."}
+              </p>
+              <Link
+                href="/sign-up"
+                className={buttonVariants({
+                  variant: "secondary",
+                  size: "lg",
+                  className: "mt-4",
+                })}
+              >
+                Create an account
+              </Link>
+            </div>
+          ) : phase.inside ? (
+            <Link
+              href={`/meetings/${props.meetingId}`}
+              className="mt-4 inline-flex min-h-11 items-center font-medium text-accent hover:underline"
+            >
+              Notes, to-dos and whiteboard
+            </Link>
+          ) : null}
+          <p className="mt-6 text-sm text-text-2">
+            Did someone make you uncomfortable?{" "}
+            <Link href={props.isGuest ? "/contact" : "/report"} className="text-accent underline">
+              {props.isGuest ? "Write to us" : "Block or report them"}
+            </Link>
+          </p>
         </div>
       </Frame>
     );
   }
+  const first = firstName(props.hostName);
   return (
-    <Frame>
+    <Frame signedIn={!props.isGuest}>
       <PreJoin
-        title={props.title}
-        hostName={props.hostName}
+        title={props.other ? `Call with ${props.other.name}` : props.title}
+        hostName={props.other || props.isHost ? null : props.hostName}
+        when={props.when}
         isGuest={props.isGuest}
         defaultName={props.defaultName}
         recordingBy={props.recordingBy}
         busy={busy}
-        note={error ?? (props.goesToLobby ? "The host will let you in." : undefined)}
+        userId={props.userId}
+        waiting={
+          phase.kind === "waiting"
+            ? {
+                text: phase.hostHere
+                  ? `${first} can see that you are here`
+                  : `${first} is not here yet. We told them that someone is waiting.`,
+                onLeave: () => {
+                  clearTimeout(timer.current);
+                  choose();
+                },
+              }
+            : null
+        }
+        note={
+          error ??
+          (props.goesToLobby
+            ? `${first} will let you in.`
+            : props.peopleHere > 0
+              ? props.peopleHere === 1
+                ? "1 person is here"
+                : `${props.peopleHere} people are here`
+              : undefined)
+        }
         buttonLabel={
-          props.isHost ? "Start meeting" : props.goesToLobby ? "Ask to join" : "Join now"
+          props.other
+            ? "Join the call"
+            : props.isHost
+              ? "Start meeting"
+              : props.goesToLobby
+                ? "Ask to join"
+                : "Join now"
         }
         onJoin={(choices) => void enter(choices)}
       />

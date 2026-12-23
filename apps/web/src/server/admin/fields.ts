@@ -13,11 +13,13 @@ export const USER_LIST_FIELDS = {
   createdAt: true,
   onboardedAt: true,
   deletionRequestedAt: true,
+  deletionByStaff: true,
 } as const satisfies Prisma.UserSelect;
 
 export const USER_DETAIL_FIELDS = {
   ...USER_LIST_FIELDS,
   isMinor: true,
+  guardianWithdrawnAt: true,
   timeZone: true,
   language: true,
   updatedAt: true,
@@ -31,7 +33,7 @@ export const USER_DETAIL_FIELDS = {
     orderBy: { acceptedAt: "desc" },
   },
   guardianRequests: {
-    select: { createdAt: true, expiresAt: true, decidedAt: true, decision: true },
+    select: { createdAt: true, expiresAt: true, decidedAt: true, decision: true, closedAt: true },
     orderBy: { createdAt: "desc" },
   },
 } as const satisfies Prisma.UserSelect;

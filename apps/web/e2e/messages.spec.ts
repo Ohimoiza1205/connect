@@ -57,13 +57,15 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
   const code = (await t.page.getByTestId("class-code").textContent())!.trim();
   await s.page.goto(`/classes/join/${code}`);
   await s.page.getByRole("button", { name: "Join class" }).click();
-  await expect(s.page.getByRole("heading", { level: 1, name: "History" })).toBeVisible();
+  // The page before has the same heading.
+  await expect(s.page).not.toHaveURL(/\/join\//);
 
   // Sam turns on emails for announcements.
   await s.page.goto("/settings/notifications");
-  await s.page.getByLabel("Class announcements").check();
-  await s.page.getByRole("button", { name: "Save" }).click();
-  await expect(s.page.getByText("Saved.")).toBeVisible();
+  await s.page.getByLabel("Class announcements").check({ force: true });
+  await expect(s.page.getByText("Saved", { exact: true })).toBeVisible();
+  // Only what can happen to Sam, who teaches nothing, is listed.
+  await expect(s.page.getByLabel("Work turned in by students")).toHaveCount(0);
 
   // An announcement reaches Sam in the app and by email.
   const before = Date.now() - 1000;
@@ -95,7 +97,7 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
   // An assignment due soon shows on the calendar, in the feed, and gets a reminder.
   await t.page.goto(`${classUrl}/assignments/new`);
   await t.page.getByLabel("Title", { exact: true }).fill("Essay on the Silk Road");
-  await t.page.getByRole("button", { name: "Create assignment" }).click();
+  await t.page.getByRole("button", { name: "Assign", exact: true }).click();
   await expect(
     t.page.getByRole("heading", { level: 2, name: "Essay on the Silk Road" }),
   ).toBeVisible();
@@ -105,7 +107,8 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
   ]);
   await s.page.goto("/calendar");
   await expect(s.page.getByRole("link", { name: "Essay on the Silk Road" })).toBeVisible();
-  await expect(s.page.getByText(/Due, not turned in yet/)).toBeVisible();
+  await expect(s.page.getByText(/Not turned in yet/).first()).toBeVisible();
+  await s.page.getByRole("button", { name: /^Show this in Google/ }).click();
   await s.page.getByRole("button", { name: "Get a calendar address" }).click();
   const feed = await s.page.getByLabel("Your private calendar address").inputValue();
   const ics = await s.page.request.get(feed);
@@ -127,20 +130,20 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
 
   // Direct messages between classmates, with a file.
   await s.page.goto("/messages");
-  await s.page.getByLabel("Someone from your classes").selectOption({ label: "Tara Teacher" });
-  await s.page.getByRole("button", { name: "Start conversation" }).click();
+  await s.page.getByLabel("Name or email address").fill("tara");
+  await s.page.getByRole("button", { name: "Message Tara Teacher" }).click();
   await expect(s.page.getByRole("heading", { level: 1, name: "Tara Teacher" })).toBeVisible();
   const convUrl = s.page.url();
   await s.page.getByLabel("Message", { exact: true }).fill("Can I hand the essay in late?");
   await s.page.getByLabel("Message", { exact: true }).press("Enter");
-  await expect(s.page.getByText("Can I hand the essay in late?")).toBeVisible();
-  await s.page.getByText("Send a file").click();
+  await expect(
+    s.page.getByRole("region", { name: "Messages" }).getByText("Can I hand the essay in late?"),
+  ).toBeVisible();
   await s.page.locator("input#dm-file").setInputFiles({
     name: "draft.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4\n% draft\n"),
   });
-  await s.page.getByRole("button", { name: "Upload" }).click();
   await expect(s.page.getByRole("link", { name: /draft\.pdf/ })).toBeVisible();
   const fileHref = (await s.page.getByRole("link", { name: /draft\.pdf/ }).getAttribute("href"))!;
 
@@ -148,10 +151,13 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
   await expect(t.page.getByText("(new messages)")).toHaveCount(1);
   await t.page.getByRole("link", { name: /Sam Student/ }).click();
   await expect(t.page.getByText("Can I hand the essay in late?")).toBeVisible();
+  await expect(t.page.getByText("(new messages)")).toHaveCount(0);
   expect((await t.page.request.get(fileHref)).status()).toBe(200);
   await t.page.getByLabel("Message", { exact: true }).fill("Yes, by Monday.");
-  await t.page.getByRole("button", { name: "Send" }).click();
-  await expect(s.page.getByText("Yes, by Monday.")).toBeVisible({ timeout: 15_000 });
+  await t.page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(s.page.getByRole("paragraph").filter({ hasText: "Yes, by Monday." })).toBeVisible({
+    timeout: 15_000,
+  });
 
   // Someone outside the conversation sees nothing.
   const o = await person(browser, "dmoutsider", "Olu Outsider");
@@ -165,15 +171,18 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
   await expect(s.page).toHaveURL(/\/m\//);
   const ring = t.page.getByRole("alertdialog", { name: "Sam Student is calling" });
   await expect(ring).toBeVisible({ timeout: 15_000 });
+  // One press was enough for the caller: already in the call, watching it ring.
+  await expect(s.page.getByRole("heading", { name: "Tara Teacher" })).toBeVisible();
+  await expect(s.page.getByRole("button", { name: "End call" })).toBeVisible();
   await ring.getByRole("button", { name: "Decline" }).click();
   await expect(ring).toHaveCount(0);
-  await expect(s.page.getByText("Tara Teacher can't talk right now.")).toBeVisible({
+  await expect(s.page.getByText("Tara can't talk right now")).toBeVisible({
     timeout: 15_000,
   });
 
   // Report and block: the reporter's copy goes to staff, and messages stop.
   await t.page.goto(convUrl);
-  await t.page.getByText("Report Sam Student").click();
+  await t.page.getByRole("button", { name: "Block or report Sam Student" }).click();
   await t.page.getByLabel("Spam or scams").check();
   await t.page.getByRole("button", { name: "Send report" }).click();
   await expect(t.page.getByText(/Your report was sent/)).toBeVisible();
@@ -186,7 +195,7 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
   await t.page.reload();
   await expect(t.page.getByRole("button", { name: "Unblock Sam Student" })).toBeVisible();
   await s.page.goto(convUrl);
-  await expect(s.page.getByText("You cannot message this person.")).toBeVisible();
+  await expect(s.page.getByText("You can't message or call this person on Connect.")).toBeVisible();
   await expect(s.page.getByRole("button", { name: "Call" })).toHaveCount(0);
 
   for (const p of [t, s, o]) await p.ctx.close();

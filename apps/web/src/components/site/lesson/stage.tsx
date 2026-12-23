@@ -1,0 +1,305 @@
+"use client";
+
+import { useRef, useState, type ReactNode } from "react";
+import { CallIcon } from "@/components/call/icons";
+import { cn } from "@/lib/cn";
+import { AutoVideo } from "../auto-video";
+import { clips } from "../media";
+import { PauseButton } from "../pause-button";
+import { BoardTools, ToolButton } from "./board-tools";
+import { Drawing } from "./drawing";
+import { BLANK, CIRCLE_PATH, GUEST_HALF, SLICE_PATHS, teacherNote } from "./drawing-model";
+import { sceneOrder, scenes } from "./scenes";
+import { useFinishedDrawing, useLesson, type Version } from "./state";
+
+/*
+ * The stage (D-044): one frame that shows the same drawing in a call, saved on its board,
+ * attached to classwork and returned with a comment. On wide screens there is a single stage
+ * that stays put and changes shape as the visitor scrolls (`wide`): the board element is never
+ * replaced, it only moves and resizes, so the drawing visibly travels. On narrow screens each
+ * step has its own simple stage (`stop` never changes), all reading the same drawing.
+ */
+
+export type Stop = 0 | 1 | 2 | 3;
+
+/** What the stage is, for people who only hear it. The words beside it say the rest. */
+const SAMPLE = ["Sample call to try", "Sample whiteboard", "Sample homework", "Sample feedback"];
+
+const versions: { id: Version; label: string; detail: string }[] = [
+  { id: "blank", label: "10:00", detail: "Blank board" },
+  { id: "guest", label: "10:10", detail: "Half shaded" },
+  { id: "now", label: "Now", detail: "As the call ended" },
+];
+
+function Part({
+  on,
+  className,
+  children,
+  ...data
+}: {
+  /** Parts of other steps stay laid out on the wide stage, but hidden and out of reach. */
+  on: boolean;
+  className: string;
+  children: ReactNode;
+  "data-done"?: boolean;
+  "data-of"?: string;
+  role?: "list";
+  "aria-label"?: string;
+}) {
+  return (
+    <div {...data} className={className} data-on={on} inert={!on}>
+      {children}
+    </div>
+  );
+}
+
+export function Stage({
+  stop,
+  wide,
+  boardStop = stop,
+  goTo,
+}: {
+  stop: Stop;
+  wide?: boolean;
+  /** On phones the board of the call stays pinned and shows the step being read. */
+  boardStop?: Stop;
+  /** "end" is the last board of the page. */
+  goTo: (to: Stop | "end", wide: boolean) => void;
+}) {
+  const lesson = useLesson();
+  const finished = useFinishedDrawing();
+  const [drawing, setDrawing] = useState(false);
+  const side = useRef<HTMLDivElement>(null);
+  const { version } = lesson;
+  const tool = lesson.tool ?? "shade";
+
+  const inCall = stop === 0;
+  const live = boardStop === 0;
+  const { scene } = lesson;
+  const shown = live
+    ? lesson
+    : boardStop === 1 && version === "blank"
+      ? { slices: BLANK, strokes: [] }
+      : boardStop === 1 && version === "guest"
+        ? { slices: GUEST_HALF, strokes: [] }
+        : finished;
+  const renders = (...stops: Stop[]) => wide || stops.includes(stop);
+
+  /** Turning in swaps the buttons, so keyboard focus follows to the one that replaced them. */
+  function turnIn(value: boolean) {
+    lesson.setTurnedIn(value);
+    requestAnimationFrame(() => side.current?.querySelector("button")?.focus());
+  }
+
+  return (
+    <div
+      className="stage"
+      data-stop={stop}
+      data-wide={wide || undefined}
+      role="group"
+      aria-label={SAMPLE[stop]}
+    >
+      {renders(0) ? (
+        <Part on={inCall} className="stage-title">
+          <p className="truncate font-semibold">{lesson.scene.call}</p>
+          <div role="group" aria-label="Who is in this sample call" className="stage-switch">
+            {sceneOrder.map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={lesson.scene.id === id}
+                onClick={() => lesson.setScene(id)}
+              >
+                {scenes[id].tab}
+              </button>
+            ))}
+          </div>
+        </Part>
+      ) : null}
+      {renders(1) ? (
+        <Part on={stop === 1} className="stage-title">
+          <p className="truncate font-semibold">{lesson.scene.board}</p>
+          <p className="shrink-0 text-muted">All changes saved</p>
+        </Part>
+      ) : null}
+      {renders(2, 3) ? (
+        <Part on={stop >= 2} className="stage-class">
+          <p className="text-muted">Evening maths, Classwork</p>
+          <p className="mt-1 text-[1.375rem] font-semibold tracking-tight">Fractions homework</p>
+          <p className="mt-0.5 text-muted">Due Friday, 5:00 PM</p>
+        </Part>
+      ) : null}
+
+      {renders(0) ? (
+        <Part
+          on={inCall}
+          className="stage-faces"
+          role="list"
+          aria-label="On the call"
+          data-done={lesson.done && Boolean(lesson.scene.reaction)}
+        >
+          {[0, 1, 2].map((seat) => (
+            <div key={seat} role="listitem" className="stage-face">
+              {/* Everyone's tile stays mounted, so changing the call is a cross-fade. */}
+              {sceneOrder.map((id) => {
+                const p = scenes[id].people[seat]!;
+                const here = id === lesson.scene.id;
+                return (
+                  <div key={id} className="stage-seat" data-here={here} aria-hidden={!here}>
+                    <AutoVideo
+                      clip={p}
+                      eager={id === "family"}
+                      still={!here || !inCall}
+                      cue={
+                        lesson.done && scenes[id].reaction?.seat === seat
+                          ? scenes[id].reaction.at
+                          : undefined
+                      }
+                    />
+                    <span className="stage-name">{scenes[id].short?.[seat] ?? p.name}</span>
+                  </div>
+                );
+              })}
+              {seat === 0 ? <span aria-hidden="true" className="stage-ring" /> : null}
+            </div>
+          ))}
+          <div
+            role="listitem"
+            className="stage-face stage-you"
+            data-drawing={drawing}
+            data-drew={lesson.slices.includes("you")}
+          >
+            {lesson.slices.includes("you") ? (
+              <svg viewBox="66 102 268 268" aria-hidden="true" className="stage-mine">
+                {SLICE_PATHS.map((d, i) =>
+                  lesson.slices[i] === "you" ? <path key={i} d={d} /> : null,
+                )}
+                <path d={CIRCLE_PATH} fill="none" />
+              </svg>
+            ) : (
+              <CallIcon name="pen" size={22} />
+            )}
+            <span className="stage-name">You</span>
+          </div>
+        </Part>
+      ) : null}
+
+      {/* The last step belongs to the teacher: the board moves over and they take its place. */}
+      {renders(3) ? (
+        <Part on={stop === 3} className="stage-teacher">
+          <AutoVideo clip={clips.teacher} still={stop !== 3} />
+          <span className="stage-name">{clips.teacher.name}</span>
+        </Part>
+      ) : null}
+
+      <div className="stage-slot" data-at={boardStop}>
+        <div className="stage-board">
+          <span aria-hidden="true" className="stage-stamp">
+            {boardStop === 1 && "Saved"}
+            {boardStop === 2 && (lesson.turnedIn ? "Turned in" : "Attached")}
+            {boardStop === 3 && "Returned"}
+          </span>
+          <Drawing
+            scene={scene}
+            slices={shown.slices}
+            strokes={shown.strokes}
+            compact={!wide && stop < 2}
+            prompt={live && lesson.prompt && tool === "shade"}
+            cursor={live ? { at: lesson.cursor, name: lesson.scene.guest } : undefined}
+            interactive={
+              live
+                ? {
+                    tool,
+                    onSlice: lesson.shade,
+                    onStroke: lesson.draw,
+                    onPenDown: setDrawing,
+                  }
+                : undefined
+            }
+          />
+        </div>
+      </div>
+
+      {renders(0) ? (
+        <Part on={inCall} className="stage-bar">
+          <BoardTools />
+          <div className="flex flex-wrap gap-1">
+            <PauseButton />
+            <button type="button" className="stage-leave" onClick={() => goTo(1, Boolean(wide))}>
+              <CallIcon name="end" size={18} />
+              Leave
+            </button>
+          </div>
+        </Part>
+      ) : null}
+      {renders(1) ? (
+        <Part on={stop === 1} className="stage-bar">
+          <div role="group" aria-label="Saved versions" className="flex flex-wrap gap-1">
+            {versions.map((v) => (
+              <ToolButton
+                key={v.id}
+                pressed={version === v.id}
+                onClick={() => lesson.setVersion(v.id)}
+              >
+                {v.label}
+                <span className="sr-only">, {v.detail}</span>
+              </ToolButton>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="site-button site-button-small"
+            onClick={() => {
+              lesson.setVersion("now");
+              goTo(lesson.scene.id === "team" ? "end" : 2, Boolean(wide));
+            }}
+          >
+            {lesson.scene.id === "team" ? "Draw on it" : "Use it as homework"}
+          </button>
+        </Part>
+      ) : null}
+
+      {renders(2) ? (
+        <Part on={stop === 2} className="stage-side">
+          <p className="font-semibold">Your work</p>
+          <p role="status" className={cn("mt-1", lesson.turnedIn ? "text-success" : "text-text-2")}>
+            {lesson.turnedIn ? "Turned in" : "Not turned in yet"}
+          </p>
+          <p className="mt-4 text-text-2">1 whiteboard attached</p>
+          <div ref={side} className="mt-5 flex flex-wrap gap-2">
+            {lesson.turnedIn ? (
+              <>
+                <button
+                  type="button"
+                  className="site-button"
+                  onClick={() => goTo(3, Boolean(wide))}
+                >
+                  See what comes back
+                </button>
+                <button
+                  type="button"
+                  className="site-button site-button-quiet"
+                  onClick={() => turnIn(false)}
+                >
+                  Unsubmit
+                </button>
+              </>
+            ) : (
+              <button type="button" className="site-button" onClick={() => turnIn(true)}>
+                Turn in
+              </button>
+            )}
+          </div>
+        </Part>
+      ) : null}
+      {renders(3) ? (
+        <Part on={stop === 3} className="stage-side" data-of="3">
+          <p className="font-semibold text-success">Returned</p>
+          <p className="stage-comment mt-2">
+            {teacherNote(finished.slices, finished.strokes.length)}
+          </p>
+        </Part>
+      ) : null}
+    </div>
+  );
+}

@@ -39,6 +39,7 @@ test("readiness reports each service without details", async ({ request }) => {
   expect(Object.keys(body.services).sort()).toEqual([
     "collab",
     "database",
+    "disk",
     "email",
     "jobs",
     "media",
@@ -57,7 +58,7 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
   await joinFromInvite(page, await ownerInvitePath(ownerEmail), "Ola Ops");
 
   // Five failed Admin sign-ins in the last minutes, then the jobs run.
-  await sql(`UPDATE ops_alert SET "resolvedAt" = now() WHERE key = 'staff_sign_in_failures'`);
+  await sql(`DELETE FROM ops_alert WHERE key = 'staff_sign_in_failures'`);
   for (let i = 0; i < 5; i++) {
     await sql(
       `INSERT INTO audit_event (id, action, "actorKind", "createdAt") VALUES ($1, 'staff_sign_in_failed', 'staff', now())`,
@@ -91,7 +92,9 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
   await expect(host.getByRole("toolbar", { name: "Call controls" })).toBeVisible();
 
   await page.goto("/admin");
-  await expect(page.getByText(/open alerts?\./)).toBeVisible();
+  // Today puts it first, says what to do, and keeps the number in the menu.
+  await expect(page.getByRole("heading", { name: /failed Admin sign-ins/ })).toBeVisible();
+  await expect(page.getByText("They cannot get in without your authenticator app.")).toBeVisible();
   await page.goto("/admin/operations");
   await expect(page.getByRole("heading", { name: "Operations" })).toBeVisible();
   const services = page.getByRole("region", { name: "Services" });
@@ -101,6 +104,7 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
   await expect(services.getByRole("row").filter({ hasText: "Background jobs" })).toContainText(
     "Working",
   );
+  // Nobody needs to look inside while all of it works.
   const alertRow = page
     .getByRole("region", { name: "Open alerts" })
     .getByRole("row")
@@ -110,17 +114,21 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
   expect(axe.violations).toEqual([]);
 
   // The live meeting shows with its host and one person; staff end it with a reason.
+  await page.goto("/admin/live");
   const meetingRow = page
     .getByRole("region", { name: "Live meetings" })
     .getByRole("row")
-    .filter({ hasText: code });
-  await expect(meetingRow).toContainText("Hana Host");
+    .filter({ hasText: "Hana Host" })
+    .filter({ hasText: `Code ends in ${code.slice(-3)}` });
+  await expect(meetingRow).toBeVisible();
+  // The whole code would let staff into the call.
+  await expect(page.getByText(code)).toHaveCount(0);
   await meetingRow.getByText("End meeting").click();
   await meetingRow.getByLabel("Reason").fill("Emergency test of the end button");
   await meetingRow.getByRole("button", { name: "End for everyone" }).click();
   // The page refreshes and the meeting is gone from the list.
   await expect(meetingRow).toHaveCount(0, { timeout: 15_000 });
-  await expect(host.getByText("The meeting was ended for everyone.")).toBeVisible({
+  await expect(host.getByText("The meeting has ended for everyone")).toBeVisible({
     timeout: 15_000,
   });
   const ended = await sql(
@@ -130,7 +138,7 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
   expect(ended.rows[0]?.reason).toBe("Emergency test of the end button");
 
   // Handling the alert.
-  await page.reload();
+  await page.goto("/admin/operations");
   const again = page
     .getByRole("region", { name: "Open alerts" })
     .getByRole("row")
@@ -143,11 +151,23 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
     page.getByRole("listitem").filter({ hasText: "failed Admin sign-ins" }).first(),
   ).toBeVisible();
 
+  // The same failures are still within the 15 minutes that the rule looks at: it stays handled.
+  await sql(`DELETE FROM reminder_sent WHERE key LIKE 'alerts:%'`);
+  await page.request.post("/api/jobs/tick", {
+    headers: { authorization: `Bearer ${jobsSecret()}` },
+  });
+  await page.reload();
+  await expect(again).toHaveCount(0);
+
   // Job history shows the tick, and the usage report downloads without personal data.
   await page.reload();
+  const jobs = page.locator("details").filter({ has: page.getByText("Background jobs").first() });
+  if ((await jobs.last().getAttribute("open")) === null) {
+    await page.getByRole("heading", { name: "Background jobs" }).click();
+  }
   await expect(
     page.getByRole("region", { name: "Background jobs" }).getByRole("row").filter({
-      hasText: "Every minute",
+      hasText: "Every minute: reminders",
     }),
   ).not.toContainText("Never");
   const report = await page.request.get("/admin/operations/usage-report");
@@ -163,8 +183,8 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
 
 test("the usage report and operations need a staff role", async ({ page }) => {
   expect((await page.request.get("/admin/operations/usage-report")).url()).toMatch(
-    /\/admin\/sign-in$/,
+    /\/admin\/sign-in\?next=%2Fadmin%2F/,
   );
   await page.goto("/admin/operations");
-  await expect(page).toHaveURL(/\/admin\/sign-in$/);
+  await expect(page).toHaveURL(/\/admin\/sign-in\?next=%2Fadmin%2Foperations$/);
 });

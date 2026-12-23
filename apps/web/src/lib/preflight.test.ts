@@ -7,8 +7,10 @@ const good = {
   BETTER_AUTH_SECRET: "a".repeat(43),
   COLLAB_SECRET: "b".repeat(43),
   JOBS_SECRET: "c".repeat(43),
+  NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
   EMAIL_TRANSPORT: "smtp",
   SMTP_URL: "smtps://user:pass@smtp.gmail.com:465",
+  EMAIL_DAILY_LIMIT: "450",
   LIVEKIT_URL: "wss://example.livekit.cloud",
   LIVEKIT_API_KEY: "APIabc123",
   LIVEKIT_API_SECRET: "s".repeat(40),
@@ -56,5 +58,43 @@ describe("productionProblems", () => {
     expect(productionProblems({ ...good, GOOGLE_CLIENT_ID: "id" })).toContain(
       "set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET together, or neither",
     );
+  });
+
+  it("catches a password that breaks the database address, without printing it", () => {
+    const p = productionProblems({
+      ...good,
+      DATABASE_URL: "postgresql://connect:abc/def+secret=@postgres:5432/connect",
+    });
+    expect(p).toHaveLength(1);
+    expect(p[0]).toContain("DATABASE_URL is not a valid address");
+    expect(p[0]).not.toContain("secret");
+  });
+
+  it("catches the slips of someone who fills it in for the first time", () => {
+    const first = (more: Record<string, string>) => productionProblems({ ...good, ...more });
+    expect(first({ APP_DOMAIN: "203-0-113-7.sslip.io", COLLAB_DOMAIN: "collab.example" })).toEqual(
+      [],
+    );
+    expect(
+      first({ APP_DOMAIN: "https://a.sslip.io", APP_URL: "https://https://a.sslip.io" }),
+    ).toHaveLength(2);
+    expect(first({ COLLAB_URL: good.APP_URL.replace("https", "wss") })[0]).toContain(
+      "two different",
+    );
+    expect(first({ SMTP_URL: "smtps://a%40b.c:APPPASSWORD@smtp.gmail.com:465" })[0]).toContain(
+      "example",
+    );
+    expect(first({ PUSH_PUBLIC_KEY: "BAD", PUSH_PRIVATE_KEY: "BAD" })[0]).toContain("copied whole");
+    expect(first({ PUSH_PUBLIC_KEY: "B".repeat(87) })[0]).toContain("together");
+    expect(first({ PUSH_PUBLIC_KEY: "B".repeat(87), PUSH_PRIVATE_KEY: "p".repeat(43) })).toEqual(
+      [],
+    );
+  });
+
+  it("asks for a daily limit with Gmail, and a real mail server", () => {
+    expect(productionProblems({ ...good, EMAIL_DAILY_LIMIT: undefined })[0]).toContain("Gmail");
+    expect(productionProblems({ ...good, SMTP_URL: "smtp://localhost:1025" })).toEqual([
+      "SMTP_URL points at this computer, not a mail server",
+    ]);
   });
 });

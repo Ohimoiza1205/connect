@@ -61,7 +61,7 @@ test("download my data, accept a changed policy, and erase a deleted account", a
 
   // A board, so the archive has something to export.
   await page.goto("/boards");
-  await page.getByRole("button", { name: "New board" }).click();
+  await page.getByRole("button", { name: "New whiteboard" }).click();
   await expect(page).toHaveURL(/\/boards\/[\w-]+$/);
 
   // Download my data: right after signing in, no second sign-in is needed.
@@ -72,7 +72,13 @@ test("download my data, accept a changed policy, and erase a deleted account", a
   expect(file.suggestedFilename()).toMatch(/^connect-data-\d{4}-\d\d-\d\d\.zip$/);
   const files = unzip(await readFile(await file.path()));
   expect([...files.keys()]).toEqual(
-    expect.arrayContaining(["README.txt", "account.json", "meetings.json", "messages.json"]),
+    expect.arrayContaining([
+      "README.txt",
+      "account.json",
+      "meetings.json",
+      "messages.json",
+      "notes.json",
+    ]),
   );
   const account = JSON.parse(files.get("account.json")!.toString("utf8")) as Record<
     string,
@@ -100,13 +106,14 @@ test("download my data, accept a changed policy, and erase a deleted account", a
   await page.goto("/home");
   await expect(page).toHaveURL(/\/policy-update$/);
   await expect(page.getByRole("heading", { name: "We updated our policies" })).toBeVisible();
-  await expect(page.getByText(/Recording: hosts can record meetings/)).toBeVisible();
+  await expect(page.getByText(/Meetings can now keep notes/)).toBeVisible();
   await page.getByRole("button", { name: "Agree and continue" }).click();
   await expect(page).toHaveURL(/\/home$/);
   await page.goto("/settings/privacy");
   await expect(page).toHaveURL(/\/settings\/privacy$/);
 
   // Delete the account, then let the grace period pass: the jobs worker erases it.
+  await page.getByRole("button", { name: "Delete my account" }).click();
   await page.getByLabel('Type "delete" to confirm').fill("delete");
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.getByRole("heading", { name: "Your account will be deleted" })).toBeVisible();

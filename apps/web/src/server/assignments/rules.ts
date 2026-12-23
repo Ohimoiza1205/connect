@@ -35,6 +35,24 @@ export function workStatus(a: AssignmentFacts, s: SubmissionFacts | null, now: D
   return "assigned";
 }
 
+/** How a teacher sorts work: what waits for them, what is missing, what may still come, done. */
+export type WorkGroup = "to_grade" | "missing" | "waiting" | "returned";
+
+export function groupOf(status: WorkStatus): WorkGroup {
+  if (status === "turned_in" || status === "turned_in_late") return "to_grade";
+  if (status === "missing" || status === "returned") return status;
+  return "waiting";
+}
+
+/** A grade the student cannot see yet: never returned, or changed since it was. */
+export function isDraftGrade(s: {
+  state: string;
+  grade: number | null;
+  returnedGrade: number | null;
+}): boolean {
+  return s.grade !== null && (s.state !== "returned" || s.grade !== s.returnedGrade);
+}
+
 /** Whether work can be turned in now: before the due time, or later when late work is allowed. */
 export function mayTurnIn(a: AssignmentFacts, now: Date): boolean {
   return !a.dueAt || now <= a.dueAt || a.allowLate;
@@ -86,5 +104,6 @@ export function csvCell(value: string | number | null): string {
 }
 
 export function csv(rows: (string | number | null)[][]): string {
-  return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  // The mark at the start tells Excel that names are UTF-8, or "Ünal" turns into other letters.
+  return "\ufeff" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

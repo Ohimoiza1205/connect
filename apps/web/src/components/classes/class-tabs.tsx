@@ -1,9 +1,17 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 export function ClassTabs({ classId, teacher }: { classId: string; teacher: boolean }) {
   const path = usePathname();
+  const bar = useRef<HTMLElement>(null);
+  // With large text the tabs do not all fit: the one that is open is always in view.
+  useEffect(() => {
+    const on = bar.current?.querySelector<HTMLElement>("[aria-current]");
+    if (bar.current && on)
+      bar.current.scrollLeft = on.offsetLeft - (bar.current.clientWidth - on.offsetWidth) / 2;
+  }, [path]);
   const base = `/classes/${classId}`;
   const tabs = [
     [base, "Stream"],
@@ -13,7 +21,11 @@ export function ClassTabs({ classId, teacher }: { classId: string; teacher: bool
     ...(teacher ? [[`${base}/settings`, "Settings"]] : []),
   ];
   return (
-    <nav aria-label="Class" className="flex gap-1 border-b border-border-subtle text-sm">
+    <nav
+      ref={bar}
+      aria-label="Class"
+      className="relative flex overflow-x-auto sm:gap-1 border-b border-border-subtle max-lg:-mr-5 max-lg:-ml-5 max-lg:px-5"
+    >
       {tabs.map(([href, label]) => {
         // Assignment pages belong to Classwork.
         const current =
@@ -23,7 +35,7 @@ export function ClassTabs({ classId, teacher }: { classId: string; teacher: bool
             key={href}
             href={href!}
             aria-current={current ? "page" : undefined}
-            className={`-mb-px shrink-0 border-b-2 px-2.5 py-2 whitespace-nowrap sm:px-3 ${current ? "border-accent font-medium text-text" : "border-transparent text-text-2 hover:text-text"}`}
+            className={`flex h-12 shrink-0 items-center border-b-[3px] px-[min(0.75rem,1.9vw)] text-[min(1rem,4vw)] font-medium whitespace-nowrap tight:text-base sm:px-3 first:pl-0 ${current ? "border-accent text-text" : "border-transparent text-text-2 hover:text-text"}`}
           >
             {label}
           </Link>

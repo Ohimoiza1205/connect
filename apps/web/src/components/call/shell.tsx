@@ -12,7 +12,7 @@ export function MeetingShell({
   return (
     <>
       <header className="border-b border-border-subtle">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center px-5">
+        <div className="mx-auto flex h-14 w-full max-w-[62.5rem] items-center px-5">
           <Link href="/" aria-label="Connect home" className="rounded-md">
             <Logo />
           </Link>

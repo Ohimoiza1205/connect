@@ -1,4 +1,5 @@
 "use server";
+import { onceId } from "../once";
 import { notify } from "@/server/notify/service";
 import { classPeople } from "@/server/notify/people";
 import { headers } from "next/headers";
@@ -37,8 +38,13 @@ import {
   transferOwnership,
   updateClass,
 } from "@/server/classes/service";
+import { createBoard } from "@/server/boards/service";
+import { normaliseEmail } from "@/server/crypto";
 import { db } from "@/server/db";
-import { tooMany } from "@/server/limit";
+import { consume, reserve } from "@/server/rate";
+import { invitesLeftText, mailLeft, takeMail } from "@/server/email/allowance";
+import { askedTooOften } from "@/server/email/per-address";
+import { INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
 import type { ClassAction, ClassRole } from "@/server/policy";
 import { requireActiveUser } from "@/server/session";
 
@@ -64,6 +70,8 @@ export async function createClassAction(_prev: FormResult, fd: FormData): Promis
   const { user } = await requireActiveUser();
   const name = clip(text(fd, "name"), 100);
   if (!name) return { error: "Please give the class a name." };
+  if (!(await consume(`new-class:${user.id}`, NEW_ITEMS_PER_HOUR, 3600)))
+    return { error: SLOW_DOWN };
   const c = await createClass(user.id, {
     name,
     section: clip(text(fd, "section"), 100),
@@ -75,7 +83,7 @@ export async function createClassAction(_prev: FormResult, fd: FormData): Promis
 
 async function join(userId: string, code: string): Promise<FormResult> {
   // Wrong codes are limited so codes cannot be guessed (CLS-02).
-  if (tooMany(`class-join:${userId}`, 20, 60 * 60_000)) {
+  if (!(await consume(`class-join:${userId}`, 20, 3600))) {
     return { error: "Too many tries. Please wait an hour, or ask your teacher for a link." };
   }
   const r = await joinByCode(userId, code);
@@ -124,7 +132,8 @@ export async function acceptInviteAction(token: string): Promise<FormResult> {
   }
   if (r.kind === "wrong_account") {
     return {
-      error: `This invitation is for ${r.email}. Sign in with that address to accept it.`,
+      error:
+        "This invitation was sent to another email address. Sign in with the address where you got it.",
     };
   }
   refresh(r.classId);
@@ -181,8 +190,16 @@ export async function inviteAction(
   const parsed = emailList.safeParse(text(fd, "emails"));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the addresses." };
   const role = fd.get("role") === "coteacher" ? "coteacher" : "student";
-  if (tooMany(`class-invite:${user.id}`, 300, 24 * 60 * 60_000)) {
-    return { error: "You have sent a lot of invitations today. Please try again tomorrow." };
+  // Counted by address, not by press of the button, and shared with meeting invitations.
+  const left = await mailLeft("meeting", user.id);
+  if (parsed.data.length > left) return { error: invitesLeftText(left) };
+  const often = await askedTooOften(user.id, [...new Set(parsed.data.map(normaliseEmail))]);
+  if (often) return { error: `You have invited ${often} very often today.` };
+  if (
+    !(await takeMail("meeting", user.id, parsed.data.length)) ||
+    !(await reserve(`invites:${user.id}`, INVITES_PER_DAY, 86_400, parsed.data.length))
+  ) {
+    return { error: invitesLeftText(0) };
   }
   const sent = await inviteByEmail(view, user, parsed.data, role);
   await audit("class_invites_sent", {
@@ -203,8 +220,8 @@ async function memberRole(classId: string, userId: string): Promise<ClassRole | 
 }
 
 export async function approveAction(classId: string, userId: string, approve: boolean) {
-  await authorise(classId, "invite_member");
-  await approveMember(classId, userId, approve);
+  const { user } = await authorise(classId, "invite_member");
+  await approveMember(classId, userId, approve, user.id);
   refresh(classId);
 }
 
@@ -213,7 +230,7 @@ export async function removeMemberAction(classId: string, userId: string) {
   if (!target) return;
   const { user } = await authorise(classId, "remove_member", target);
   if (target === "owner") return;
-  await removeMember(classId, userId);
+  await removeMember(classId, userId, "removed");
   await audit("class_member_removed", { actorId: user.id, targetId: classId });
   refresh(classId);
 }
@@ -226,7 +243,7 @@ export async function cancelInviteAction(classId: string, inviteId: string) {
 
 export async function leaveAction(classId: string) {
   const { user } = await authorise(classId, "leave");
-  await removeMember(classId, user.id);
+  await removeMember(classId, user.id, "left");
   revalidatePath("/classes");
   redirect("/classes");
 }
@@ -241,6 +258,13 @@ export async function transferAction(
   const ok = await transferOwnership(classroom, to);
   if (!ok) return { error: "Choose a co-teacher to hand the class to." };
   await audit("class_ownership_transferred", { actorId: user.id, targetId: classId });
+  await notify([to], {
+    type: "class_place",
+    title: `${user.name} handed ${classroom.name} to you`,
+    body: "You are the owner of this class now.",
+    href: `/classes/${classId}`,
+    actorId: user.id,
+  });
   refresh(classId);
   redirect(`/classes/${classId}`);
 }
@@ -278,7 +302,13 @@ export async function postAction(
   const { user, classroom } = await authorise(classId, "post_announcement");
   const body = clip(text(fd, "body"), 5000);
   if (!body) return { error: "Write something to post." };
-  await createPost(classId, user.id, body);
+  if (!(await consume(`class-post:${user.id}`, 30, 3600))) return { error: SLOW_DOWN };
+  const id = onceId("post", user.id, fd.get("once"), `${classId} ${body}`);
+  // Sent again because the first answer got lost: everyone has heard of it.
+  if (!(await createPost(id, classId, user.id, body))) {
+    refresh(classId);
+    return { ok: "Posted.", at: Date.now() };
+  }
   await notify(await classPeople(classId, "everyone"), {
     type: "class_post",
     title: `${user.name} posted in ${classroom.name}`,
@@ -294,7 +324,7 @@ export async function deletePostAction(classId: string, postId: string) {
   const { user } = await requireActiveUser();
   const view = await classForMember(classId, user.id);
   const post = view ? await postInClass(postId, classId) : null;
-  if (!view || !post) notFound();
+  if (!view || !post || view.classroom.archivedAt) notFound();
   // Authors delete their own posts; teachers can delete any post in their class.
   if (post.authorId !== user.id && view.role === "student") notFound();
   await deletePost(postId);
@@ -311,10 +341,11 @@ export async function commentAction(
   if (!(await postInClass(postId, classId))) notFound();
   const body = clip(text(fd, "body"), 2000);
   if (!body) return { error: "Write a comment first." };
-  if (tooMany(`class-comment:${user.id}`, 60, 10 * 60_000)) {
+  if (!(await consume(`class-comment:${user.id}`, 60, 600))) {
     return { error: "You are commenting very fast. Please wait a few minutes." };
   }
-  await createComment(postId, user.id, body);
+  const id = onceId("comment", user.id, fd.get("once"), `${postId} ${body}`);
+  await createComment(id, postId, user.id, body);
   refresh(classId);
   return { ok: "Comment added.", at: Date.now() };
 }
@@ -323,7 +354,7 @@ export async function deleteCommentAction(classId: string, commentId: string) {
   const { user } = await requireActiveUser();
   const view = await classForMember(classId, user.id);
   const comment = view ? await commentInClass(commentId, classId) : null;
-  if (!view || !comment) notFound();
+  if (!view || !comment || view.classroom.archivedAt) notFound();
   if (comment.authorId !== user.id && view.role === "student") notFound();
   await deleteComment(commentId);
   refresh(classId);
@@ -344,6 +375,7 @@ export async function addLinkAction(
   const url = urlSchema.safeParse(text(fd, "url"));
   if (!url.success) return { error: url.error.issues[0]?.message ?? "Check the address." };
   if (url.data.length > 2000) return { error: "That address is too long." };
+  if (!(await consume(`class-material:${user.id}`, 200, 3600))) return { error: SLOW_DOWN };
   await addLinkMaterial(classId, user.id, {
     title: clip(text(fd, "title"), 200) ?? new URL(url.data).hostname,
     description: clip(text(fd, "description"), 2000),
@@ -367,6 +399,16 @@ export async function addBoardAction(
   if (!ok) return { error: "Choose one of your boards." };
   refresh(classId);
   return { ok: "Board added. Teachers can edit it and students can view it.", at: Date.now() };
+}
+
+/** A new whiteboard for the class, opened at once. */
+export async function newMaterialBoardAction(classId: string) {
+  const { user, classroom } = await authorise(classId, "add_material");
+  if (!(await consume(`new-board:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) return;
+  const board = await createBoard(user.id, `${classroom.name} board`);
+  await addBoardMaterial(classId, user.id, { boardId: board.id, title: null, description: null });
+  refresh(classId);
+  redirect(`/boards/${board.id}`);
 }
 
 export async function deleteMaterialAction(classId: string, materialId: string) {

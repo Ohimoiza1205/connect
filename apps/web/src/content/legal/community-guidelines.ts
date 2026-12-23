@@ -54,7 +54,7 @@ export const communityGuidelines: LegalDoc = {
       id: "reporting",
       heading: "Reporting problems",
       blocks: [
-        "Report and block buttons will be part of meetings, classes and messages. Until then, use the address on our Contact page. Reports are reviewed by people, kept confidential, and the person reported is not told who reported them.",
+        "You can block or report anyone you met: in a call under People, in a conversation, in a class under People, and in Settings under Privacy and data. Without an account, use People in the call or the address on our Contact page. Reports are reviewed by people, kept confidential, and the person reported is not told who reported them.",
       ],
     },
     {
