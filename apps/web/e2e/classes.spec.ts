@@ -68,6 +68,8 @@ test("a teacher runs a class and students join, read, comment and download", asy
   await expect(s.page.getByLabel("Share something with your class")).toHaveCount(0);
   await s.page.getByLabel("Add a class comment").fill("Thanks, see you Monday");
   await s.page.getByRole("button", { name: "Comment" }).click();
+  // Saved, not only sent: the teacher reloads right after.
+  await expect(s.page.getByText("Comment added.")).toBeVisible();
   await t.page.reload();
   await expect(t.page.getByText("Thanks, see you Monday")).toBeVisible();
   await tab(t.page, "Settings").click();
@@ -79,6 +81,7 @@ test("a teacher runs a class and students join, read, comment and download", asy
 
   // Classwork: a link, a PDF, and a disguised program that is refused.
   await tab(t.page, "Classwork").click();
+  await t.page.getByText("Add material").click();
   await upload(t.page, "cells.pdf", "application/pdf", Buffer.from("%PDF-1.4\n% test file\n"));
   await expect(t.page.getByRole("link", { name: "cells.pdf" })).toBeVisible();
   await upload(t.page, "notes.pdf", "application/pdf", Buffer.from("MZ\x90\x00 not a pdf"));
@@ -134,6 +137,7 @@ test("a teacher runs a class and students join, read, comment and download", asy
   const co = await ctxCo.newPage();
   await signIn(co, coEmail);
   await finishWelcome(co, "Cleo Coteacher", 5, 1979);
+  await expect(co).toHaveURL(/\/home$/);
   await co.goto(new URL(inviteLink).pathname);
   await co.getByRole("button", { name: "Accept and join" }).click();
   await expect(tab(co, "Settings")).toBeVisible();
@@ -149,10 +153,11 @@ test("a teacher runs a class and students join, read, comment and download", asy
 
   // A whiteboard as classwork: students view it even though its link sharing is off.
   await t.page.goto("/boards");
-  await t.page.getByRole("button", { name: "New board" }).click();
+  await t.page.getByRole("button", { name: "New whiteboard" }).click();
   await expect(t.page).toHaveURL(/\/boards\/[0-9a-f-]+$/);
   const boardPath = new URL(t.page.url()).pathname;
   await t.page.goto(`${classUrl}/classwork`);
+  await t.page.getByText("Add material").click();
   await t.page.getByRole("radio", { name: "Whiteboard" }).check();
   await t.page.getByRole("button", { name: "Add board" }).click();
   await expect(t.page.getByText(/Board added/)).toBeVisible();

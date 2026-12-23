@@ -7,6 +7,8 @@ import { db } from "../db";
 import { classInviteEmail, sendEmail } from "../mail";
 import { newMeetingCode } from "../meetings/code";
 import { canInClass, type ClassAction, type ClassRole } from "../policy";
+import { closeSubjectConnections } from "../boards/collab";
+import { closeMeeting, revokeMeetingAccess } from "../calls/live";
 import { roomService } from "../calls/media";
 import { newClassCode } from "./code";
 
@@ -63,6 +65,49 @@ export async function classFor(
     action,
   );
   return decision.allowed ? view : null;
+}
+
+/** What is next in each class: the student's nearest due work, or work waiting for a grade. */
+export async function classNews(userId: string, now = new Date()) {
+  const prisma = db();
+  const active = { archivedAt: null, members: { some: { userId, state: "active" } } };
+  const [due, toGrade] = await Promise.all([
+    prisma.assignment.findMany({
+      where: {
+        dueAt: { gte: now },
+        classroom: {
+          archivedAt: null,
+          members: { some: { userId, state: "active", role: "student" } },
+        },
+        submissions: { none: { studentId: userId, state: { not: "draft" } } },
+      },
+      orderBy: { dueAt: "asc" },
+      take: 300,
+      select: { classId: true, title: true, dueAt: true },
+    }),
+    prisma.assignment.findMany({
+      where: {
+        classroom: {
+          ...active,
+          members: { some: { userId, state: "active", role: { not: "student" } } },
+        },
+        submissions: { some: { state: "turned_in" } },
+      },
+      take: 300,
+      select: {
+        classId: true,
+        _count: { select: { submissions: { where: { state: "turned_in" } } } },
+      },
+    }),
+  ]);
+  const news = new Map<string, { due?: { title: string; at: Date }; toGrade: number }>();
+  const of = (id: string) => {
+    if (!news.has(id)) news.set(id, { toGrade: 0 });
+    return news.get(id)!;
+  };
+  for (const a of due) of(a.classId).due ??= { title: a.title, at: a.dueAt! };
+  for (const a of toGrade) of(a.classId).toGrade += a._count.submissions;
+  return news;
 }
 
 export async function listClasses(userId: string) {
@@ -159,8 +204,10 @@ export async function joinByCode(userId: string, code: string): Promise<JoinResu
     return { kind: existing.state === "active" ? "already" : "pending", classId: c.id };
   }
   const state = c.joinApproval ? "pending" : "active";
-  await prisma.classMember.create({
-    data: { id: randomUUID(), classId: c.id, userId, role: "student", state },
+  // Two taps at once: the second finds the first one's row instead of failing.
+  await prisma.classMember.createMany({
+    data: [{ id: randomUUID(), classId: c.id, userId, role: "student", state }],
+    skipDuplicates: true,
   });
   return { kind: state === "active" ? "joined" : "pending", classId: c.id };
 }
@@ -287,7 +334,24 @@ export async function approveMember(classId: string, userId: string, approve: bo
 
 /** Remove a member (or let them leave). Their posts stay; they lose access to the class. */
 export async function removeMember(classId: string, userId: string) {
-  await db().classMember.deleteMany({ where: { classId, userId, role: { not: "owner" } } });
+  const prisma = db();
+  const [removed, user, c] = await Promise.all([
+    prisma.classMember.deleteMany({ where: { classId, userId, role: { not: "owner" } } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
+    prisma.classroom.findUnique({ where: { id: classId }, select: { meetingId: true } }),
+  ]);
+  if (removed.count === 0) return;
+  // An unused invitation would let them straight back in, past the teacher.
+  if (user) {
+    await prisma.classInvite.deleteMany({
+      where: { classId, email: normaliseEmail(user.email) },
+    });
+  }
+  await Promise.all([
+    c?.meetingId ? revokeMeetingAccess(c.meetingId, [userId]) : undefined,
+    // Class boards they have open; anything they may still see reconnects by itself.
+    closeSubjectConnections(userId),
+  ]);
 }
 
 export async function cancelInvite(classId: string, inviteId: string) {
@@ -301,30 +365,44 @@ export async function transferOwnership(c: Classroom, toUserId: string): Promise
     where: { classId_userId: { classId: c.id, userId: toUserId } },
   });
   if (!target || target.role !== "coteacher" || target.state !== "active") return false;
-  await prisma.$transaction([
-    prisma.classMember.update({ where: { id: target.id }, data: { role: "owner" } }),
-    prisma.classMember.update({
+  return prisma.$transaction(async (tx) => {
+    // Claimed first: a class handed to two people at the same moment goes to exactly one.
+    const claimed = await tx.classroom.updateMany({
+      where: { id: c.id, ownerId: c.ownerId },
+      data: { ownerId: toUserId },
+    });
+    if (claimed.count !== 1) return false;
+    await tx.classMember.update({ where: { id: target.id }, data: { role: "owner" } });
+    await tx.classMember.update({
       where: { classId_userId: { classId: c.id, userId: c.ownerId } },
       data: { role: "coteacher" },
-    }),
-    prisma.classroom.update({ where: { id: c.id }, data: { ownerId: toUserId } }),
-    ...(c.meetingId
-      ? [prisma.meeting.update({ where: { id: c.meetingId }, data: { hostId: toUserId } })]
-      : []),
-  ]);
-  return true;
+    });
+    if (c.meetingId) {
+      await tx.meeting.update({ where: { id: c.meetingId }, data: { hostId: toUserId } });
+    }
+    return true;
+  });
 }
 
 export async function setArchived(classId: string, archived: boolean) {
-  await db().classroom.update({
+  const c = await db().classroom.update({
     where: { id: classId },
     data: { archivedAt: archived ? new Date() : null },
+    select: { meeting: { select: { id: true, breakoutCount: true } } },
   });
+  if (archived && c.meeting) await closeMeeting(c.meeting);
 }
 
 /** Deletes the class with its posts, materials and uploaded files. */
 export async function deleteClass(c: Classroom) {
   const prisma = db();
+  if (c.meetingId) {
+    const meeting = await prisma.meeting.findUnique({
+      where: { id: c.meetingId },
+      select: { id: true, breakoutCount: true },
+    });
+    if (meeting) await closeMeeting(meeting);
+  }
   const files = await prisma.classMaterial.findMany({
     where: { classId: c.id, fileId: { not: null } },
     select: { fileId: true },
@@ -578,8 +656,19 @@ export async function classMeeting(c: Classroom) {
           allowGuests: false,
         },
       });
-      await prisma.classroom.update({ where: { id: c.id }, data: { meetingId: m.id } });
-      return m;
+      // Two teachers pressing Start together must end up in the same meeting.
+      const linked = await prisma.classroom.updateMany({
+        where: { id: c.id, meetingId: c.meetingId },
+        data: { meetingId: m.id },
+      });
+      if (linked.count === 1) return m;
+      await prisma.meeting.delete({ where: { id: m.id } });
+      const now = await prisma.classroom.findUniqueOrThrow({
+        where: { id: c.id },
+        include: { meeting: true },
+      });
+      if (now.meeting) return now.meeting;
+      throw new Error("class meeting changed while starting");
     } catch (error) {
       const clash = (error as { code?: string }).code === "P2002";
       if (!clash || attempt >= 4) throw error;

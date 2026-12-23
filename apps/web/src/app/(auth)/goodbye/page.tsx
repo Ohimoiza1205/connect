@@ -10,7 +10,8 @@ export default function GoodbyePage() {
     <div className="connect-step space-y-6">
       <StepHeading title="Your account will be deleted">
         You have been signed out everywhere. Your account and everything in it will be deleted in{" "}
-        {DELETION_GRACE_DAYS} days. To keep it, just sign in again before then.
+        {DELETION_GRACE_DAYS} days. Changed your mind? Sign in before then and choose “Keep my
+        account” on Home.
       </StepHeading>
       <Link href="/" className="text-accent underline">
         Back to the Connect website

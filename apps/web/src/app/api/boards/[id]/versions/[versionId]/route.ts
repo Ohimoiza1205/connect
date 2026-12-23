@@ -1,15 +1,15 @@
 import { openBoard, versionState } from "@/server/boards/service";
 import { json } from "@/server/calls/http";
 import { canOnBoard } from "@/server/policy";
-import { destinationFor, getSession } from "@/server/session";
+import { getActiveSession } from "@/server/session";
 
 /** A saved version's Yjs state, for restoring. Only people who may restore can read it. */
 export async function GET(
   _req: Request,
   ctx: { params: Promise<{ id: string; versionId: string }> },
 ) {
-  const session = await getSession();
-  if (!session || destinationFor(session.user)) return json({ error: "sign_in" }, 401);
+  const session = await getActiveSession();
+  if (!session) return json({ error: "sign_in" }, 401);
   const { id, versionId } = await ctx.params;
   const opened = await openBoard(id, session.user);
   if (!opened) return json({ error: "not_found" }, 404);

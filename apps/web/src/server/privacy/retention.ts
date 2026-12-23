@@ -19,8 +19,6 @@ export const RETENTION = {
   callDays: 365,
   /** Abuse reports: "24 months". */
   reportDays: 730,
-  /** Sign-in code send records, kept only for the resend limits. */
-  emailLogDays: 2,
 } as const;
 
 export function cutoff(now: Date, days: number): Date {
@@ -53,7 +51,7 @@ export function meetingExpired(
 /** Delete what has passed its retention period. Safe to run any number of times. */
 export async function runRetention(now = new Date()) {
   const prisma = db();
-  const [sessions, verifications, emailLogs, audits, reports, calls, staffSessions, staffCodes] =
+  const [sessions, verifications, counters, audits, reports, calls, staffSessions, staffCodes] =
     await Promise.all([
       prisma.session.deleteMany({
         where: {
@@ -64,9 +62,7 @@ export async function runRetention(now = new Date()) {
         },
       }),
       prisma.verification.deleteMany({ where: { expiresAt: { lt: now } } }),
-      prisma.emailSendLog.deleteMany({
-        where: { sentAt: { lt: cutoff(now, RETENTION.emailLogDays) } },
-      }),
+      prisma.rateBucket.deleteMany({ where: { expiresAt: { lt: now } } }),
       prisma.auditEvent.deleteMany({
         where: { createdAt: { lt: cutoff(now, RETENTION.auditDays) } },
       }),
@@ -83,6 +79,13 @@ export async function runRetention(now = new Date()) {
   const candidates = await prisma.meeting.findMany({
     where: {
       updatedAt: { lt: cutoff(now, RETENTION.meetingDays) },
+      classroom: { is: null },
+      OR: [
+        { status: { not: "scheduled" } },
+        { recurrence: { not: "none" } },
+        { startsAt: null },
+        { startsAt: { lt: cutoff(now, RETENTION.meetingDays) } },
+      ],
       // Not used in the last year either.
       attendees: { none: { updatedAt: { gte: cutoff(now, RETENTION.meetingDays) } } },
     },
@@ -94,6 +97,9 @@ export async function runRetention(now = new Date()) {
       startsAt: true,
       classroom: { select: { id: true } },
     },
+    // Filtered here as well as in meetingExpired, so rows that must stay cannot fill the batch
+    // and hide the ones that are due.
+    orderBy: { updatedAt: "asc" },
     take: 500,
   });
   const expired = candidates
@@ -106,7 +112,7 @@ export async function runRetention(now = new Date()) {
   return {
     sessions: sessions.count,
     verifications: verifications.count,
-    emailLogs: emailLogs.count,
+    counters: counters.count,
     audits: audits.count,
     reports: reports.count,
     calls: calls.count,

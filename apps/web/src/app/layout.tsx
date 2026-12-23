@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { connection } from "next/server";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
+import { cn } from "@/lib/cn";
+import { THEME_COOKIE, themeClass, themeFrom } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,18 +13,30 @@ export const metadata: Metadata = {
   icons: { icon: "/favicon.svg" },
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#111317" },
-  ],
-};
+async function theme() {
+  return themeFrom((await cookies()).get(THEME_COOKIE)?.value);
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  const chosen = await theme();
+  // The on-screen keyboard makes the page shorter, so a message box stays above it.
+  const base: Viewport = { interactiveWidget: "resizes-content" };
+  if (chosen === "light") return { ...base, themeColor: "#ffffff" };
+  if (chosen === "dark") return { ...base, themeColor: "#111317" };
+  return {
+    ...base,
+    themeColor: [
+      { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+      { media: "(prefers-color-scheme: dark)", color: "#111317" },
+    ],
+  };
+}
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Every page renders per request so it can carry the CSP nonce from src/proxy.ts (D-021).
   await connection();
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={cn("h-full antialiased", themeClass(await theme()))}>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

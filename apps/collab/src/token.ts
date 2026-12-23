@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * Tickets signed by the web app (apps/web/src/server/boards/token.ts, same format and the same
@@ -53,3 +53,11 @@ export function verifyInternal(
 
 export const documentName = (boardId: string) => `board:${boardId}`;
 export const boardIdOf = (name: string) => (name.startsWith("board:") ? name.slice(6) : null);
+
+/** Signs a request to the web app over the path, body and time. Checked in its boards/token.ts. */
+export function signInternalBody(path: string, body: string, secret: string, nowSeconds: number) {
+  const ts = String(nowSeconds);
+  const digest = createHash("sha256").update(body).digest("hex");
+  const mac = createHmac("sha256", secret).update(`${path}\n${digest}\n${ts}`).digest("hex");
+  return { ts, mac };
+}

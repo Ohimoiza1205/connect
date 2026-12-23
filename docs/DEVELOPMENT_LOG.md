@@ -256,3 +256,19 @@ The owner chose to see a hosting plan before anything goes live.
 - Works without JavaScript, down to 320 px. Link previews, robots, sitemap and manifest added.
 - Tests: `e2e/landing.spec.ts` and `e2e/website.spec.ts` rewritten and extended, plus unit tests for the drawing.
 - Second pass the same day: touch drawing, step tracking and focus fixed, claims corrected, a live closing board (`keepsake.tsx`), pen sketches (`sketch.tsx`), and unused website CSS removed from `globals.css`.
+- Third pass: people react when the drawing is finished, the board stays pinned on phones, one feature list, and `/boards/keep` turns the drawing into a real whiteboard (`e2e/kept-drawing.spec.ts`).
+
+## 2026-12-23: The signed-in app redesigned (D-045)
+
+- New shell, Home, sign-in, Messages, Calendar, Meetings, Classes, Whiteboards, Notifications and Settings screens, for computers and phones.
+- New: invite by name, send a meeting link by WhatsApp or email, past meetings, keep a copy of a meeting's whiteboard, hand in a copy of any whiteboard, grade one student after another, Appearance setting.
+- Fixed: a conversation with an erased account broke the page; an odd week in the calendar address broke the page; reminders missed people who joined Connect after being invited; students could not open their class meeting's page; ending a meeting forgot who was there; form problems emptied the meeting form; messages were marked read in hidden tabs.
+- Placeholder sentences about later features removed.
+
+## 2026-12-23: Security hardening, round 1 (D-046)
+
+- Owner asked for an overnight hardening of the whole app. Findings, debate and results: `AUTONOMOUS_LOG.md`.
+- Migration `20261223083000_security_limits`: adds `rate_bucket`, drops `email_send_log`, adds `user.deletionByStaff`, `staff_login_code.browserHash` and indexes, and resets stored class co-host roles.
+- New settings, both optional: `TRUSTED_PROXY_COUNT` (web) and `WEB_INTERNAL_URL` (whiteboard server).
+- Optional at launch: in LiveKit Cloud, add a webhook to `https://<app>/api/livekit/webhook`.
+- Tests: `e2e/hardening.spec.ts`, plus unit tests for roles, account states, addresses, bodies and the whiteboard server.

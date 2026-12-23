@@ -3,14 +3,15 @@ import { headers } from "next/headers";
 import { forbidden, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import type { Prisma } from "@/generated/prisma/client";
 import { accountsEnv } from "@/lib/env";
+import { adminNext } from "@/lib/safe-next";
+import { cutConnections, reactivateUser, suspendUser } from "@/server/account-state";
 import { STAFF_INVITE_HOURS, STAFF_INVITES_ENABLED, TOTP_PURPOSE } from "@/server/admin/constants";
 import {
-  checkStaffTotp,
+  confirmWithTotp,
   finishStaffSignIn,
+  requestStaffCode as sendCodeToStaff,
   requireStaff,
-  sendStaffCode,
   signOutStaff,
   startStaffSession,
   type Staff,
@@ -36,7 +37,7 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim()
 export async function requestStaffCode(_prev: AdminState, form: FormData): Promise<AdminState> {
   const email = text(form, "email");
   if (!z.email().safeParse(email).success) return { error: "Please enter a valid email address." };
-  await sendStaffCode(email);
+  await sendCodeToStaff(email);
   // The same answer for everyone, so the form cannot be used to find staff addresses.
   return { step: "codes", message: email };
 }
@@ -48,7 +49,7 @@ export async function completeStaffSignIn(_prev: AdminState, form: FormData): Pr
     text(form, "totp"),
   );
   if (!result.ok) return { step: "codes", message: text(form, "email"), error: result.error };
-  redirect("/admin");
+  redirect(adminNext(text(form, "next")));
 }
 
 export async function staffSignOut() {
@@ -95,11 +96,14 @@ export async function acceptInvite(_prev: AdminState, form: FormData): Promise<A
       data: { acceptedAt: new Date() },
     });
     if (claimed.count !== 1) return null;
-    return tx.staffMember.upsert({
+    const member = await tx.staffMember.upsert({
       where: { email: invite.email },
       create: { email: invite.email, ...data },
       update: data,
     });
+    // A new authenticator (a lost phone, say) ends every session opened with the old one.
+    await tx.staffSession.deleteMany({ where: { staffId: member.id } });
+    return member;
   });
   if (!staff) return { error: "This invitation was already used." };
   await startStaffSession(staff.id);
@@ -114,9 +118,7 @@ export async function acceptInvite(_prev: AdminState, form: FormData): Promise<A
 
 /** Sensitive changes need a fresh authenticator code, not only an open session (ADM-AC-04). */
 async function reauth(staff: Staff, form: FormData): Promise<string | null> {
-  return (await checkStaffTotp(staff.id, text(form, "totp")))
-    ? null
-    : "That authenticator code did not work. Use a fresh one.";
+  return confirmWithTotp(staff, text(form, "totp"));
 }
 
 export async function inviteStaff(_prev: AdminState, form: FormData): Promise<AdminState> {
@@ -301,7 +303,7 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
   if (!reason.success) return { error: reason.error.issues[0]?.message };
   const user = await db().user.findUnique({
     where: { id: userId },
-    select: { id: true, status: true, onboardedAt: true },
+    select: { id: true },
   });
   if (!user) return { error: "That account no longer exists." };
   if (spec.reauth) {
@@ -310,31 +312,36 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
   }
 
   const prisma = db();
-  const endSessions = prisma.session.deleteMany({ where: { userId } });
-  let ops: Prisma.PrismaPromise<unknown>[];
+  let done = spec.done;
   switch (kind) {
     case "suspend":
-      if (user.status === "suspended") return { error: "This account is already paused." };
-      ops = [
-        prisma.user.update({ where: { id: userId }, data: { status: "suspended" } }),
-        endSessions,
-      ];
+      if (!(await suspendUser(userId))) return { error: "This account is already paused." };
       break;
-    case "reactivate":
-      if (user.status !== "suspended") return { error: "This account is not paused." };
-      ops = [prisma.user.update({ where: { id: userId }, data: { status: "active" } })];
+    case "reactivate": {
+      const status = await reactivateUser(userId);
+      if (!status) return { error: "This account is not paused." };
+      if (status === "pending_guardian") {
+        done = "No longer paused. This child is still waiting for a parent to approve the account.";
+      }
       break;
+    }
     case "sign_out":
-      ops = [endSessions];
+      await prisma.session.deleteMany({ where: { userId } });
+      await cutConnections(userId);
       break;
     case "mark_for_deletion":
-      ops = [
-        prisma.user.update({ where: { id: userId }, data: { deletionRequestedAt: new Date() } }),
-        endSessions,
-      ];
+      await prisma.$transaction([
+        // Asking twice must not start the 30 days again.
+        prisma.user.updateMany({
+          where: { id: userId, deletionRequestedAt: null },
+          data: { deletionRequestedAt: new Date() },
+        }),
+        prisma.user.update({ where: { id: userId }, data: { deletionByStaff: true } }),
+        prisma.session.deleteMany({ where: { userId } }),
+      ]);
+      await cutConnections(userId);
       break;
   }
-  await prisma.$transaction(ops);
   await audit(spec.audit, {
     actorKind: "staff",
     actorId: staff.id,
@@ -343,7 +350,7 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
     headers: await headers(),
   });
   revalidatePath(`/admin/users/${userId}`);
-  return { ok: true, message: spec.done };
+  return { ok: true, message: done };
 }
 
 // ---------------------------------------------------------------------------------------------

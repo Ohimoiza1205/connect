@@ -21,7 +21,7 @@ const SLICE_NAMES = ["Top right", "Bottom right", "Bottom left", "Top left"];
 type Interactive = {
   tool: "shade" | "pen";
   onSlice: (i: number) => void;
-  onStroke: (d: string) => void;
+  onStroke: (points: readonly Point[]) => void;
   onPenDown?: (down: boolean) => void;
 };
 
@@ -84,7 +84,7 @@ export function Drawing({
   }
   function up(e: PointerEvent) {
     if (pointer.current !== e.pointerId) return;
-    interactive?.onStroke(penPath(points.current));
+    interactive?.onStroke(points.current);
     reset();
   }
   function reset() {

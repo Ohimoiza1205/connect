@@ -36,6 +36,8 @@ async function person(browser: Browser, label: string, name: string) {
   return { ctx, page, email };
 }
 
+const base = `http://localhost:${process.env.E2E_PORT ?? 3100}`;
+
 async function check(
   page: Page,
   path: string,
@@ -44,6 +46,8 @@ async function check(
 ) {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    // Light is the default whatever the device says; dark is the person's own choice (D-045).
+    await page.context().addCookies([{ name: "connect.theme", value: scheme, url: base }]);
     const res = await page.goto(path);
     expect(res?.status(), path).toBeLessThan(400);
     await page.waitForLoadState("networkidle").catch(() => undefined);
@@ -106,12 +110,11 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
   const meetingPath = new URL(t.page.url()).pathname;
   const meetingCode = `/m/${(await t.page.locator("text=/^Code: /").textContent())!.match(/[a-z]{3}-[a-z]{4}-[a-z]{3}/)![0]}`;
   await t.page.goto("/boards");
-  await t.page.getByRole("button", { name: "New board" }).click();
+  await t.page.getByRole("button", { name: "New whiteboard" }).click();
   await expect(t.page).toHaveURL(/\/boards\/[0-9a-f-]{36}$/);
   const boardPath = new URL(t.page.url()).pathname;
   await s.page.goto("/messages");
-  await s.page.getByLabel("Someone from your classes").selectOption({ label: "Tess Teacher" });
-  await s.page.getByRole("button", { name: "Start conversation" }).click();
+  await s.page.getByRole("button", { name: "Message Tess Teacher" }).click();
   await expect(s.page.getByRole("heading", { level: 1, name: "Tess Teacher" })).toBeVisible();
   const convPath = new URL(s.page.url()).pathname;
   await s.page.getByLabel("Message", { exact: true }).fill("Hello");
@@ -126,11 +129,13 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
     meetingPath,
     `${meetingPath}/edit`,
     "/boards",
+    "/boards/keep",
     "/calendar",
     "/messages",
     convPath,
     "/notifications",
     "/settings",
+    "/settings/appearance",
     "/settings/security",
     "/settings/notifications",
     "/settings/privacy",

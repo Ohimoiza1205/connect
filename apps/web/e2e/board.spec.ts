@@ -73,9 +73,9 @@ test("owner draws, shares a link, a second person draws live, and access can be 
   const owner = await person(browser, "boardowner", "Olu Owner");
   const problems = watchPrivacy(owner.page);
 
-  await owner.page.getByRole("link", { name: "Boards", exact: true }).click();
-  await expect(owner.page.getByRole("heading", { name: "Boards", exact: true })).toBeVisible();
-  await owner.page.getByRole("button", { name: "New board" }).click();
+  await owner.page.getByRole("link", { name: "Whiteboards", exact: true }).click();
+  await expect(owner.page.getByRole("heading", { name: "Whiteboards", exact: true })).toBeVisible();
+  await owner.page.getByRole("button", { name: "New whiteboard" }).click();
   await expect(owner.page).toHaveURL(/\/boards\/[0-9a-f-]{36}$/);
   await expect(owner.page.getByText("All changes saved")).toBeVisible({ timeout: 30_000 });
 
@@ -170,7 +170,7 @@ test("a board you have no access to is not found", async ({ browser }) => {
 test("boards list is accessible and opens on a phone", async ({ browser }) => {
   const p = await person(browser, "boardlist", "Lia List");
   await p.page.goto("/boards");
-  await expect(p.page.getByText("No boards yet.")).toBeVisible();
+  await expect(p.page.getByText(/Draw, write and teach on one page/)).toBeVisible();
   const { default: AxeBuilder } = await import("@axe-core/playwright");
   const results = await new AxeBuilder({ page: p.page }).analyze();
   expect(results.violations).toEqual([]);
@@ -225,7 +225,7 @@ test("the host opens the meeting whiteboard for everyone and can stop others dra
 
   // After the call the board is in the host's Boards list.
   await host.goto("/boards");
-  await expect(host.getByText(/From the meeting/)).toBeVisible();
+  await expect(host.getByText(/from .*meeting/i)).toBeVisible();
   await hostCtx.close();
   await guestCtx.close();
 });

@@ -105,7 +105,8 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
   ]);
   await s.page.goto("/calendar");
   await expect(s.page.getByRole("link", { name: "Essay on the Silk Road" })).toBeVisible();
-  await expect(s.page.getByText(/Due, not turned in yet/)).toBeVisible();
+  await expect(s.page.getByText(/Not turned in yet/).first()).toBeVisible();
+  await s.page.getByRole("button", { name: "Other calendars" }).click();
   await s.page.getByRole("button", { name: "Get a calendar address" }).click();
   const feed = await s.page.getByLabel("Your private calendar address").inputValue();
   const ics = await s.page.request.get(feed);
@@ -127,20 +128,20 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
 
   // Direct messages between classmates, with a file.
   await s.page.goto("/messages");
-  await s.page.getByLabel("Someone from your classes").selectOption({ label: "Tara Teacher" });
-  await s.page.getByRole("button", { name: "Start conversation" }).click();
+  await s.page.getByLabel("Someone from your classes").fill("tara");
+  await s.page.getByRole("button", { name: "Message Tara Teacher" }).click();
   await expect(s.page.getByRole("heading", { level: 1, name: "Tara Teacher" })).toBeVisible();
   const convUrl = s.page.url();
   await s.page.getByLabel("Message", { exact: true }).fill("Can I hand the essay in late?");
   await s.page.getByLabel("Message", { exact: true }).press("Enter");
-  await expect(s.page.getByText("Can I hand the essay in late?")).toBeVisible();
-  await s.page.getByText("Send a file").click();
+  await expect(
+    s.page.getByRole("region", { name: "Messages" }).getByText("Can I hand the essay in late?"),
+  ).toBeVisible();
   await s.page.locator("input#dm-file").setInputFiles({
     name: "draft.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4\n% draft\n"),
   });
-  await s.page.getByRole("button", { name: "Upload" }).click();
   await expect(s.page.getByRole("link", { name: /draft\.pdf/ })).toBeVisible();
   const fileHref = (await s.page.getByRole("link", { name: /draft\.pdf/ }).getAttribute("href"))!;
 
@@ -148,10 +149,13 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
   await expect(t.page.getByText("(new messages)")).toHaveCount(1);
   await t.page.getByRole("link", { name: /Sam Student/ }).click();
   await expect(t.page.getByText("Can I hand the essay in late?")).toBeVisible();
+  await expect(t.page.getByText("(new messages)")).toHaveCount(0);
   expect((await t.page.request.get(fileHref)).status()).toBe(200);
   await t.page.getByLabel("Message", { exact: true }).fill("Yes, by Monday.");
-  await t.page.getByRole("button", { name: "Send" }).click();
-  await expect(s.page.getByText("Yes, by Monday.")).toBeVisible({ timeout: 15_000 });
+  await t.page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(s.page.getByRole("paragraph").filter({ hasText: "Yes, by Monday." })).toBeVisible({
+    timeout: 15_000,
+  });
 
   // Someone outside the conversation sees nothing.
   const o = await person(browser, "dmoutsider", "Olu Outsider");
@@ -173,7 +177,7 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
 
   // Report and block: the reporter's copy goes to staff, and messages stop.
   await t.page.goto(convUrl);
-  await t.page.getByText("Report Sam Student").click();
+  await t.page.getByRole("button", { name: "Block or report Sam Student" }).click();
   await t.page.getByLabel("Spam or scams").check();
   await t.page.getByRole("button", { name: "Send report" }).click();
   await expect(t.page.getByText(/Your report was sent/)).toBeVisible();

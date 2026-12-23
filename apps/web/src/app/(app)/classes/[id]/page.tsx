@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Avatar } from "@/components/app/avatar";
+import { AppIcon } from "@/components/app/icons";
 import { CommentForm, PostForm } from "@/components/classes/forms";
+import { clock, dayWord } from "@/lib/relative-time";
 import {
   commentAction,
   deleteCommentAction,
@@ -28,62 +31,72 @@ export default async function StreamPage({ params }: { params: Promise<{ id: str
   const canPost = canInClass(ctx, "post_announcement").allowed;
   const canComment = canInClass(ctx, "comment").allowed;
   const posts = await stream(c.id);
-  const fmt = new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: user.timeZone ?? "UTC",
-  });
+  const timeZone = user.timeZone ?? "UTC";
+  const now = new Date();
+  const when = (d: Date) => {
+    const day = dayWord(d, now, timeZone);
+    return `${day[0]!.toUpperCase()}${day.slice(1)}, ${clock(d, timeZone)}`;
+  };
   const mayDelete = (authorId: string) =>
     !ctx.archived && (authorId === user.id || role !== "student");
   return (
-    <div className="space-y-6">
+    <div className="max-w-3xl space-y-8">
       {canPost ? <PostForm action={postAction.bind(null, c.id)} /> : null}
       {posts.length === 0 ? (
-        <p className="text-sm text-text-2">
+        <p className="text-text-2">
           Nothing here yet. Announcements from teachers{c.studentsCanPost ? " and students" : ""}{" "}
           show here.
         </p>
       ) : null}
-      <ul className="space-y-4" aria-label="Announcements">
+      <ul className="divide-y divide-border-subtle" aria-label="Announcements">
         {posts.map((p) => (
-          <li key={p.id} className="rounded-lg border border-border-subtle px-4 py-3">
+          <li key={p.id} className="py-6 first:pt-0">
             <article aria-label={`Post by ${p.author.name}`}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-sm">
-                  <span className="font-semibold">{p.author.name}</span>{" "}
-                  <span className="text-muted">{fmt.format(p.createdAt)}</span>
+              <div className="flex items-center gap-3">
+                <Avatar id={p.author.id} name={p.author.name} size={40} />
+                <p className="min-w-0 flex-1">
+                  <span className="block font-semibold">{p.author.name}</span>
+                  <span className="block text-sm text-text-2">{when(p.createdAt)}</span>
                 </p>
                 {mayDelete(p.author.id) ? (
                   <form action={deletePostAction.bind(null, c.id, p.id)}>
-                    <button type="submit" className="text-sm text-text-2 hover:text-danger">
-                      Delete post
+                    <button
+                      type="submit"
+                      title="Delete post"
+                      className="grid size-10 place-items-center rounded-md text-muted hover:bg-surface hover:text-danger"
+                    >
+                      <AppIcon name="trash" size={18} />
+                      <span className="sr-only">Delete post</span>
                     </button>
                   </form>
                 ) : null}
               </div>
-              <p className="mt-2 whitespace-pre-wrap break-words">{p.body}</p>
+              <p className="mt-3 wrap-anywhere whitespace-pre-wrap">{p.body}</p>
               {p.comments.length > 0 ? (
-                <ul
-                  className="mt-3 space-y-2 border-t border-border-subtle pt-3"
-                  aria-label="Class comments"
-                >
+                <ul className="mt-4 space-y-3" aria-label="Class comments">
                   {p.comments.map((cm) => (
-                    <li key={cm.id} className="text-sm">
-                      <div className="flex flex-wrap items-baseline gap-2">
-                        <span className="font-semibold">{cm.author.name}</span>
-                        <span className="text-muted">{fmt.format(cm.createdAt)}</span>
-                        {mayDelete(cm.author.id) ? (
-                          <form
-                            action={deleteCommentAction.bind(null, c.id, cm.id)}
-                            className="ml-auto"
-                          >
-                            <button type="submit" className="text-text-2 hover:text-danger">
-                              Delete<span className="sr-only"> comment by {cm.author.name}</span>
-                            </button>
-                          </form>
-                        ) : null}
+                    <li key={cm.id} className="flex gap-3">
+                      <Avatar id={cm.author.id} name={cm.author.name} size={32} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="font-semibold">{cm.author.name}</span>
+                          <span className="text-sm text-text-2">{when(cm.createdAt)}</span>
+                          {mayDelete(cm.author.id) ? (
+                            <form
+                              action={deleteCommentAction.bind(null, c.id, cm.id)}
+                              className="ml-auto"
+                            >
+                              <button
+                                type="submit"
+                                className="text-sm text-text-2 hover:text-danger"
+                              >
+                                Delete<span className="sr-only"> comment by {cm.author.name}</span>
+                              </button>
+                            </form>
+                          ) : null}
+                        </div>
+                        <p className="wrap-anywhere whitespace-pre-wrap">{cm.body}</p>
                       </div>
-                      <p className="whitespace-pre-wrap break-words text-text-2">{cm.body}</p>
                     </li>
                   ))}
                 </ul>

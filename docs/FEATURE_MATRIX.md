@@ -22,7 +22,7 @@
 | Meetings | Join by link or code, pre-join check | MEET-02 | P0 | 08 | Built (camera preview, device choice, microphone level, permission help) |
 | Meetings | Scheduling | MEET-03 | P0 | 07 | Built (create, edit, cancel, time zones) |
 | Meetings | Recurring meetings | MEET-04 | P1 | 07 | Built (daily, weekdays, weekly; whole series only, single occurrences later) |
-| Meetings | Invitations with .ics | MEET-05 | P0 | 07 | Built (email with calendar invite, updates and cancellations, .ics download) |
+| Meetings | Invitations with .ics | MEET-05 | P0 | 07 | Built (email with calendar invite, updates and cancellations, .ics download, invite by name D-045) |
 | Meetings | Meeting history | MEET-06 | P1 | 07 / 08 | In progress (upcoming and cancelled lists; past meetings need real calls, Phase 08) |
 | Meetings | Guest access | MEET-07 | P1 | 08 | Built (name, then lobby; host can turn guests off) |
 | Meetings | No time limits | MEET-08 | P0 | 08 | Built (no limit in the app; media server capacity is the only limit) |
@@ -66,7 +66,7 @@
 | Assignments | Rubrics | ASG-07 | P2 | 20 | Deferred (D-032) |
 | Communication | Meeting chat | COM-01 | P0 | 08 / 13 | Built (in-call chat, not saved by design; direct messages cover saved conversations, D-033) |
 | Communication | Class discussions | COM-02 | P0 | 11 | Built (class comments on announcements) |
-| Communication | Direct messages | COM-03 | P1 | 13 | Built (D-033) |
+| Communication | Direct messages | COM-03 | P1 | 13 | Built (D-033, two panes and live updates D-045) |
 | Communication | Attachments | COM-04 | P1 | 13 | Built (D-033); files are not virus scanned yet (see FILE-02) |
 | Communication | Report and block | COM-05 | P0 | 13 | Built (D-033): block, report with optional message excerpt, Admin report queue |
 | Host controls | Waiting room | HOST-01 | P0 | 08 | Built (lobby with admit, deny, admit all) |
@@ -81,7 +81,7 @@
 | Recording | Live captions | REC-04 | P1 | 15 | Built (on-device speech recognition only; browsers without it see others' captions) |
 | Recording | Transcripts | REC-05 | P2 | 15 | Built (text transcript saved next to a local recording when captions are on) |
 | Recording | Playback and download | REC-06 | P1 | 15 / 20 | Partly: local recordings play in any video player; playback in Connect waits for REC-02 |
-| Calendar | Calendar view | CAL-01 | P0 | 13 | Built (D-033): two-week agenda of meetings and due work |
+| Calendar | Calendar view | CAL-01 | P0 | 13 | Built (D-033): a week of hours on computers, a list of days on phones (D-045) |
 | Calendar | Reminders | CAL-02 | P1 | 13 | Built (D-033): 10 minutes before meetings, 24 hours before due work, needs the worker |
 | Calendar | iCal feed | CAL-03 | P2 | 13 | Built (D-033): private address, resettable |
 | Storage | Files and quotas | FILE-01 | P0 | 11 / 13 | In progress (class materials with a 500 MB per-person quota; personal files page in Phase 13) |

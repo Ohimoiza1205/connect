@@ -9,7 +9,7 @@ export default async function NewClassPage() {
   await requireActiveUser();
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Create class</h1>
+      <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">Create class</h1>
       <CreateClassForm action={createClassAction} />
     </div>
   );

@@ -4,7 +4,7 @@ export const privacyPolicy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
   summary: "What we collect, why, how long we keep it, and your rights.",
-  version: "0.13 (draft)",
+  version: "0.14 (draft)",
   reacceptFrom: "0.13",
   changes: [
     "Recording: hosts can record meetings on their own computer. Everyone is told, and Connect keeps only who recorded and when.",
@@ -13,7 +13,7 @@ export const privacyPolicy: LegalDoc = {
     "We now delete old data automatically: sessions after 90 days, security logs after 12 months, meeting details 12 months after last use, and reports after 24 months.",
   ],
   effective: null,
-  updated: "2026-12-21",
+  updated: "2026-12-23",
   reviewed: false,
   sections: [
     {
@@ -56,7 +56,7 @@ export const privacyPolicy: LegalDoc = {
             "Meeting audio, video and screen shares: passed through our media servers in real time and not stored, unless someone records the meeting. Recording is always visible to everyone in the meeting. Background blur, backgrounds and noise reduction are applied on your own device.",
             "In-meeting chat and raised hands: sent only to the people in the call and not saved after it ends.",
             "Screen sharing and drawings on a shared screen: sent only to the people in the call while you share, and never recorded or saved.",
-            "Whiteboards: what you and others draw, write or import (PDFs and images are turned into pictures in your browser), the board's name, its sharing setting, who opened a shared board and earlier versions. While you draw, the names of people on the board and where their pointer is are shown to the others on it. A meeting's board belongs to the host.",
+            "Whiteboards: what you and others draw, write or import (PDFs and images are turned into pictures in your browser), the board's name, its sharing setting, who opened a shared board and earlier versions. While you draw, the names of people on the board and where their pointer is are shown to the others on it. A meeting's board belongs to the host. If you choose to keep the drawing you made on our home page, it is sent to us and saved as a whiteboard only when you press Save in your account.",
             "Classes: the class name, section and description, who teaches and who is enrolled, join requests, invitations (the invited email address until it is accepted or expires), announcements, comments, links, whiteboards and files that teachers add. Class members see each other's names; teachers also see members' email addresses. Uploaded files are checked for type and size and kept until a teacher removes them or the class is deleted.",
             "Assignments: what teachers set, the work students hand in (answers, files, links and whiteboards), when it was turned in and whether it was late, grades, feedback and private comments. Only the student and the class's teachers see a student's work, grades and private comments, and a student sees a grade only after the teacher returns it. Teachers can download the class's grades as a spreadsheet.",
             "Direct messages: the messages and files you send and receive, when they were sent and when each person last read the conversation. Only the two people in a conversation see it. Deleting a message removes its text and file. You can message people who share a class with you; adults can also message other adults by email address. Anyone under 18 can be messaged only by people from their classes.",

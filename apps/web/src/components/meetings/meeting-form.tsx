@@ -1,7 +1,9 @@
 "use client";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { Field, Select, TextInput } from "@/components/auth/parts";
+import { AppIcon } from "@/components/app/icons";
 import { Button } from "@/components/ui/button";
+import { InvitePeople, type Pickable } from "./invite-people";
 import { saveMeeting, type MeetingFormState } from "@/server/actions/meetings";
 
 export interface MeetingFormValues {
@@ -12,7 +14,10 @@ export interface MeetingFormValues {
   durationMin: number;
   timeZone: string;
   recurrence: string;
-  invitees: string;
+  /** Addresses already invited. */
+  invitees: string[];
+  /** People already invited by name. */
+  picked: Pickable[];
   lobby: string;
   allowGuests: boolean;
   screenShare: string;
@@ -31,19 +36,40 @@ const durationLabel = (m: number) =>
 export function MeetingForm({
   values,
   timeZones,
+  people,
 }: {
   values: MeetingFormValues;
   timeZones: string[];
+  /** People this person can invite by name. */
+  people: Pickable[];
 }) {
   const [state, action, pending] = useActionState<MeetingFormState, FormData>(saveMeeting, {});
   const [passcodeMode, setPasscodeMode] = useState(values.hasPasscode ? "keep" : "off");
+  const [lobby, setLobby] = useState(values.lobby);
   const invalid = (name: string) => (state.field === name ? true : undefined);
   const durations = DURATIONS.includes(values.durationMin)
     ? DURATIONS
     : [...DURATIONS, values.durationMin].sort((a, b) => a - b);
 
+  const lockSummary =
+    (lobby === "nobody"
+      ? "Anyone with the link joins directly"
+      : lobby === "everyone"
+        ? "You let everyone in"
+        : "You let in people you did not invite") +
+    (passcodeMode !== "off" ? ", with a passcode" : "");
+
   return (
-    <form action={action} className="space-y-6" noValidate>
+    <form
+      className="space-y-6"
+      noValidate
+      onSubmit={(e) => {
+        // Sent by hand so that a problem does not empty what was typed.
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+    >
       {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
       <Field label="Title" htmlFor="title">
         <TextInput
@@ -56,7 +82,7 @@ export function MeetingForm({
         />
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 [&>:last-child]:max-sm:col-span-2">
         <Field label="Date" htmlFor="date">
           <TextInput
             id="date"
@@ -113,129 +139,135 @@ export function MeetingForm({
         </Field>
       </div>
 
-      <Field
-        label="Invite people"
-        htmlFor="invitees"
-        hint="Email addresses, separated by commas or new lines. Each person gets an email with a calendar invite."
+      <InvitePeople
+        people={people}
+        picked={values.picked}
+        emails={values.invitees}
+        invalid={invalid("invitees")}
+      />
+
+      <details
+        className="group border-y border-border-subtle"
+        open={state.field === "passcode" || undefined}
       >
-        <textarea
-          id="invitees"
-          name="invitees"
-          rows={3}
-          defaultValue={values.invitees}
-          aria-invalid={invalid("invitees")}
-          className="w-full rounded-[10px] border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20 aria-invalid:border-danger"
-        />
-      </Field>
-
-      <fieldset className="space-y-3 border-t border-border-subtle pt-5">
-        <legend className="text-base font-semibold">Security</legend>
-        <div className="space-y-2">
-          <p id="lobby-label" className="text-sm font-medium">
-            Who waits in the lobby until you let them in
-          </p>
-          <div role="radiogroup" aria-labelledby="lobby-label" className="space-y-1.5 text-sm">
-            {[
-              ["uninvited", "People you did not invite, and guests (recommended)"],
-              ["everyone", "Everyone except you"],
-              ["nobody", "Nobody: anyone with the link joins directly"],
-            ].map(([value, label]) => (
-              <label key={value} className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="lobby"
-                  value={value}
-                  defaultChecked={values.lobby === value}
-                  className="size-4 accent-accent"
-                />
-                {label}
-              </label>
-            ))}
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-md [&::-webkit-details-marker]:hidden">
+          <span className="font-semibold">Security</span>
+          <span className="min-w-0 flex-1 truncate text-sm text-text-2">{lockSummary}</span>
+          <AppIcon
+            name="chevronRight"
+            className="text-muted transition-transform group-open:rotate-90"
+          />
+        </summary>
+        <fieldset className="space-y-5 pt-2 pb-6">
+          <legend className="sr-only">Who can get in</legend>
+          <div className="space-y-2">
+            <p id="lobby-label" className="text-sm font-medium">
+              Who waits in the lobby until you let them in
+            </p>
+            <div role="radiogroup" aria-labelledby="lobby-label" className="space-y-1.5 text-sm">
+              {[
+                ["uninvited", "People you did not invite, and guests (recommended)"],
+                ["everyone", "Everyone except you"],
+                ["nobody", "Nobody: anyone with the link joins directly"],
+              ].map(([value, label]) => (
+                <label key={value} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="lobby"
+                    value={value}
+                    checked={lobby === value}
+                    onChange={() => setLobby(value!)}
+                    className="size-4 accent-accent"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
           </div>
-        </div>
-        <label className="flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="allowGuests"
-            defaultChecked={values.allowGuests}
-            className="mt-0.5 size-4 accent-accent"
-          />
-          <span>
-            <span className="font-medium">Allow guests without an account</span>
-            <span className="block text-muted">They always wait in the lobby.</span>
-          </span>
-        </label>
-        <label className="flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="hostOnlyShare"
-            defaultChecked={values.screenShare === "host"}
-            className="mt-0.5 size-4 accent-accent"
-          />
-          <span>
-            <span className="font-medium">Only you can share your screen</span>
-            <span className="block text-muted">
-              Useful for classes and large meetings. You can change it during the call.
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="allowGuests"
+              defaultChecked={values.allowGuests}
+              className="mt-0.5 size-4 accent-accent"
+            />
+            <span>
+              <span className="font-medium">Allow guests without an account</span>
+              <span className="block text-muted">They always wait in the lobby.</span>
             </span>
-          </span>
-        </label>
-        <div className="space-y-2">
-          <p id="pc-label" className="text-sm font-medium">
-            Passcode
-          </p>
-          <p className="text-sm text-muted">
-            Not needed in most cases: meeting links are long and cannot be guessed.
-          </p>
-          <div
-            role="radiogroup"
-            aria-labelledby="pc-label"
-            className="flex flex-wrap gap-4 text-sm"
-          >
-            {(values.hasPasscode
-              ? [
-                  ["keep", "Keep the current passcode"],
-                  ["set", "Set a new passcode"],
-                  ["off", "Remove the passcode"],
-                ]
-              : [
-                  ["off", "No passcode"],
-                  ["set", "Require a passcode"],
-                ]
-            ).map(([value, label]) => (
-              <label key={value} className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="passcodeMode"
-                  value={value}
-                  checked={passcodeMode === value}
-                  onChange={() => setPasscodeMode(value!)}
-                  className="size-4 accent-accent"
-                />
-                {label}
-              </label>
-            ))}
-          </div>
-          {passcodeMode === "set" ? (
-            <Field
-              label="New passcode"
-              htmlFor="passcode"
-              hint="4 to 20 letters or numbers. Share it with the people you invite."
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="hostOnlyShare"
+              defaultChecked={values.screenShare === "host"}
+              className="mt-0.5 size-4 accent-accent"
+            />
+            <span>
+              <span className="font-medium">Only you can share your screen</span>
+              <span className="block text-muted">
+                Useful for classes and large meetings. You can change it during the call.
+              </span>
+            </span>
+          </label>
+          <div className="space-y-2">
+            <p id="pc-label" className="text-sm font-medium">
+              Passcode
+            </p>
+            <p className="text-sm text-muted">
+              Not needed in most cases: meeting links are long and cannot be guessed.
+            </p>
+            <div
+              role="radiogroup"
+              aria-labelledby="pc-label"
+              className="flex flex-wrap gap-4 text-sm"
             >
-              <TextInput
-                id="passcode"
-                name="passcode"
-                autoComplete="off"
-                maxLength={20}
-                aria-invalid={invalid("passcode")}
-                className="max-w-60"
-              />
-            </Field>
-          ) : null}
-        </div>
-      </fieldset>
+              {(values.hasPasscode
+                ? [
+                    ["keep", "Keep the current passcode"],
+                    ["set", "Set a new passcode"],
+                    ["off", "Remove the passcode"],
+                  ]
+                : [
+                    ["off", "No passcode"],
+                    ["set", "Require a passcode"],
+                  ]
+              ).map(([value, label]) => (
+                <label key={value} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="passcodeMode"
+                    value={value}
+                    checked={passcodeMode === value}
+                    onChange={() => setPasscodeMode(value!)}
+                    className="size-4 accent-accent"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {passcodeMode === "set" ? (
+              <Field
+                label="New passcode"
+                htmlFor="passcode"
+                hint="4 to 20 letters or numbers. Share it with the people you invite."
+              >
+                <TextInput
+                  id="passcode"
+                  name="passcode"
+                  autoComplete="off"
+                  maxLength={20}
+                  aria-invalid={invalid("passcode")}
+                  className="max-w-60"
+                />
+              </Field>
+            ) : null}
+          </div>
+        </fieldset>
+      </details>
 
-      <div className="flex flex-wrap items-center gap-4 border-t border-border-subtle pt-5">
-        <Button type="submit" disabled={pending}>
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" size="lg" disabled={pending}>
           {values.id ? "Save and update invites" : "Save and send invites"}
         </Button>
         <p role="status" className="text-sm text-danger">

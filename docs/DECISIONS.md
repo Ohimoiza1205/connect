@@ -442,6 +442,37 @@ Architecture and product decision records. Newest decisions take precedence over
   7. The Features page has four samples to try (captions, rooms, a drawing pad, marking homework) and lists only what is built. Its limits now say what the app enforces (20 MB per file, 500 MB per person) and which numbers are goals. The website no longer mentions emoji reactions or filtering barking, which Connect does not do.
   8. Link previews, `robots.txt`, `sitemap.xml`, a web manifest and a canonical address per page.
 - **Replaces:** points 3 and 5 of D-042. Real people, self-hosted clips, one pause switch and the motion rules stay.
+
+### D-045 The signed-in app: a place in the day, people with faces, light by default
+- **Date:** 2026-12-23
+- **Status:** Accepted (autonomous round requested by the owner; argued by several reviewers, see `AUTONOMOUS_LOG.md`). Changes the Home rules of `DESIGN_PRINCIPLES.md` and part of D-016, D-018 and D-031.
+- **Decision:**
+  - A sidebar with icons on computers and five tabs on phones (Home, Messages, Classes, Meetings, More). Boards are called Whiteboards everywhere.
+  - Home shows the next thing, what needs the person, and today as a line with a gap for each meeting and a dot for "now". No greeting. New people get three plain ways in.
+  - People and classes have a colour made from their id, used for avatars, class tiles and the calendar. There are no profile pictures to moderate.
+  - Light for everyone. Dark, or the same as the device, is a choice in Settings, Appearance, kept in a cookie on that device.
+  - One request every few seconds (`/api/me/pulse`) carries unread counts, new messages and incoming calls. It replaces the separate call polling.
+  - Messages: list and conversation side by side, live. A message counts as read when the conversation is on screen in a visible tab.
+  - Calendar: a week of hours on wide screens and a list of days on phones.
+  - People can be invited to a meeting by name. The host never sees their address (`meeting_invite.byName`). Each calendar file names only the person it is for.
+  - When a host ends a meeting, attendees with an account are kept in the state "ended" (no way back in). They can look back at the meeting and keep a copy of its whiteboard, following the owner's export setting. Students can hand in such a copy.
+- **Privacy:** no new personal data is collected. The host is no longer told whether an invited address has an account, and starting a conversation by email gives one answer for every address that cannot be reached.
+- **Consequence:** no new dependency. Migration `20261223090000_invite_by_name`.
+
+### D-046 Security hardening: limits, live access and account states
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate: "Harden everything like production software at scale"). The debate behind it is in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. Limits live in Postgres (`rate_bucket`, `src/server/rate.ts`): one statement counts and decides, so parallel requests and restarts cannot get around them. This replaces the in-memory limiter and the email send log. Keys hold hashes, never an address.
+  2. The visitor's address is read from the right of `X-Forwarded-For`, past our own proxies (`TRUSTED_PROXY_COUNT`, default 1).
+  3. Better Auth is reached through a list of the endpoints Connect uses; everything else answers 404. Asking for a code again sends the same code while it lasts (stored encrypted instead of hashed for that reason).
+  4. Meeting roles are derived on every request (`effectiveRole`) from the host and the class. The only stored role is a co-host the host picked.
+  5. Taking access away also ends live connections (`src/server/calls/live.ts`, `src/server/account-state.ts`), and a check every minute compares real connections with the database: calls in the jobs tick, whiteboards by the sync server asking `/api/internal/board-access` (signed). LiveKit can also call `/api/livekit/webhook` to have it checked the moment someone connects.
+  6. Lifting a pause returns a 12-year-old without a parent's approval to waiting. A deletion started by staff can be stopped only by staff.
+  7. A whiteboard handed in as homework is read-only for the student until they take the work back.
+  8. Board owners see the names of people who opened their link, no longer their email addresses.
+- **Not done, and why:** hash-chained audit log, Admin recovery codes, rotating call rooms (see the log). Passkeys wait for a permanent domain, because they are bound to it.
+- **Later the same day:** on upright phones only the call's board is pinned while the steps scroll. The visitor can keep the drawing as their first whiteboard: held in the tab (sessionStorage) for one hour after they choose it, confirmed after sign-in at `/boards/keep`, checked by a strict schema (`lib/kept-drawing.ts`) and rebuilt on the server as editable elements (`server/boards/kept-drawing.ts`).
 - **Dependencies:** none added.
 
 ## Open decisions (owner input needed)
@@ -454,6 +485,7 @@ Architecture and product decision records. Newest decisions take precedence over
 | D-OPEN-11 | Jurisdiction of incorporation | Owner and counsel |
 | D-OPEN-12 | Native mobile and desktop apps | Web-first; revisit after beta |
 | D-OPEN-15 | Buy a domain (connect.study or joinconnect.org were available) | Not yet; use a free subdomain under D-011 |
+| D-OPEN-17 | May adults email meeting invitations to people under 18 they share no class with? | Allowed today, as in any calendar; direct messages and calls between them are blocked. Consider sending such invitations to the parent for 12-year-olds |
 | D-OPEN-14 | Whether and how a Pro plan exists | Defer until after private beta; if added, only for costly extra capacity or voluntary support |
 
 Resolved: D-OPEN-05 and D-OPEN-10 (D-023), D-OPEN-01 (D-010), D-OPEN-04 (D-017), D-OPEN-02 and D-OPEN-09 (D-011), D-OPEN-06 (D-012), D-OPEN-13 (D-013).

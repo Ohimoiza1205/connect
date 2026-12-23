@@ -1,6 +1,6 @@
 import { feedForToken } from "@/server/calendar/service";
 import { clientIp } from "@/server/ip";
-import { tooMany } from "@/server/limit";
+import { consume, networkKey } from "@/server/rate";
 
 /**
  * Private calendar feed (CAL-03). The secret in the address is the only key, so calendar apps
@@ -9,7 +9,7 @@ import { tooMany } from "@/server/limit";
 export async function GET(req: Request, ctx: { params: Promise<{ token: string }> }) {
   const { token } = await ctx.params;
   const ip = clientIp(req.headers) ?? "local";
-  if (tooMany(`calendar-feed:${ip}`, 120, 60 * 60_000)) {
+  if (!(await consume(`calendar-feed:${networkKey(ip)}`, 120, 3600))) {
     return new Response("Too many requests", { status: 429 });
   }
   const feed = await feedForToken(token.replace(/\.ics$/, ""));

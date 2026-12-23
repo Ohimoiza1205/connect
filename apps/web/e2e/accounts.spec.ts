@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   finishWelcome,
+  signOut,
   forgetCodeEmails,
   latestCode,
   latestEmail,
@@ -23,7 +24,7 @@ test("a new adult signs up with an email code and lands on Home", async ({ page 
   await signIn(page, email);
   await finishWelcome(page, "Ada Obi", 5, 1990);
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Ada");
+  await expect(page.getByRole("heading", { name: "Welcome, Ada" })).toBeVisible();
 
   // Consent was recorded with the policy versions (ACC-10).
   await page.goto("/settings/privacy");
@@ -72,7 +73,7 @@ test("signing up with an email that already has an account signs in", async ({ p
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByLabel("Digit 1").pressSequentially(await latestCode(email, started));
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Eli");
+  await expect(page.getByRole("heading", { name: "Welcome, Eli" })).toBeVisible();
 });
 
 test("a returning person goes straight to Home", async ({ page, context }) => {
@@ -80,12 +81,12 @@ test("a returning person goes straight to Home", async ({ page, context }) => {
   await signIn(page, email);
   await finishWelcome(page, "Sam Bello", 3, 1985);
   await expect(page).toHaveURL(/\/home$/);
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await expect(page).toHaveURL(/\/$/);
   await context.clearCookies();
   await signIn(page, email);
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Sam");
+  await expect(page.getByRole("heading", { name: "Welcome, Sam" })).toBeVisible();
 });
 
 test("a wrong code is rejected and the boxes clear", async ({ page }) => {
@@ -168,7 +169,7 @@ test("age 12: a parent approves before the account works", async ({ page, browse
   ).toBeVisible();
 
   await page.goto("/home");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Kemi");
+  await expect(page.getByRole("heading", { name: "Welcome, Kemi" })).toBeVisible();
 });
 
 test("signed-out visitors cannot open app pages", async ({ page }) => {
@@ -190,12 +191,12 @@ test("profile changes are saved", async ({ page }) => {
   await finishWelcome(page, "Old Name", 2, 1980);
   await expect(page).toHaveURL(/\/home$/);
   await page.goto("/settings");
-  await page.getByLabel("Name").fill("New Name");
+  await page.getByLabel("Name", { exact: true }).fill("New Name");
   await page.getByLabel("Time zone").selectOption("Africa/Lagos");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save" }).first().click();
   await expect(page.getByRole("status")).toHaveText("Saved.");
   await page.reload();
-  await expect(page.getByLabel("Name")).toHaveValue("New Name");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("New Name");
   await expect(page.getByLabel("Time zone")).toHaveValue("Africa/Lagos");
 });
 

@@ -6,8 +6,8 @@
 
 export type Who = "guest" | "you";
 export type Slices = readonly [Who | null, Who | null, Who | null, Who | null];
-export type Stroke = { id: number; d: string };
 export type Point = { x: number; y: number };
+export type Stroke = { id: number; d: string; points: readonly Point[] };
 
 export const BOARD = { width: 560, height: 440 };
 const C = { x: 200, y: 236, r: 124 };
@@ -34,7 +34,7 @@ function radius(angle: number) {
   return C.r + Math.sin(angle * 2 + 0.8) * 2.4 + Math.sin(angle * 3 - 0.4) * 1.6;
 }
 
-function smooth(points: Point[]): string {
+function smooth(points: readonly Point[]): string {
   const [first, ...rest] = points;
   if (!first) return "";
   if (rest.length === 0) return `M${n(first.x)} ${n(first.y)}l0.1 0.1`;
@@ -52,29 +52,46 @@ function smooth(points: Point[]): string {
 export const penPath = smooth;
 
 /** The outline, drawn a little past where it started, the way people close a circle. */
-export const CIRCLE_PATH = smooth(
-  Array.from({ length: 40 }, (_, i) => {
-    const a = -1.9 + (i / 39) * (Math.PI * 2 + 0.22);
-    const r = radius(a) + (i > 36 ? (i - 36) * 1.6 : 0);
-    return { x: C.x + Math.cos(a) * r, y: C.y + Math.sin(a) * r };
-  }),
-);
+export const CIRCLE_POINTS: readonly Point[] = Array.from({ length: 40 }, (_, i) => {
+  const a = -1.9 + (i / 39) * (Math.PI * 2 + 0.22);
+  const r = radius(a) + (i > 36 ? (i - 36) * 1.6 : 0);
+  return { x: C.x + Math.cos(a) * r, y: C.y + Math.sin(a) * r };
+});
+export const CIRCLE_PATH = smooth(CIRCLE_POINTS);
+
+/** The two lines that cut it, for the real whiteboard. */
+export const CROSS_POINTS: readonly (readonly Point[])[] = [
+  [
+    { x: C.x + 1, y: C.y - C.r - 3 },
+    { x: C.x - 1, y: C.y },
+    { x: C.x + 2, y: C.y + C.r + 3 },
+  ],
+  [
+    { x: C.x - C.r - 2, y: C.y + 1 },
+    { x: C.x, y: C.y - 1 },
+    { x: C.x + C.r + 3, y: C.y + 2 },
+  ],
+];
 
 export const CROSS_PATHS = [
   `M${C.x + 1} ${C.y - C.r - 3}Q${C.x - 3} ${C.y} ${C.x + 2} ${C.y + C.r + 3}`,
   `M${C.x - C.r - 2} ${C.y + 1}Q${C.x} ${C.y - 3} ${C.x + C.r + 3} ${C.y + 2}`,
 ];
 
-/** The area of each quarter. */
-export const SLICE_PATHS: readonly string[] = [0, 1, 2, 3].map((i) => {
+/** The area of each quarter, from the middle around its arc. */
+export const SLICE_POINTS: readonly (readonly Point[])[] = [0, 1, 2, 3].map((i) => {
   const start = -Math.PI / 2 + (i * Math.PI) / 2;
   const arc = Array.from({ length: 13 }, (_, k) => {
     const a = start + (k / 12) * (Math.PI / 2);
     const r = radius(a);
-    return `L${n(C.x + Math.cos(a) * r)} ${n(C.y + Math.sin(a) * r)}`;
-  }).join("");
-  return `M${C.x} ${C.y}${arc}Z`;
+    return { x: C.x + Math.cos(a) * r, y: C.y + Math.sin(a) * r };
+  });
+  return [{ x: C.x, y: C.y }, ...arc];
 });
+export const SLICE_PATHS: readonly string[] = SLICE_POINTS.map(
+  ([middle, ...arc]) =>
+    `M${middle!.x} ${middle!.y}${arc.map((p) => `L${n(p.x)} ${n(p.y)}`).join("")}Z`,
+);
 
 /** One continuous back-and-forth scribble per quarter; the quarter's shape clips it. */
 export const HATCH_PATHS: readonly string[] = [0, 1, 2, 3].map((i) => {

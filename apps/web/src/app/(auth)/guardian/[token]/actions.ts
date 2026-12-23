@@ -24,7 +24,12 @@ export async function decideGuardianRequest(formData: FormData) {
         where: { userId: request.userId, decidedAt: null, id: { not: request.id } },
         data: { decidedAt: new Date(), decision: "superseded" },
       }),
-      prisma.user.update({ where: { id: request.userId }, data: { status: "active" } }),
+      // Only a waiting account: if staff paused it meanwhile, it stays paused, and the approval
+      // is remembered for when they reactivate it.
+      prisma.user.updateMany({
+        where: { id: request.userId, status: "pending_guardian" },
+        data: { status: "active" },
+      }),
     ]);
     await audit("guardian_approved", { targetId: request.userId, headers: h });
     await sendEmail({

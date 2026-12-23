@@ -22,6 +22,7 @@ export type AuditAction =
   | "staff_joined"
   | "staff_signed_in"
   | "staff_sign_in_failed"
+  | "staff_confirm_failed"
   | "staff_signed_out"
   | "staff_role_changed"
   | "staff_removed"

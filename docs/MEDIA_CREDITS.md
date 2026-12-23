@@ -18,6 +18,8 @@ Each clip was cut to 7 seconds, cropped to the face, scaled to 640 x 360, stripp
 | `8439256.mp4` | [An elderly couple using a tablet](https://www.pexels.com/video/8439256/) | Kampus Production | Grandma and Grandpa |
 | `7686335.mp4` | [Man working on laptop](https://www.pexels.com/video/7686335/) | ArtHouse Studio | Leo |
 
+The sign-in and sign-up screens use two stills from these same videos: `ring-family.webp` (8439256, square crop with the plain wall extended upwards) and `ring-caller.webp` (8685438, cropped to the face).
+
 ## Photos (`media/photos/`)
 
 Resized to 1200 pixels wide and saved as WebP.

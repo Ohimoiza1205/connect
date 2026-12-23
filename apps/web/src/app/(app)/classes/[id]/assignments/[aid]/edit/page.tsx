@@ -48,7 +48,7 @@ export default async function EditAssignmentPage({
         />
       </section>
       <section aria-labelledby="del-h" className="space-y-3 border-t border-border-subtle pt-6">
-        <h2 id="del-h" className="text-base font-semibold">
+        <h2 id="del-h" className="text-lg font-semibold tracking-tight">
           Delete assignment
         </h2>
         <DeleteAssignmentForm action={deleteAssignmentAction.bind(null, id, aid)} />

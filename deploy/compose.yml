@@ -66,6 +66,7 @@ services:
       DATABASE_URL: postgresql://connect:${POSTGRES_PASSWORD}@postgres:5432/connect
       COLLAB_HOST: 0.0.0.0
       COLLAB_PORT: "1234"
+      WEB_INTERNAL_URL: http://web:3000
     depends_on:
       migrate: { condition: service_completed_successfully }
 

@@ -1,75 +1,61 @@
 import Link from "next/link";
-import { Logo } from "@/components/brand/logo";
+import { AccountMenu, Bell, MenuSubmit, Sidebar, TabBar } from "@/components/app/nav";
+import { PulseProvider } from "@/components/app/pulse";
+import { Logo, LogoMark } from "@/components/brand/logo";
 import { IncomingCall } from "@/components/call/incoming-call";
-import { SignOutButton } from "@/components/auth/sign-out-button";
-import { unreadCount } from "@/server/notify/service";
+import { signOut } from "@/server/actions/sign-out";
+import { pulseFor } from "@/server/home/pulse";
 import { requireActiveUser } from "@/server/session";
+
+function SignOut() {
+  return (
+    <form action={signOut}>
+      <MenuSubmit label="Sign out" icon="signOut" />
+    </form>
+  );
+}
 
 /** Signed-in area. Every page here is guarded on the server (SEC-10). */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireActiveUser();
-  const unread = await unreadCount(user.id);
+  const pulse = await pulseFor(user.id);
   return (
-    <>
+    <PulseProvider initial={pulse}>
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Skip to content
       </a>
-      <header className="border-b border-border-subtle">
-        <div className="mx-auto flex min-h-14 w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-2">
-          <Link href="/home" aria-label="Connect home" className="rounded-md">
+      <div className="flex flex-1 text-base">
+        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-surface px-3 pt-5 pb-3 lg:flex">
+          <Link
+            href="/home"
+            aria-label="Connect home"
+            className="mb-6 self-start rounded-md px-2.5"
+          >
             <Logo />
           </Link>
-          <nav aria-label="Account" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            <Link href="/home" className="text-text-2 hover:text-text">
-              Home
+          <Sidebar />
+          <AccountMenu user={{ id: user.id, name: user.name }} signOut={<SignOut />} />
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 bg-bg px-5 lg:h-16 lg:justify-end lg:px-10">
+            <Link href="/home" aria-label="Connect home" className="rounded-md lg:hidden">
+              <LogoMark />
             </Link>
-            <Link href="/meetings" className="text-text-2 hover:text-text">
-              Meetings
-            </Link>
-            <Link href="/classes" className="text-text-2 hover:text-text">
-              Classes
-            </Link>
-            <Link href="/boards" className="text-text-2 hover:text-text">
-              Boards
-            </Link>
-            <Link href="/calendar" className="text-text-2 hover:text-text">
-              Calendar
-            </Link>
-            <Link href="/messages" className="text-text-2 hover:text-text">
-              Messages
-            </Link>
-            <Link
-              href="/notifications"
-              className="inline-flex items-center gap-1.5 text-text-2 hover:text-text"
-            >
-              Notifications
-              {unread > 0 ? (
-                <span
-                  data-testid="unread-count"
-                  className="min-w-5 rounded-full bg-accent px-1.5 text-center text-xs leading-5 font-medium text-on-accent"
-                >
-                  {unread > 99 ? "99+" : unread}
-                  <span className="sr-only"> unread</span>
-                </span>
-              ) : null}
-            </Link>
-            <Link href="/settings" className="text-text-2 hover:text-text">
-              Settings
-            </Link>
-            <span className="hidden text-muted sm:inline" aria-label="Signed in as">
-              {user.name}
-            </span>
-            <SignOutButton />
-          </nav>
+            <Bell />
+          </header>
+          <main
+            id="main"
+            className="mx-auto w-full max-w-[70rem] flex-1 px-5 pt-3 pb-28 lg:px-10 lg:pb-16"
+          >
+            {children}
+          </main>
         </div>
-      </header>
+      </div>
+      <TabBar signOut={<SignOut />} />
       <IncomingCall />
-      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
-        {children}
-      </main>
-    </>
+    </PulseProvider>
   );
 }

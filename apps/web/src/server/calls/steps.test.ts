@@ -11,6 +11,10 @@ describe("enterStep", () => {
     expect(enterStep("lobby", "waiting")).toEqual({ kind: "waiting" });
     expect(enterStep("lobby", "admitted")).toEqual({ kind: "admitted" });
   });
+  it("asks again after the host ended the meeting", () => {
+    expect(enterStep("lobby", "ended")).toEqual({ kind: "waiting" });
+    expect(enterStep("join", "ended")).toEqual({ kind: "admitted" });
+  });
   it("keeps removed and denied people out", () => {
     expect(enterStep("join", "removed")).toEqual({ kind: "refused", reason: "removed" });
     expect(enterStep("lobby", "denied")).toEqual({ kind: "refused", reason: "denied" });

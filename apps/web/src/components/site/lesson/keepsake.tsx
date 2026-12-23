@@ -1,17 +1,29 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { keepDrawing, packDrawing } from "@/lib/keep-drawing";
 import { BoardTools } from "./board-tools";
 import { Drawing } from "./drawing";
 import { savePicture } from "./save-picture";
 import { useFinishedDrawing, useLesson } from "./state";
 
+const NO_PICTURE = "Your browser could not make the picture. A screenshot works too.";
+
 /** The end of the page: the same board, still live, and now the visitor's to keep (D-044). */
 export function Keepsake() {
   const lesson = useLesson();
   const { slices, strokes, touched } = useFinishedDrawing();
-  const [failed, setFailed] = useState(false);
+  const router = useRouter();
+  const [problem, setProblem] = useState("");
+
+  /** The only moment the drawing is stored: in this tab, on its way to a new or known account. */
+  function keep() {
+    const stored = keepDrawing(packDrawing({ scene: lesson.scene.id, slices, strokes }));
+    if (stored) router.push("/sign-up?next=%2Fboards%2Fkeep");
+    else setProblem("Your browser does not let this page keep anything. Save the drawing instead.");
+  }
   return (
     <div className="keepsake">
       <div className="keepsake-text">
@@ -20,27 +32,39 @@ export function Keepsake() {
         </h2>
         <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
           {touched
-            ? "It never left this page. Keep it, or start something new with someone you know."
+            ? "Make it your first whiteboard, or save it as a picture."
             : "The board is still open. Pick up the pen."}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/sign-up" className="site-button site-button-lg max-sm:w-full">
-            Start a meeting
-          </Link>
           {touched ? (
-            <button
-              type="button"
-              className="site-button site-button-lg site-button-quiet max-sm:w-full"
-              onClick={() =>
-                savePicture(lesson.scene, slices, strokes).then((ok) => setFailed(!ok))
-              }
-            >
-              Save drawing
-            </button>
-          ) : null}
+            <>
+              <button
+                type="button"
+                className="site-button site-button-lg max-sm:w-full"
+                onClick={keep}
+              >
+                Keep as a whiteboard
+              </button>
+              <button
+                type="button"
+                className="site-button site-button-lg site-button-quiet max-sm:w-full"
+                onClick={() =>
+                  savePicture(lesson.scene, slices, strokes).then((ok) =>
+                    setProblem(ok ? "" : NO_PICTURE),
+                  )
+                }
+              >
+                Save drawing
+              </button>
+            </>
+          ) : (
+            <Link href="/sign-up" className="site-button site-button-lg max-sm:w-full">
+              Start a meeting
+            </Link>
+          )}
         </div>
         <p role="status" className="mt-3 min-h-5 text-sm text-danger">
-          {failed ? "Your browser could not make the picture. A screenshot works too." : ""}
+          {problem}
         </p>
       </div>
       <div className="keepsake-frame">
@@ -52,7 +76,7 @@ export function Keepsake() {
             interactive={{
               tool: lesson.tool,
               onSlice: (i) => lesson.shade(i, slices),
-              onStroke: (d) => lesson.draw(d, slices),
+              onStroke: (points) => lesson.draw(points, slices),
             }}
           />
         </div>

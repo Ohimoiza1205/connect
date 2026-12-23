@@ -2,10 +2,11 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { audit } from "@/server/audit";
 import { admittedAttendee, meetingByCode, moderatorRole } from "@/server/calls/attendees";
+import { readJson } from "@/server/body";
 import { json, sameOrigin } from "@/server/calls/http";
 import { startRecording, stopRecording } from "@/server/calls/recording";
 import { isMeetingCode } from "@/server/meetings/code";
-import { getSession } from "@/server/session";
+import { getActiveSession } from "@/server/session";
 
 const body = z.object({ action: z.enum(["start", "stop"]) });
 
@@ -17,14 +18,14 @@ const body = z.object({ action: z.enum(["start", "stop"]) });
 export async function POST(req: Request, ctx: { params: Promise<{ code: string }> }) {
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
   const { code } = await ctx.params;
-  const session = await getSession();
+  const session = await getActiveSession();
   if (!session || !isMeetingCode(code)) return json({ error: "forbidden" }, 403);
   const meeting = await meetingByCode(code);
   if (!meeting || meeting.status !== "scheduled") return json({ error: "forbidden" }, 403);
   const role = await moderatorRole(meeting, session.user.id);
-  const me = role ? await admittedAttendee(meeting.id, session.user) : null;
+  const me = role ? await admittedAttendee(meeting, session.user) : null;
   if (!me) return json({ error: "forbidden" }, 403);
-  const parsed = body.safeParse(await req.json().catch(() => null));
+  const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
 
   if (parsed.data.action === "start") {

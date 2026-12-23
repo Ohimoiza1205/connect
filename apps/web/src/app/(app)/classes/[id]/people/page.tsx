@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Avatar } from "@/components/app/avatar";
 import { InviteForm } from "@/components/classes/forms";
 import {
   approveAction,
@@ -44,15 +45,16 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
   const showEmail = role !== "student";
 
   const list = (rows: typeof active) => (
-    <ul className="mt-2 divide-y divide-border-subtle rounded-md border border-border-subtle">
+    <ul className="mt-2 divide-y divide-border-subtle">
       {rows.map((m) => (
-        <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-          <div className="min-w-0">
+        <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+          <Avatar id={m.userId} name={m.user.name} size={40} />
+          <div className="min-w-0 flex-1">
             <p className="font-medium">
               {m.user.name}
               {m.userId === user.id ? " (you)" : ""}
             </p>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-text-2">
               {[ROLE[m.role], showEmail ? m.user.email : null].filter(Boolean).join(". ")}
             </p>
           </div>
@@ -72,18 +74,15 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
     <div className="space-y-8">
       {canInvite && pending.length > 0 ? (
         <section aria-labelledby="req-h">
-          <h2 id="req-h" className="text-base font-semibold">
+          <h2 id="req-h" className="text-lg font-semibold tracking-tight">
             Asking to join ({pending.length})
           </h2>
-          <ul className="mt-2 divide-y divide-border-subtle rounded-md border border-border-subtle">
+          <ul className="mt-2 divide-y divide-border-subtle">
             {pending.map((m) => (
-              <li
-                key={m.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
-              >
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>
                   <p className="font-medium">{m.user.name}</p>
-                  <p className="text-sm text-muted">{m.user.email}</p>
+                  <p className="text-sm text-text-2">{m.user.email}</p>
                 </div>
                 <div className="flex gap-3">
                   <form action={approveAction.bind(null, c.id, m.userId, false)}>
@@ -106,19 +105,19 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
         </section>
       ) : null}
       <section aria-labelledby="teachers-h">
-        <h2 id="teachers-h" className="text-base font-semibold">
+        <h2 id="teachers-h" className="text-lg font-semibold tracking-tight">
           Teachers
         </h2>
         {list(teachers)}
       </section>
       <section aria-labelledby="students-h">
-        <h2 id="students-h" className="text-base font-semibold">
+        <h2 id="students-h" className="text-lg font-semibold tracking-tight">
           Students ({students.length})
         </h2>
         {students.length > 0 ? (
           list(students)
         ) : (
-          <p className="mt-2 text-sm text-text-2">
+          <p className="mt-1 text-text-2">
             No students yet.
             {canInvite ? " Share the class code or link, or invite them by email." : ""}
           </p>
@@ -126,7 +125,7 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
       </section>
       {canInvite ? (
         <section aria-labelledby="invite-h" className="space-y-3">
-          <h2 id="invite-h" className="text-base font-semibold">
+          <h2 id="invite-h" className="text-lg font-semibold tracking-tight">
             Invite
           </h2>
           <InviteForm action={inviteAction.bind(null, c.id)} canInviteTeachers />

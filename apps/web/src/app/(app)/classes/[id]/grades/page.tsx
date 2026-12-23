@@ -39,11 +39,11 @@ export default async function GradesPage({ params }: { params: Promise<{ id: str
     const mine = new Map(subs.map((s) => [s.assignmentId, s]));
     return (
       <section aria-labelledby="gr-h" className="space-y-3">
-        <h2 id="gr-h" className="text-base font-semibold">
+        <h2 id="gr-h" className="text-lg font-semibold tracking-tight">
           Your grades
         </h2>
         {list.length === 0 ? (
-          <p className="text-sm text-text-2">No assignments yet.</p>
+          <p className="text-text-2">No assignments yet.</p>
         ) : (
           <div className="overflow-x-auto rounded-md border border-border-subtle">
             <table className="w-full text-left text-sm">
@@ -99,7 +99,7 @@ export default async function GradesPage({ params }: { params: Promise<{ id: str
   return (
     <section aria-labelledby="gb-h" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="gb-h" className="text-base font-semibold">
+        <h2 id="gb-h" className="text-lg font-semibold tracking-tight">
           Gradebook
         </h2>
         {book.assignments.length > 0 && book.students.length > 0 ? (
@@ -111,11 +111,11 @@ export default async function GradesPage({ params }: { params: Promise<{ id: str
           </a>
         ) : null}
       </div>
-      <p className="text-sm text-text-2">
+      <p className="text-text-2">
         Grades in italics are drafts that students cannot see until you return them.
       </p>
       {book.assignments.length === 0 || book.students.length === 0 ? (
-        <p className="text-sm text-text-2">
+        <p className="text-text-2">
           {book.students.length === 0 ? "No students yet." : "No assignments yet."}
         </p>
       ) : (

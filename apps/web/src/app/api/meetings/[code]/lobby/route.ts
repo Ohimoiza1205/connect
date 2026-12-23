@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { decideLobby, lobbyList, meetingByCode, moderatorRole } from "@/server/calls/attendees";
+import { readJson } from "@/server/body";
 import { json, sameOrigin } from "@/server/calls/http";
 import { isMeetingCode } from "@/server/meetings/code";
-import { getSession } from "@/server/session";
+import { getActiveSession } from "@/server/session";
 
 /** The host and co-hosts manage the lobby (USER_ROLES: admit from waiting room). */
 async function hostMeeting(code: string) {
   if (!isMeetingCode(code)) return null;
-  const session = await getSession();
+  const session = await getActiveSession();
   if (!session) return null;
   const meeting = await meetingByCode(code);
   if (!meeting || !(await moderatorRole(meeting, session.user.id))) return null;
@@ -30,7 +31,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
   const meeting = await hostMeeting((await ctx.params).code);
   if (!meeting) return json({ error: "forbidden" }, 403);
-  const parsed = decision.safeParse(await req.json().catch(() => null));
+  const parsed = decision.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   await decideLobby(meeting.id, parsed.data.attendeeId, parsed.data.admit);
   return json({ ok: true });

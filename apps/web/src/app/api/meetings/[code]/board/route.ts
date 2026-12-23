@@ -4,6 +4,7 @@ import { audit } from "@/server/audit";
 import { boardTicket } from "@/server/boards/collab";
 import { meetingBoard, meetingBoardRole, setAttendeesCanDraw } from "@/server/boards/service";
 import { admittedAttendee, meetingByCode } from "@/server/calls/attendees";
+import { readJson } from "@/server/body";
 import { guestCookieName, json, sameOrigin } from "@/server/calls/http";
 import { isMeetingCode } from "@/server/meetings/code";
 import { canOnBoard } from "@/server/policy";
@@ -21,7 +22,7 @@ async function load(req: Request, code: string) {
     return { error: json({ error: "not_found" }, 404) };
   const jar = await cookies();
   const attendee = await admittedAttendee(
-    meeting.id,
+    meeting,
     session?.user ?? null,
     jar.get(guestCookieName(meeting.id))?.value,
   );
@@ -62,7 +63,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ code: string 
   if ("error" in r) return r.error;
   if (r.attendee.role !== "host" && r.attendee.role !== "cohost")
     return json({ error: "host_only" }, 403);
-  const parsed = patch.safeParse(await req.json().catch(() => null));
+  const parsed = patch.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   const board = await meetingBoard(r.meeting);
   await setAttendeesCanDraw(board.id, parsed.data.attendeesCanDraw);

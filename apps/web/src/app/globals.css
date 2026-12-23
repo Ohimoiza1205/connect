@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* Connect design tokens (design/tokens.json). Light is the default; dark follows the system
-   or a `.dark` class on an ancestor (meetings use `.dark`). */
+/* Connect design tokens (design/tokens.json). Light is the default for everyone;
+   dark is a choice in Settings (the `.dark` class, or no class to follow the device). */
 :root {
   --c-bg: #ffffff;
   --c-surface: #f6f7f9;
@@ -22,6 +22,18 @@
   --c-success-subtle: #eaf6ef;
   --c-warning: #a35400;
   --c-warning-subtle: #fdf3e6;
+  --pair-0-bg: #dfe9fc;
+  --pair-0-fg: #1747a6;
+  --pair-1-bg: #dcf0e4;
+  --pair-1-fg: #17603c;
+  --pair-2-bg: #fbe8d0;
+  --pair-2-fg: #8a4500;
+  --pair-3-bg: #fbe1e7;
+  --pair-3-fg: #9b2743;
+  --pair-4-bg: #ebe4fa;
+  --pair-4-fg: #5b3a9e;
+  --pair-5-bg: #d8eff1;
+  --pair-5-fg: #0f5c66;
   color-scheme: light;
 }
 
@@ -46,6 +58,18 @@
     --c-success-subtle: #17301f;
     --c-warning: #f0a848;
     --c-warning-subtle: #33270f;
+    --pair-0-bg: #1f3155;
+    --pair-0-fg: #a9c5ff;
+    --pair-1-bg: #1c3b2a;
+    --pair-1-fg: #92dbb3;
+    --pair-2-bg: #43301a;
+    --pair-2-fg: #f5c48a;
+    --pair-3-bg: #47232e;
+    --pair-3-fg: #f6aebf;
+    --pair-4-bg: #342a52;
+    --pair-4-fg: #cbb8f7;
+    --pair-5-bg: #193b40;
+    --pair-5-fg: #93d8e0;
     color-scheme: dark;
   }
 }
@@ -70,6 +94,18 @@
   --c-success-subtle: #17301f;
   --c-warning: #f0a848;
   --c-warning-subtle: #33270f;
+  --pair-0-bg: #1f3155;
+  --pair-0-fg: #a9c5ff;
+  --pair-1-bg: #1c3b2a;
+  --pair-1-fg: #92dbb3;
+  --pair-2-bg: #43301a;
+  --pair-2-fg: #f5c48a;
+  --pair-3-bg: #47232e;
+  --pair-3-fg: #f6aebf;
+  --pair-4-bg: #342a52;
+  --pair-4-fg: #cbb8f7;
+  --pair-5-bg: #193b40;
+  --pair-5-fg: #93d8e0;
   color-scheme: dark;
 }
 
@@ -146,16 +182,6 @@
 }
 
 /* Sign-in motion (D-016). All of it is switched off by the reduced-motion rule above. */
-@keyframes connect-sheet-up {
-  from {
-    transform: translateY(24px);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
 @keyframes connect-fade-up {
   from {
     transform: translateY(6px);
@@ -184,9 +210,6 @@
   50% {
     transform: scale(1.06);
   }
-}
-.connect-sheet-up {
-  animation: connect-sheet-up 420ms var(--ease-out) both;
 }
 .connect-step {
   animation: connect-fade-up 240ms var(--ease-out) both;
@@ -240,4 +263,47 @@
 
 @theme inline {
   --font-hand: "Connect Hand", "Segoe Print", "Comic Sans MS", cursive;
+}
+
+/* The signed-in app. */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.menu-in {
+  animation: menu-in 140ms var(--ease-out);
+}
+@keyframes row-open {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.row-open {
+  animation: row-open 280ms var(--ease-out);
+}
+
+/* Sign-in: the person you are about to talk to comes closer with each step, and takes their
+   place in the ring when the code is right. */
+.ring-dot {
+  transform: translate(-50%, -50%);
+  transition: transform 550ms var(--ease-out);
+}
+.auth-screen:has([data-auth-step="email"]) .ring-dot {
+  transform: translate(20%, 95%);
+}
+.auth-screen:has([data-auth-step="code"]) .ring-dot {
+  transform: translate(-5%, 28%);
+}
+.auth-screen:has([data-auth-step="checking"]) .ring-dot {
+  transform: translate(-32%, -20%);
+}
+
+.dialog::backdrop {
+  background: rgb(20 23 28 / 0.42);
+}
+.dialog[open] {
+  animation: row-open 180ms var(--ease-out);
 }

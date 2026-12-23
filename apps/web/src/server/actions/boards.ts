@@ -14,6 +14,8 @@ import {
   setViewersCanExport,
 } from "@/server/boards/service";
 import { canOnBoard, type BoardAction } from "@/server/policy";
+import { NEW_ITEMS_PER_HOUR } from "@/server/limits";
+import { consume } from "@/server/rate";
 import { requireActiveUser } from "@/server/session";
 
 /** Loads the board and checks the action on the server (SEC-10). Unknown or hidden: not found. */
@@ -31,6 +33,8 @@ async function authorise(boardId: string, action: BoardAction) {
 
 export async function newBoard() {
   const { user } = await requireActiveUser();
+  if (!(await consume(`new-board:${user.id}`, NEW_ITEMS_PER_HOUR, 3600)))
+    redirect("/boards?slow=1");
   const board = await createBoard(user.id);
   await audit("board_created", { actorId: user.id, targetId: board.id, headers: await headers() });
   redirect(`/boards/${board.id}`);

@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Avatar } from "@/components/app/avatar";
 import { Field, TextInput } from "@/components/auth/parts";
 import { ActionForm, type FormResult } from "@/components/classes/action-form";
 import { Button } from "@/components/ui/button";
@@ -10,76 +12,85 @@ type Action = (prev: FormResult, fd: FormData) => Promise<FormResult>;
 const area =
   "w-full rounded-[10px] border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20";
 
-export function NewConversationForm({
+/** Pick someone from your classes with one press, or (adults) type an email address. */
+export function NewConversation({
   action,
-  classmates,
+  people,
   adult,
 }: {
   action: Action;
-  classmates: { id: string; name: string }[];
+  people: { id: string; name: string }[];
   adult: boolean;
 }) {
+  const [find, setFind] = useState("");
+  const q = find.trim().toLowerCase();
+  const found = q ? people.filter((p) => p.name.toLowerCase().includes(q)) : people;
   return (
-    <ActionForm action={action} className="space-y-3">
-      {classmates.length > 0 ? (
-        <Field label="Someone from your classes" htmlFor="to">
-          <select
-            id="to"
-            name="to"
-            className="h-12 w-full rounded-[10px] border border-border-strong bg-raised px-3.5"
-            defaultValue=""
-          >
-            <option value="">Choose a person</option>
-            {classmates.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </Field>
+    <div className="mt-4 space-y-8">
+      {people.length > 0 ? (
+        <div>
+          <Field label="Someone from your classes" htmlFor="find-person">
+            <TextInput
+              id="find-person"
+              type="search"
+              value={find}
+              onChange={(e) => setFind(e.target.value)}
+              placeholder="Type a name"
+              autoComplete="off"
+            />
+          </Field>
+          <ActionForm action={action} className="mt-2">
+            <ul className="max-h-80 overflow-y-auto">
+              {found.slice(0, 50).map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="submit"
+                    name="to"
+                    value={p.id}
+                    className="flex min-h-14 w-full items-center gap-3 rounded-md px-2 text-left font-medium hover:bg-surface"
+                  >
+                    <Avatar id={p.id} name={p.name} size={36} />
+                    <span className="sr-only">Message </span>
+                    {p.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {found.length === 0 ? (
+              <p className="px-2 py-3 text-text-2">Nobody in your classes has that name.</p>
+            ) : null}
+          </ActionForm>
+        </div>
       ) : null}
       {adult ? (
-        <Field
-          label={classmates.length > 0 ? "Or their email address" : "Their email address"}
-          htmlFor="dm-email"
-        >
-          <TextInput id="dm-email" name="email" type="email" autoComplete="off" />
-        </Field>
-      ) : classmates.length === 0 ? (
-        <p className="text-sm text-text-2">
-          You can message people from your classes. Join a class to start.
+        <ActionForm action={action} className="space-y-3">
+          <Field
+            label={people.length > 0 ? "Or their email address" : "Their email address"}
+            htmlFor="dm-email"
+            hint="They need a Connect account."
+          >
+            <TextInput
+              id="dm-email"
+              name="email"
+              type="email"
+              autoComplete="off"
+              placeholder="name@example.com"
+            />
+          </Field>
+          <Button type="submit" variant="secondary" size="lg">
+            Start conversation
+          </Button>
+        </ActionForm>
+      ) : people.length === 0 ? (
+        <p className="text-text-2">
+          You can message people from your classes.{" "}
+          <Link href="/classes" className="font-medium text-accent underline">
+            Join a class
+          </Link>{" "}
+          to start.
         </p>
       ) : null}
-      {classmates.length > 0 || adult ? <Button type="submit">Start conversation</Button> : null}
-    </ActionForm>
-  );
-}
-
-/** The message box. Enter sends; Shift+Enter makes a new line. */
-export function Composer({ action, disabled }: { action: Action; disabled?: string }) {
-  if (disabled) return <p className="text-sm text-text-2">{disabled}</p>;
-  return (
-    <ActionForm action={action} className="space-y-2">
-      <label htmlFor="dm-body" className="sr-only">
-        Message
-      </label>
-      <textarea
-        id="dm-body"
-        name="body"
-        rows={2}
-        maxLength={4000}
-        required
-        placeholder="Write a message"
-        className={area}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            e.currentTarget.form?.requestSubmit();
-          }
-        }}
-      />
-      <Button type="submit">Send</Button>
-    </ActionForm>
+    </div>
   );
 }
 
@@ -121,8 +132,8 @@ export function ReportForm({
   );
 }
 
-/** Refreshes the page every few seconds while it is visible, so new messages appear. */
-export function AutoRefresh({ ms = 4000 }: { ms?: number }) {
+/** Refreshes the page now and then while it is visible, for changes that send no signal. */
+export function AutoRefresh({ ms = 20_000 }: { ms?: number }) {
   const router = useRouter();
   useEffect(() => {
     const t = setInterval(() => {

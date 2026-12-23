@@ -83,6 +83,13 @@ export async function forgetCodeEmails(email: string) {
   const client = new Client({ connectionString: databaseUrl() });
   await client.connect();
   const hash = createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
-  await client.query('DELETE FROM "email_send_log" WHERE "emailHash" = $1', [hash]);
+  await client.query('DELETE FROM "rate_bucket" WHERE "key" LIKE $1', [`code:${hash}:%`]);
   await client.end();
+}
+
+/** Sign out is in the account menu on computers and under More on phones. */
+export async function signOut(page: Page) {
+  const more = page.getByRole("button", { name: "More", exact: true });
+  await ((await more.isVisible()) ? more : page.getByRole("button", { name: /account/i })).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
 }

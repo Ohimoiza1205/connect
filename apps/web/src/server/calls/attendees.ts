@@ -5,11 +5,14 @@ import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { db } from "../db";
 import { hasPass } from "../meetings/pass";
 import { joinRoute, type JoinRoute, type LobbySetting } from "../policy";
+import { consume } from "../rate";
+import { closeMeeting, disconnectAttendee } from "./live";
 import { mediaToken, publishSources, roomService, serverMessage } from "./media";
 import {
   allRooms,
   allowedSources,
   currentBreakout,
+  effectiveRole,
   publicPermissions,
   roomName,
   type CallRole,
@@ -22,16 +25,25 @@ export type Viewer = { id: string; name: string; email: string } | null;
 export type MeetingWithInvites = Meeting & {
   invites: { email: string; userId: string | null }[];
   /** For a class meeting (Phase 11): the class's active members count as invited. */
-  classroom?: { members: { userId: string; role: string }[] } | null;
+  classroom?: { archivedAt: Date | null; members: { userId: string; role: string }[] } | null;
+  host?: { status: string };
 };
+
+/** Enough of a meeting to work out roles (effectiveRole). */
+type MeetingForRoles = Meeting & Pick<MeetingWithInvites, "classroom">;
+
+/** New guests one meeting accepts in an hour. Generous for a webinar, too few to fill the disk. */
+const MAX_NEW_GUESTS_PER_HOUR = 1000;
 
 export async function meetingByCode(code: string): Promise<MeetingWithInvites | null> {
   return db().meeting.findUnique({
     where: { code },
     include: {
       invites: { select: { email: true, userId: true } },
+      host: { select: { status: true } },
       classroom: {
         select: {
+          archivedAt: true,
           members: { where: { state: "active" }, select: { userId: true, role: true } },
         },
       },
@@ -42,8 +54,10 @@ export async function meetingByCode(code: string): Promise<MeetingWithInvites | 
 /** Apply the join rules (D-025) for this viewer and browser. */
 export function routeFor(m: MeetingWithInvites, viewer: Viewer, passCookie?: string): JoinRoute {
   const email = viewer ? normaliseEmail(viewer.email) : null;
+  // Nobody meets in an archived class, or in a meeting whose host's account is paused.
+  const closed = m.classroom ? m.classroom.archivedAt !== null : m.host?.status === "suspended";
   return joinRoute({
-    status: m.status as "scheduled" | "cancelled" | "ended",
+    status: closed ? "ended" : (m.status as "scheduled" | "cancelled" | "ended"),
     isHost: viewer?.id === m.hostId,
     signedIn: Boolean(viewer),
     isInvited: Boolean(
@@ -94,14 +108,6 @@ export async function enterMeeting(opts: {
   const prisma = db();
   const route = routeFor(m, viewer, opts.passCookie);
   const isHost = viewer?.id === m.hostId;
-  // Class teachers are co-hosts in their class's meeting (Phase 14).
-  const isTeacher = Boolean(
-    viewer &&
-    m.classroom?.members.some(
-      (cm) => cm.userId === viewer.id && (cm.role === "owner" || cm.role === "coteacher"),
-    ),
-  );
-
   const existing = viewer
     ? await prisma.meetingAttendee.findUnique({
         where: { meetingId_userId: { meetingId: m.id, userId: viewer.id } },
@@ -126,37 +132,59 @@ export async function enterMeeting(opts: {
       });
       if (waiting >= MAX_WAITING) return { response: { kind: "full" } };
     }
+    if (!viewer && !(await consume(`guests:${m.id}`, MAX_NEW_GUESTS_PER_HOUR, 3600))) {
+      return { response: { kind: "full" } };
+    }
     newGuestKey = viewer ? undefined : randomToken();
-    attendee = await prisma.meetingAttendee.create({
-      data: {
-        id: randomUUID(),
-        meetingId: m.id,
-        userId: viewer?.id ?? null,
-        displayName: viewer ? viewer.name : (opts.guestName as string),
-        role: isHost ? "host" : isTeacher ? "cohost" : viewer ? "participant" : "guest",
-        state: wanted,
-        keyHash: newGuestKey ? sha256(newGuestKey) : null,
-      },
-    });
+    const data = {
+      id: randomUUID(),
+      meetingId: m.id,
+      userId: viewer?.id ?? null,
+      displayName: viewer ? viewer.name : (opts.guestName as string),
+      // The host and class teachers are worked out each time (effectiveRole), never stored.
+      role: viewer ? "participant" : "guest",
+      state: wanted,
+      keyHash: newGuestKey ? sha256(newGuestKey) : null,
+    };
+    attendee = viewer
+      ? // Two tabs at once: the second finds the first one's place instead of failing.
+        await prisma.meetingAttendee.upsert({
+          where: { meetingId_userId: { meetingId: m.id, userId: viewer.id } },
+          create: data,
+          update: {},
+        })
+      : await prisma.meetingAttendee.create({ data });
   } else if (
     attendee.state !== wanted &&
     !(attendee.state === "admitted" && wanted === "waiting")
   ) {
-    attendee = await prisma.meetingAttendee.update({
-      where: { id: attendee.id },
-      data: { state: wanted, ...(viewer ? { displayName: viewer.name } : {}) },
+    // Only from the state the decision was made on: a host's "remove" that lands meanwhile wins.
+    const change = {
+      state: wanted,
+      ...(viewer ? { displayName: viewer.name } : {}),
+      // A new session starts with the ordinary role: co-hosts are chosen each time.
+      ...(attendee.state === "ended" ? { role: "participant" } : {}),
+    };
+    const moved = await prisma.meetingAttendee.updateMany({
+      where: { id: attendee.id, state: attendee.state },
+      data: change,
     });
+    if (moved.count !== 1) return { response: { kind: "refused", reason: "removed" } };
+    attendee = { ...attendee, ...change };
+  }
+  if (attendee.state === "removed" || attendee.state === "denied") {
+    return { response: { kind: "refused", reason: attendee.state } };
   }
 
   if (attendee.state !== "admitted") return { response: { kind: "waiting" }, newGuestKey };
-  const role = attendee.role as CallRole;
+  const role = effectiveRole(m, attendee);
   const breakout = currentBreakout(m, attendee);
   const media = await mediaToken({
     room: roomName(m.id, breakout),
     attendeeId: attendee.id,
     name: attendee.displayName + (role === "guest" ? " (Guest)" : ""),
     role,
-    sources: allowedSources(m, attendee),
+    sources: allowedSources(m, { ...attendee, role }),
   });
   if (!media) return { response: { kind: "not_configured" }, newGuestKey };
   return {
@@ -200,15 +228,15 @@ export async function decideLobby(meetingId: string, attendeeId: string | "all",
  * Guests are never co-hosts, so a session is always needed.
  */
 export async function moderatorRole(
-  meeting: Meeting,
+  meeting: MeetingWithInvites,
   userId: string,
 ): Promise<"host" | "cohost" | null> {
   if (meeting.hostId === userId) return "host";
   const a = await db().meetingAttendee.findUnique({
     where: { meetingId_userId: { meetingId: meeting.id, userId } },
-    select: { role: true, state: true },
+    select: { role: true, state: true, userId: true },
   });
-  return a?.role === "cohost" && a.state === "admitted" ? "cohost" : null;
+  return a?.state === "admitted" && effectiveRole(meeting, a) === "cohost" ? "cohost" : null;
 }
 
 export const MODERATE_ACTIONS = [
@@ -253,16 +281,16 @@ const SETTINGS: Partial<Record<ModerateAction, Partial<Meeting>>> = {
  * stops any track the new permission no longer allows, and the call screens update their
  * controls from the "perm" message.
  */
-export async function syncPermissions(meeting: Meeting) {
+export async function syncPermissions(meeting: MeetingForRoles) {
   const rooms = roomService();
   if (!rooms) return;
   const attendees = new Map(
     (
       await db().meetingAttendee.findMany({
         where: { meetingId: meeting.id, state: "admitted" },
-        select: { id: true, role: true, talkAllowed: true },
+        select: { id: true, role: true, userId: true, talkAllowed: true },
       })
-    ).map((a) => [a.id, a]),
+    ).map((a) => [a.id, { ...a, role: effectiveRole(meeting, a) }]),
   );
   await Promise.all(
     allRooms(meeting.id, meeting.breakoutCount).map(async (room) => {
@@ -291,7 +319,7 @@ export async function syncPermissions(meeting: Meeting) {
 
 /** Host and co-host controls. Media changes go through LiveKit's server API, never the browser. */
 export async function moderate(
-  meeting: Meeting,
+  meeting: MeetingForRoles,
   action: ModerateAction,
   target?: { identity: string; trackSid?: string },
 ): Promise<boolean> {
@@ -301,7 +329,7 @@ export async function moderate(
   if (setting) {
     // Saved on the meeting for people who join later, and pushed to everyone already in it.
     const updated = await prisma.meeting.update({ where: { id: meeting.id }, data: setting });
-    await syncPermissions(updated);
+    await syncPermissions({ ...updated, classroom: meeting.classroom });
     return true;
   }
   if (action === "lock" || action === "unlock") {
@@ -314,14 +342,16 @@ export async function moderate(
   if (action === "end") {
     // Everyone leaves every room. Instant meetings and direct calls end for good; scheduled
     // ones can start again next time.
-    await Promise.all(
-      allRooms(meeting.id, meeting.breakoutCount).map((r) =>
-        rooms?.deleteRoom(r).catch(() => undefined),
-      ),
-    );
-    await prisma.meetingAttendee.deleteMany({
-      where: { meetingId: meeting.id, state: { in: ["waiting", "admitted"] } },
-    });
+    // People with an account keep a record that they were there; everyone else is forgotten.
+    await prisma.$transaction([
+      prisma.meetingAttendee.updateMany({
+        where: { meetingId: meeting.id, state: "admitted", userId: { not: null } },
+        data: { state: "ended", breakout: null, talkAllowed: false },
+      }),
+      prisma.meetingAttendee.deleteMany({
+        where: { meetingId: meeting.id, state: { in: ["waiting", "admitted"] } },
+      }),
+    ]);
     await prisma.meetingRecording.updateMany({
       where: { meetingId: meeting.id, endedAt: null },
       data: { endedAt: new Date() },
@@ -337,6 +367,8 @@ export async function moderate(
         ...(meeting.kind === "instant" || meeting.kind === "call" ? { status: "ended" } : {}),
       },
     });
+    // After the database says it is over, so nobody can slip back in between.
+    await closeMeeting(meeting);
     return true;
   }
 
@@ -345,8 +377,9 @@ export async function moderate(
   const attendee = await prisma.meetingAttendee.findFirst({
     where: { id: target.identity, meetingId: meeting.id, state: "admitted" },
   });
-  if (!attendee || attendee.role === "host") return false;
-  const room = roomName(meeting.id, currentBreakout(meeting, attendee));
+  if (!attendee || attendee.userId === meeting.hostId) return false;
+  const inRoom = currentBreakout(meeting, attendee);
+  const room = roomName(meeting.id, inRoom);
   switch (action) {
     case "mute":
     case "stop_video":
@@ -359,7 +392,7 @@ export async function moderate(
         where: { id: attendee.id },
         data: { state: "removed" },
       });
-      await rooms?.removeParticipant(room, attendee.id).catch(() => undefined);
+      await disconnectAttendee(meeting, attendee);
       return true;
     case "allow_talk":
     case "revoke_talk":
@@ -370,7 +403,8 @@ export async function moderate(
         action === "cohost" || action === "uncohost"
           ? { role: action === "cohost" ? "cohost" : "participant" }
           : { talkAllowed: action === "allow_talk" };
-      const updated = await prisma.meetingAttendee.update({ where: { id: attendee.id }, data });
+      const saved = await prisma.meetingAttendee.update({ where: { id: attendee.id }, data });
+      const updated = { ...saved, role: effectiveRole(meeting, saved) };
       await rooms
         ?.updateParticipant(room, attendee.id, {
           attributes: { role: updated.role },
@@ -392,15 +426,24 @@ export async function moderate(
   }
 }
 
-/** The person's admitted place in the call (user or guest cookie), or null. */
-export async function admittedAttendee(meetingId: string, viewer: Viewer, guestKey?: string) {
+/**
+ * The person's admitted place in the call (user or guest cookie) with their role right now, or
+ * null.
+ */
+export async function admittedAttendee(
+  meeting: MeetingWithInvites,
+  viewer: Viewer,
+  guestKey?: string,
+) {
   const prisma = db();
   const a = viewer
     ? await prisma.meetingAttendee.findUnique({
-        where: { meetingId_userId: { meetingId, userId: viewer.id } },
+        where: { meetingId_userId: { meetingId: meeting.id, userId: viewer.id } },
       })
     : guestKey
-      ? await prisma.meetingAttendee.findFirst({ where: { meetingId, keyHash: sha256(guestKey) } })
+      ? await prisma.meetingAttendee.findFirst({
+          where: { meetingId: meeting.id, keyHash: sha256(guestKey) },
+        })
       : null;
-  return a && a.state === "admitted" ? a : null;
+  return a && a.state === "admitted" ? { ...a, role: effectiveRole(meeting, a) } : null;
 }

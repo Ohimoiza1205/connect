@@ -4,15 +4,15 @@ import { audit } from "@/server/audit";
 import { json, sameOrigin } from "@/server/calls/http";
 import { classFor, storeFile } from "@/server/classes/service";
 import { readUpload } from "@/server/classes/upload";
-import { destinationFor, getSession } from "@/server/session";
+import { getActiveSession } from "@/server/session";
 
 type Ctx = { params: Promise<{ id: string; aid: string }> };
 
 /** Attach a file to an assignment (ASG-01). Teachers only, checked on the server. */
 export async function POST(req: Request, ctx: Ctx) {
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
-  const session = await getSession();
-  if (!session || destinationFor(session.user)) return json({ error: "forbidden" }, 403);
+  const session = await getActiveSession();
+  if (!session) return json({ error: "forbidden" }, 403);
   const { id, aid } = await ctx.params;
   const view = await classFor(id, session.user.id, "create_assignment");
   const assignment = view ? await assignmentInClass(aid, id) : null;

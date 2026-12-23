@@ -117,7 +117,9 @@ export function Lesson() {
           <div className="lesson-own">
             <Stage stop={0} boardStop={pinned ? stop : 0} goTo={goTo} />
           </div>
-          <p className="lesson-caption">A sample call. Nothing you draw leaves this page.</p>
+          <p className="lesson-caption">
+            A sample call. What you draw stays with you unless you choose to keep it.
+          </p>
         </div>
         {stops.map((s, i) => {
           const at = (i + 1) as Stop;

@@ -1,10 +1,12 @@
 "use server";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { audit } from "@/server/audit";
+import { copyBoard } from "@/server/boards/service";
 import { db } from "@/server/db";
+import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
 import { parseJoinInput } from "@/server/meetings/code";
 import { RECURRENCES, isTimeZone, zonedToUtc } from "@/server/meetings/time";
 import {
@@ -13,6 +15,8 @@ import {
   createInstantMeeting,
   saveScheduledMeeting,
 } from "@/server/meetings/service";
+import { INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
+import { consume } from "@/server/rate";
 import { requireActiveUser } from "@/server/session";
 import { isTipId } from "@/server/tips";
 
@@ -21,6 +25,9 @@ export type MeetingFormState = { error?: string; field?: string };
 /** New meeting: start one now and go straight to it (F3, two clicks). */
 export async function startInstantMeeting() {
   const { user } = await requireActiveUser();
+  if (!(await consume(`new-meeting:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) {
+    redirect("/meetings?slow=1");
+  }
   const meeting = await createInstantMeeting(user);
   await audit("meeting_created", {
     actorId: user.id,
@@ -85,6 +92,30 @@ const scheduleSchema = z.object({
   invitees: emailList,
 });
 
+/** People picked by name: only ones this person may reach now, whatever the browser sent. */
+async function pickedPeople(
+  user: { id: string; isMinor?: boolean | null },
+  ids: string[],
+  meetingId: string | undefined,
+) {
+  if (ids.length === 0) return [];
+  const [reachable, already] = await Promise.all([
+    peopleFor(user, PEOPLE_TO_PICK),
+    // Someone picked earlier stays invited when the host changes something else.
+    meetingId
+      ? db().meetingInvite.findMany({
+          where: { meetingId, byName: true, meeting: { hostId: user.id } },
+          select: { userId: true },
+        })
+      : [],
+  ]);
+  const allowed = new Set([...reachable.map((p) => p.id), ...already.map((i) => i.userId)]);
+  return db().user.findMany({
+    where: { id: { in: ids.filter((id) => allowed.has(id)).slice(0, MAX_INVITES) } },
+    select: { id: true, email: true },
+  });
+}
+
 export async function saveMeeting(
   _prev: MeetingFormState,
   formData: FormData,
@@ -124,7 +155,24 @@ export async function saveMeeting(
     screenShare: v.hostOnlyShare === "on" ? ("host" as const) : ("everyone" as const),
     passcode,
     invitees: v.invitees,
+    people: await pickedPeople(
+      user,
+      formData.getAll("people").filter((x): x is string => typeof x === "string"),
+      v.id || undefined,
+    ),
   };
+  if (!(await consume(`save-meeting:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) {
+    return { error: SLOW_DOWN };
+  }
+  // Every save emails every invited person, so all of them count.
+  const cost = v.invitees.length;
+  if (cost > 0 && !(await consume(`invites:${user.id}`, INVITES_PER_DAY, 86_400, cost))) {
+    return {
+      error:
+        "You have sent a lot of invitations today. Please try again tomorrow, or share the meeting link yourself.",
+      field: "invitees",
+    };
+  }
   let id: string;
   try {
     const meeting = await saveScheduledMeeting(user, input, v.id || undefined);
@@ -139,11 +187,20 @@ export async function saveMeeting(
     actorId: user.id,
     targetId: id,
     headers: await headers(),
-    meta: { kind: "scheduled", invites: v.invitees.length },
+    meta: { kind: "scheduled", invites: v.invitees.length + input.people.length },
   });
   revalidatePath("/home");
   revalidatePath("/meetings");
   redirect(`/meetings/${id}?saved=1`);
+}
+
+/** Someone who was in a meeting keeps their own copy of its whiteboard. */
+export async function keepBoardAction(boardId: string) {
+  const { user } = await requireActiveUser();
+  if (!(await consume(`board-copy:${user.id}`, 30, 3600))) redirect("/boards?slow=1");
+  const copy = await copyBoard(boardId, user.id);
+  if (!copy) notFound();
+  redirect(`/boards/${copy.id}`);
 }
 
 export async function cancelMeetingAction(formData: FormData) {

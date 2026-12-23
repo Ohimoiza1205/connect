@@ -5,7 +5,7 @@ import { Field, FinePrint, StepHeading, TextInput } from "@/components/auth/part
 import { Button } from "@/components/ui/button";
 
 /** Staff sign-in: email, then the emailed code plus an authenticator code (ADM-AC-02). */
-export function StaffSignInForm() {
+export function StaffSignInForm({ next }: { next: string }) {
   const [first, request, requesting] = useActionState<AdminState, FormData>(requestStaffCode, {});
   const [second, complete, completing] = useActionState<AdminState, FormData>(
     completeStaffSignIn,
@@ -44,6 +44,7 @@ export function StaffSignInForm() {
         authenticator app.
       </StepHeading>
       <input type="hidden" name="email" value={email} />
+      <input type="hidden" name="next" value={next} />
       <Field label="Code from the email" htmlFor="code">
         <TextInput
           id="code"

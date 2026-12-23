@@ -44,19 +44,19 @@ Every view has designed loading, empty, error and offline states. Empty states t
 WCAG 2.2 AA minimum. Text contrast 4.5:1, UI contrast 3:1. Visible focus rings. All actions available by keyboard. Meeting controls have keyboard shortcuts and screen reader labels. Touch targets at least 44 by 44 px on touch devices.
 
 ### 10. Works on real devices
-Designed for mid-range laptops, school Chromebooks, tablets with styluses and phones on unstable networks. Light and dark themes.
+Designed for mid-range laptops, school Chromebooks, tablets with styluses and phones on unstable networks. Light by default; dark is a choice in Settings.
 
 ## Home screen rules
 
-The signed-in Home shows only:
+The signed-in Home shows only (D-045):
 
-- Greeting with the user's name and date.
-- **New meeting** and **Join meeting** actions.
-- Upcoming meetings and class sessions with **Join**.
-- Due-soon assignments (students) or to-grade counts (teachers), only if the user has classes.
-- Recent whiteboards.
+- The date, and the next meeting with one button.
+- **New meeting**, **Schedule** and a box to join by link or code.
+- What needs the person: work due (students), work to grade (teachers), unread messages.
+- Today and tomorrow, as a line with a dot for "now".
+- People to call, and recent whiteboards.
 
-Left navigation: Home, Meetings, Classrooms, Whiteboards, Files, Calendar. Settings and profile in the account menu.
+Left navigation: Home, Messages, Meetings, Calendar, Classes, Whiteboards. Settings and sign out in the account menu. On phones: Home, Messages, Classes, Meetings and More.
 
 Not allowed on Home: usage statistics, marketing, upgrade prompts, feature tours that block the screen, news feeds.
 

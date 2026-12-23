@@ -59,7 +59,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
     <div className="space-y-6">
       <section aria-labelledby="asg-h">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="asg-h" className="text-base font-semibold">
+          <h2 id="asg-h" className="text-lg font-semibold tracking-tight">
             Assignments
           </h2>
           {canAssign ? (
@@ -72,9 +72,9 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
           ) : null}
         </div>
         {assignments.length === 0 ? (
-          <p className="mt-2 text-sm text-text-2">No assignments yet.</p>
+          <p className="mt-1 text-text-2">No assignments yet.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-border-subtle rounded-md border border-border-subtle">
+          <ul className="mt-2 divide-y divide-border-subtle">
             {assignments.map((a) => {
               const mine = a.submissions.find((s) => s.studentId === user.id) ?? null;
               const handedIn = a.submissions.filter((s) => s.state !== "draft").length;
@@ -82,10 +82,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
                 workStatus(a, mine ? { ...mine, state: mine.state as SubmissionState } : null, now),
               );
               return (
-                <li
-                  key={a.id}
-                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
-                >
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <Link
                       href={`/classes/${c.id}/assignments/${a.id}`}
@@ -93,13 +90,13 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
                     >
                       {a.title}
                     </Link>
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-text-2">
                       {dueText(a.dueAt, timeZone)}
                       {a.points ? `. ${a.points} points` : ". Not graded"}
                     </p>
                   </div>
                   {teacher ? (
-                    <span className="text-sm text-text-2">
+                    <span className="text-text-2">
                       {handedIn} of {studentCount} turned in
                     </span>
                   ) : (
@@ -122,18 +119,15 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
         />
       ) : null}
       <section aria-labelledby="mat-h">
-        <h2 id="mat-h" className="text-base font-semibold">
+        <h2 id="mat-h" className="text-lg font-semibold tracking-tight">
           Materials
         </h2>
         {items.length === 0 ? (
-          <p className="mt-2 text-sm text-text-2">No materials yet.</p>
+          <p className="mt-1 text-text-2">No materials yet.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-border-subtle rounded-md border border-border-subtle">
+          <ul className="mt-2 divide-y divide-border-subtle">
             {items.map((m) => (
-              <li
-                key={m.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
-              >
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   {m.kind === "file" && m.file ? (
                     <a href={`/api/files/${m.file.id}`} className="font-medium hover:underline">
@@ -156,7 +150,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
                   ) : (
                     <span className="font-medium">{m.title}</span>
                   )}
-                  <p className="text-sm text-muted">
+                  <p className="text-sm text-text-2">
                     {m.kind === "file" && m.file
                       ? `File, ${size(m.file.sizeBytes)}. `
                       : m.kind === "board"

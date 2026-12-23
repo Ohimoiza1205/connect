@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { serverEnv } from "@/lib/env";
 import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail } from "../crypto";
+import { closeMeeting, revokeMeetingAccess } from "../calls/live";
 import { db } from "../db";
 import { meetingCancelledEmail, meetingInviteEmail, sendEmail } from "../mail";
 import { newMeetingCode } from "./code";
@@ -73,7 +74,10 @@ export interface ScheduleInput {
   screenShare: "everyone" | "host";
   /** undefined keeps the current passcode, "" removes it. */
   passcode?: string;
+  /** Addresses the host typed. */
   invitees: string[];
+  /** People picked by name, already checked to be reachable. The host never sees their address. */
+  people?: { id: string; email: string }[];
 }
 
 export type Host = { id: string; name: string; email: string };
@@ -130,7 +134,9 @@ export async function saveScheduledMeeting(
   existingId?: string,
 ): Promise<Meeting> {
   const prisma = db();
-  const invitees = [...new Set(input.invitees.map(normaliseEmail))]
+  const typed = new Set(input.invitees.map(normaliseEmail));
+  const picked = new Set((input.people ?? []).map((p) => normaliseEmail(p.email)));
+  const invitees = [...new Set([...picked, ...typed])]
     .filter((e) => e !== normaliseEmail(host.email))
     .slice(0, MAX_INVITES);
   const passcodeHash =
@@ -169,6 +175,7 @@ export async function saveScheduledMeeting(
     await prisma.meetingInvite.deleteMany({
       where: { meetingId: meeting.id, email: { in: removed } },
     });
+    await revokeMeetingAccess(meeting.id, [...(await linkAccounts(removed)).values()]);
   } else {
     meeting = await withUniqueCode((code) =>
       prisma.meeting.create({
@@ -186,14 +193,22 @@ export async function saveScheduledMeeting(
         meetingId: meeting.id,
         email,
         userId: accounts.get(email) ?? null,
+        byName: picked.has(email) && !typed.has(email),
       },
       update: { userId: accounts.get(email) ?? null },
     });
   }
 
+  // People who blocked the host hear nothing from them, by email either. The host is not told.
+  const blockers = await prisma.userBlock.findMany({
+    where: { blockedId: host.id, blockerId: { in: [...accounts.values()] } },
+    select: { blockerId: true },
+  });
+  const silent = new Set(blockers.map((b) => b.blockerId));
+  const reachable = (email: string) => !silent.has(accounts.get(email) ?? "");
+
   const when = whenOf(meeting);
-  const invite = buildIcs(icsFor(meeting, host, invitees), "REQUEST");
-  for (const to of invitees) {
+  for (const to of invitees.filter(reachable)) {
     await deliver(
       meetingInviteEmail(to, {
         title: meeting.title,
@@ -201,7 +216,8 @@ export async function saveScheduledMeeting(
         when,
         link: meetingLink(meeting.code),
         code: meeting.code,
-        ics: invite,
+        // Each person's file names only them: guests do not get each other's addresses.
+        ics: buildIcs(icsFor(meeting, host, [to]), "REQUEST"),
       }),
     );
   }
@@ -216,10 +232,14 @@ export async function saveScheduledMeeting(
     actorId: host.id,
   });
   if (removed.length > 0) {
-    const cancel = buildIcs(icsFor(meeting, host, removed), "CANCEL");
     for (const to of removed) {
       await deliver(
-        meetingCancelledEmail(to, { title: meeting.title, host: host.name, when, ics: cancel }),
+        meetingCancelledEmail(to, {
+          title: meeting.title,
+          host: host.name,
+          when,
+          ics: buildIcs(icsFor(meeting, host, [to]), "CANCEL"),
+        }),
       );
     }
   }
@@ -237,13 +257,18 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
     where: { id },
     data: { status: "cancelled", icsSequence: { increment: 1 } },
   });
+  await closeMeeting(updated);
   if (meeting.kind === "scheduled") {
     const emails = meeting.invites.map((i) => i.email);
     const when = whenOf(meeting);
-    const ics = buildIcs(icsFor(updated, host, emails), "CANCEL");
     for (const to of emails) {
       await deliver(
-        meetingCancelledEmail(to, { title: meeting.title, host: host.name, when, ics }),
+        meetingCancelledEmail(to, {
+          title: meeting.title,
+          host: host.name,
+          when,
+          ics: buildIcs(icsFor(updated, host, [to]), "CANCEL"),
+        }),
       );
     }
   }
@@ -267,6 +292,7 @@ export interface UpcomingMeeting {
   durationMin: number;
   recurrence: Recurrence;
   isHost: boolean;
+  hostId: string;
   hostName: string;
   inviteCount: number;
 }
@@ -280,14 +306,31 @@ export async function upcomingFor(
   now = new Date(),
 ): Promise<UpcomingMeeting[]> {
   const email = normaliseEmail(user.email);
+  const dayAgo = new Date(now.getTime() - 24 * 3_600_000);
   const rows = await db().meeting.findMany({
     where: {
       status: "scheduled",
-      OR: [{ hostId: user.id }, { invites: { some: { OR: [{ userId: user.id }, { email }] } } }],
+      OR: [
+        { hostId: user.id },
+        {
+          invites: { some: { OR: [{ userId: user.id }, { email }] } },
+          // Someone the person blocked cannot put things on their Home.
+          host: { blockedBy: { none: { blockerId: user.id } } },
+        },
+      ],
+      // Only what can still be on: repeats, meetings that began within a day (the longest a
+      // meeting lasts) or later, and instant meetings from the last 8 hours.
+      AND: {
+        OR: [
+          { kind: "scheduled", recurrence: { not: "none" } },
+          { kind: "scheduled", startsAt: { gte: dayAgo } },
+          { kind: "instant", createdAt: { gte: new Date(now.getTime() - 8 * 3_600_000) } },
+        ],
+      },
     },
     include: { host: { select: { name: true } }, _count: { select: { invites: true } } },
-    take: 300,
-    orderBy: { createdAt: "desc" },
+    take: 500,
+    orderBy: [{ recurrence: "asc" }, { startsAt: "asc" }],
   });
   const out: UpcomingMeeting[] = [];
   for (const m of rows) {
@@ -312,9 +355,86 @@ export async function upcomingFor(
       durationMin: m.durationMin,
       recurrence: m.recurrence as Recurrence,
       isHost: m.hostId === user.id,
+      hostId: m.hostId,
       hostName: m.host.name,
       inviteCount: m._count.invites,
     });
   }
   return out.sort((a, b) => a.start.getTime() - b.start.getTime());
+}
+
+export interface PastMeeting {
+  id: string;
+  title: string;
+  at: Date;
+  isHost: boolean;
+  hostName: string;
+  boardId: string | null;
+}
+
+/** Meetings that are over: ones the person was in, and ones they planned. Newest first. */
+export async function pastFor(user: { id: string }, now = new Date()): Promise<PastMeeting[]> {
+  const prisma = db();
+  const select = {
+    id: true,
+    title: true,
+    kind: true,
+    status: true,
+    hostId: true,
+    startsAt: true,
+    durationMin: true,
+    recurrence: true,
+    updatedAt: true,
+    host: { select: { name: true } },
+    board: { select: { id: true, ownerId: true, editedAt: true } },
+  } as const;
+  const [been, planned] = await Promise.all([
+    prisma.meetingAttendee.findMany({
+      where: {
+        userId: user.id,
+        state: { in: ["admitted", "ended"] },
+        meeting: { kind: { not: "call" }, status: { not: "cancelled" } },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 50,
+      select: { state: true, updatedAt: true, meeting: { select } },
+    }),
+    prisma.meeting.findMany({
+      where: {
+        hostId: user.id,
+        kind: "scheduled",
+        status: "scheduled",
+        recurrence: "none",
+        startsAt: { lt: now },
+      },
+      orderBy: { startsAt: "desc" },
+      take: 50,
+      select,
+    }),
+  ]);
+  type Row = (typeof planned)[number];
+  const out = new Map<string, PastMeeting>();
+  const add = (m: Row, at: Date) => {
+    if (out.has(m.id)) return;
+    out.set(m.id, {
+      id: m.id,
+      title: m.title,
+      at,
+      isHost: m.hostId === user.id,
+      hostName: m.host.name,
+      boardId: m.board?.editedAt && m.board.ownerId === user.id ? m.board.id : null,
+    });
+  };
+  const endOf = (m: Row, start: Date) => start.getTime() + m.durationMin * 60_000;
+  for (const a of been) {
+    const m = a.meeting;
+    const oneOff = m.kind === "scheduled" && m.recurrence === "none" && m.startsAt;
+    const at = oneOff ? m.startsAt! : a.updatedAt;
+    // Still listed under "Coming up" while it can be going on.
+    if (a.state !== "ended" && m.status !== "ended" && endOf(m, at) > now.getTime()) continue;
+    if (oneOff && endOf(m, at) > now.getTime()) continue;
+    add(m, at);
+  }
+  for (const m of planned) if (endOf(m, m.startsAt!) <= now.getTime()) add(m, m.startsAt!);
+  return [...out.values()].sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 50);
 }

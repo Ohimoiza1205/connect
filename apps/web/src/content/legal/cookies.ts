@@ -4,9 +4,9 @@ export const cookiePolicy: LegalDoc = {
   slug: "cookies",
   title: "Cookie Policy",
   summary: "Which cookies Connect uses, and why there is no cookie banner.",
-  version: "0.2 (draft)",
+  version: "0.3 (draft)",
   effective: null,
-  updated: "2026-12-20",
+  updated: "2026-12-23",
   reviewed: false,
   sections: [
     {
@@ -14,6 +14,7 @@ export const cookiePolicy: LegalDoc = {
       heading: "Browsing the website: no cookies",
       blocks: [
         "Reading the website sets no cookies and uses no similar tracking technology. It has no analytics, no ads and no third-party scripts. That is why there is no cookie banner.",
+        "Two things can be kept in the open browser tab, and only there: whether you paused the videos, and, if you choose to keep the drawing you made on the home page, that drawing. The drawing is removed when you save it or remove it, after an hour, or when you close the tab.",
       ],
     },
     {

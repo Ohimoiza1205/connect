@@ -36,6 +36,21 @@ export function ageOutcome(age: number): AgeOutcome {
   return "ok";
 }
 
+/**
+ * The status an account returns to when staff lift a pause. A child whose parent has not approved
+ * them goes back to waiting: a pause must never work as an approval (D-012).
+ */
+export function restingStatus(
+  u: { birthDate: Date | null; onboardedAt: Date | null; approvedByGuardian: boolean },
+  now = new Date(),
+): "active" | "pending_guardian" {
+  if (!u.birthDate || !u.onboardedAt || u.approvedByGuardian) return "active";
+  const birth = { y: u.birthDate.getUTCFullYear(), m: u.birthDate.getUTCMonth() + 1 };
+  return ageOutcome(ageFromMonthYear(birth, todayUtc(now))) === "ok"
+    ? "active"
+    : "pending_guardian";
+}
+
 /** Parse "YYYY-MM-DD" into parts, rejecting impossible dates such as 2014-02-30. */
 export function parseDateOnly(value: string): { y: number; m: number; d: number } | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);

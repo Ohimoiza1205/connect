@@ -24,8 +24,10 @@ export async function contactDecision(meId: string, otherId: string): Promise<Co
         ],
       },
     }),
+    // Classes in use now: one that was archived years ago is no reason to reach a child.
     prisma.classroom.count({
       where: {
+        archivedAt: null,
         members: { some: { userId: meId, state: "active" } },
         AND: { members: { some: { userId: otherId, state: "active" } } },
       },
@@ -80,6 +82,9 @@ export async function openConversation(meId: string, otherId: string) {
     .catch(async () => prisma.conversation.findUniqueOrThrow({ where: { pairKey: key } }));
 }
 
+/** Stands in for someone whose account was erased; their side of the conversation is gone. */
+const GONE = { id: "", name: "Deleted account", status: "deleted" };
+
 /** A conversation the person is in, with the other person, or null. */
 export async function conversationFor(id: string, userId: string) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
@@ -90,7 +95,7 @@ export async function conversationFor(id: string, userId: string) {
     },
   });
   if (!c) return null;
-  const other = c.members.find((m) => m.userId !== userId)!.user;
+  const other = c.members.find((m) => m.userId !== userId)?.user ?? GONE;
   const mine = c.members.find((m) => m.userId === userId)!;
   return { conversation: c, other, lastReadAt: mine.lastReadAt };
 }
@@ -110,7 +115,7 @@ export async function listConversations(userId: string) {
     const last = c.messages[0] ?? null;
     return {
       id: c.id,
-      other: c.members.find((m) => m.userId !== userId)!.user,
+      other: c.members.find((m) => m.userId !== userId)?.user ?? GONE,
       last,
       unread: Boolean(
         last && last.authorId !== userId && (!mine.lastReadAt || last.createdAt > mine.lastReadAt),
@@ -124,7 +129,7 @@ export async function messagesIn(conversationId: string, take = 200) {
     where: { conversationId },
     orderBy: { createdAt: "desc" },
     take,
-    include: { file: { select: { id: true, name: true, sizeBytes: true } } },
+    include: { file: { select: { id: true, name: true, sizeBytes: true, mime: true } } },
   });
   return rows.reverse();
 }
@@ -198,6 +203,17 @@ export async function deleteMessage(conversationId: string, authorId: string, me
     data: { body: null, fileId: null, deletedAt: new Date() },
   });
   if (m.fileId) await prisma.storedFile.delete({ where: { id: m.fileId } });
+  // The other person's notification quoted the text; removing the message removes it there too.
+  if (m.body) {
+    await prisma.notification.updateMany({
+      where: {
+        type: "message",
+        href: `/messages/${conversationId}`,
+        body: { startsWith: m.body.slice(0, 80) },
+      },
+      data: { body: null },
+    });
+  }
 }
 
 export async function isBlocked(blockerId: string, blockedId: string) {

@@ -8,6 +8,7 @@ import { gradeText, statusTone, whenText } from "@/server/assignments/format";
 import { workStatus, type SubmissionState } from "@/server/assignments/rules";
 import {
   assignmentInClass,
+  nextToGrade,
   submissionFor,
   submissionsForTeacher,
 } from "@/server/assignments/service";
@@ -66,13 +67,13 @@ export default async function StudentWorkPage({
           <span className={`text-sm font-medium ${status.className}`}>{status.text}</span>
         </div>
         {s?.turnedInAt && s.state !== "draft" ? (
-          <p className="text-sm text-text-2">
+          <p className="text-text-2">
             Turned in {whenText(s.turnedInAt, timeZone)}
             {s.late ? ", after the due time" : ""}.
           </p>
         ) : null}
         {s?.state === "draft" && (s.items.length > 0 || s.text) ? (
-          <p className="text-sm text-text-2">Not turned in yet. You are seeing their draft.</p>
+          <p className="text-text-2">Not turned in yet. You are seeing their draft.</p>
         ) : null}
         {s?.text ? (
           <div className="rounded-md border border-border-subtle px-4 py-3">
@@ -88,11 +89,11 @@ export default async function StudentWorkPage({
         />
       </section>
       <section aria-labelledby="g-h" className="space-y-3 border-t border-border-subtle pt-6">
-        <h2 id="g-h" className="text-base font-semibold">
+        <h2 id="g-h" className="text-lg font-semibold tracking-tight">
           Grade
         </h2>
         {s?.state === "returned" ? (
-          <p className="text-sm text-text-2">
+          <p className="text-text-2">
             Returned{s.returnedAt ? ` ${whenText(s.returnedAt, timeZone)}` : ""}
             {s.returnedGrade !== null ? ` with ${gradeText(s.returnedGrade, a.points)}` : ""}.
             Changes stay a draft until you return it again.
@@ -106,6 +107,7 @@ export default async function StudentWorkPage({
           </p>
         ) : (
           <GradeForm
+            more={s?.state === "turned_in" && nextToGrade(rows, sid) !== null}
             action={gradeAction.bind(null, id, aid, sid)}
             points={a.points}
             grade={s?.grade !== null && s?.grade !== undefined ? String(s.grade) : ""}

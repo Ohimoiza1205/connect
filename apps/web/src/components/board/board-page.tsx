@@ -29,7 +29,7 @@ export interface BoardPageProps {
   sharing: {
     linkAccess: "none" | "view" | "edit";
     viewersCanExport: boolean;
-    members: { id: string; name: string; email: string; role: string | null }[];
+    members: { id: string; name: string; role: string | null }[];
   } | null;
   versions: { id: string; kind: string; label: string | null; createdAt: string }[] | null;
   timeZone: string;
@@ -400,7 +400,6 @@ function SharePanel({
             {sharing.members.map((m) => (
               <li key={m.id} className="space-y-1 py-2">
                 <p className="font-medium">{m.name}</p>
-                <p className="truncate text-muted">{m.email}</p>
                 <label className="sr-only" htmlFor={`role-${m.id}`}>
                   Access for {m.name}
                 </label>

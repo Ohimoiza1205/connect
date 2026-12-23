@@ -14,26 +14,33 @@ export function ClassCode({ code, link }: { code: string; link: string }) {
     }
   }
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <span className="text-text-2">Class code</span>
-      <span className="font-mono text-base font-semibold tracking-wider" data-testid="class-code">
+      <span
+        className="rounded-md bg-surface px-3 py-1.5 font-mono text-lg font-semibold tracking-wider"
+        data-testid="class-code"
+      >
         {code}
       </span>
       <button
         type="button"
         onClick={() => void copy(code, "Code")}
-        className="text-accent hover:underline"
+        className="min-h-11 font-medium text-accent hover:underline"
       >
         Copy code
       </button>
       <button
         type="button"
         onClick={() => void copy(link, "Link")}
-        className="text-accent hover:underline"
+        className="min-h-11 font-medium text-accent hover:underline"
       >
         Copy link
       </button>
-      <button type="button" onClick={() => setBig(true)} className="text-accent hover:underline">
+      <button
+        type="button"
+        onClick={() => setBig(true)}
+        className="min-h-11 font-medium text-accent hover:underline"
+      >
         Show big
       </button>
       <span role="status" className="text-muted">

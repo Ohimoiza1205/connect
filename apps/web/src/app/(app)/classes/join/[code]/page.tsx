@@ -24,7 +24,7 @@ export default async function JoinClassPage({ params }: { params: Promise<{ code
   if (member?.state === "active") redirect(`/classes/${c.id}`);
   return (
     <div className="max-w-xl space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Join {c.name}</h1>
+      <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">Join {c.name}</h1>
       <p className="text-text-2">
         {c.section ? `${c.section}. ` : ""}Teacher: {c.owner.name}.
         {c.joinApproval ? " A teacher approves new members." : ""}

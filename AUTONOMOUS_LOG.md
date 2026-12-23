@@ -59,3 +59,100 @@ What was debated, decided, built and checked during the unattended work that sta
 **Built.** `useMediaQuery`, the pinned board (`.stage-slot`), clip reactions (`Cue` in `auto-video.tsx`), the visitor's own quarter in the "You" seat, the teacher on video beside the comment, the closing board first on phones.
 
 **Checked.** Landing and website suites on desktop and phone after the change, with new tests for the reaction and the pinned board; screenshots at 390 x 844, 360 x 640 and 1440 x 900.
+
+### Round 4 (2026-12-23)
+
+**The drawing now follows you in.** At the end of the home page "Keep as a whiteboard" leads to sign-up, then to "Is this your drawing?", and from there to a real board made of editable shapes, with the visitor's own pen lines in it.
+
+**Why it is this careful.** The sceptic's list, and what we did about each point:
+
+- Shared school computers: the drawing waits only in that browser tab, for at most an hour, and is gone after signing out. Nothing is saved until the new person says it is theirs.
+- Untrusted input: the server accepts only numbers and three names within hard limits, and builds every shape itself. It never accepts board files from the page.
+- Double clicks: the board's id is worked out from the person and the drawing, so saving twice gives one board, and nobody can point it at someone else's.
+- Age 12, waiting for a parent: nothing is uploaded while they wait, and the hour will usually run out. "Save drawing" (a picture) sits beside the button for that reason.
+- Wording: the page no longer says that nothing leaves it. The cookie and privacy drafts describe the new storage.
+
+**Joined up.** This branch now contains the security (PR 15) and app (PR 16) work, so the claim that a call's board can be handed in is true in the same code. Merge 15, then 16, then 14.
+
+## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
+
+### Round 1, 2026-12-23
+
+**Audit.** The app ran with realistic data (a teacher, a student, three classes, meetings, work, messages) and every screen was captured on a computer and a phone. The server side was solid. The screens were not: nine text links as navigation that wrapped to two lines on phones, a Home that only knew about meetings, no faces, no icons, the same bordered list everywhere, and placeholder sentences such as "Past meetings will appear here once calls are live".
+
+**Debate, pass 1.** Four reviewers with different jobs and different models read the code, the screenshots and a draft plan.
+
+| Proposal | Challenge | Outcome |
+| --- | --- | --- |
+| A ring that fills up as a meeting approaches, as the product's signature | Designer: "gimmicky as a system", it reads as a timer and has no honest starting point | Dropped. The ring stays for loading, for signing in and for joining |
+| Home as a dashboard | Designer: use the logo's dot instead. The dot is you, on a line through the day, and every meeting is a gap in the line | Accepted |
+| Attendance with durations in meeting recaps | Security: that is surveillance of pupils and staff | Durations will not be shown |
+| Anonymous class pulse over the call's data channel | Security and architect: every browser can see the sender, so it is not anonymous | Has to go through the server, counts only |
+| Search that finds people | Security: must never be a directory. Only classmates and people you already talk to, never emails | Accepted as a rule |
+| Live updates over a new socket | Architect: one merged request every few seconds is enough on one server and has less to break | Accepted |
+
+**Debate, pass 2.** A sceptic argued as a 68 year old father, a teacher with 120 students and a 13 year old.
+
+- "A vertical day line buries my 60 ungraded reports." Needs you now comes before the day.
+- "Who would you like to talk to?" with an email box is wrong for a child with a class code. New people get three plain ways in instead.
+- "Good evening, Grace" takes the best place on the page to say nothing. Replaced by the date and the next thing.
+- Phone tabs: Home, Messages, Classes, Meetings, More. "Whiteboards", not "Boards".
+- Sign-in picture: the designer wanted a stock photo, the sceptic wanted nothing. Decided against both: the picture is the logo itself, with a family inside the ring and the person they are calling as the dot. The dot moves closer with each step and takes its place when the code is right. Not loaded on phones.
+
+**Overruled.** The sceptic voted to cut search. It stays planned, because teachers with many classes need it, but as a visible box and not only a keyboard shortcut.
+
+**Built after the debate.** Shell, Home, sign-in, Messages, Calendar, Meetings, Classes, Whiteboards, Notifications, Settings. Details in D-045.
+
+**Decisions made while building.**
+
+- *Inviting by name leaks addresses.* The first version stored the classmate's email on the invite, and the host's page listed it. A flag now marks invites picked by name, and the address is left out of the host's page, their download and everyone's calendar file.
+- *A deleted account in a conversation* crashed the page. The conversation now stays, with "Deleted account" and no way to write.
+- *Handing in a copy, not the original.* A student could keep drawing on a board after turning it in, and a meeting's board belongs to the teacher. A copy solves both.
+- *Ending a meeting deleted the record of who was there*, so nobody could look back. Accounts are kept as "ended"; guests are still forgotten.
+- *Colours instead of profile pictures.* Pictures need storage, moderation and a policy for children. A stable colour with initials gives most of the recognition for none of the risk.
+
+## Security and admin
+
+### Round 1, 2026-12-23: closing the holes
+
+**Audit.** Four reviewers with separate jobs (sign-in and sessions, permissions, reliability, Admin design) read the code, and where they could, attacked a local copy. The structure was sound: every page and action checks who is asking. The gaps were in what happens between checks: parallel requests, access that outlives the permission behind it, and paths around the front door.
+
+**What an attacker could do before this round**
+
+| Finding | Now |
+| --- | --- |
+| Send a `next-router-prefetch` header and skip the proxy, and with it the security headers and the Admin address allowlist | The proxy runs for every page request |
+| A paused person could finish onboarding again and become active | Onboarding refuses anyone who is not waiting for it, checked in the same database statement that writes |
+| Guess sign-in and Admin codes without limit by asking for new ones, or race the counter with parallel requests | Tries are counted before they are checked, in one database statement, for each address and network |
+| Lock someone out of sign-in by requesting codes for their address, or replace the code they were about to type | Limits count the network asking, and asking again sends the same code while it lasts |
+| Fake `X-Forwarded-For` to get a fresh allowance on every request | The address is read from the right, past our own proxy only (`TRUSTED_PROXY_COUNT`) |
+| Call sign-in endpoints we never use, for example to rename an account without our checks | Only the endpoints Connect uses exist |
+| Learn who is staff, who has an account or who is under 18 from different error messages | One answer for every refusal |
+| Keep co-host powers after losing the teacher role, and stay in the class call after being removed | Roles are worked out from the class on every request. Removal deletes the place, ends the call connection and closes the boards |
+| Keep a whiteboard or call open after being paused | Both are closed at once, and checked again every minute |
+| Un-pausing a 12-year-old counted as a parent's approval | They go back to waiting for the parent |
+| Cancel a deletion that staff had started | Only staff can |
+| Change homework on a whiteboard after handing it in | Read-only until the work is taken back |
+| Send any amount of data to a JSON route, or thousands of invitation emails | Bodies are cut off while reading. Invitations are counted by recipient |
+| A database restart stopped the whiteboard server | Lost connections are logged and replaced |
+
+**Debate.** The plan went to an architect, a security engineer, a designer and a skeptic before any code.
+
+| Proposal | Challenge | Outcome |
+| --- | --- | --- |
+| End access by adding a "disconnect" call wherever access is removed | Architect: someone will forget one, and a lost request leaves the person in | Both: the call for speed, and a check every minute that compares who is connected with who may be |
+| Very short media passes and a new room after each removal | Skeptic: it breaks reconnecting on weak school wifi, for everyone, to stop one person | Rejected |
+| Hash-chained audit log | Security: whoever can rewrite the rows can rewrite the chain; it impresses and protects nothing here | Dropped |
+| Recovery codes for Admin | Skeptic: one owner, one more secret to lose; the server already has `admin:invite-owner --force` | Dropped, belongs in the runbook |
+| Passkeys now | Security: they are tied to the web address, and Connect does not have its permanent one | Wait for the domain |
+| Redis for limits | Architect: one more service on a free server for counters Postgres handles in one statement | Postgres table `rate_bucket` |
+| Remember roles when people join a call | Security: that is how removed teachers kept their powers | Only a co-host the host picked by hand is stored |
+
+**Checked.** New unit tests for roles, account states, addresses, body limits and the whiteboard server. `e2e/hardening.spec.ts` replays the attacks against the running app, including a real call where only the database says someone was removed.
+
+**Left open on purpose**
+
+- Someone can still use up the five tries on a code for an address they know, so that person has to ask for a new one. Tying codes to the browser would stop it, and would stop people reading the code on their phone and typing it on another device from a fresh page. To be weighed again with passkeys.
+- For the owner: may adults send meeting invitations by email to people under 18 they share no class with? Today they can, as in every calendar. Messages and calls between them are blocked.
+
+**Next.** Round 2: email that survives a crash, jobs that cannot block each other, backups that notice when they fail. Round 3: a new Admin.

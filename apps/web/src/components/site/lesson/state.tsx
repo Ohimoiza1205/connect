@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { forgetDrawing } from "@/lib/keep-drawing";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import {
   BLANK,
@@ -17,6 +18,7 @@ import {
   GUEST_START,
   SLICE_CENTRES,
   applyEdits,
+  penPath,
   shadedCount,
   type Edits,
   type Point,
@@ -26,8 +28,8 @@ import {
 import { scenes, type Scene, type SceneId } from "./scenes";
 
 /*
- * One drawing for the whole home page (D-044). It lives in memory only: it is never stored and
- * never leaves the browser. Every picture of the board on the page reads from here.
+ * One drawing for the whole home page (D-044). It lives in memory only,
+ * unless the visitor chooses to keep it (keepsake.tsx). Every picture of the board on the page reads from here.
  */
 export type Version = "blank" | "guest" | "now";
 export type Tool = "shade" | "pen";
@@ -44,7 +46,7 @@ type Lesson = {
   prompt: boolean;
   /** `from` is what the board showed, for boards that start from the finished sample. */
   shade: (i: number, from?: Slices) => void;
-  draw: (d: string, from?: Slices) => void;
+  draw: (points: readonly Point[], from?: Slices) => void;
   clear: () => void;
   tool: Tool;
   setTool: (t: Tool) => void;
@@ -87,6 +89,9 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [reduced]);
 
+  // Coming back to this page, for example after signing out, starts a new drawing.
+  useEffect(forgetDrawing, []);
+
   const guestPart = beat >= 2 ? GUEST_HALF : GUEST_START;
   const slices = applyEdits(board.base ?? guestPart, board.edits);
   const touched = board !== UNTOUCHED || strokes.length > 0;
@@ -103,8 +108,11 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     },
     [guestPart],
   );
-  const draw = useCallback((d: string, from?: Slices) => {
-    setStrokes((s) => [...s.slice(-MAX_STROKES + 1), { id: (s[s.length - 1]?.id ?? 0) + 1, d }]);
+  const draw = useCallback((points: readonly Point[], from?: Slices) => {
+    setStrokes((s) => [
+      ...s.slice(-MAX_STROKES + 1),
+      { id: (s[s.length - 1]?.id ?? 0) + 1, d: penPath(points), points },
+    ]);
     if (from) setBoard((b) => (b === UNTOUCHED ? { base: from, edits: {} } : b));
     setTurnedIn(false);
   }, []);
