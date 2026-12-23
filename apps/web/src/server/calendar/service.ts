@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { serverEnv } from "@/lib/env";
 import { randomToken, normaliseEmail } from "../crypto";
 import { db } from "../db";
-import { buildFeed, changesFor } from "../meetings/ics";
+import { isAway } from "../meetings/absence";
+import { buildFeed, changesFor, keptFor } from "../meetings/ics";
 import { occurrencesOf } from "../meetings/series";
 import type { Recurrence } from "../meetings/time";
 
@@ -36,7 +37,13 @@ async function meetingsFor(user: { id: string; email: string }, from: Date, to: 
       AND: [
         { startsAt: { not: null } },
         { OR: [{ startsAt: { lt: to } }, { changes: { some: { startsAt: { lt: to } } } }] },
-        { OR: [{ recurrence: { not: "none" } }, { startsAt: { gte: dayBefore } }] },
+        {
+          OR: [
+            { recurrence: { not: "none" } },
+            { startsAt: { gte: dayBefore } },
+            { changes: { some: { startsAt: { gte: dayBefore } } } },
+          ],
+        },
       ],
       OR: [
         { hostId: user.id },
@@ -47,7 +54,14 @@ async function meetingsFor(user: { id: string; email: string }, from: Date, to: 
         },
       ],
     },
-    include: { host: { select: { name: true } }, changes: true },
+    include: {
+      host: { select: { name: true } },
+      changes: true,
+      invites: {
+        where: { OR: [{ userId: user.id }, { email }] },
+        select: { absences: true },
+      },
+    },
     orderBy: { startsAt: "desc" },
     take: 1000,
   });
@@ -84,7 +98,8 @@ export async function calendarFor(
   ]);
   const events: CalendarEvent[] = [];
   for (const m of meetings) {
-    for (const { start, durationMin } of occurrencesOf(m, from, to)) {
+    for (const date of occurrencesOf(m, from, to)) {
+      const { start, durationMin } = date;
       events.push({
         key: `${m.id}:${start.toISOString()}`,
         kind: "meeting",
@@ -92,7 +107,12 @@ export async function calendarFor(
         end: new Date(start.getTime() + durationMin * 60_000),
         title: m.title,
         href: `/meetings/${m.id}`,
-        detail: m.hostId === user.id ? "You are the host" : `With ${m.host.name}`,
+        detail:
+          m.hostId === user.id
+            ? "You are the host"
+            : isAway(m.invites[0]?.absences, date)
+              ? "You said you can't come"
+              : `With ${m.host.name}`,
         colour: m.hostId,
       });
     }
@@ -153,6 +173,7 @@ export async function feedForToken(token: string, now = new Date()): Promise<str
       recurrence: m.recurrence as Recurrence,
       sequence: m.icsSequence,
       changes: changesFor(m),
+      kept: keptFor(m),
       link: new URL(`/m/${m.code}`, app).toString(),
     })),
     due.map((a) => ({

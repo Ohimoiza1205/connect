@@ -38,7 +38,7 @@ describe("ics", () => {
     expect(ics).toContain("DTSTART:20261228T193000Z\r\n");
     expect(ics).toContain("DTEND:20261228T201500Z\r\n");
     expect(ics).toContain("SUMMARY:Weekly review\\; Q4\\, plans\r\n");
-    expect(ics).toContain("ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=TRUE:mailto:b@example.com");
+    expect(ics).toContain("ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=FALSE:mailto:b@example.com");
     expect(ics).not.toContain("RRULE");
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
   });

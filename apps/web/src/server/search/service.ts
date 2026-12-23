@@ -7,7 +7,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { describeDay, describeWhen } from "../meetings/format";
 import { notebookAccess } from "../meetings/notebook";
 import { mayReadDay } from "../meetings/notebook-rules";
-import { nextOf } from "../meetings/series";
+import { nextOf, type Series } from "../meetings/series";
 import type { Recurrence } from "../meetings/time";
 import { PER_GROUP, best, snippet, type Hit } from "./rank";
 
@@ -176,12 +176,7 @@ export async function searchFor(
       kind: "meeting",
       id: m.id,
       title: m.title,
-      detail: describeWhen(
-        nextOf(m)?.start ?? m.startsAt ?? m.createdAt,
-        m.durationMin,
-        me.timeZone ?? m.timeZone,
-        m.recurrence as Recurrence,
-      ),
+      detail: whenText(m, me.timeZone ?? m.timeZone),
       href: `/meetings/${m.id}`,
     })),
     ...written,
@@ -216,6 +211,16 @@ export async function searchFor(
   ];
 }
 
+function whenText(m: Series & { createdAt: Date }, zone: string): string {
+  const next = nextOf(m);
+  return describeWhen(
+    next?.start ?? m.startsAt ?? m.createdAt,
+    next?.durationMin ?? m.durationMin,
+    zone,
+    next?.moved ? "none" : (m.recurrence as Recurrence),
+  );
+}
+
 /** So "50%" looks for a percent sign, not for anything that starts with 50. */
 const escapeLike = (q: string) => q.replace(/[\\%_]/g, "\\$&");
 
@@ -239,7 +244,8 @@ async function writtenIn(
       ],
     },
     orderBy: { day: "desc" },
-    take: 12,
+    // More than are shown: someone who came once may read only one of them.
+    take: 200,
     select: {
       id: true,
       day: true,
@@ -276,7 +282,7 @@ async function writtenIn(
         id: d.id,
         title: snippet(line, q),
         detail: `${d.meeting.title}, ${describeDay(new Date(`${d.day}T12:00:00Z`), "UTC")}`,
-        href: `/meetings/${d.meeting.id}#day-${d.day}`,
+        href: `/meetings/${d.meeting.id}?day=${d.day}#day-${d.day}`,
       };
     });
 }

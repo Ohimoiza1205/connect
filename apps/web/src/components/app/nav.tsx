@@ -27,6 +27,8 @@ const MORE = [CALENDAR, BOARDS];
 function useActive() {
   const path = usePathname();
   const [going, setGoing] = useState<{ from: string; to: string } | null>(null);
+  // Arrived somewhere: coming back here later is not being on the way again.
+  if (going && going.from !== path) setGoing(null);
   const at = going?.from === path ? going.to : path;
   return {
     active: (href: string) => at === href || at.startsWith(`${href}/`),

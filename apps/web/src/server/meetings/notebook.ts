@@ -155,21 +155,29 @@ const daysOf = (a: Access) => ({
   day: "from" in a.readable ? { gte: a.readable.from } : { in: a.readable.only },
 });
 
-/** Everything this person may read, newest day first. */
-export async function readNotebook(a: Access): Promise<NotebookData> {
+/** The newest days this person may read, and `also` an older one that they were sent to. */
+export async function readNotebook(a: Access, also?: string): Promise<NotebookData> {
   const prisma = db();
+  const include = {
+    notes: {
+      orderBy: { createdAt: "asc" },
+      select: { id: true, text: true, authorId: true, author: { select: { name: true } } },
+    },
+    todos: { orderBy: { createdAt: "asc" }, include: { owner: { select: { name: true } } } },
+  } as const;
   const days = await prisma.meetingDay.findMany({
     where: daysOf(a),
     orderBy: { day: "desc" },
     take: DAYS_SHOWN,
-    include: {
-      notes: {
-        orderBy: { createdAt: "asc" },
-        select: { id: true, text: true, authorId: true, author: { select: { name: true } } },
-      },
-      todos: { orderBy: { createdAt: "asc" }, include: { owner: { select: { name: true } } } },
-    },
+    include,
   });
+  if (also && !days.some((d) => d.day === also) && mayReadDay(a.readable, also)) {
+    const older = await prisma.meetingDay.findUnique({
+      where: { meetingId_day: { meetingId: a.meeting.id, day: also } },
+      include,
+    });
+    if (older) days.push(older);
+  }
   return {
     me: a.me.id,
     isMod: a.isMod,

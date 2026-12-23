@@ -9,8 +9,8 @@ import { cn } from "@/lib/cn";
 import { db } from "@/server/db";
 import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
 import { describeDay } from "@/server/meetings/format";
-import { occurrencesOf } from "@/server/meetings/series";
-import { currentOrNextStart, utcToZoned, type Recurrence } from "@/server/meetings/time";
+import { changedFrom, occurrencesOf } from "@/server/meetings/series";
+import { utcToZoned } from "@/server/meetings/time";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Edit meeting" };
@@ -41,9 +41,7 @@ export default async function EditMeetingPage({
   const now = new Date();
   const repeats = m.recurrence !== "none";
   // A repeat is changed from its next date on, never from the day it once began.
-  const from = repeats
-    ? currentOrNextStart(m.startsAt, m.durationMin, m.recurrence as Recurrence, m.timeZone, now)
-    : m.startsAt;
+  const from = repeats ? changedFrom(m, now) : m.startsAt;
   const { date, time } = utcToZoned(from ?? m.startsAt, m.timeZone);
   const dates = repeats
     ? occurrencesOf(m, now, new Date(now.getTime() + AHEAD_MS), 12).map((o) => ({

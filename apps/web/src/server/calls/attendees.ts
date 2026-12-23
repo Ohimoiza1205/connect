@@ -390,7 +390,7 @@ export async function lobbyList(meetingId: string) {
   return db().meetingAttendee.findMany({
     where: { meetingId, state: "waiting" },
     orderBy: { createdAt: "asc" },
-    select: { id: true, displayName: true, role: true, createdAt: true },
+    select: { id: true, displayName: true, role: true, createdAt: true, updatedAt: true },
     take: MAX_WAITING,
   });
 }

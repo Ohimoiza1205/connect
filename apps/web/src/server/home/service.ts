@@ -158,7 +158,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
     ).filter((id) => id !== null),
   );
   const first = upcoming.find(
-    (m) => !gone.has(m.id) && (m.isHost || !known || known.has(m.hostId)),
+    (m) => !gone.has(m.id) && !m.away && (m.isHost || !known || known.has(m.hostId)),
   );
   const [kept, atDoor] = first?.isHost
     ? await Promise.all([keptBoard(first.id), lobbyList(first.id)])
@@ -175,7 +175,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
         instant: first.kind === "instant",
         // Someone who knocked an hour ago and closed the page is not standing there.
         waiting: atDoor
-          .filter((w) => now.getTime() - w.createdAt.getTime() < 3_600_000)
+          .filter((w) => now.getTime() - w.updatedAt.getTime() < 3_600_000)
           .map((w) => w.displayName),
         board: kept,
       }

@@ -14,6 +14,7 @@ import { MAX_PICTURE_BYTES } from "../boards/service";
 import { db } from "../db";
 import { queueEmails } from "../email/outbox";
 import { meetingCancelledEmail, meetingInviteEmail } from "../mail";
+import { cantComeLink, isAway } from "./absence";
 import { newMeetingCode } from "./code";
 import { describeWhen } from "./format";
 import { buildIcs, changesFor, type IcsChange } from "./ics";
@@ -25,6 +26,7 @@ import {
   sameSeries,
   type DateChange,
   type Occurrence,
+  type Series,
 } from "./series";
 import { utcToZoned, zonedToUtc, type Recurrence } from "./time";
 
@@ -180,17 +182,24 @@ async function linkAccounts(emails: string[]): Promise<Map<string, string>> {
  * A repeating meeting gets a new time from its next date on. The dates it was held on stay in
  * everyone's calendar as they were, and single changes to dates that no longer exist go.
  */
-async function startAgainFrom(previous: WithChanges, startsAt: Date, timeZone: string, now: Date) {
+async function startAgainFrom(previous: WithChanges, next: Series & { startsAt: Date }, now: Date) {
   if (previous.recurrence === "none") return;
   const prisma = db();
-  const newDay = utcToZoned(startsAt, timeZone).date;
+  const newDay = utcToZoned(next.startsAt, next.timeZone).date;
+  // The one that is on now is held as well.
   const held = occurrencesOf(previous, new Date(now.getTime() - KEEP_DATES_MS), now, 200).filter(
-    (o) => o.day < newDay && o.start.getTime() + o.durationMin * 60_000 <= now.getTime(),
+    (o) => o.day < newDay && o.start <= now,
   );
+  // A longer meeting on the same dates is no reason to bring back one that was cancelled.
+  const stay = (previous.changes ?? []).flatMap((c) => {
+    const there = plainStart(next, c.day);
+    return there && there.getTime() === plainStart(previous, c.day)?.getTime() ? [c.day] : [];
+  });
   await prisma.$transaction([
     prisma.meetingChange.deleteMany({
       where: {
         meetingId: previous.id,
+        day: { notIn: stay },
         OR: [{ startsAt: null }, { startsAt: { gt: now } }, { day: { gte: newDay } }],
       },
     }),
@@ -205,6 +214,9 @@ async function startAgainFrom(previous: WithChanges, startsAt: Date, timeZone: s
     }),
   ]);
 }
+
+/** The time before, unless only the length is new. */
+const otherThan = (was: Date, is: Date) => (was.getTime() === is.getTime() ? null : was);
 
 /** How far back a calendar shows the dates of a repeat that was changed since. */
 const KEEP_DATES_MS = 120 * 24 * 3_600_000;
@@ -247,12 +259,14 @@ export async function saveScheduledMeeting(
   let removed: string[] = [];
   let before: string[] = [];
   let retimed = false;
+  /** Said they could not come at the time it was. */
+  let askAgain = new Set<string>();
   let previous: WithChanges | null = null;
   const byName = new Set([...picked].filter((e) => !typed.has(e)));
   if (existingId) {
     const current = await prisma.meeting.findFirst({
       where: { id: existingId, hostId: host.id, status: "scheduled", kind: "scheduled" },
-      include: { invites: true, changes: true },
+      include: { invites: { include: { absences: true } }, changes: true },
     });
     if (!current) throw new Error("not_found");
     previous = current;
@@ -260,8 +274,13 @@ export async function saveScheduledMeeting(
     for (const i of current.invites) if (i.byName) byName.add(i.email);
     removed = before.filter((e) => !invitees.includes(e));
     retimed = !sameSeries(current, input);
+    // An answer was about the time it was given for. A longer meeting is still at that time.
+    if (!sameSeries(current, { ...input, durationMin: current.durationMin })) {
+      askAgain = new Set(current.invites.filter((i) => i.absences.length > 0).map((i) => i.email));
+      await prisma.meetingAbsence.deleteMany({ where: { invite: { meetingId: current.id } } });
+    }
     const now = new Date();
-    if (retimed) await startAgainFrom(current, input.startsAt, input.timeZone, now);
+    if (retimed) await startAgainFrom(current, input, now);
     meeting = await prisma.meeting.update({
       where: { id: existingId },
       data: {
@@ -286,8 +305,9 @@ export async function saveScheduledMeeting(
   }
 
   const accounts = await linkAccounts(invitees);
+  const inviteIds = new Map<string, string>();
   for (const email of invitees) {
-    await prisma.meetingInvite.upsert({
+    const { id } = await prisma.meetingInvite.upsert({
       where: { meetingId_email: { meetingId: meeting.id, email } },
       create: {
         id: randomUUID(),
@@ -297,7 +317,9 @@ export async function saveScheduledMeeting(
         byName: byName.has(email),
       },
       update: { userId: accounts.get(email) ?? null },
+      select: { id: true },
     });
+    inviteIds.set(email, id);
   }
 
   // People who blocked the host hear nothing from them, by email either. The host is not told.
@@ -323,6 +345,8 @@ export async function saveScheduledMeeting(
           oldWhen:
             retimed && previous && before.includes(to) ? whenOf(previous, clocks.get(to)) : null,
           changed: before.includes(to),
+          cantCome: cantComeLink(inviteIds.get(to)!),
+          askAgain: askAgain.has(to),
           passcode: meeting.passcodeHash !== null,
           // Each person's file names only them: guests do not get each other's addresses.
           ics: buildIcs(icsFor(meeting, host, [to], byName.has(to)), "REQUEST"),
@@ -343,7 +367,7 @@ export async function saveScheduledMeeting(
     await notify(told(stayed), {
       type: "meeting_invite",
       title: `New time for ${meeting.title}`,
-      when: { ...time, was: spokenOf(previous).start },
+      when: { ...time, was: otherThan(spokenOf(previous).start, next.start) },
       href: `/m/${meeting.code}`,
       actorId: host.id,
     });
@@ -429,7 +453,10 @@ export async function changeOneDate(
     data: { icsSequence: { increment: 1 } },
     include: { changes: true },
   });
-  await moveDay(id, planDay(m, now), planDay(after, now));
+  // The plan goes where its date goes. What was planned for a date that is left out is for the next.
+  const zoned = (d: Date) => utcToZoned(d, m.timeZone).date;
+  if (to && was) await moveDay(id, zoned(was.start), zoned(to.startsAt));
+  else await moveDay(id, planDay(m, now), planDay(after, now));
 
   const emails = m.invites.map((i) => i.email);
   const [silent, clocks, accounts] = await Promise.all([
@@ -448,7 +475,7 @@ export async function changeOneDate(
   await queueEmails(
     m.invites
       .filter((i) => !silent.has(i.email))
-      .map(({ email, byName }) => {
+      .map(({ id: inviteId, email, byName }) => {
         const ics = buildIcs(icsFor(after, host, [email], byName, only), to ? "REQUEST" : "CANCEL");
         return to
           ? {
@@ -461,6 +488,7 @@ export async function changeOneDate(
                 oldWhen: said(old, email),
                 oneDate: true,
                 back: !was,
+                cantCome: cantComeLink(inviteId, day),
                 link: meetingLink(m.code),
                 code: m.code,
                 passcode: m.passcodeHash !== null,
@@ -586,6 +614,10 @@ export interface UpcomingMeeting {
   hostName: string;
   inviteCount: number;
   breakoutCount: number;
+  /** The day of the repeat this date stands for. */
+  day: string;
+  /** This person said that they cannot come on this date. */
+  away: boolean;
 }
 
 /**
@@ -617,7 +649,7 @@ export async function upcomingFor(
       // Someone the person blocked cannot put things on their Home.
       meeting: { ...open, host: { blockedBy: { none: { blockerId: user.id } } } },
     },
-    select: { meetingId: true },
+    select: { meetingId: true, absences: true },
     orderBy: { createdAt: "desc" },
     take: 500,
   });
@@ -635,8 +667,10 @@ export async function upcomingFor(
     _count: true,
   });
   const invites = new Map(counts.map((c) => [c.meetingId, c._count]));
+  const said = new Map(invited.map((i) => [i.meetingId, i.absences]));
   const out: UpcomingMeeting[] = [];
   for (const m of rows) {
+    let day = "";
     let start: Date | null;
     let durationMin = m.durationMin;
     if (m.kind === "instant") {
@@ -647,6 +681,7 @@ export async function upcomingFor(
     } else {
       const next = nextOf(m, now);
       start = next?.start ?? null;
+      day = next?.day ?? "";
       durationMin = next?.durationMin ?? durationMin;
     }
     if (!start) continue;
@@ -663,6 +698,8 @@ export async function upcomingFor(
       hostName: m.host.name,
       inviteCount: invites.get(m.id) ?? 0,
       breakoutCount: m.breakoutCount,
+      day,
+      away: isAway(said.get(m.id), { day, start }),
     });
   }
   return out.sort((a, b) => a.start.getTime() - b.start.getTime());
@@ -737,7 +774,11 @@ export async function pastFor(user: { id: string }, now = new Date()): Promise<P
       where: {
         userId: user.id,
         meeting: {
-          recurrence: { not: "none" },
+          OR: [
+            { recurrence: { not: "none" } },
+            // It repeated once, and those dates were held all the same.
+            { changes: { some: { startsAt: { not: null } } } },
+          ],
           status: "scheduled",
           // A class meeting belongs to the class: people who left it see nothing of it.
           AND: [
@@ -807,6 +848,8 @@ export async function pastFor(user: { id: string }, now = new Date()): Promise<P
       new Date(about.getTime() + 14 * 3_600_000),
     ).find((o) => utcToZoned(o.start, m.timeZone).date === v.day);
     if (held && held.start.getTime() + held.durationMin * 60_000 > now.getTime()) continue;
+    // The one date of a meeting that does not repeat stands there already.
+    if (m.recurrence === "none" && !held?.moved) continue;
     add(m, held?.start ?? about, v.day);
   }
   const list = [...out.values()]

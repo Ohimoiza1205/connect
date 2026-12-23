@@ -1,4 +1,4 @@
-import { describeWhen } from "../meetings/format";
+import { describeStart, describeWhen } from "../meetings/format";
 import type { Recurrence } from "../meetings/time";
 
 /** The time a piece of news is about. */
@@ -26,9 +26,7 @@ export function timeText(t: NewsTime, timeZone: string, now?: Date): string {
     (t.recurrence ?? "none") as Recurrence,
     now,
   );
-  return t.was
-    ? `${text}. It was ${describeWhen(t.was, t.durationMin, timeZone, "none", now)}.`
-    : text;
+  return t.was ? `${text}. It was ${describeStart(t.was, timeZone, now)}.` : text;
 }
 
 /** What stands under the title of a piece of news, with any time on the reader's own clock. */
