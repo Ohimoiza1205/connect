@@ -164,7 +164,7 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
   // Signed-out pages.
   const anonCtx = await browser.newContext();
   const anon = await anonCtx.newPage();
-  for (const path of ["/sign-in", "/sign-up", "/too-young"])
+  for (const path of ["/sign-in", "/sign-up", "/too-young", "/parent", "/parent/x", "/guardian/x"])
     await check(anon, path, problems, { skipLink: false });
   await anonCtx.close();
 

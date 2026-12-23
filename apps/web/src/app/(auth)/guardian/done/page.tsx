@@ -1,15 +1,38 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { StepHeading } from "@/components/auth/parts";
 
 export const metadata: Metadata = { title: "Thank you", robots: { index: false } };
 
 export default async function GuardianDonePage({ searchParams }: PageProps<"/guardian/done">) {
-  const approved = (await searchParams).result === "approved";
+  const { result } = await searchParams;
+  if (result === "approved") {
+    return (
+      <div className="space-y-4">
+        <StepHeading title="Thank you, your answer is saved">
+          We told your child, and sent you an email with the way to change your mind.
+        </StepHeading>
+        <p className="text-text-2">
+          Keep the address of the{" "}
+          <Link href="/parent" className="text-accent underline">
+            parent page
+          </Link>
+          : there you can see that the account is on, and take your permission back.
+        </p>
+      </div>
+    );
+  }
+  if (result === "not_parent") {
+    return (
+      <StepHeading title="Thank you for telling us">
+        The account stays closed. We will not write to you about this child again.
+      </StepHeading>
+    );
+  }
   return (
-    <StepHeading title={approved ? "Thank you, the account is active" : "The account was deleted"}>
-      {approved
-        ? "We let your child know they can sign in now. You can ask us to delete the account at any time."
-        : "Nothing about your child is kept. Thank you for letting us know."}
+    <StepHeading title="The account was deleted">
+      Thank you for letting us know. Your child was not told by email: it is best to tell them
+      yourself.
     </StepHeading>
   );
 }

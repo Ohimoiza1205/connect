@@ -9,6 +9,8 @@ export function ConfirmDelete({
   action,
   label,
   question,
+  detail,
+  danger = true,
   children,
   className,
   verb = "Delete",
@@ -19,6 +21,9 @@ export function ConfirmDelete({
   /** The name of the button for a screen reader, for example "Delete post". */
   label: string;
   question: string;
+  /** What it means, when the question alone does not say it. */
+  detail?: string;
+  danger?: boolean;
   /** What the button shows. */
   children: ReactNode;
   className?: string;
@@ -68,9 +73,11 @@ export function ConfirmDelete({
           <h2 id={id} className="text-lg font-semibold tracking-tight">
             {question}
           </h2>
+          {detail ? <p className="mt-2 text-text-2">{detail}</p> : null}
           <div className="mt-6 flex flex-wrap gap-2.5">
             <Answers
               verb={verb}
+              danger={danger}
               doing={doing}
               onBusy={setBusy}
               onKeep={() => ref.current?.close()}
@@ -87,6 +94,7 @@ export function ConfirmDelete({
 
 function Answers(props: {
   verb: string;
+  danger: boolean;
   doing: string;
   onBusy: (busy: boolean) => void;
   onKeep: () => void;
@@ -96,7 +104,12 @@ function Answers(props: {
   useEffect(() => onBusy(pending), [pending, onBusy]);
   return (
     <>
-      <Button type="submit" variant="danger" size="lg" disabled={pending}>
+      <Button
+        type="submit"
+        variant={props.danger ? "danger" : "primary"}
+        size="lg"
+        disabled={pending}
+      >
         {pending ? props.doing : props.verb}
       </Button>
       {/* The safe answer has the focus: a key held down on the bin must not delete anything. */}

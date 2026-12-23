@@ -39,6 +39,7 @@ export async function reactivateUser(
       status: true,
       birthDate: true,
       onboardedAt: true,
+      guardianWithdrawnAt: true,
       guardianRequests: { where: { decision: "approved" }, select: { id: true }, take: 1 },
     },
   });

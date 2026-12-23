@@ -284,7 +284,13 @@ const reasonSchema = z
   .max(500, "Please keep the reason under 500 characters.");
 
 type AccountAction =
-  "suspend" | "reactivate" | "sign_out" | "mark_for_deletion" | "cancel_deletion";
+  | "suspend"
+  | "reactivate"
+  | "sign_out"
+  | "mark_for_deletion"
+  | "cancel_deletion"
+  | "close_parent"
+  | "open_parent";
 
 const ACCOUNT_ACTIONS: Record<
   AccountAction,
@@ -319,6 +325,18 @@ const ACCOUNT_ACTIONS: Record<
     audit: "admin_cancelled_deletion",
     reauth: false,
     done: "The deletion was stopped. They get an email about it.",
+  },
+  close_parent: {
+    permission: "suspend_account",
+    audit: "admin_closed_parent_page",
+    reauth: false,
+    done: "The parent page is closed for this account. Nobody gets an email about it.",
+  },
+  open_parent: {
+    permission: "suspend_account",
+    audit: "admin_opened_parent_page",
+    reauth: false,
+    done: "The parent page is open again for this account.",
   },
 };
 
@@ -371,6 +389,19 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
         done = "No longer paused. This child is still waiting for a parent to approve the account.";
       }
       await tellAccount(userId, "resumed");
+      break;
+    }
+    case "close_parent":
+    case "open_parent": {
+      const changed = await prisma.guardianRequest.updateMany({
+        where: {
+          userId,
+          decision: "approved",
+          closedAt: kind === "close_parent" ? null : { not: null },
+        },
+        data: { closedAt: kind === "close_parent" ? new Date() : null },
+      });
+      if (changed.count === 0) return { error: "There is nothing to change here any more." };
       break;
     }
     case "sign_out":

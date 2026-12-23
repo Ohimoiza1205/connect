@@ -22,7 +22,11 @@ export async function sendSignupDigest(now = new Date()) {
   ).filter((s) => canStaff(s.role, "view_user_detail").allowed);
   if (staff.length === 0) return { day, people: 0, sent: 0 };
   const people = await db().user.findMany({
-    where: { createdAt: { gte: start, lt: end }, onboardedAt: { not: null } },
+    where: {
+      createdAt: { gte: start, lt: end },
+      onboardedAt: { not: null },
+      status: { not: "pending_guardian" },
+    },
     select: { name: true, email: true },
     orderBy: { createdAt: "asc" },
     take: 500,

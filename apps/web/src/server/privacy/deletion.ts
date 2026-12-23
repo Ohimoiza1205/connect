@@ -1,5 +1,6 @@
 import "server-only";
-import { DELETION_GRACE_DAYS } from "../account";
+import type { Prisma } from "@/generated/prisma/client";
+import { DELETION_GRACE_DAYS, WITHDRAWN_DAYS } from "../account";
 import { audit } from "../audit";
 import { deletingMeetings, disconnectPerson } from "../calls/live";
 import { transferOwnership } from "../classes/service";
@@ -63,8 +64,10 @@ async function handOverClasses(userId: string) {
   }
 }
 
+type ErasureReason = "requested" | "unapproved_minor" | "parent_declined" | "parent_withdrew";
+
 /** Erase one account and everything that belongs only to it (database cascades do the rest). */
-export async function eraseAccount(userId: string, reason: "requested" | "unapproved_minor") {
+export async function eraseAccount(userId: string, reason: ErasureReason) {
   await handOverClasses(userId);
   const prisma = db();
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
@@ -91,6 +94,30 @@ export async function eraseAccount(userId: string, reason: "requested" | "unappr
 }
 
 /**
+ * Children nobody answered for in 30 days. A question that was asked in the last week is still
+ * open (for 45 days at most: asking again and again must not keep an account), and after an answer that did not settle it ("this is not my child") or a pause that staff
+ * ended, the time starts again.
+ */
+async function unapprovedSince(now: Date): Promise<Prisma.UserWhereInput> {
+  const since = new Date(now.getTime() - UNAPPROVED_MINOR_DAYS * DAY);
+  const unpaused = await db().auditEvent.findMany({
+    where: { action: "admin_reactivated_user", createdAt: { gt: since } },
+    select: { targetId: true },
+  });
+  return {
+    status: "pending_guardian",
+    guardianWithdrawnAt: null,
+    createdAt: { lte: since },
+    id: { notIn: unpaused.map((e) => e.targetId).filter((x): x is string => Boolean(x)) },
+    guardianRequests: { none: { decision: "not_parent", decidedAt: { gt: since } } },
+    OR: [
+      { createdAt: { lte: new Date(since.getTime() - 15 * DAY) } },
+      { guardianRequests: { none: { decidedAt: null, expiresAt: { gt: now } } } },
+    ],
+  };
+}
+
+/**
  * Erase accounts whose deletion grace period has ended (PRIV-04), and accounts of children whose
  * parent never approved them. Runs from the jobs tick; a few at a time.
  */
@@ -101,18 +128,20 @@ export async function eraseDueAccounts(now = new Date(), limit = 20) {
     select: { id: true },
     take: limit,
   });
-  const waitedSince = new Date(now.getTime() - UNAPPROVED_MINOR_DAYS * DAY);
-  const unpaused = await prisma.auditEvent.findMany({
-    where: { action: "admin_reactivated_user", createdAt: { gt: waitedSince } },
-    select: { targetId: true },
+  // A parent said no, and erasing the account did not finish then.
+  const declined = await prisma.user.findMany({
+    where: { status: { not: "active" }, guardianRequests: { some: { decision: "declined" } } },
+    select: { id: true },
+    take: limit,
+  });
+  const withdrawnBefore = new Date(now.getTime() - WITHDRAWN_DAYS * DAY);
+  const withdrawn = await prisma.user.findMany({
+    where: { guardianWithdrawnAt: { lte: withdrawnBefore } },
+    select: { id: true },
+    take: limit,
   });
   const unapproved = await prisma.user.findMany({
-    where: {
-      status: "pending_guardian",
-      createdAt: { lte: waitedSince },
-      // A child staff un-paused lately gets the full time again for a parent to answer.
-      id: { notIn: unpaused.map((e) => e.targetId).filter((x): x is string => Boolean(x)) },
-    },
+    where: await unapprovedSince(now),
     select: { id: true },
     take: limit,
   });
@@ -121,10 +150,22 @@ export async function eraseDueAccounts(now = new Date(), limit = 20) {
   let failure: unknown;
   for (const [list, reason] of [
     [due, "requested"],
+    [declined, "parent_declined"],
+    [withdrawn, "parent_withdrew"],
     [unapproved, "unapproved_minor"],
   ] as const) {
     for (const u of list) {
       try {
+        // A parent may have answered since the list was made.
+        if (reason === "unapproved_minor" || reason === "parent_withdrew") {
+          const still = await prisma.user.count({
+            where:
+              reason === "parent_withdrew"
+                ? { id: u.id, guardianWithdrawnAt: { lte: withdrawnBefore } }
+                : { AND: [{ id: u.id }, await unapprovedSince(now)] },
+          });
+          if (still === 0) continue;
+        }
         await eraseAccount(u.id, reason);
         erased++;
       } catch (error) {

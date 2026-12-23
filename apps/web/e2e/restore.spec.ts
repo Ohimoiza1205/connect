@@ -98,7 +98,20 @@ test("everything comes back from a backup, and what was erased stays erased", as
         return id;
       };
       const at = "now() AT TIME ZONE 'UTC'";
-      const [stays, erased, paused, unpaused, signedOut, keeps, leaves, child, tooYoung, lost] = [
+      const [
+        stays,
+        erased,
+        paused,
+        unpaused,
+        signedOut,
+        keeps,
+        leaves,
+        child,
+        tooYoung,
+        lost,
+        withdrawn,
+        newChild,
+      ] = [
         await person("Sam Stays"),
         await person("Erin Erased"),
         await person("Pat Paused"),
@@ -109,8 +122,12 @@ test("everything comes back from a backup, and what was erased stays erased", as
         await person("Kit Child"),
         await person("Toby Young"),
         await person("Lou Lost"),
+        await person("Will Withdrawn"),
+        await person("Nia New"),
       ];
-      await db.query(`UPDATE "user" SET "onboardedAt" = ${at} WHERE id <> $1`, [tooYoung]);
+      await db.query(`UPDATE "user" SET "onboardedAt" = ${at} WHERE id <> ALL ($1)`, [
+        [tooYoung, newChild],
+      ]);
       await db.query(`UPDATE "user" SET status = 'suspended' WHERE id = $1`, [unpaused]);
       await db.query(`UPDATE "user" SET status = 'pending_guardian' WHERE id = $1`, [child]);
       await db.query(
@@ -153,6 +170,15 @@ test("everything comes back from a backup, and what was erased stays erased", as
       await db.query(`UPDATE "user" SET status = 'active' WHERE id = ANY ($1)`, [
         [unpaused, child],
       ]);
+      // A parent took back permission, and someone finished sign-up as a child.
+      await db.query(
+        `UPDATE "user" SET status = 'pending_guardian', "guardianWithdrawnAt" = ${at} WHERE id = $1`,
+        [withdrawn],
+      );
+      await db.query(
+        `UPDATE "user" SET status = 'pending_guardian', "onboardedAt" = ${at}, "birthDate" = ${at} - interval '12 years 6 months', "isMinor" = true WHERE id = $1`,
+        [newChild],
+      );
       await db.query(`UPDATE "user" SET "deletionRequestedAt" = NULL WHERE id = $1`, [keeps]);
       await db.query(`UPDATE "user" SET "deletionRequestedAt" = ${at} WHERE id = $1`, [leaves]);
       await db.query(`DELETE FROM session WHERE id = $1`, [signedOut]);
@@ -188,7 +214,7 @@ test("everything comes back from a backup, and what was erased stays erased", as
       expect(restore("load", "connect-half.dump")).toContain("could not be read");
       expect(restore("switch")).toContain("Load a backup first");
 
-      expect(restore("load", "connect-good.dump")).toContain("10 people");
+      expect(restore("load", "connect-good.dump")).toContain("12 people");
       expect(restore("switch")).toContain("still using the database");
       await stop();
       await db.end();
@@ -213,7 +239,17 @@ test("everything comes back from a backup, and what was erased stays erased", as
         ]);
         expect(await ids(`SELECT id FROM session WHERE id = '${signedOut}'`)).toEqual([]);
         expect(await ids(`SELECT id FROM session WHERE id = '${stays}'`)).toEqual([stays]);
-        expect(await ids(`SELECT id FROM "user" WHERE status <> 'active'`)).toEqual([paused]);
+        expect(await ids(`SELECT id FROM "user" WHERE status <> 'active'`)).toEqual(
+          [paused, withdrawn, newChild].sort(),
+        );
+        expect(await ids(`SELECT id FROM "user" WHERE "guardianWithdrawnAt" IS NOT NULL`)).toEqual([
+          withdrawn,
+        ]);
+        expect(
+          await ids(
+            `SELECT id FROM "user" WHERE "onboardedAt" IS NOT NULL AND "birthDate" IS NOT NULL`,
+          ),
+        ).toEqual([newChild]);
         expect(await ids(`SELECT id FROM class_member`)).toEqual([paused, lost].sort());
         expect(await ids(`SELECT "userId" AS id FROM class_removal`)).toEqual([signedOut]);
         expect(await ids(`SELECT code AS id FROM classroom`)).toEqual(["newcode"]);
@@ -228,7 +264,18 @@ test("everything comes back from a backup, and what was erased stays erased", as
         expect(await ids(`SELECT "userId" AS id FROM notification_setting`)).toEqual([stays]);
         await tick();
         expect(await ids(`SELECT id FROM "user"`)).toEqual(
-          [stays, paused, unpaused, signedOut, keeps, leaves, child, lost].sort(),
+          [
+            stays,
+            paused,
+            unpaused,
+            signedOut,
+            keeps,
+            leaves,
+            child,
+            lost,
+            withdrawn,
+            newChild,
+          ].sort(),
         );
         expect(await ids(`SELECT id FROM "user" WHERE "deletionRequestedAt" IS NOT NULL`)).toEqual([
           leaves,
@@ -283,14 +330,16 @@ test("everything comes back from a backup, and what was erased stays erased", as
         // A damaged database: what cannot be read is named, and nobody stays signed in on trust.
         await after.query(`DROP TABLE session CASCADE`);
         await after.end();
-        expect(restore("load", "connect-good.dump")).toContain("10 people");
+        expect(restore("load", "connect-good.dump")).toContain("12 people");
         const damaged = restore("switch");
         expect(damaged).toContain("could not be read");
         expect(damaged).toContain("lost: session");
         after = new Client({ connectionString: database });
         await after.connect();
         expect(await ids(`SELECT id FROM session`)).toEqual([]);
-        expect(await ids(`SELECT id FROM "user" WHERE status <> 'active'`)).toEqual([paused]);
+        expect(await ids(`SELECT id FROM "user" WHERE status <> 'active'`)).toEqual(
+          [paused, withdrawn, newChild].sort(),
+        );
         expect(restore("clean")).toContain("only the database in use is left");
         expect(restore("undo")).toContain("no database from before");
       } finally {
