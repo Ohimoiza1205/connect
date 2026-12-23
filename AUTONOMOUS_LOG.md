@@ -355,6 +355,16 @@ Looked at all pages again side by side. The weakest promise was the whiteboard o
 - **For everyone.** With reduced motion the answer is simply there. A screen reader hears "Sam gave it a face". Undo takes a line and its answer together. The keyboard pen gets answers too.
 - Lines on the pad were hair-thin on phones. They are now as thick as on a computer.
 
+### Round 27 (2026-12-23): break what is new
+
+Two reviewers who had not seen the site before. One attacked the drawing parts of rounds 24 to 26 and reproduced 12 defects, the other walked the site as a 71-year-old on a phone and as a teacher of adults.
+
+- **Worst of the 12, all fixed.** A quick line on the Features pad lost its end, because it was read from the screen and not from the hand. The teacher's comment was cut off on small laptops once the visitor had also used the pen. Low windows (a laptop that is zoomed in) got pictures taller than the screen. A double press on "Unfold it" also sent the drawing. After opening a link in the same tab, Back showed the address and not the page. A second tap on Send went around the share sheet.
+- **From the visitors.** "Draw" is in the menu, since it is the one thing anybody can use today. Teachers of adults are told that it is for them once Connect opens. The caption box no longer stands empty.
+- **Not taken.** Another subject for the drawing on each page: the circle is the thread of the site (D-044). Folding away the list of features: people who compare want to scan it.
+- **Kept for the owner.** "Start a meeting" beside "not open yet", named again.
+- **Taken further:** the practice call for one person, see round 28.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23
