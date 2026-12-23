@@ -85,7 +85,11 @@ export function WeekGrid({
   const cols = {
     display: "grid",
     // Today has the most to say.
-    gridTemplateColumns: `3.75rem ${days.map((d) => (d.today ? "minmax(0,1.6fr)" : "minmax(0,1fr)")).join(" ")}`,
+    // Days with nothing on them give their room to the others.
+    gridTemplateColumns: `3.75rem ${days
+      .map((d) => (d.today ? "1.5fr" : !d.due.length && !d.meetings.length ? "0.6fr" : "1fr"))
+      .map((w) => `minmax(0,${w})`)
+      .join(" ")}`,
   };
   const rowName = "pt-1 pr-2 text-right text-sm text-text-2";
   return (
@@ -142,7 +146,7 @@ export function WeekGrid({
                         <Link
                           href={m.href}
                           title={`${m.title}, ${m.time}. ${m.detail}`}
-                          className="block truncate rounded-md px-2 py-1 text-sm font-medium"
+                          className="line-clamp-2 rounded-md px-2 py-1 text-sm font-medium"
                           style={look(m)}
                         >
                           {m.title}
@@ -170,7 +174,7 @@ export function WeekGrid({
                         href={a.href}
                         title={`${a.title}. ${a.detail}`}
                         className={cn(
-                          "block truncate rounded-md border px-2 py-1 text-sm font-medium hover:bg-surface",
+                          "line-clamp-2 rounded-md border px-2 py-1 text-sm font-medium hover:bg-surface",
                           a.done
                             ? "border-border-subtle text-muted line-through"
                             : "border-border-strong",

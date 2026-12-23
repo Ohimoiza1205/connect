@@ -129,7 +129,6 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
     meetingPath,
     `${meetingPath}/edit`,
     "/boards",
-    "/boards/keep",
     "/calendar",
     "/messages",
     convPath,

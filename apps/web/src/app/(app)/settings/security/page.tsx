@@ -20,7 +20,7 @@ export default async function SecuritySettingsPage() {
   });
   return (
     <section aria-labelledby="sec-h" className="space-y-6">
-      <h2 id="sec-h" className="text-xl font-semibold">
+      <h2 id="sec-h" className="text-xl font-semibold tracking-tight">
         Sign-in and devices
       </h2>
       <p className="text-text-2">

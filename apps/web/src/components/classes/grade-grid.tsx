@@ -99,7 +99,7 @@ export function GradeGrid({
           id="grid-work"
           value={work[at]!.id}
           onChange={(e) => setPicked(e.target.value)}
-          className="h-12 w-full rounded-lg border border-border-strong bg-raised px-3 font-medium"
+          className="select-arrow h-12 w-full rounded-lg border border-border-strong bg-raised px-3.5 font-medium"
         >
           {work.map((w) => (
             <option key={w.id} value={w.id}>
@@ -149,7 +149,7 @@ export function GradeGrid({
                 <th
                   key={w.id}
                   scope="col"
-                  className="sticky top-0 z-10 w-36 min-w-36 border-b border-l border-border-subtle bg-bg px-3 py-3 align-bottom font-medium"
+                  className="sticky top-0 z-10 w-[8.5rem] min-w-[8.5rem] border-b border-l border-border-subtle bg-bg px-3 py-3 align-bottom font-medium"
                 >
                   <Link
                     href={`${base}/assignments/${w.id}`}

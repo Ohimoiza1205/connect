@@ -36,7 +36,7 @@ export default async function EmailSettingsPage() {
   });
   return (
     <section aria-labelledby="np-h">
-      <h2 id="np-h" className="text-xl font-semibold">
+      <h2 id="np-h" className="text-xl font-semibold tracking-tight">
         Notifications
       </h2>
       {push && !user.isMinor ? (

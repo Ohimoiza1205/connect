@@ -60,10 +60,10 @@ export default async function StreamPage({
   const mayDelete = (authorId: string) =>
     !ctx.archived && (authorId === user.id || role !== "student");
   return (
-    <div className="max-w-3xl space-y-8">
+    <div className="max-w-2xl space-y-8">
       {next.length > 0 ? (
         <section aria-labelledby="due-h">
-          <h2 id="due-h" className="font-semibold">
+          <h2 id="due-h" className="text-lg font-semibold tracking-tight">
             Due next
           </h2>
           <ul className="mt-1">
@@ -73,7 +73,9 @@ export default async function StreamPage({
                   href={`/classes/${c.id}/assignments/${a.id}`}
                   className="-mx-3 flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface"
                 >
-                  <AppIcon name="work" size={22} className="text-accent" />
+                  <span className="grid w-10 shrink-0 place-items-center text-accent">
+                    <AppIcon name="work" size={22} />
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium wrap-anywhere">{a.title}</span>
                     <span className="block text-sm text-text-2">{when(a.dueAt!)}</span>
@@ -104,7 +106,7 @@ export default async function StreamPage({
                 className="-mx-3 flex min-h-11 flex-wrap items-center gap-x-3 rounded-lg px-3 py-1.5 text-text-2 hover:bg-surface"
               >
                 <span className="grid w-10 shrink-0 place-items-center">
-                  <AppIcon name="work" size={20} />
+                  <AppIcon name="work" size={22} />
                 </span>
                 <span className="min-w-0 flex-1 wrap-anywhere">
                   New work: <span className="font-medium text-text">{set.title}</span>

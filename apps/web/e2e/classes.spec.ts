@@ -1,7 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { Client } from "pg";
-import { databaseUrl, finishWelcome, latestEmail, randomIp, signIn, testEmail } from "./helpers";
+import {
+  databaseUrl,
+  finishWelcome,
+  latestEmail,
+  randomIp,
+  signIn,
+  testEmail,
+  removeFromClass,
+} from "./helpers";
 
 // Classrooms (Phase 11): create, join by code and link, approval, email invites, stream,
 // classwork with safe uploads, roles, removal, archive and the class meeting.
@@ -174,7 +182,7 @@ test("a teacher runs a class and students join, read, comment and download", asy
 
   // Removing a student takes away access straight away.
   await t.page.goto(`${classUrl}/people`);
-  await t.page.getByRole("button", { name: "Remove Sam Student" }).click();
+  await removeFromClass(t.page, "Sam Student");
   await expect(t.page.getByText("Students (1)")).toBeVisible();
   expect((await s.page.goto(classUrl))?.status()).toBe(404);
   expect((await s.page.request.get(fileHref!)).status()).toBe(404);

@@ -6,7 +6,7 @@ import { LETTERS_COOKIE, THEME_COOKIE, lettersFrom, themeFrom } from "@/lib/them
 import { setLettersAction, setThemeAction } from "@/server/actions/theme";
 import { requireActiveUser } from "@/server/session";
 
-export const metadata: Metadata = { title: "Appearance" };
+export const metadata: Metadata = { title: "Text size and colors" };
 
 /** The size of the letters, and light or dark. Kept on this device only. */
 export default async function AppearancePage() {
@@ -17,7 +17,7 @@ export default async function AppearancePage() {
   return (
     <section aria-labelledby="look-h">
       <h2 id="look-h" className="text-xl font-semibold tracking-tight">
-        Appearance
+        Text size and colors
       </h2>
       <p className="mt-1 mb-5 text-text-2">This is remembered on this device.</p>
       <LettersPicker letters={letters} save={setLettersAction} />

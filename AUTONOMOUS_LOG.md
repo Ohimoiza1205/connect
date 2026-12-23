@@ -661,6 +661,35 @@ Turned down: letting absent pupils copy the board themselves (a teacher should l
 
 **Checked:** 531 unit tests. In the browser, on a computer: the new first-hour suite, meetings, calls, direct calls, messages, whiteboards, search, notes, classes, assignments, grading, alerts, accounts. On a phone: the first hour, calls, messages, meetings. GitHub has started no checks since 15:37 UTC because of a limit on the account, so all of this ran in the build container.
 
+### Round 10, 2026-12-23: one consistent look, and never late
+
+**Reviewed by.** A strict designer who measured 38 screens on a computer and a phone.
+
+| Finding | What was done |
+| --- | --- |
+| In a class, one stray press on small grey text removed a child, without a question | One menu for each person. Removing asks first and says what it means. The same for materials |
+| The right edge of the page jumped from tab to tab: six widths | Two: the full page for lists of meetings, classes and whiteboards, and 42rem for everything that is read or filled in |
+| Five of seven pupils had the same colour | Every colour also comes the other way round, dark with light letters: sixteen looks |
+| Overlapping circles cut the initials: "MC" read "MO" | They stand beside each other |
+| "Start class meeting" was the loudest thing on every tab | On Stream only. On the other tabs it steps back for what the tab is about |
+| Titles in the calendar were cut | Two lines, and days with nothing on them give their room to the others |
+| Work in a class: only the title could be pressed, and what waits for a grade was not said | The whole row, with "1 to grade" |
+| Selects looked unfinished, hints in fields were too pale, buttons had four heights | Our own arrow, darker hints, and 44 pixels at least |
+| Columns of the gradebook, the join page and class tabs stood off their grid | Aligned |
+
+**Debate: "Your day, always beside you".** The designer's one idea for the whole app: the day line from Home in the sidebar of every page, with a sentence such as "Physics club in 40 minutes". Argued in two rounds by an architect who has to run it, and a sceptic who spoke for a 68 year old father, a teacher who shares the screen, and somebody who only writes messages.
+
+- "Meeting with Leo's parents" would stand on the wall of the classroom. Hiding it while sharing only works for shares in our own calls, not for a projector, and a setting is forgotten. **The title went.**
+- A countdown pushes, a time does not. **The countdown went.**
+- Asking for it every few seconds for everybody costs too much for something that is on twice a day. **The all-day version went.**
+- What remained is a door and not a decoration: from ten minutes before until a quarter of an hour after, "Meeting at 3:00 PM" and Join, on every page. Nothing at any other time. The designer is overruled, and the day line stays on Home.
+
+**Decided while building.** It has its own request, seldom and in time, that answers with times and codes only. It is gone when the person went in, said that they cannot come, or was sent away. It is not taken away while somebody has the keyboard on it. For under-18s the rule of Home applies: nobody outside their classes puts something in front of them.
+
+**From the website thread:** a screen reader said "Unmute, pressed", which says two things. Buttons whose name changes no longer say "pressed".
+
+**Checked:** 536 unit tests. In the browser: the new suite for the Join button on a computer and a phone, accessibility of every page, access rules, safety, calls, breakout rooms, lessons, classes, assignments, grading, messages, meetings, speed.
+
 ## Security and admin
 
 ### Round 1, 2026-12-23: closing the holes

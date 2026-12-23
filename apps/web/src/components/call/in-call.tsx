@@ -1617,7 +1617,6 @@ export function InCall(props: {
               icon={micOn ? "mic" : "micOff"}
               label={micOn ? "Mute" : "Unmute"}
               warn={!micOn}
-              pressed={!micOn}
               keys="Control+D"
               onClick={() => void toggleMic()}
             />
@@ -1625,7 +1624,6 @@ export function InCall(props: {
               icon={camOn ? "cam" : "camOff"}
               label={camOn ? "Stop video" : "Start video"}
               warn={!camOn}
-              pressed={!camOn}
               keys="Control+E"
               onClick={() => void toggleCam()}
             />
@@ -1633,7 +1631,7 @@ export function InCall(props: {
               <ToolButton
                 icon="share"
                 label={sharingNow ? "Stop sharing" : "Share screen"}
-                pressed={sharingNow}
+                on={sharingNow}
                 onClick={() => void toggleShare()}
                 className="@max-3xl/bar:hidden"
               />
@@ -1652,7 +1650,7 @@ export function InCall(props: {
               <ToolButton
                 icon="hand"
                 label={handUp ? "Lower hand" : "Raise hand"}
-                pressed={handUp}
+                on={handUp}
                 onClick={() => void toggleHand()}
                 className="@max-3xl/bar:hidden"
               />
@@ -1690,7 +1688,7 @@ export function InCall(props: {
                   <MenuItem
                     icon="hand"
                     label={handUp ? "Lower hand" : "Raise hand"}
-                    pressed={handUp}
+                    on={handUp}
                     onClick={() => void toggleHand()}
                     className="@3xl/bar:hidden"
                   />
@@ -1709,7 +1707,7 @@ export function InCall(props: {
                 <MenuItem
                   icon="share"
                   label={sharingNow ? "Stop sharing" : "Share screen"}
-                  pressed={sharingNow}
+                  on={sharingNow}
                   onClick={() => void toggleShare()}
                   className={direct ? undefined : "@3xl/bar:hidden"}
                 />
