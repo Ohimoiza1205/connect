@@ -22,6 +22,7 @@ type Measure = {
 const JS_BUDGET_KB: Record<string, number> = {
   "/": 220,
   "/sign-in": 200,
+  "/sign-up": 200,
   "/home": 200,
   "/meetings": 200,
   "/classes": 200,
@@ -97,7 +98,7 @@ test("main screens stay within their weight and speed budgets", async ({ browser
     expect(new URL(p.url()).pathname, `${key} stayed signed in`).toBe(url);
     await fresh.close();
   }
-  for (const url of ["/", "/sign-in"]) {
+  for (const url of ["/", "/sign-in", "/sign-up"]) {
     const fresh = await browser.newContext();
     const p = await fresh.newPage();
     results.push({ path: url, ...(await measure(p, url)) });

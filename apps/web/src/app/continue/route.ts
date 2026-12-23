@@ -9,6 +9,10 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const session = await auth().api.getSession({ headers: await headers() });
   if (!session) return NextResponse.redirect(new URL("/sign-in", url));
-  const target = destinationFor(session.user) ?? safeNext(url.searchParams.get("next"));
+  const next = safeNext(url.searchParams.get("next"));
+  const elsewhere = destinationFor(session.user);
+  // New people finish the welcome step first, then still land on the page they came for.
+  const target =
+    elsewhere === "/welcome" ? `/welcome?next=${encodeURIComponent(next)}` : (elsewhere ?? next);
   return NextResponse.redirect(new URL(target, url));
 }

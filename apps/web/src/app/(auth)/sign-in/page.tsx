@@ -12,5 +12,5 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
   const next = safeNext(typeof params.next === "string" ? params.next : null);
   if (await getSession()) redirect(`/continue?next=${encodeURIComponent(next)}`);
   const env = serverEnv();
-  return <SignInFlow googleEnabled={Boolean(env.GOOGLE_CLIENT_ID)} next={next} />;
+  return <SignInFlow mode="sign-in" googleEnabled={Boolean(env.GOOGLE_CLIENT_ID)} next={next} />;
 }

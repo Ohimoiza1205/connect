@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LogoLoader } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,42 @@ function messageFor(error: { status?: number; code?: string } | null | undefined
   return "Something went wrong. Please try again.";
 }
 
-/** One flow for sign-in and sign-up: Google, or email plus a 6-digit code (D-016, F1). */
-export function SignInFlow({ googleEnabled, next }: { googleEnabled: boolean; next: string }) {
+const COPY = {
+  "sign-in": {
+    title: "Sign in to Connect",
+    intro: "Welcome back. Use the email you signed up with.",
+    submit: "Continue",
+    note: "We'll email you a 6-digit code. No password needed.",
+    question: "New to Connect?",
+    otherLabel: "Create an account",
+    otherPath: "/sign-up",
+  },
+  "sign-up": {
+    title: "Create your account",
+    intro: "Free for everyone. It takes less than a minute.",
+    submit: "Create account",
+    note: "We'll email you a 6-digit code to confirm it's you. No password to remember.",
+    question: "Already have an account?",
+    otherLabel: "Sign in",
+    otherPath: "/sign-in",
+  },
+} as const;
+
+/**
+ * The sign-in and sign-up screens (D-016, D-043, F1): Google, or email plus a 6-digit code. Both
+ * send the same code, so a person who picks the wrong screen still gets in, and neither screen
+ * reveals whether an email already has an account.
+ */
+export function SignInFlow({
+  mode,
+  googleEnabled,
+  next,
+}: {
+  mode: keyof typeof COPY;
+  googleEnabled: boolean;
+  next: string;
+}) {
+  const copy = COPY[mode];
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [digits, setDigits] = useState<string[]>(empty);
@@ -30,7 +65,8 @@ export function SignInFlow({ googleEnabled, next }: { googleEnabled: boolean; ne
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
-  const continueUrl = `/continue?next=${encodeURIComponent(next)}`;
+  const nextQuery = `?next=${encodeURIComponent(next)}`;
+  const continueUrl = `/continue${nextQuery}`;
 
   useEffect(() => {
     heading.current?.focus();
@@ -129,8 +165,8 @@ export function SignInFlow({ googleEnabled, next }: { googleEnabled: boolean; ne
 
   return (
     <div className="connect-step space-y-6">
-      <StepHeading ref={heading} title="Welcome to Connect">
-        Sign in or create an account. It takes a few seconds.
+      <StepHeading ref={heading} title={copy.title}>
+        {copy.intro}
       </StepHeading>
       {googleEnabled ? (
         <>
@@ -142,7 +178,7 @@ export function SignInFlow({ googleEnabled, next }: { googleEnabled: boolean; ne
               void authClient.signIn.social({
                 provider: "google",
                 callbackURL: continueUrl,
-                newUserCallbackURL: "/welcome",
+                newUserCallbackURL: `/welcome${nextQuery}`,
               })
             }
           >
@@ -181,10 +217,19 @@ export function SignInFlow({ googleEnabled, next }: { googleEnabled: boolean; ne
           className="w-full"
           disabled={busy || !/^\S+@\S+\.\S+$/.test(email)}
         >
-          Continue
+          {copy.submit}
         </Button>
       </form>
-      <FinePrint>We&apos;ll email you a 6-digit code. No password needed.</FinePrint>
+      <FinePrint>{copy.note}</FinePrint>
+      <p className="border-t border-border pt-5 text-text-2">
+        {copy.question}{" "}
+        <Link
+          href={next === "/home" ? copy.otherPath : `${copy.otherPath}${nextQuery}`}
+          className="font-medium text-accent underline"
+        >
+          {copy.otherLabel}
+        </Link>
+      </p>
     </div>
   );
 }

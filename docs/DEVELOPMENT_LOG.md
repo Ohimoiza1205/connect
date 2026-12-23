@@ -240,3 +240,10 @@ The owner chose to see a hosting plan before anything goes live.
 - One pause switch for all moving pictures (`lib/site-motion.ts`); reduced motion starts everything still.
 - Tests: `e2e/landing.spec.ts` covers playing and pausing the call, pinning, reduced motion, the demos and the media files; the accessibility sweep passes.
 
+
+## 2026-12-23: Separate sign-up screen (D-043)
+
+- Added `/sign-up`, linked both ways with `/sign-in`. "Start free", "Start a meeting" and the phone menu lead to it, and meetings that need an account offer it.
+- The page someone came for is kept through sign-up and the welcome step.
+- `safeNext` now refuses control characters, which browsers drop and which could have turned a path into another site's address.
+- Tests: three new account tests, and `/sign-up` added to the accessibility and performance suites.
