@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { staffSignOut } from "@/app/admin/actions";
+import { ResultProvider } from "@/components/admin/result";
 import { FindPerson, PhoneNav, SideNav } from "@/components/admin/shell";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { menuCounts } from "@/server/admin/today";
@@ -60,11 +61,11 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   };
   const groups = NAV.map((g) => ({
     items: g.items
-      .filter((i) => may(i.needs))
+      .filter((i) => may(i.needs) && (i.href !== "/admin/staff" || counts.team > 1))
       .map(({ href, label }) => ({ href, label, count: waiting[href] })),
   })).filter((g) => g.items.length > 0);
   return (
-    <>
+    <ResultProvider>
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -107,6 +108,6 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
         </main>
       </div>
       <PhoneNav groups={groups} quick={QUICK} signOut={staffSignOut} />
-    </>
+    </ResultProvider>
   );
 }

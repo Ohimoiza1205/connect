@@ -495,6 +495,19 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Rejected:** One row for each occurrence (a large change to links, boards and notes for the same result), and a permanent ban from a meeting (removing someone from the class or guest list does that).
 - **Consequence:** Built on the app track's call code (`apps/web/src/server/calls/session.ts`), tested in `e2e/sessions.spec.ts`. Migration `20261223170000_meeting_session`.
 
+### D-058 Admin answers its owner's questions and says what each button did
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Context:** Someone who had never seen Admin did ten real jobs in it. Taking back a decision about reports left the person paused under the words "Closed without action", actions finished in silence, and the audit log could not say what was done on one day.
+- **Decision:**
+  - Undoing a decision can also end the pause, and a paused account is never described as "no action".
+  - The result of an action stays on screen after the thing it was about has gone. What was typed stays when the server refuses.
+  - The audit log opens on what staff did, by day, without the pages they only looked at. Its download is complete and streamed.
+  - An account page shows the last five emails to that person: kind, time and result. Only sign-in codes and account notices are named, because other kinds would say what someone does. The Privacy Policy says so (0.15).
+  - People get an email when staff pause their account, end the pause, mark it for deletion or stop that. It never gives the reason, mentions a report or names anyone.
+  - Usage compares 30 days with the 30 before, in numbers and never in percent.
+- **Rejected:** One-time backup codes for Admin: one more secret to lose, and the link made on the server already works without email and without the old phone (`docs/RUNBOOKS.md` section 11). Weekly active people: Connect does not record who comes back, and starting to would need a reason and a policy change. Counts of one person's classes, files or messages on their account page, and data files made by staff: both go beyond what the Privacy Policy says staff see.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

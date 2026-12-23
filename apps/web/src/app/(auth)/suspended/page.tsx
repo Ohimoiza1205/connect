@@ -18,6 +18,13 @@ export default async function SuspendedPage() {
         The Connect team has paused this account, so it can&apos;t be used right now. If you think
         this is a mistake, email {contact} from this address and we will look into it.
       </StepHeading>
+      <p className="text-sm text-text-2">
+        Nothing was deleted.{" "}
+        <a href="/api/account/export" className="text-accent underline">
+          Download your data
+        </a>
+        . If it has been a while since you signed in, sign out and in again first.
+      </p>
       <SignOutButton />
     </div>
   );

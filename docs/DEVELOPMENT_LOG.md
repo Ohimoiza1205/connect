@@ -284,3 +284,15 @@ The owner chose to see a hosting plan before anything goes live.
 - Runbooks: restore rewritten, new sections for a lost server and a lost authenticator. `GO_LIVE.md` step 9: encrypted copies, and a copy of `deploy/.env`.
 - `upgrade-insecure-requests` is not sent when `APP_URL` starts with `http://`: Safari then loaded no styles or scripts on localhost.
 - Test: `e2e/restore.spec.ts`. No migration.
+
+## 2026-12-23: Sessions of a meeting, round 7 (D-056)
+
+- Meetings with a passcode let in nobody but the host: the cookie had the wrong path. Fixed.
+- What a host decides now counts for one session. Handed to the app track, whose branch has the calls code. Migration `20261223170000_meeting_session`.
+
+## 2026-12-23: Admin answers, round 8 (D-058)
+
+- `src/components/admin/result.tsx` and `useAdminForm`: results that outlive their form, and typed text that survives an error.
+- `src/server/admin/audit-log.ts`: filters by day in the owner's time zone, pages, complete CSV.
+- `src/server/email/account-notice.ts` and `history.ts`. New email kind `account_notice`. No migration.
+- Test: `e2e/admin-answers.spec.ts`.

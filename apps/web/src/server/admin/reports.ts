@@ -1,8 +1,9 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
-import { cutConnections, suspendUser } from "../account-state";
+import { cutConnections, reactivateUser, suspendUser } from "../account-state";
 import { auditFirst } from "../audit";
 import { db } from "../db";
+import { tellAccount } from "../email/account-notice";
 
 const PERSON = {
   id: true,
@@ -26,11 +27,17 @@ export type ReportCase = {
   earlier: { paused: number; noAction: number };
 };
 
-function loadReports(where: Prisma.UserReportWhereInput, newestFirst: boolean, take: number) {
+function loadReports(
+  where: Prisma.UserReportWhereInput,
+  newestFirst: boolean,
+  take: number,
+  skip = 0,
+) {
   return db().userReport.findMany({
     where,
     orderBy: newestFirst ? { closedAt: "desc" } : { createdAt: "asc" },
     take,
+    skip,
     include: { reporter: { select: PERSON }, target: { select: PERSON } },
   });
 }
@@ -71,7 +78,8 @@ export async function openCases(opts: { settled?: boolean } = {}): Promise<Repor
   const groups = new Map<string, Reports>();
   for (const r of rows) {
     // A new report after a decision is a new case, not part of the decided one.
-    const key = `${r.targetId ?? `gone:${r.id}`}:${r.status}`;
+    // Two decisions about one person stay two, each with its own answer.
+    const key = `${r.targetId ?? `gone:${r.id}`}:${r.status}:${r.closedAt?.getTime() ?? ""}`;
     groups.set(key, [...(groups.get(key) ?? []), r]);
   }
   const before = await db().userReport.groupBy({
@@ -109,7 +117,15 @@ export async function openCases(opts: { settled?: boolean } = {}): Promise<Repor
     .sort((a, b) => Number(b.first) - Number(a.first));
 }
 
-export const closedReports = () => loadReports({ status: "closed" }, true, 100);
+const CLOSED_PAGE = 50;
+
+export async function closedReports(asked: number) {
+  const where = { status: "closed" };
+  const pages = Math.max(1, Math.ceil((await db().userReport.count({ where })) / CLOSED_PAGE));
+  const page = Math.min(Math.max(1, Math.trunc(asked) || 1), pages);
+  const reports = await loadReports(where, true, CLOSED_PAGE, (page - 1) * CLOSED_PAGE);
+  return { reports, page, pages };
+}
 
 /** How often one person was reported, for their account page. */
 export async function reportsAbout(userId: string) {
@@ -135,11 +151,30 @@ export async function reportQueue() {
   };
 }
 
+export type Decision = "pause" | "no_action" | "let_in";
+
+/** Un-pause someone because of what was decided here. Null when they were not paused. */
+async function letIn(userId: string, note: string | null, staffId: string, headers: Headers) {
+  const user = await db().user.findUnique({ where: { id: userId }, select: { status: true } });
+  if (user?.status !== "suspended") return null;
+  await auditFirst("admin_reactivated_user", {
+    actorKind: "staff",
+    actorId: staffId,
+    targetId: userId,
+    reason: note,
+    headers,
+  });
+  const status = await reactivateUser(userId);
+  if (status) await tellAccount(userId, "resumed");
+  return status;
+}
+
 export async function decideReports(
-  input: { ids: string[]; pause: boolean; note: string; staffId: string },
+  input: { ids: string[]; decision: Decision; note: string; staffId: string },
   headers: Headers,
-): Promise<{ message: string } | { error: string }> {
+): Promise<{ ok: true } | { error: string }> {
   const prisma = db();
+  const pause = input.decision === "pause";
   const open = await prisma.userReport.findMany({
     where: { id: { in: input.ids }, status: "open" },
     select: { id: true, targetId: true },
@@ -148,7 +183,7 @@ export async function decideReports(
   if (open.length === 0) return { error: "These reports were already decided." };
   if (targets.size > 1) return { error: "Please decide about one person at a time." };
   const target = open[0]!.targetId;
-  if (input.pause && !target) return { error: "That account no longer exists." };
+  if (pause && !target) return { error: "That account no longer exists." };
 
   // Written down before anything changes, for the person it is about.
   await auditFirst("admin_decided_reports", {
@@ -157,9 +192,9 @@ export async function decideReports(
     targetId: target,
     reason: input.note,
     headers,
-    meta: { reports: open.length, outcome: input.pause ? "paused" : "no_action" },
+    meta: { reports: open.length, outcome: pause ? "paused" : "no_action" },
   });
-  if (input.pause && target) {
+  if (pause && target) {
     await auditFirst("admin_suspended_user", {
       actorKind: "staff",
       actorId: input.staffId,
@@ -168,7 +203,11 @@ export async function decideReports(
       headers,
     });
     // Already paused is fine: make sure that nothing of theirs is still connected.
-    if (!(await suspendUser(target))) await cutConnections(target);
+    if (await suspendUser(target)) await tellAccount(target, "paused");
+    else await cutConnections(target);
+  }
+  if (input.decision === "let_in" && target) {
+    await letIn(target, input.note, input.staffId, headers);
   }
   await prisma.userReport.updateMany({
     where: { id: { in: open.map((r) => r.id) }, status: "open" },
@@ -176,28 +215,36 @@ export async function decideReports(
       status: "closed",
       closedAt: new Date(),
       closedById: input.staffId,
-      outcome: input.pause ? "paused" : "no_action",
+      outcome: pause ? "paused" : "no_action",
       note: input.note,
     },
   });
-  return {
-    message: input.pause
-      ? "Account paused and signed out everywhere. The reports are closed."
-      : "Closed without action.",
-  };
+  // The page shows the decision where the form was, so there is nothing more to say.
+  return { ok: true };
 }
 
-/** Open reports again after a wrong decision. What was decided stays in the audit log. */
-export async function reopenReports(ids: string[], staffId: string, headers: Headers) {
+/**
+ * Open reports again after a wrong decision, and let the person back in when asked to. What was
+ * decided stays in the audit log.
+ */
+export async function reopenReports(
+  ids: string[],
+  staffId: string,
+  headers: Headers,
+  opts: { letIn: boolean },
+): Promise<{ reopened: number; backIn: boolean }> {
   const closed = await db().userReport.findMany({
     where: { id: { in: ids }, status: "closed" },
     select: { id: true, targetId: true },
   });
-  if (closed.length === 0) return 0;
+  if (closed.length === 0) return { reopened: 0, backIn: false };
+  // As when deciding: one person at a time.
+  if (new Set(closed.map((r) => r.targetId)).size > 1) return { reopened: 0, backIn: false };
+  const target = closed[0]!.targetId;
   await auditFirst("admin_reopened_reports", {
     actorKind: "staff",
     actorId: staffId,
-    targetId: closed[0]!.targetId,
+    targetId: target,
     headers,
     meta: { reports: closed.length },
   });
@@ -205,5 +252,9 @@ export async function reopenReports(ids: string[], staffId: string, headers: Hea
     where: { id: { in: closed.map((r) => r.id) }, status: "closed" },
     data: { status: "open", closedAt: null, closedById: null, outcome: null, note: null },
   });
-  return closed.length;
+  const backIn =
+    opts.letIn && target !== null
+      ? (await letIn(target, "Took back a decision about reports.", staffId, headers)) !== null
+      : false;
+  return { reopened: closed.length, backIn };
 }

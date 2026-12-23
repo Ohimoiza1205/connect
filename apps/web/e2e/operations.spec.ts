@@ -103,6 +103,7 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
   await expect(services.getByRole("row").filter({ hasText: "Background jobs" })).toContainText(
     "Working",
   );
+  // Nobody needs to look inside while all of it works.
   const alertRow = page
     .getByRole("region", { name: "Open alerts" })
     .getByRole("row")
@@ -159,6 +160,10 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
 
   // Job history shows the tick, and the usage report downloads without personal data.
   await page.reload();
+  const jobs = page.locator("details").filter({ has: page.getByText("Background jobs").first() });
+  if ((await jobs.last().getAttribute("open")) === null) {
+    await page.getByRole("heading", { name: "Background jobs" }).click();
+  }
   await expect(
     page.getByRole("region", { name: "Background jobs" }).getByRole("row").filter({
       hasText: "Every minute: reminders",

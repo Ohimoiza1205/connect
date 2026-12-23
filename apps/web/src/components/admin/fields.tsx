@@ -22,14 +22,18 @@ export function TotpField({ id = "totp" }: { id?: string }) {
   );
 }
 
-export function ReasonField({ id }: { id: string }) {
+export function ReasonField({ id, optional }: { id: string; optional?: boolean }) {
   return (
-    <Field label="Reason" htmlFor={id} hint="Saved in the audit log.">
+    <Field
+      label={optional ? "Reason (optional)" : "Reason"}
+      htmlFor={id}
+      hint={optional ? "For yourself, later. Saved in the audit log." : "Saved in the audit log."}
+    >
       <textarea
         id={id}
         name="reason"
-        required
-        minLength={5}
+        required={!optional}
+        minLength={optional ? undefined : 5}
         maxLength={500}
         rows={2}
         className="w-full rounded-[10px] border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20"

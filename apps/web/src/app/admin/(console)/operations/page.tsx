@@ -8,6 +8,7 @@ import { requireStaff } from "@/server/admin/staff-auth";
 import { allChecks, type CheckState } from "@/server/ops/health";
 import { jobStatus } from "@/server/ops/jobs";
 import { alertList, storageStats } from "@/server/ops/operations";
+import { namesFor } from "@/server/admin/queries";
 import { clearsItself } from "@/server/ops/rules";
 import { recentErrors } from "@/server/ops/watch";
 import { canStaff } from "@/server/policy/staff";
@@ -48,6 +49,29 @@ function summaryText(summary: unknown): string {
   );
 }
 
+/** Details for when something is wrong: closed while there is nothing to see. */
+function Fold({
+  title,
+  about,
+  open,
+  children,
+}: {
+  title: string;
+  about: string;
+  open?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <details open={open} className="mt-10">
+      <summary className="cursor-pointer">
+        <h2 className="inline text-lg font-semibold">{title}</h2>{" "}
+        <span className="text-sm text-text-2">{about}</span>
+      </summary>
+      <div className="mt-3">{children}</div>
+    </details>
+  );
+}
+
 export default async function OperationsPage() {
   const staff = await requireStaff("view_operations");
   const can = (a: Parameters<typeof canStaff>[1]) => canStaff(staff.role, a).allowed;
@@ -59,13 +83,15 @@ export default async function OperationsPage() {
     recentErrors(now),
     storageStats(),
   ]);
+  const names = await namesFor(storage.top.map((t) => t.userId));
+  const jobTrouble = jobs.latest.some(({ run }) => run && !run.ok) || checks.jobs.state !== "ok";
   const services = [checks.database, checks.media, checks.collab, checks.jobs, checks.email];
 
   return (
     <>
       <PageTitle title="Operations">
-        How each part of Connect is running. Numbers and ids only: nothing here shows what people
-        say, draw or upload.
+        Each part of Connect, and what to look at when one of them fails. Numbers only: nothing here
+        shows what people say, draw or upload.
       </PageTitle>
 
       <Section title="Alerts">
@@ -131,12 +157,11 @@ export default async function OperationsPage() {
       </Section>
 
       <Section title="Services">
-        <Table head={["Service", "State", "Response", "Details"]} label="Services">
+        <Table head={["Service", "State", "Details"]} label="Services">
           {services.map((c) => (
             <tr key={c.name}>
               <td>{c.label}</td>
               <td className={STATE[c.state].className}>{STATE[c.state].label}</td>
-              <td className="tabular-nums">{c.ms === undefined ? "" : `${c.ms} ms`}</td>
               <td className="text-text-2">
                 {c.name === "media" && checks.media.state === "ok"
                   ? plural(checks.media.rooms ?? 0, "room open", "rooms open")
@@ -147,10 +172,6 @@ export default async function OperationsPage() {
             </tr>
           ))}
         </Table>
-        <p className="mt-3 max-w-2xl text-sm text-muted">
-          CPU, memory and bandwidth come from the hosting provider once Connect is online. Uptime
-          monitors can watch <code className="font-mono">/api/health/ready</code>.
-        </p>
       </Section>
 
       <Section title="Pages that failed (24 hours)">
@@ -176,7 +197,7 @@ export default async function OperationsPage() {
         )}
       </Section>
 
-      <Section title="Background jobs">
+      <Fold title="Background jobs" about="What Connect does by itself." open={jobTrouble}>
         <Table head={["Job", "Last run", "Took", "Result"]} label="Background jobs">
           {jobs.latest.map(({ name, run }) => (
             <tr key={name}>
@@ -195,9 +216,12 @@ export default async function OperationsPage() {
             </tr>
           ))}
         </Table>
-      </Section>
+      </Fold>
 
-      <Section title="Storage">
+      <Fold
+        title="Storage"
+        about={`${formatBytes(storage.files.bytes + storage.boards.bytes + storage.versions.bytes)} in all.`}
+      >
         <Table head={["Kind", "Items", "Size"]} label="Storage by kind">
           <tr>
             <td>Uploaded files</td>
@@ -227,13 +251,13 @@ export default async function OperationsPage() {
           <Table head={["Account", "Files", "Size", "Of 500 MB quota"]} label="Largest uploaders">
             {storage.top.map((t) => (
               <tr key={t.userId}>
-                <td className="font-mono text-xs">
+                <td>
                   {can("view_user_detail") ? (
                     <Link href={`/admin/users/${t.userId}`} className="underline">
-                      {t.userId}
+                      {names.get(t.userId) || "No name yet"}
                     </Link>
                   ) : (
-                    t.userId
+                    names.get(t.userId) || "No name yet"
                   )}
                 </td>
                 <td className="tabular-nums">{t.files}</td>
@@ -243,7 +267,7 @@ export default async function OperationsPage() {
             ))}
           </Table>
         )}
-      </Section>
+      </Fold>
     </>
   );
 }

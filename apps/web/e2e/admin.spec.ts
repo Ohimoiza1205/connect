@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { dbCount, joinFromInvite, ownerInvitePath, staffSignIn } from "./admin-helpers";
-import { finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { dbCount, joinFromInvite, openAct, ownerInvitePath, staffSignIn } from "./admin-helpers";
+import { finishWelcome, latestEmail, randomIp, signIn, testEmail } from "./helpers";
 
 // Staff flows wait for authenticator time steps, so give them room.
 test.describe.configure({ timeout: 120_000 });
@@ -35,7 +35,7 @@ test("staff sign-in needs the emailed code and the authenticator code", async ({
   await expect(page).toHaveURL(/\/admin\/sign-in$/);
 
   // A wrong authenticator code is refused and logged.
-  await page.getByLabel("Staff email").fill(email);
+  await page.getByLabel("Your Admin email").fill(email);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Code from the email").fill("000000");
   await page.getByLabel("Authenticator code").fill("000000");
@@ -45,7 +45,9 @@ test("staff sign-in needs the emailed code and the authenticator code", async ({
   await staffSignIn(page, email, auth);
   await expect(page).toHaveURL(/\/admin$/);
   await page.goto("/admin/security");
-  await expect(page.getByRole("cell", { name: "Staff sign-in failed" }).first()).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "Failed to sign in to Admin" }).first(),
+  ).toBeVisible();
 });
 
 test("an invitation works once", async ({ page, browser }) => {
@@ -95,7 +97,7 @@ test("roles are still enforced: a support account cannot manage staff", async ({
   expect(csv.status()).toBe(403);
 
   await page.goto("/admin/audit?action=admin_access_denied");
-  await expect(page.getByRole("cell", { name: "Staff: Sam Support" }).first()).toBeVisible();
+  await expect(page.getByText("Staff: Sam Support").first()).toBeVisible();
 });
 
 test("pausing an account signs the person out; reactivating lets them back in", async ({
@@ -113,28 +115,36 @@ test("pausing an account signs the person out; reactivating lets them back in", 
   await joinFromInvite(page, await ownerInvitePath(testEmail("owner3")), "Tess Owner");
   await page.goto(`/admin/users?q=${encodeURIComponent(personEmail)}`);
   await page.getByRole("link", { name: "Pat Paused" }).click();
+  await openAct(page, "Pause the account");
   // Reason is required.
   await page.getByRole("button", { name: "Pause account" }).click();
   await expect(page).toHaveURL(/\/admin\/users\/.+/);
+  const started = Date.now();
   const reason = `Test of the pause flow ${Date.now()}`;
   await page.locator("#reason-suspend").fill(reason);
   await page.getByRole("button", { name: "Pause account" }).click();
-  await expect(page.getByText("Account paused and signed out everywhere.")).toBeVisible();
+  await expect(page.getByText(/^Account paused and signed out everywhere\./)).toBeVisible();
 
   await person.goto("/home");
   await expect(person).toHaveURL(/\/sign-in(\?next=.*)?$/);
   await signIn(person, personEmail);
   await expect(person.getByRole("heading", { name: "Your account is paused" })).toBeVisible();
 
+  // They hear about it, and never why.
+  const told = await latestEmail(personEmail, /^Your Connect account is paused$/, started);
+  expect(told.text).not.toContain(reason);
+
   await page.reload();
+  await expect(page.getByText("Notice about the account")).toBeVisible();
+  await openAct(page, "Let them back in");
   await page.locator("#reason-suspend").fill("Checked, all fine");
-  await page.getByRole("button", { name: "Reactivate" }).click();
-  await expect(page.getByText("Account active again.")).toBeVisible();
+  await page.getByRole("button", { name: "End the pause" }).click();
+  await expect(page.getByText(/^Account active again\./)).toBeVisible();
   await person.goto("/continue");
   await expect(person).toHaveURL(/\/home$/);
 
   await page.goto("/admin/audit?action=admin_suspended_user");
-  await expect(page.getByRole("cell", { name: reason })).toBeVisible();
+  await expect(page.getByText(reason)).toBeVisible();
 });
 
 test("admin pages have no accessibility violations", async ({ page }) => {

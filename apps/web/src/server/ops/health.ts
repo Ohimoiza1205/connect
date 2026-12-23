@@ -3,6 +3,7 @@ import { collabEnv, serverEnv } from "@/lib/env";
 import { signInternal } from "../boards/token";
 import { roomService } from "../calls/media";
 import { db } from "../db";
+import { explainFailure } from "../email/history";
 import { emailState } from "../email/outbox";
 import { ALERT_RULES } from "./rules";
 
@@ -137,7 +138,12 @@ export async function checkEmail(now = new Date()): Promise<Check> {
   try {
     const s = await emailState(now);
     const base = { name: "email", label: "Email" };
-    if (s.failing) return { ...base, state: "down", detail: "the last emails could not be sent" };
+    if (s.failing) {
+      const why = s.lastError
+        ? explainFailure("failed", s.lastError)
+        : "The last emails could not be sent";
+      return { ...base, state: "down", detail: `${why}. ${s.waiting} waiting.` };
+    }
     if (s.behindMin >= ALERT_RULES.emailBehindMin) {
       return { ...base, state: "late", detail: `${s.waiting} emails waiting` };
     }

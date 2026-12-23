@@ -103,14 +103,12 @@ async function askMediaServer(): Promise<LiveMeeting[] | null> {
 }
 
 /** Class counts and growth (ADM 3.7). Counts only, no content. */
-export async function classroomStats(now = new Date()) {
-  const since30 = new Date(now.getTime() - 30 * DAY);
+export async function classroomStats() {
   const prisma = db();
-  const [classes, archived, newClasses, teachers, students, assignments, submissions, turnedIn] =
+  const [classes, archived, teachers, students, assignments, submissions, turnedIn] =
     await Promise.all([
       prisma.classroom.count({ where: { archivedAt: null } }),
       prisma.classroom.count({ where: { archivedAt: { not: null } } }),
-      prisma.classroom.count({ where: { createdAt: { gte: since30 } } }),
       prisma.classMember
         .groupBy({
           by: ["userId"],
@@ -124,20 +122,28 @@ export async function classroomStats(now = new Date()) {
       prisma.submission.count(),
       prisma.submission.count({ where: { turnedInAt: { not: null } } }),
     ]);
-  return { classes, archived, newClasses, teachers, students, assignments, submissions, turnedIn };
+  return { classes, archived, teachers, students, assignments, submissions, turnedIn };
 }
 
-/** Product use in the last 30 days (ADM 3.5, aggregated). */
+/** Product use in the last 30 days and the 30 before them (ADM 3.5, aggregated). */
 export async function usageStats(now = new Date()) {
-  const since = new Date(now.getTime() - 30 * DAY);
+  const ago = (days: number) => new Date(now.getTime() - days * DAY);
+  const [last, before] = await Promise.all([made(ago(30), now), made(ago(60), ago(30))]);
+  return { last, before };
+}
+
+async function made(gte: Date, lt: Date) {
   const prisma = db();
-  const [meetings, boards, messages, recordings] = await Promise.all([
-    prisma.meeting.count({ where: { createdAt: { gte: since } } }),
-    prisma.board.count({ where: { createdAt: { gte: since } } }),
-    prisma.directMessage.count({ where: { createdAt: { gte: since } } }),
-    prisma.meetingRecording.count({ where: { startedAt: { gte: since } } }),
+  const createdAt = { gte, lt };
+  const [people, meetings, boards, classes, messages, recordings] = await Promise.all([
+    prisma.user.count({ where: { createdAt } }),
+    prisma.meeting.count({ where: { createdAt } }),
+    prisma.board.count({ where: { createdAt } }),
+    prisma.classroom.count({ where: { createdAt } }),
+    prisma.directMessage.count({ where: { createdAt } }),
+    prisma.meetingRecording.count({ where: { startedAt: createdAt } }),
   ]);
-  return { meetings, boards, messages, recordings };
+  return { people, meetings, boards, classes, messages, recordings };
 }
 
 /**
@@ -169,7 +175,12 @@ export async function storageStats() {
 /** Alerts for Admin: open ones first, then the latest resolved. */
 export async function alertList() {
   const [open, resolved] = await Promise.all([
-    db().opsAlert.findMany({ where: { resolvedAt: null }, orderBy: { lastAt: "desc" }, take: 50 }),
+    // "critical" sorts before "warning".
+    db().opsAlert.findMany({
+      where: { resolvedAt: null },
+      orderBy: [{ severity: "asc" }, { firstAt: "asc" }],
+      take: 50,
+    }),
     db().opsAlert.findMany({
       where: { resolvedAt: { not: null } },
       orderBy: { resolvedAt: "desc" },

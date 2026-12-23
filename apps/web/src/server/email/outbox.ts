@@ -222,12 +222,14 @@ export type EmailState = {
   sent24h: number;
   /** The newest attempts all failed. */
   failing: boolean;
+  /** Why the newest failed one did, from codes only. */
+  lastError: string | null;
 };
 
 export async function emailState(now = new Date()): Promise<EmailState> {
   const prisma = db();
   const day = new Date(now.getTime() - DAY * 1000);
-  const [waiting, oldest, counts, recent, stuck] = await Promise.all([
+  const [waiting, oldest, counts, recent, stuck, lastFailed] = await Promise.all([
     prisma.emailJob.count({ where: { state: "queued" } }),
     prisma.emailJob.findFirst({
       where: { state: "queued" },
@@ -252,11 +254,21 @@ export async function emailState(now = new Date()): Promise<EmailState> {
     prisma.emailJob.count({
       where: { state: "queued", attempts: { gte: 2 }, error: { not: null } },
     }),
+    prisma.emailJob.findFirst({
+      where: {
+        state: { in: ["failed", "queued"] },
+        error: { not: null },
+        NOT: { error: "too late" },
+      },
+      orderBy: { nextAt: "desc" },
+      select: { error: true },
+    }),
   ]);
   const of = (s: string) => counts.find((c) => c.state === s)?._count._all ?? 0;
   return {
     waiting,
     behindMin: oldest ? Math.floor((now.getTime() - oldest.createdAt.getTime()) / 60_000) : 0,
+    lastError: lastFailed?.error ?? null,
     failed24h: of("failed") + of("refused"),
     sent24h: of("sent"),
     failing:

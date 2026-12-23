@@ -129,15 +129,57 @@ export function withLink(html: string, link: string, label: string): string {
   );
 }
 
+export type AccountNotice = "paused" | "resumed" | "deletion" | "kept";
+
+/** What Connect staff did to an account. Never the reason, a report, or who decided. */
+export function accountNoticeEmail(
+  to: string,
+  notice: AccountNotice,
+  contact: string,
+  erased: Date | null,
+): Email {
+  const day = erased
+    ? new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(erased)
+    : "30 days from now";
+  const mistake = `If you think this is a mistake, write to ${contact} from this address.`;
+  const { subject, lines } = {
+    paused: {
+      subject: "Your Connect account is paused",
+      lines: [
+        "The Connect team paused your account, so you cannot use Connect for now. Nothing was deleted.",
+        "You can still sign in to download your data.",
+        mistake,
+      ],
+    },
+    resumed: {
+      subject: "Your Connect account is not paused any more",
+      lines: ["The Connect team ended the pause of your account. Sign in as usual."],
+    },
+    deletion: {
+      subject: "Your Connect account will be deleted",
+      lines: [
+        `The Connect team marked your account for deletion. On ${day} the account and what is in it will be erased for good.`,
+        "Until then you can sign in and download your data under Settings, Privacy.",
+        `If you did not ask for this, or want to keep the account, write to ${contact} from this address before that day.`,
+      ],
+    },
+    kept: {
+      subject: "Your Connect account will not be deleted",
+      lines: ["The Connect team stopped the deletion of your account. Nothing was erased."],
+    },
+  }[notice];
+  return { to, subject, text: lines.join("\n\n"), html: layout(lines) };
+}
+
 export function staffCodeEmail(to: string, code: string): Email {
   return {
     to,
     subject: `${code} is your Connect Admin code`,
-    text: `Your Connect Admin sign-in code is ${code}\n\nIt works for 10 minutes. You will also need your authenticator app. If you did not try to sign in, tell the owner.`,
+    text: `Your Connect Admin sign-in code is ${code}\n\nIt works for 10 minutes. You will also need your authenticator app. If you did not try to sign in, someone knows your address. They cannot get in without your authenticator app.`,
     html: layout(
       [
         "Use this code to sign in to Connect Admin. It works for 10 minutes. You will also need your authenticator app.",
-        "If you did not try to sign in, tell the owner.",
+        "If you did not try to sign in, someone knows your address. They cannot get in without your authenticator app.",
       ],
       code,
     ),
