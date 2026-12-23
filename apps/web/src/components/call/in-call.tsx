@@ -114,6 +114,8 @@ export function InCall(props: {
   direct: { meetingId: string; other: Other; caller: boolean } | null;
   /** How many people the host invited. */
   invited: number;
+  /** The class this meeting belongs to, by name. */
+  className: string | null;
   onLeave: (reason: LeaveReason) => void;
   /** Reconnect to another room of this meeting (breakout rooms, HOST-06). */
   onMove: (choices: JoinChoices, arrival: string | null) => void;
@@ -1059,6 +1061,7 @@ export function InCall(props: {
                     isHost={isHost}
                     othersLeft={hadCompany}
                     invited={props.invited}
+                    ofClass={props.className}
                   />
                 </div>
               ) : null}

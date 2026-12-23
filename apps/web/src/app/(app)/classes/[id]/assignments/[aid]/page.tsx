@@ -255,13 +255,15 @@ async function StudentView({
 }) {
   const s = await submissionFor(a.id, userId);
   const facts = s ? { ...s, state: s.state as SubmissionState } : null;
-  const status = statusTone(workStatus(a, facts, now));
+  const status = statusTone(workStatus(a, facts, now), a.points !== null);
   const canEdit = !archived && editable(s);
   const canTurnIn = !archived && mayTurnIn(a, now);
   const canUnsubmit = !archived && mayUnsubmit(a, facts, now);
   const items = s?.items ?? [];
   const boards = canEdit ? await copyableBoards(userId) : [];
   const back = s?.state === "returned";
+  // What the teacher said stays in view while the student improves the work.
+  const answered = s?.returnedAt || s?.returnedFeedback ? s : back ? s : null;
   return (
     <div className="grid items-start gap-x-12 gap-y-8 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="min-w-0">{intro}</div>
@@ -275,21 +277,22 @@ async function StudentView({
           </h3>
           <span className={`text-sm font-medium ${status.className}`}>{status.text}</span>
         </div>
-        {back ? (
+        {answered ? (
           <div className="space-y-2">
-            {s.returnedGrade !== null ? (
+            {back ? null : <p className="text-sm font-medium text-text-2">Last time</p>}
+            {answered.returnedGrade !== null ? (
               <p>
                 <span className="text-4xl font-semibold tracking-tight tabular-nums">
-                  {s.returnedGrade}
+                  {answered.returnedGrade}
                 </span>
                 {a.points ? <span className="text-text-2"> out of {a.points}</span> : null}
               </p>
             ) : a.points !== null ? (
               <p className="text-text-2">Returned without a grade.</p>
             ) : null}
-            {s.returnedFeedback ? (
+            {answered.returnedFeedback ? (
               <p className="border-l-2 border-accent pl-3 whitespace-pre-wrap">
-                {s.returnedFeedback}
+                {answered.returnedFeedback}
               </p>
             ) : null}
           </div>
@@ -342,8 +345,13 @@ async function StudentView({
         {canUnsubmit ? (
           <form action={unsubmitAction.bind(null, classId, a.id)}>
             <Button type="submit" variant="secondary" className="w-full">
-              Take back to change
+              {back ? "Improve it and turn it in again" : "Take back to change"}
             </Button>
+            <p className="mt-2 text-sm text-text-2">
+              {back
+                ? "Your teacher grades it again after that."
+                : "It is not turned in until you turn it in again."}
+            </p>
           </form>
         ) : null}
       </section>

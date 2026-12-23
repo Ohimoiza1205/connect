@@ -66,6 +66,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
       <AutoRefresh />
       <Thread
         key={id}
+        me={user.id}
         other={{ id: other.id, name: other.name }}
         messages={rows}
         send={sendMessageAction.bind(null, id)}

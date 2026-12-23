@@ -55,6 +55,7 @@ test("a teacher runs a class and students join, read, comment and download", asy
 
   // Wrong codes are refused politely.
   await s.page.goto("/classes");
+  await s.page.getByRole("button", { name: "Join with a code" }).click();
   await s.page.getByLabel("Class code").fill("zzzzzzz");
   await s.page.getByRole("button", { name: "Join class" }).click();
   await expect(s.page.getByText("No class has that code.")).toBeVisible();
@@ -66,6 +67,7 @@ test("a teacher runs a class and students join, read, comment and download", asy
   await s.page.goto(classUrl);
   await expect(s.page.getByText("Welcome to Biology!")).toBeVisible();
   await expect(s.page.getByLabel("Share something with your class")).toHaveCount(0);
+  await s.page.getByRole("button", { name: "Add a comment" }).click();
   await s.page.getByLabel("Add a class comment").fill("Thanks, see you Monday");
   await s.page.getByRole("button", { name: "Comment" }).click();
   // Saved, not only sent: the teacher reloads right after.
@@ -77,7 +79,7 @@ test("a teacher runs a class and students join, read, comment and download", asy
   await t.page.getByRole("button", { name: "Save" }).click();
   await expect(t.page.getByText("Saved.")).toBeVisible();
   await s.page.reload();
-  await expect(s.page.getByLabel("Add a class comment")).toHaveCount(0);
+  await expect(s.page.getByRole("button", { name: "Add a comment" })).toHaveCount(0);
 
   // Classwork: a link, a PDF, and a disguised program that is refused.
   await tab(t.page, "Classwork").click();

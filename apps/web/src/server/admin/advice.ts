@@ -32,7 +32,7 @@ export const ALERT_ADVICE: Record<
   },
   email_failing: {
     advice:
-      "People may not be able to sign in. Check the mail account's password and its daily limit.",
+      "Check the mail account's password and its daily limit. Email that waits is kept and goes out later.",
     link: { href: "/admin/operations", label: "Open Operations" },
   },
   server_errors: {

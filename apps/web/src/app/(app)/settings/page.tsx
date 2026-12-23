@@ -1,3 +1,4 @@
+import { zoneChoices } from "@/lib/zones";
 import type { Metadata } from "next";
 import { Avatar } from "@/components/app/avatar";
 import { ProfileForm } from "@/components/app/profile-form";
@@ -26,7 +27,7 @@ export default async function ProfileSettingsPage() {
       <ProfileForm
         name={user.name}
         timeZone={user.timeZone ?? "UTC"}
-        timeZones={Intl.supportedValuesOf("timeZone")}
+        timeZones={zoneChoices(user.timeZone ?? "UTC")}
       />
       <form action={setTips} className="space-y-2 border-t border-border-subtle pt-6">
         <h3 className="font-semibold">Tips</h3>

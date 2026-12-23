@@ -9,12 +9,15 @@ export function AlonePanel({
   isHost,
   othersLeft,
   invited,
+  ofClass,
 }: {
   title: string;
   isHost: boolean;
   /** Other people were here and have gone. */
   othersLeft: boolean;
   invited: number;
+  /** A class meeting: the class sees it on its own, so there is nothing to send. */
+  ofClass: string | null;
 }) {
   const [said, setSaid] = useState("");
   const link = `${window.location.origin}${window.location.pathname}`;
@@ -23,6 +26,16 @@ export function AlonePanel({
       <p className="rounded-lg bg-[#25272b] px-5 py-4 text-base font-medium">
         {othersLeft ? "Everyone else has left" : "Waiting for the others to join"}
       </p>
+    );
+  }
+  if (ofClass) {
+    return (
+      <div className="rounded-lg bg-[#25272b] px-5 py-4">
+        <p className="text-base font-medium">Waiting for your class</p>
+        <p className="mt-1 text-[15px] text-[#bdc1c6]">
+          Everyone in {ofClass} sees this meeting on their Home page and can join from there.
+        </p>
+      </div>
     );
   }
   return (

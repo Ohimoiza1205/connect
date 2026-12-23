@@ -127,13 +127,13 @@ test("students hand in work and teachers grade and return it", async ({ browser 
 
   // A draft grade is not shown to the student.
   await s.page.goto(`${classUrl}/grades`);
-  await expect(s.page.getByRole("cell", { name: "Out of 10" })).toBeVisible();
+  await expect(s.page.getByRole("link", { name: /Lab report.*10 points/ })).toBeVisible();
   await expect(s.page.getByText("8.5")).toHaveCount(0);
 
   await t.page.getByRole("button", { name: "Return", exact: true }).click();
   await expect(t.page.getByText("Returned to the student.")).toBeVisible();
   await s.page.reload();
-  await expect(s.page.getByRole("cell", { name: "8.5/10" })).toBeVisible();
+  await expect(s.page.getByRole("link", { name: /Lab report.*8.5 \/ 10/ })).toBeVisible();
   await s.page.goto(aUrl);
   await expect(s.page.getByText("Good method, check units.")).toBeVisible();
   await expect(s.page.getByText("Returned", { exact: true })).toBeVisible();

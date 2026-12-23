@@ -1,0 +1,177 @@
+/**
+ * A small picture of a whiteboard, drawn from what is on it: simple SVG shapes, no scripts, no
+ * addresses. Made fresh from the board, so there is no second copy of a drawing to look after.
+ */
+
+type Point = readonly [number, number];
+export type DrawnElement = {
+  type: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  angle?: number;
+  strokeColor?: string;
+  backgroundColor?: string;
+  fillStyle?: string;
+  strokeWidth?: number;
+  strokeStyle?: string;
+  opacity?: number;
+  isDeleted?: boolean;
+  points?: readonly Point[];
+  text?: string;
+  fontSize?: number;
+  textAlign?: string;
+  lineHeight?: number;
+  fileId?: string | null;
+  endArrowhead?: string | null;
+};
+
+/** Pictures bigger than this are shown as a grey area: a list of boards must stay light. */
+const MAX_IMAGE = 400_000;
+const MAX_IMAGES = 1_200_000;
+const MAX_ELEMENTS = 3000;
+/** How far apart two points of a line must be, in parts of the whole width, to be worth drawing. */
+const DETAIL = 1 / 500;
+
+const esc = (s: string) =>
+  s
+    .replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+const num = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? n : 0);
+const r = (n: number) => Math.round(n * 10) / 10;
+/** Colours come from people's boards: only plain colour words and codes go through. */
+const colour = (c: string | undefined) =>
+  c && c !== "transparent" && /^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i.test(c) ? c : "none";
+
+function boundsOf(e: DrawnElement): [number, number, number, number] {
+  const [x, y] = [num(e.x), num(e.y)];
+  if (e.points?.length) {
+    const xs = e.points.map((p) => x + num(p[0]));
+    const ys = e.points.map((p) => y + num(p[1]));
+    return [least(xs), least(ys), most(xs), most(ys)];
+  }
+  return [x, y, x + Math.abs(num(e.width)), y + Math.abs(num(e.height))];
+}
+const least = (n: number[]) => n.reduce((a, b) => Math.min(a, b), Infinity);
+const most = (n: number[]) => n.reduce((a, b) => Math.max(a, b), -Infinity);
+
+function pathOf(e: DrawnElement, step: number): string {
+  const all = e.points ?? [];
+  const kept: Point[] = [];
+  all.forEach((p, i) => {
+    const last = kept.at(-1);
+    if (
+      !last ||
+      i === all.length - 1 ||
+      Math.hypot(num(p[0]) - last[0], num(p[1]) - last[1]) >= step
+    )
+      kept.push([num(p[0]), num(p[1])]);
+  });
+  if (kept.length === 0) return "";
+  const [first] = kept;
+  // A single dot is still a dot.
+  if (kept.length === 1) return `M${r(first![0])} ${r(first![1])}l.1 0`;
+  return `M${kept.map((p) => `${r(p[0])} ${r(p[1])}`).join("L")}`;
+}
+
+function arrowHead(e: DrawnElement, width: number): string {
+  const p = e.points ?? [];
+  const end = p.at(-1);
+  const from = p.at(-2);
+  if (!end || !from) return "";
+  const a = Math.atan2(num(end[1]) - num(from[1]), num(end[0]) - num(from[0]));
+  const size = 8 + width * 4;
+  const wing = (t: number) =>
+    `${r(num(end[0]) - size * Math.cos(a + t))} ${r(num(end[1]) - size * Math.sin(a + t))}`;
+  return `M${wing(0.45)}L${r(num(end[0]))} ${r(num(end[1]))}L${wing(-0.45)}`;
+}
+
+export function boardPicture(
+  elements: readonly DrawnElement[],
+  files: Record<string, { dataURL?: string }> = {},
+): string | null {
+  const drawn = elements.filter((e) => !e.isDeleted).slice(-MAX_ELEMENTS);
+  if (drawn.length === 0) return null;
+  const all = drawn.map(boundsOf);
+  let [x0, y0] = [least(all.map((b) => b[0])), least(all.map((b) => b[1]))];
+  const [x1, y1] = [most(all.map((b) => b[2])), most(all.map((b) => b[3]))];
+  if (![x0, y0, x1, y1].every(Number.isFinite)) return null;
+  // Four by three, with some air, and a small sketch stays small.
+  const w = Math.max(x1 - x0, 480) * 1.12;
+  const h = Math.max(y1 - y0, 360) * 1.12;
+  const width = Math.max(w, (h * 4) / 3);
+  const height = (width * 3) / 4;
+  x0 = (x0 + x1) / 2 - width / 2;
+  y0 = (y0 + y1) / 2 - height / 2;
+
+  let imageBytes = 0;
+  const out: string[] = [];
+  for (const e of drawn) {
+    const [x, y, ew, eh] = [num(e.x), num(e.y), num(e.width), num(e.height)];
+    // Thin lines would vanish at this size.
+    const line = Math.max(num(e.strokeWidth) * (e.type === "freedraw" ? 2.2 : 1), width / 330);
+    const stroke = colour(e.strokeColor);
+    const fill = colour(e.backgroundColor);
+    const paint =
+      `stroke="${stroke}" stroke-width="${r(line)}" fill="${fill}"` +
+      (fill !== "none" && e.fillStyle !== "solid" ? ' fill-opacity=".45"' : "") +
+      (e.strokeStyle === "dashed"
+        ? ` stroke-dasharray="${r(line * 4)}"`
+        : e.strokeStyle === "dotted"
+          ? ` stroke-dasharray="${r(line)} ${r(line * 2)}"`
+          : "");
+    let shape = "";
+    if (e.type === "rectangle" || e.type === "frame")
+      shape = `<rect width="${r(ew)}" height="${r(eh)}" rx="${r(Math.min(ew, eh, 160) * 0.08)}" ${paint}/>`;
+    else if (e.type === "ellipse")
+      shape = `<ellipse cx="${r(ew / 2)}" cy="${r(eh / 2)}" rx="${r(ew / 2)}" ry="${r(eh / 2)}" ${paint}/>`;
+    else if (e.type === "diamond")
+      shape = `<path d="M${r(ew / 2)} 0L${r(ew)} ${r(eh / 2)}L${r(ew / 2)} ${r(eh)}L0 ${r(eh / 2)}Z" ${paint}/>`;
+    else if (e.type === "line" || e.type === "arrow" || e.type === "freedraw") {
+      shape = `<path d="${pathOf(e, width * DETAIL)}" ${paint}/>`;
+      if (e.type === "arrow" && e.endArrowhead !== null)
+        shape += `<path d="${arrowHead(e, num(e.strokeWidth))}" fill="none" stroke="${stroke}" stroke-width="${r(line)}"/>`;
+    } else if (e.type === "text") {
+      const size = num(e.fontSize) || 20;
+      const gap = size * (num(e.lineHeight) || 1.25);
+      const [anchor, at] =
+        e.textAlign === "center"
+          ? ["middle", ew / 2]
+          : e.textAlign === "right"
+            ? ["end", ew]
+            : ["start", 0];
+      shape = `<text font-size="${r(size)}" fill="${stroke === "none" ? "#1e1e1e" : stroke}" text-anchor="${anchor}">${(
+        e.text ?? ""
+      )
+        .slice(0, 2000)
+        .split("\n")
+        .slice(0, 60)
+        .map((t, i) => `<tspan x="${r(at)}" y="${r(size * 0.95 + i * gap)}">${esc(t)}</tspan>`)
+        .join("")}</text>`;
+    } else if (e.type === "image") {
+      const data = (e.fileId && files[e.fileId]?.dataURL) || "";
+      const ok =
+        /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(data) &&
+        data.length < MAX_IMAGE &&
+        imageBytes + data.length < MAX_IMAGES;
+      if (ok) imageBytes += data.length;
+      shape = ok
+        ? `<image width="${r(ew)}" height="${r(eh)}" preserveAspectRatio="none" href="${data}"/>`
+        : `<rect width="${r(ew)}" height="${r(eh)}" fill="#e9ebef"/>`;
+    }
+    if (!shape) continue;
+    const turn = num(e.angle)
+      ? ` rotate(${r((num(e.angle) * 180) / Math.PI)} ${r(ew / 2)} ${r(eh / 2)})`
+      : "";
+    const see = e.opacity === undefined ? 100 : num(e.opacity);
+    out.push(
+      `<g transform="translate(${r(x)} ${r(y)})${turn}"${see < 100 ? ` opacity="${r(see / 10) / 10}"` : ""}>${shape}</g>`,
+    );
+  }
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r(x0)} ${r(y0)} ${r(width)} ${r(height)}" ` +
+    `stroke-linecap="round" stroke-linejoin="round" font-family="Segoe Print, Bradley Hand, Comic Sans MS, sans-serif">` +
+    `${out.join("")}</svg>`
+  );
+}

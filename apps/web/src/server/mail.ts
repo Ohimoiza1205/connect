@@ -207,6 +207,20 @@ export function opsAlertEmail(to: string, message: string, link: string): Email 
   };
 }
 
+/** Tells staff that a report waits. Nothing about the people or what was said leaves Admin. */
+export function reportWaitingEmail(to: string, first: boolean, link: string): Email {
+  const what = first
+    ? "Someone sent a report that should be read first: a child sent it, or it is about someone's safety."
+    : "Someone was reported on Connect. Please read the report and decide.";
+  const outro = "What was reported is only shown in Connect Admin.";
+  return {
+    to,
+    subject: first ? "Connect: a report to read first" : "Connect: a new report",
+    text: `${what}\n\nRead it in Connect Admin:\n${link}\n\n${outro}`,
+    html: withLink(layout([what, outro]), link, "Read the report"),
+  };
+}
+
 export function meetingInviteEmail(
   to: string,
   m: { title: string; host: string; when: string; link: string; code: string; ics: string },

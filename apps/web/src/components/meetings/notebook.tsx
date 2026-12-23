@@ -284,7 +284,16 @@ function Plan({
           </button>
         ) : null}
       </div>
-      {edit && (writing || !plan) ? (
+      {edit && page && !plan && !writing ? (
+        <button
+          type="button"
+          onClick={() => setWriting(true)}
+          className={cn(buttonVariants({ variant: "secondary" }), "h-11")}
+        >
+          <AppIcon name="plus" size={18} />
+          Add a plan
+        </button>
+      ) : edit && (writing || !plan) ? (
         <PlanBox
           labelledBy={`${id}-h`}
           url={url}

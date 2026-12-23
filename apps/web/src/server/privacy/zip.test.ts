@@ -1,6 +1,12 @@
 import { crc32, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { buildZip, safePath } from "./zip";
+import { safePath, zipChunks, type ZipEntry } from "./zip";
+
+async function buildZip(entries: ZipEntry[]): Promise<Buffer> {
+  const parts: Uint8Array[] = [];
+  for await (const part of zipChunks(entries)) parts.push(part);
+  return Buffer.concat(parts);
+}
 
 /** Read a ZIP back through its central directory (enough to check our own writer). */
 function readZip(zip: Buffer): Map<string, Buffer> {
@@ -28,11 +34,11 @@ function readZip(zip: Buffer): Map<string, Buffer> {
 }
 
 describe("zip writer", () => {
-  it("writes files that read back exactly", () => {
+  it("writes files that read back exactly", async () => {
     const json = new TextEncoder().encode(JSON.stringify({ hello: "wörld" }, null, 2));
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
     const files = readZip(
-      buildZip([
+      await buildZip([
         { path: "profile.json", data: json },
         { path: "files/photo.png", data: png },
       ]),
@@ -41,15 +47,29 @@ describe("zip writer", () => {
     expect([...files.get("files/photo.png")!]).toEqual([...png]);
   });
 
-  it("numbers duplicate names and cleans paths", () => {
+  it("numbers duplicate names and cleans paths", async () => {
     const files = readZip(
-      buildZip([
+      await buildZip([
         { path: "files/a.txt", data: new Uint8Array([1]) },
         { path: "files/a.txt", data: new Uint8Array([2]) },
         { path: "../../etc/passwd", data: new Uint8Array([3]) },
       ]),
     );
     expect([...files.keys()]).toEqual(["files/a.txt", "files/a (2).txt", "etc/passwd"]);
+  });
+
+  it("asks for a file only when the one before it has been taken", async () => {
+    const read: number[] = [];
+    async function* files() {
+      for (const n of [1, 2, 3]) {
+        read.push(n);
+        yield { path: `${n}.png`, data: new Uint8Array([n]) };
+      }
+    }
+    const zip = zipChunks(files());
+    await zip.next();
+    await zip.next();
+    expect(read).toEqual([1]);
   });
 
   it("removes unsafe characters", () => {

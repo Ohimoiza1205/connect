@@ -54,6 +54,18 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
       ? db().classMember.count({ where: { classId: c.id, role: "student", state: "active" } })
       : 0,
   ]);
+  // What is due next comes first; what is over follows, newest first.
+  const due = (a: (typeof assignments)[number]) => a.dueAt?.getTime() ?? Infinity;
+  const sections = [
+    {
+      title: "Coming up",
+      work: assignments.filter((a) => due(a) >= now.getTime()).sort((a, b) => due(a) - due(b) || 0),
+    },
+    {
+      title: "Past",
+      work: assignments.filter((a) => due(a) < now.getTime()).sort((a, b) => due(b) - due(a)),
+    },
+  ].filter((s) => s.work.length > 0);
   const canAssign = teacher && !c.archivedAt;
   return (
     <div className="space-y-6">
@@ -74,38 +86,53 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
         {assignments.length === 0 ? (
           <p className="mt-1 text-text-2">No assignments yet.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-border-subtle">
-            {assignments.map((a) => {
-              const mine = a.submissions.find((s) => s.studentId === user.id) ?? null;
-              const handedIn = a.submissions.filter((s) => s.state !== "draft").length;
-              const status = statusTone(
-                workStatus(a, mine ? { ...mine, state: mine.state as SubmissionState } : null, now),
-              );
-              return (
-                <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <Link
-                      href={`/classes/${c.id}/assignments/${a.id}`}
-                      className="font-medium hover:underline"
+          sections.map(({ title, work }) => (
+            <div key={title} className="mt-3">
+              {sections.length > 1 ? <h3 className="font-medium text-text-2">{title}</h3> : null}
+              <ul className="mt-2 divide-y divide-border-subtle">
+                {work.map((a) => {
+                  const mine = a.submissions.find((s) => s.studentId === user.id) ?? null;
+                  const handedIn = a.submissions.filter((s) => s.state !== "draft").length;
+                  const status = statusTone(
+                    workStatus(
+                      a,
+                      mine ? { ...mine, state: mine.state as SubmissionState } : null,
+                      now,
+                    ),
+                    a.points !== null,
+                  );
+                  return (
+                    <li
+                      key={a.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3"
                     >
-                      {a.title}
-                    </Link>
-                    <p className="text-sm text-text-2">
-                      {dueText(a.dueAt, timeZone)}
-                      {a.points ? `. ${a.points} points` : ". Not graded"}
-                    </p>
-                  </div>
-                  {teacher ? (
-                    <span className="text-text-2">
-                      {handedIn} of {studentCount} turned in
-                    </span>
-                  ) : (
-                    <span className={`text-sm font-medium ${status.className}`}>{status.text}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                      <div className="min-w-0">
+                        <Link
+                          href={`/classes/${c.id}/assignments/${a.id}`}
+                          className="font-medium hover:underline"
+                        >
+                          {a.title}
+                        </Link>
+                        <p className="text-sm text-text-2">
+                          {dueText(a.dueAt, timeZone)}
+                          {a.points ? `. ${a.points} points` : ". Not graded"}
+                        </p>
+                      </div>
+                      {teacher ? (
+                        <span className="text-text-2">
+                          {handedIn} of {studentCount} turned in
+                        </span>
+                      ) : (
+                        <span className={`text-sm font-medium ${status.className}`}>
+                          {status.text}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))
         )}
       </section>
       {canAdd ? (

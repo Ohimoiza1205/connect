@@ -128,7 +128,7 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
 
   // Direct messages between classmates, with a file.
   await s.page.goto("/messages");
-  await s.page.getByLabel("Someone from your classes").fill("tara");
+  await s.page.getByLabel("Name or email address").fill("tara");
   await s.page.getByRole("button", { name: "Message Tara Teacher" }).click();
   await expect(s.page.getByRole("heading", { level: 1, name: "Tara Teacher" })).toBeVisible();
   const convUrl = s.page.url();

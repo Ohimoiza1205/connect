@@ -1,4 +1,5 @@
 "use client";
+import type { Zone } from "@/lib/zones";
 import { useEffect, useState } from "react";
 import { handedOver, handOver, type Plan } from "@/lib/plan-line";
 import type { Pickable } from "./invite-people";
@@ -13,7 +14,7 @@ export function PlannedForm({
   ...rest
 }: {
   values: MeetingFormValues;
-  timeZones: string[];
+  timeZones: Zone[];
   people: Pickable[];
 }) {
   const [plan] = useState<Plan | null>(handedOver);

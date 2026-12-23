@@ -52,7 +52,8 @@ export async function joinByCode(
   if (classCode) redirect(`/classes/join/${classCode}`);
   if (!code) {
     return {
-      error: "That does not look like a link or code. A meeting code looks like abc-defg-hij, a class code like k7mq2zp.",
+      error:
+        "That does not look like a link or code. A meeting code looks like abc-defg-hij, a class code like k7mq2zp.",
     };
   }
   redirect(`/m/${code}`);

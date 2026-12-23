@@ -13,6 +13,39 @@ export type CheckedUpload = {
   title: string | null;
 };
 
+/** Files one person can be sending at the same moment. Each is held in memory until it is stored. */
+const AT_ONCE = 4;
+const sending = new Map<string, number>();
+
+/** The answer when a file does not fit in what is left of someone's space. */
+export const noSpace = () =>
+  json(
+    { error: "You have used all your file space (500 MB). Remove old files to add new ones." },
+    413,
+  );
+
+/** Takes in one uploaded file, checks it, and hands it to `keep`, which stores it and answers. */
+export async function receiveUpload(
+  req: Request,
+  userId: string,
+  classId: string,
+  keep: (file: CheckedUpload) => Promise<Response>,
+): Promise<Response> {
+  const now = sending.get(userId) ?? 0;
+  if (now >= AT_ONCE) {
+    return json({ error: "Your other files are still being added. Try this one again soon." }, 429);
+  }
+  sending.set(userId, now + 1);
+  try {
+    const up = await readUpload(req, userId, classId);
+    return up instanceof Response ? up : await keep(up);
+  } finally {
+    const left = (sending.get(userId) ?? 1) - 1;
+    if (left > 0) sending.set(userId, left);
+    else sending.delete(userId);
+  }
+}
+
 const MB = MAX_FILE_BYTES / 1024 / 1024;
 
 /**
@@ -20,7 +53,7 @@ const MB = MAX_FILE_BYTES / 1024 / 1024;
  * size, the person's quota, and a type read from the file's own bytes. Returns the file, or a
  * JSON error response to send back.
  */
-export async function readUpload(
+async function readUpload(
   req: Request,
   userId: string,
   classId: string,
@@ -31,7 +64,7 @@ export async function readUpload(
   // Read with a hard stop first: a request can leave out its length and never end.
   const raw = await readBytes(req, MAX_FILE_BYTES + 64 * 1024);
   if (!raw) return json({ error: `Files can be up to ${MB} MB.` }, 413);
-  const form = await new Response(new Uint8Array(raw), {
+  const form = await new Response(raw as Uint8Array<ArrayBuffer>, {
     headers: { "content-type": req.headers.get("content-type") ?? "" },
   })
     .formData()
@@ -40,10 +73,7 @@ export async function readUpload(
   if (!(file instanceof File) || file.size === 0) return json({ error: "Choose a file." }, 400);
   if (file.size > MAX_FILE_BYTES) return json({ error: `Files can be up to ${MB} MB.` }, 413);
   if ((await usedBytes(userId)) + file.size > USER_QUOTA_BYTES) {
-    return json(
-      { error: "You have used all your file space (500 MB). Remove old files to add new ones." },
-      413,
-    );
+    return noSpace();
   }
   const name = cleanFileName(file.name);
   const bytes = new Uint8Array(await file.arrayBuffer());

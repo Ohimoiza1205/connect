@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
 import { ActionForm, type FormResult } from "./action-form";
@@ -84,6 +85,18 @@ export function PostForm({ action }: { action: Action }) {
 
 export function CommentForm({ action, postId }: { action: Action; postId: string }) {
   const id = `comment-${postId}`;
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="-ml-2 mt-2 h-11 rounded-md px-2 font-medium text-accent hover:bg-surface"
+      >
+        Add a comment
+      </button>
+    );
+  }
   return (
     <ActionForm action={action} className="mt-4 flex flex-wrap items-start gap-2">
       <label htmlFor={id} className="sr-only">
@@ -94,7 +107,8 @@ export function CommentForm({ action, postId }: { action: Action; postId: string
         name="body"
         maxLength={2000}
         required
-        placeholder="Add a class comment"
+        autoFocus
+        placeholder="Everyone in the class can read it"
         className="h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-raised px-3 outline-none focus:border-accent focus:ring-3 focus:ring-accent/20"
       />
       <Button type="submit" variant="secondary" className="h-11">

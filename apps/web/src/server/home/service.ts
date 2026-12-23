@@ -56,7 +56,7 @@ export type HomeData = {
   people: Person[];
   classes: ClassItem[];
   news: Map<string, ClassNews>;
-  boards: { id: string; title: string; editedAt: string }[];
+  boards: { id: string; title: string; editedAt: string; drawn: boolean }[];
   /** Nothing here yet: show the ways to begin instead of empty lists. */
   isNew: boolean;
 };
@@ -120,7 +120,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
         where: { ownerId: me.id },
         orderBy: { updatedAt: "desc" },
         take: 3,
-        select: { id: true, title: true, editedAt: true, createdAt: true },
+        select: { id: true, title: true, editedAt: true, createdAt: true, sizeBytes: true },
       }),
       listClasses(me.id),
       classNews(me.id, now),
@@ -237,6 +237,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
     boards: boards.map((b) => ({
       id: b.id,
       title: b.title,
+      drawn: b.sizeBytes > 0,
       editedAt: (b.editedAt ?? b.createdAt).toISOString(),
     })),
     isNew:

@@ -38,7 +38,7 @@ function Note({ line }: { line: Line }) {
   }
   if (line.unknownMin >= CELLS * CELL_MIN) return <>Not checked</>;
   if (line.cells.at(-1) === "unknown") return <>Unknown now</>;
-  if (line.unknownMin > 0) return <>No problems seen, {hours(line.unknownMin)} not checked</>;
+  if (line.unknownMin > 0) return <>No problems seen, {hours(line.unknownMin)} unchecked</>;
   return <>No problems</>;
 }
 

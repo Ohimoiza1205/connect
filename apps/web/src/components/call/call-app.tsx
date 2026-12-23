@@ -165,6 +165,7 @@ export function CallApp(props: {
             : null
         }
         invited={props.invited}
+        className={props.classroom?.name ?? null}
         onMove={(choices, arrival) => void enter(choices, arrival)}
         onLeave={(reason) =>
           setPhase({

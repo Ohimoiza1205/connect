@@ -120,6 +120,7 @@ test("two people planning one meeting, and a meeting that moves", async ({ brows
   await expect(host).toHaveURL(/\/meetings\/[0-9a-f-]{36}/);
   const page = host.url().split("?")[0]!;
   const box = (p: Page) => p.getByRole("textbox", { name: /^Plan for/ });
+  await host.getByRole("button", { name: "Add a plan" }).click();
   await box(host).fill("Money");
   await expect(host.getByText(/^Saved\./)).toBeVisible();
 

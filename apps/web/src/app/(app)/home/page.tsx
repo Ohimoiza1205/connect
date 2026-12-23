@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { KeepFresh } from "@/components/app/keep-fresh";
 import { Avatar } from "@/components/app/avatar";
+import { BoardTile } from "@/components/board/board-tile";
 import { CallButton } from "@/components/call/call-button";
 import { AppIcon, type AppIconName } from "@/components/app/icons";
 import { TodoRow } from "@/components/app/todo-row";
@@ -80,7 +81,7 @@ export default async function HomePage() {
         </Notice>
       ) : null}
 
-      <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_1fr]">
         <div>
           <KeepFresh until={home.staleAt} />
           <RefreshOnLive />
@@ -106,7 +107,7 @@ export default async function HomePage() {
           {home.next ? (
             <NextUpPanel next={home.next} timeZone={timeZone} serverNow={now.toISOString()} />
           ) : home.isNew ? (
-            <Begin name={user.name} />
+            <Begin name={user.name} teaches={!user.isMinor} />
           ) : live.length > 0 ? null : (
             <p className="text-[1.75rem] leading-tight font-semibold tracking-tight">
               No meetings coming up
@@ -164,7 +165,7 @@ export default async function HomePage() {
 }
 
 /** A first visit: the three ways in, in plain words, instead of empty lists. */
-function Begin({ name }: { name: string }) {
+function Begin({ name, teaches }: { name: string; teaches: boolean }) {
   const ways: { href: string; icon: AppIconName; title: string; text: string }[] = [
     {
       href: "/classes",
@@ -172,12 +173,16 @@ function Begin({ name }: { name: string }) {
       title: "Join your class",
       text: "Type the code your teacher gave you.",
     },
-    {
-      href: "/classes/new",
-      icon: "work",
-      title: "Teach a class",
-      text: "Share work, give grades and meet, all in one place.",
-    },
+    ...(teaches
+      ? [
+          {
+            href: "/classes/new",
+            icon: "work" as const,
+            title: "Teach a class",
+            text: "Share work, give grades and meet, all in one place.",
+          },
+        ]
+      : []),
     {
       href: "/messages",
       icon: "messages",
@@ -264,7 +269,7 @@ function CallSomeone({ people }: { people: HomeData["people"] }) {
 const NEED_ICON: Record<Need["kind"], AppIconName> = {
   late: "work",
   due: "work",
-  grade: "check",
+  grade: "work",
   message: "messages",
   todo: "check",
 };
@@ -403,20 +408,13 @@ function Boards({
   return (
     <section aria-labelledby="boards-h">
       <SectionTitle id="boards-h">Recent whiteboards</SectionTitle>
-      <ul className="mt-2">
+      <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
         {boards.map((b) => (
-          <li key={b.id}>
-            <Link
-              href={`/boards/${b.id}`}
-              className="-mx-3 flex min-h-12 items-center gap-4 rounded-md px-3 hover:bg-surface"
-            >
-              <AppIcon name="boards" size={22} className="text-text-2" />
-              <span className="min-w-0 flex-1 truncate font-medium">{b.title}</span>
-              <span className="text-sm text-text-2">
-                Changed {dayWord(new Date(b.editedAt), now, timeZone)}
-              </span>
-            </Link>
-          </li>
+          <BoardTile
+            key={b.id}
+            {...b}
+            line={`Changed ${dayWord(new Date(b.editedAt), now, timeZone)}`}
+          />
         ))}
       </ul>
     </section>
