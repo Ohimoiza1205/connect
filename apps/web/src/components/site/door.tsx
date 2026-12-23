@@ -92,14 +92,14 @@ export function TwoSidesOfTheDoor() {
           </div>
         </div>
         <div className="door-host">
-          <div className="door-tiles" data-in={inside}>
+          <div role="list" aria-label="On the call" className="door-tiles" data-in={inside}>
             {[clips.sam, clips.ana].map((c) => (
-              <div key={c.id} className="stage-face">
+              <div key={c.id} role="listitem" className="stage-face">
                 <AutoVideo clip={c} />
                 <span className="stage-name">{c.name}</span>
               </div>
             ))}
-            <div className="stage-face door-arrival" aria-hidden={!inside}>
+            <div role="listitem" className="stage-face door-arrival" aria-hidden={!inside}>
               <AutoVideo clip={guest} still={!inside} />
               <span className="stage-name">{guest.name}</span>
             </div>

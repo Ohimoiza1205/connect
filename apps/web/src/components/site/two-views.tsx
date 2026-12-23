@@ -63,9 +63,9 @@ export function TwoViews() {
       <div className="views-frame">
         <div className="views-call">
           <p className="font-semibold">Fractions with Daniel</p>
-          <div className="views-faces">
+          <div role="list" aria-label="On the call" className="views-faces">
             {PEOPLE.map((c) => (
-              <div key={c.id} className="stage-face">
+              <div key={c.id} role="listitem" className="stage-face">
                 <AutoVideo clip={c} still={staff} />
                 <span ref={c === clips.host ? tag : undefined} className="stage-name">
                   {c.name}

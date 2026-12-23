@@ -22,6 +22,9 @@ import { useFinishedDrawing, useLesson, type Version } from "./state";
 
 export type Stop = 0 | 1 | 2 | 3;
 
+/** What the stage is, for people who only hear it. The words beside it say the rest. */
+const SAMPLE = ["Sample call to try", "Sample whiteboard", "Sample homework", "Sample feedback"];
+
 const versions: { id: Version; label: string; detail: string }[] = [
   { id: "blank", label: "10:00", detail: "Blank board" },
   { id: "guest", label: "10:10", detail: "Half shaded" },
@@ -39,6 +42,8 @@ function Part({
   className: string;
   children: ReactNode;
   "data-done"?: boolean;
+  role?: "list";
+  "aria-label"?: string;
 }) {
   return (
     <div {...data} className={className} data-on={on} inert={!on}>
@@ -86,7 +91,13 @@ export function Stage({
   }
 
   return (
-    <div className="stage" data-stop={stop} data-wide={wide || undefined}>
+    <div
+      className="stage"
+      data-stop={stop}
+      data-wide={wide || undefined}
+      role="group"
+      aria-label={SAMPLE[stop]}
+    >
       {renders(0) ? (
         <Part on={inCall} className="stage-title">
           <p className="truncate font-semibold">{lesson.scene.call}</p>
@@ -122,10 +133,12 @@ export function Stage({
         <Part
           on={inCall}
           className="stage-faces"
+          role="list"
+          aria-label="On the call"
           data-done={lesson.done && Boolean(lesson.scene.reaction)}
         >
           {[0, 1, 2].map((seat) => (
-            <div key={seat} className="stage-face">
+            <div key={seat} role="listitem" className="stage-face">
               {/* Everyone's tile stays mounted, so changing the call is a cross-fade. */}
               {sceneOrder.map((id) => {
                 const p = scenes[id].people[seat]!;
@@ -150,6 +163,7 @@ export function Stage({
             </div>
           ))}
           <div
+            role="listitem"
             className="stage-face stage-you"
             data-drawing={drawing}
             data-drew={lesson.slices.includes("you")}

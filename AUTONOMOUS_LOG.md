@@ -303,6 +303,10 @@ Chrome's and Safari's engines had been tried, Firefox never. A current Firefox (
 
 **Checked.** Website suites 245 passed, with two new tests, and screenshots of ten views at 2560, 1920 and 844 x 390.
 
+### Round 22 (2026-12-23): the site as a screen reader speaks it
+
+Five pages read as spoken text, line by line. The order, headings, forms and boards make sense. Two gaps: the sample call never said that it is a sample (only a line under the headline did, far from "Leave"), and its people were one run of names. The stage now has a name for each step ("Sample call to try"), and the people are a list. 177 tests passed.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23
