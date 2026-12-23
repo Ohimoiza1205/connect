@@ -9,6 +9,7 @@ import { Notice } from "@/components/site/page";
 import { buttonVariants } from "@/components/ui/button";
 import { mediaEnv, serverEnv } from "@/lib/env";
 import { linkPreview } from "@/lib/link-preview";
+import { inviteOnly } from "@/server/admission";
 import { meetingByCode, routeForPage } from "@/server/calls/attendees";
 import { whoIsHere } from "@/server/calls/presence";
 import { db } from "@/server/db";
@@ -104,6 +105,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
             when={when}
             isHost={user?.id === m.hostId}
             isGuest={!user}
+            inviteOnly={!user && (await inviteOnly())}
             userId={user?.id ?? null}
             meetingId={m.id}
             classroom={myClass}

@@ -451,13 +451,14 @@ The owner chose to see a hosting plan before anything goes live.
 - Tests: `e2e/parent.spec.ts`, more in `accounts`, `restore`, `a11y`.
 - Open: D-OPEN-21.
 
-## 2026-12-23: Website, rounds 25 to 29
+## 2026-12-23: Website, rounds 25 to 30
 
 - Features: teachers' marks in the classroom sample, and Sam draws back on the whiteboard sample (`src/components/site/draws-back.ts`).
 - `/practice`: a practice call made for one person, inside a link (`src/lib/practice-link.ts`, `src/components/site/practice-for.tsx`).
 - `src/lib/link-code.ts` reads the part of a link after the # for `/practice` and `/draw`.
 - `/accessibility` is a call to use in three ways (`src/components/site/heard-call.tsx`). Its words are those of `components/call/in-call.tsx`.
 - Twelve defects of the newest parts fixed (round 27), ten more in round 28.
+- Round 30: two fresh reviews of every page. The pinned board on phones, typing on `/practice`, the staff view on Security, `skip-link.tsx`, text at 200% on a 320 px phone (`e2e/large-text.spec.ts`).
 - Tests: `e2e/practice.spec.ts`, `src/lib/practice-link.test.ts`, `src/lib/link-code.test.ts`, `draws-back.test.ts`.
 - Open: a try on a real iPhone and Android phone, the main button before opening.
 
@@ -506,3 +507,10 @@ The owner chose to see a hosting plan before anything goes live.
 - Whiteboards with several pages open on the first one and have page buttons. Teachers mark them at full width.
 - Earlier versions are shown before they are restored. Fixed: a restore went ahead when the current whiteboard could not be saved.
 - No migration.
+
+## 2026-12-23: Round 16, a private test by invitation (D-072)
+
+- Admin, Who can join: open to everyone, or only people who were invited there or by a member by email. `src/server/admission.ts`, `src/server/admin/joining.ts`.
+- A restore puts people who joined since the backup back on the list. Two clean-ups at once no longer report a failure.
+- Migration `20261223270000_by_invitation` (`signup_invite`).
+- Tests: `e2e/joining.spec.ts`, more in `e2e/restore.spec.ts`, `src/lib/addresses.test.ts`.

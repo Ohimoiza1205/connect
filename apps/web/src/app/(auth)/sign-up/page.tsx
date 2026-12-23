@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { SignInFlow } from "@/components/auth/sign-in-flow";
 import { serverEnv } from "@/lib/env";
 import { safeNext } from "@/lib/safe-next";
+import { inviteOnly } from "@/server/admission";
 import { brakeOn } from "@/server/brakes";
 import { getSession } from "@/server/session";
 
@@ -14,7 +15,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
   const next = safeNext(typeof params.next === "string" ? params.next : null);
   if (await getSession()) redirect(`/continue?next=${encodeURIComponent(next)}`);
   const env = serverEnv();
-  const paused = await brakeOn("signups");
+  const [paused, invited] = await Promise.all([brakeOn("signups"), inviteOnly()]);
   return (
     <>
       {paused ? (
@@ -23,7 +24,9 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
         </p>
       ) : null}
       <p className="mb-6 text-sm text-text-2">
-        Connect is still in testing and not open to the public yet.{" "}
+        {invited && !paused
+          ? "Connect is by invitation for now, and free. "
+          : "Connect is still in testing and not open to the public yet. "}
         <Link href="/about" className="font-medium text-accent underline underline-offset-3">
           Where we are
         </Link>
@@ -32,6 +35,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
         mode="sign-up"
         googleEnabled={Boolean(env.GOOGLE_CLIENT_ID)}
         next={next}
+        invited={invited}
         toMeet={params.for === "meeting"}
         problem={typeof params.error === "string" ? params.error : undefined}
       />

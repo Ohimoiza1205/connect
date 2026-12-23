@@ -185,6 +185,15 @@ test("owner draws, shares a link, a second person draws live, and access can be 
   await guest.page.reload();
   await expect(guest.page.getByRole("heading", { name: "Board not found" })).toBeVisible();
 
+  // Deleting asks first, and the safe answer has the focus.
+  await owner.page.getByRole("button", { name: "Close", exact: true }).click();
+  await owner.page.getByRole("button", { name: "More", exact: true }).click();
+  await owner.page.getByRole("button", { name: "Delete whiteboard" }).click();
+  await expect(owner.page.getByRole("button", { name: "Keep it" })).toBeFocused();
+  await owner.page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(owner.page).toHaveURL(/\/boards$/);
+  await expect(owner.page.getByRole("link", { name: "Fractions lesson" })).toHaveCount(0);
+
   // Everything came from our own site.
   expect(problems).toEqual([]);
   await owner.ctx.close();

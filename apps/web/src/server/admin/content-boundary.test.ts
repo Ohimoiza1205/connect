@@ -26,6 +26,8 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   FeatureFlag: "metadata",
   FeatureFlagChange: "metadata",
   Brake: "metadata",
+  // Typed in by the owner themselves, about people who have no account.
+  SignupInvite: "metadata",
   // Meeting titles and invite lists are people's own content: Admin never reads them.
   Meeting: "content",
   MeetingInvite: "content",

@@ -191,7 +191,9 @@ test("everything comes back from a backup, and what was erased stays erased", as
         stays,
         paused,
       ]);
-      await db.query(`INSERT INTO brake (key, "on") VALUES ('guests', true)`);
+      await db.query(
+        `INSERT INTO brake (key, "on") VALUES ('guests', true), ('invite_only', true)`,
+      );
       await db.query(`UPDATE staff_member SET "removedAt" = now() WHERE id = 'helper'`);
       await db.query(`INSERT INTO reminder_sent (key) VALUES ('told-already')`);
       await db.query(
@@ -220,6 +222,7 @@ test("everything comes back from a backup, and what was erased stays erased", as
       await db.end();
       const switched = restore("switch");
       expect(switched).toContain("1 people are back who were gone without having been erased");
+      expect(switched).toContain("1 people joined after the backup");
       expect(switched).toContain("done.");
       await start();
 
@@ -237,6 +240,8 @@ test("everything comes back from a backup, and what was erased stays erased", as
         expect(await ids(`SELECT id FROM email_job WHERE state = 'queued'`)).toEqual([
           "still-waiting",
         ]);
+        // They can make their account again although it is by invitation.
+        expect(await ids(`SELECT email AS id FROM signup_invite`)).toEqual([`${late}@example.com`]);
         expect(await ids(`SELECT id FROM session WHERE id = '${signedOut}'`)).toEqual([]);
         expect(await ids(`SELECT id FROM session WHERE id = '${stays}'`)).toEqual([stays]);
         expect(await ids(`SELECT id FROM "user" WHERE status <> 'active'`)).toEqual(
@@ -254,7 +259,10 @@ test("everything comes back from a backup, and what was erased stays erased", as
         expect(await ids(`SELECT "userId" AS id FROM class_removal`)).toEqual([signedOut]);
         expect(await ids(`SELECT code AS id FROM classroom`)).toEqual(["newcode"]);
         expect(await ids(`SELECT "blockerId" AS id FROM user_block`)).toEqual([stays]);
-        expect(await ids(`SELECT key AS id FROM brake WHERE "on"`)).toEqual(["guests"]);
+        expect(await ids(`SELECT key AS id FROM brake WHERE "on"`)).toEqual([
+          "guests",
+          "invite_only",
+        ]);
         expect(await ids(`SELECT id FROM staff_member WHERE "removedAt" IS NOT NULL`)).toEqual([
           "helper",
         ]);

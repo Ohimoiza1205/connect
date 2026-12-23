@@ -73,7 +73,7 @@ test("an answer survives Back, a second window, no connection and signing out", 
   await student.context().setOffline(true);
   await answer(student).fill("It turned blue, then green. Twice.");
   await student.getByRole("button", { name: "Turn in" }).click();
-  await expect(student.getByText(/did not get through/)).toBeVisible();
+  await expect(student.getByText(/could not tell if that arrived/)).toBeVisible();
   await expect(answer(student)).toHaveValue("It turned blue, then green. Twice.");
   await student.context().setOffline(false);
   await saved(student);

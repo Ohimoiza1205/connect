@@ -80,7 +80,9 @@ test("skip link moves focus to the main content", async ({ page }) => {
   const skip = page.getByRole("link", { name: "Skip to content" });
   await expect(skip).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/#main$/);
+  await expect(page.locator("#main")).toBeFocused();
+  // The address stays: on some pages it carries somebody's drawing.
+  await expect(page).toHaveURL(/\/features$/);
 });
 
 test("status page runs live checks", async ({ page }) => {
@@ -297,7 +299,7 @@ test("a sentence on Features becomes a to-do for the right person", async ({ pag
   // One example is already there, so the first press is Add.
   await expect(field).toHaveValue("Sam will bring the cake by Friday");
   await field.focus();
-  await expect(demo.getByText("To-do for Sam, by")).toBeVisible();
+  await expect(demo.getByText("Will go to Sam, by")).toBeVisible();
   await field.press("Enter");
   await expect(demo.getByRole("list", { name: "Sam's to-dos" })).toContainText("Bring the cake");
   await field.fill("I'll call the school tomorrow");

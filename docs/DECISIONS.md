@@ -850,7 +850,7 @@ Date: 2026-12-23. Status: accepted (technical).
 
 **Not done.** Several accounts together can still use up a day; making accounts can be paused in Admin. A cap on the video minutes of one host. A real teacher with three lessons a day would hit any number that also stops an attacker, so this stays an alert (D-068), the pause for guests and ending a live call in Admin.
 
-### D-071: Worksheets people write on, and nothing lost to a bad connection
+## D-071: Worksheets people write on, and nothing lost to a bad connection
 
 **Status:** accepted, 2026-12-23 (round 11 of the app, decided without the owner present; the debate is in `AUTONOMOUS_LOG.md`)
 
@@ -870,7 +870,24 @@ Date: 2026-12-23. Status: accepted (technical).
 
 **Known limits.** Order is the order of the board, so a line that was corrected later comes later. Steps are guessed from where the writing stands. A whiteboard with several pages still opens on the first page and has no page arrows, and marks on such a board are made on one picture of it.
 
-### D-073: Whiteboards with several pages, and looking before restoring
+## D-072: A private test by invitation
+
+Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when to use it.
+
+**Context.** The roadmap has an invite-only beta in Phase 19. Until now anyone who found the address could make an account, or, with the pause, nobody. Every new tester would have opened the door for everyone.
+
+**Decision.** Admin, "Who can join": anyone, or only invited people. Invited are addresses on a list there (with an email if the owner wants), and addresses that a member invited by email to a class, or to a meeting (until a week after it, because guests are offered an account when they leave). Class codes and links do not count, because they are passed on and never end. People who have an account are never asked, and guests join meetings as before. The pause for new accounts wins over it.
+
+- It is asked in `src/server/admission.ts`, called where an account is made (`auth.ts`), after the emailed code was right. So it covers Google too, and nobody can find out whether someone else was invited.
+- The list holds an address until its account is finished, or 60 days. Not until the code is accepted: a slip in the birth year would use the invitation up. Gmail addresses match with or without dots.
+- After a restore, people who joined since the backup go back on the list, or nobody of them could come back. Staff actions are in the audit log without addresses.
+- It starts switched off. `docs/GO_LIVE.md` switches it on before the address is given to anyone.
+
+**What it is not.** A wall. One member can let a second address of their own in by inviting it. It keeps a small test small; the pause is for abuse.
+
+**Turned down.** Letting a class code admit people (a teacher would like it, and it would be on the internet within a week). Starting switched on (somebody who installs Connect would meet a closed door before they have an Admin account, and every test would start by opening it).
+
+## D-073: Whiteboards with several pages, and looking before restoring
 
 **Status:** accepted, 2026-12-23 (round 12 of the app, decided without the owner present)
 

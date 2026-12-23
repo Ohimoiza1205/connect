@@ -192,7 +192,7 @@ export function AccountMenu({
   );
 }
 
-const menuItem =
+export const menuItem =
   "flex h-11 w-full items-center gap-3 rounded-md px-3 text-left text-base font-medium text-text hover:bg-surface focus-visible:bg-surface";
 
 export function MenuLink({ href, label, icon }: Place) {

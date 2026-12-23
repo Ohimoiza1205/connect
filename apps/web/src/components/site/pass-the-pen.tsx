@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { decodePass, type Passed, type PassStroke } from "@/lib/pass-drawing";
-import { followLinkCode } from "@/lib/link-code";
+import { followLinkCode, START_AGAIN } from "@/lib/link-code";
 import { cn } from "@/lib/cn";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { Drawing } from "./lesson/drawing";
@@ -267,7 +267,7 @@ export function PassThePen() {
                 className="site-link"
                 onClick={() => {
                   window.history.pushState(null, "", "/draw");
-                  window.dispatchEvent(new HashChangeEvent("hashchange"));
+                  window.dispatchEvent(new Event(START_AGAIN));
                 }}
               >
                 Start a new one

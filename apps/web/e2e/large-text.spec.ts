@@ -125,3 +125,27 @@ test("a phone held sideways shows what a page is about and what to do", async ({
   const board = await page.locator(".keepsake-board").boundingBox();
   expect(board!.height).toBeLessThan(390 - 60);
 });
+
+// The smallest phones with the largest text: samples stack instead of running off the side.
+test("nothing runs off a very small phone with text at 200%", async ({ baseURL }, info) => {
+  test.skip(info.project.name !== "phone", "one size of screen, whatever the project");
+  const { executablePath } = info.project.use.launchOptions ?? {};
+  const browser = await chromium.launch({
+    executablePath,
+    args: ["--blink-settings=defaultFontSize=32"],
+  });
+  const page = await browser.newPage({ baseURL, viewport: { width: 320, height: 640 } });
+  for (const path of pages) {
+    await page.goto(path);
+    const over = await page.evaluate(() =>
+      [...document.querySelectorAll("main *, header *, footer *")]
+        .filter((el) => {
+          const box = el.getBoundingClientRect();
+          return box.width > 1 && box.right > window.innerWidth + 1 && !el.closest("svg, .sr-only");
+        })
+        .map((el) => `${el.tagName} ${el.className} ${el.textContent!.slice(0, 30)}`),
+    );
+    expect(over, path).toEqual([]);
+  }
+  await browser.close();
+});

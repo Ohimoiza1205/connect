@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { notifyNewSignup } from "@/server/admin/notify";
 import { z } from "zod";
 import { ADULT_AGE, ageFromMonthYear, ageOutcome, todayUtc } from "@/server/age";
+import { invitationUsed } from "@/server/admission";
 import { audit } from "@/server/audit";
 import { recordSignupConsent } from "@/server/consent";
 import { normaliseEmail } from "@/server/crypto";
@@ -124,6 +125,7 @@ export async function completeOnboarding(input: {
     };
   }
   await recordSignupConsent(session.user.id);
+  await invitationUsed(session.user.email).catch(() => undefined);
   await audit("onboarding_completed", { actorId: session.user.id, headers: await headers() });
   // Not awaited: staff notification emails must not slow down sign-up. About a child, staff hear
   // only once a parent has said yes.

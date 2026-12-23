@@ -1,4 +1,5 @@
 import "server-only";
+import { inviteOnly } from "../admission";
 import { listBrakes } from "../brakes";
 import { db } from "../db";
 import { liveMeetings } from "../ops/operations";
@@ -105,6 +106,18 @@ export async function today(staff: { id: string; role: string }, now = new Date(
           ? { href: downloadsOf(a), label: "See who" }
           : (known?.link ?? { href: "/admin/operations", label: "Open Operations" }),
       alertId: can("resolve_alerts") && !clearsItself(a.key) ? a.id : undefined,
+    });
+  }
+  const invited =
+    can("admit_people") && !(await inviteOnly()) ? await db().signupInvite.count() : 0;
+  if (invited > 0) {
+    items.push({
+      key: "open-door",
+      urgent: false,
+      title: "Anyone can make an account, not only the people you invited",
+      advice: `${invited === 1 ? "1 person is" : `${invited} people are`} on your list. For a private test, let only invited people in. If Connect is meant to be open, clear the list.`,
+      since: null,
+      link: { href: "/admin/joining", label: "Who can join" },
     });
   }
   items.sort((a, b) => Number(b.urgent) - Number(a.urgent));

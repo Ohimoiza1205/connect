@@ -3,10 +3,12 @@ import { VersionView } from "./version-view";
 import { leftBoard } from "./fresh-pictures";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useCallback, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { AppIcon } from "@/components/app/icons";
-import { Menu, MenuButton } from "@/components/app/nav";
+import { Menu, MenuButton, menuItem } from "@/components/app/nav";
 import { Avatar } from "@/components/app/avatar";
+import { cn } from "@/lib/cn";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   deleteBoardAction,
@@ -182,13 +184,6 @@ export function BoardPage(props: BoardPageProps) {
     router.refresh();
   }
 
-  function deleteBoard() {
-    const sure = window.confirm(
-      "Delete this whiteboard for everyone? Its versions are deleted too. This cannot be undone.",
-    );
-    if (sure) startTransition(() => deleteBoardAction(props.boardId));
-  }
-
   const download = (kind: "png" | "svg") => {
     if (handle.current) void exportBoard(handle.current.api, props.title, kind);
   };
@@ -278,9 +273,15 @@ export function BoardPage(props: BoardPageProps) {
               </MenuButton>
             )}
             {props.sharing && !props.locked ? (
-              <MenuButton onClick={deleteBoard}>
-                <span className="text-danger">Delete whiteboard</span>
-              </MenuButton>
+              <ConfirmDelete
+                action={() => deleteBoardAction(props.boardId)}
+                label="Delete whiteboard"
+                question="Delete this whiteboard for everyone?"
+                detail="Its earlier versions are deleted too. This cannot be undone."
+                className={cn(menuItem, "whitespace-nowrap text-danger")}
+              >
+                Delete whiteboard
+              </ConfirmDelete>
             ) : null}
           </Menu>
         ) : null}

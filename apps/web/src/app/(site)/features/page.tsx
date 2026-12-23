@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 const demos: Record<string, ReactNode> = {
   meet: (
-    <div className="grid gap-x-6 gap-y-12 md:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-12 md:grid-cols-2">
       <CaptionsDemo />
       <RoomsDemo />
       <div className="md:col-span-2">
@@ -75,7 +75,7 @@ export default function FeaturesPage() {
         <h2 id="everything-title" className="site-h2">
           The whole list.
         </h2>
-        <div className="mt-10 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
           {productAreas.map((area) => (
             <div key={area.id} className="border-t border-border pt-5">
               <h3 className="text-xl font-semibold tracking-tight">{area.name}</h3>

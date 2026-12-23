@@ -197,8 +197,8 @@ test("leaving a class ends access to its meeting at once", async ({ browser }) =
   // Leaves the class: no place in the meeting is left behind to come back to.
   await s.page.goto(`/classes/${classId}`);
   await s.page.goto(`/classes/${classId}/people`);
-  s.page.on("dialog", (d) => void d.accept());
-  await s.page.getByRole("button", { name: /Leave/ }).first().click();
+  await s.page.getByRole("button", { name: "Leave this class" }).click();
+  await s.page.getByRole("button", { name: "Leave", exact: true }).click();
   await expect(s.page).toHaveURL(/\/classes$/);
   const [left] = await sql<{ n: string }>(
     `SELECT count(*) AS n FROM meeting_attendee a JOIN "user" u ON u.id = a."userId"

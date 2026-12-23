@@ -15,6 +15,7 @@ import {
 import { classForMember, people } from "@/server/classes/service";
 import { longDate } from "@/lib/relative-time";
 import { canInClass, type ClassRole } from "@/server/policy";
+import { inviteOnly } from "@/server/admission";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Class people" };
@@ -39,7 +40,10 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
   });
   const canInvite = canInClass(ctx(), "invite_member").allowed;
   const canLeave = canInClass(ctx(), "leave").allowed;
-  const { members, invites, removedAt } = await people(c.id);
+  const [{ members, invites, removedAt }, byInvitation] = await Promise.all([
+    people(c.id),
+    canInvite ? inviteOnly() : false,
+  ]);
   const active = members.filter((m) => m.state === "active");
   const teachers = active.filter((m) => m.role !== "student");
   const students = active.filter((m) => m.role === "student");
@@ -144,6 +148,12 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
           <h2 id="invite-h" className="text-lg font-semibold tracking-tight">
             Invite
           </h2>
+          {byInvitation ? (
+            <p className="max-w-prose text-text-2">
+              Connect is by invitation for now. Someone who has no account yet can only make one
+              when you invite them here by email. The class code is for people who have an account.
+            </p>
+          ) : null}
           <InviteForm action={inviteAction.bind(null, c.id)} canInviteTeachers />
           {invites.length > 0 ? (
             <div>

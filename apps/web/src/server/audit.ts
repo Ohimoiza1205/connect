@@ -46,6 +46,10 @@ export type AuditAction =
   // Written by earlier versions; kept so old entries still read well.
   | "admin_flag_changed"
   | "admin_brake_on"
+  | "admin_joining_invited"
+  | "admin_joining_open"
+  | "admin_people_invited"
+  | "admin_person_uninvited"
   | "admin_brake_off"
   | "admin_decided_reports"
   | "admin_reopened_reports"
