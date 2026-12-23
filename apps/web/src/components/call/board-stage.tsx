@@ -8,6 +8,7 @@ import {
   type WhiteboardHandle,
 } from "@/components/board/types";
 import { firstName } from "@/lib/names";
+import { BringBoard } from "@/components/board/bring-board";
 import { cn } from "@/lib/cn";
 import { Whiteboard } from "@/components/board/whiteboard";
 
@@ -19,6 +20,8 @@ import { Whiteboard } from "@/components/board/whiteboard";
 export function BoardStage(props: {
   code: string;
   userName: string;
+  /** Guests have no whiteboards of their own to bring. */
+  signedIn: boolean;
   onClose: () => void;
   /** Tells the call whether everyone draws or only the hosts. */
   onEveryoneDraws: (value: boolean) => void;
@@ -151,6 +154,14 @@ export function BoardStage(props: {
               >
                 Import PDF or image
               </button>
+              {props.signedIn ? (
+                <BringBoard
+                  board={() => handle.current}
+                  onOpen={() => setOptions(false)}
+                  onSay={setNote}
+                  className="h-11 rounded-md border border-border-strong px-3 hover:bg-surface"
+                />
+              ) : null}
             </>
           ) : null}
         </div>

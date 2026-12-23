@@ -8,7 +8,8 @@ import { AddMaterial } from "@/components/classes/material-forms";
 import { ReadWork } from "@/components/classes/marked-work";
 import { countNotes, notesOf } from "@/lib/marks";
 import { pieceOf } from "@/lib/piece";
-import { PrivateComments, WorkItems } from "@/components/classes/work-items";
+import { WriteOnCopy } from "@/components/classes/write-on-copy";
+import { PrivateComments, WorkItems, type WorkItem } from "@/components/classes/work-items";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   addAttachmentBoardAction,
@@ -24,6 +25,7 @@ import {
   removeWorkItemAction,
   turnInAction,
   unsubmitAction,
+  writeOnCopyAction,
 } from "@/server/actions/assignments";
 import { dueText, gradeText, statusTone, whenText } from "@/server/assignments/format";
 import {
@@ -43,7 +45,7 @@ import {
   submissionsForTeacher,
 } from "@/server/assignments/service";
 import { returnedMarks } from "@/server/assignments/marks";
-import { copyableBoards } from "@/server/boards/service";
+import { copyableBoards, worksheetCopyId } from "@/server/boards/service";
 import { ALLOWED_TEXT, MAX_FILE_BYTES } from "@/server/classes/files";
 import { classForMember } from "@/server/classes/service";
 import { db } from "@/server/db";
@@ -71,7 +73,7 @@ export default async function AssignmentPage({
   const now = new Date();
   const files = await attachments(a.id);
 
-  const intro = (
+  const intro = (extra?: (item: WorkItem) => React.ReactNode) => (
     <section aria-labelledby="a-h" className="space-y-4">
       <div>
         <h2 id="a-h" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
@@ -98,7 +100,8 @@ export default async function AssignmentPage({
       <WorkItems
         items={files}
         label="Attached to this assignment"
-        boardNote={teacher ? undefined : "view only"}
+        boardNote={teacher || extra ? undefined : "view only"}
+        extra={extra}
         remove={
           teacher && !archived
             ? (itemId) => removeAttachmentAction.bind(null, c.id, a.id, itemId)
@@ -112,7 +115,7 @@ export default async function AssignmentPage({
       {a.publishedAt || archived ? null : (
         <AssignForm action={assignAction.bind(null, c.id, a.id)} />
       )}
-      {intro}
+      {intro()}
       <TeacherView classId={c.id} assignment={a} archived={archived} userId={user.id} />
     </div>
   ) : (
@@ -279,7 +282,7 @@ async function StudentView({
   userId: string;
   timeZone: string;
   now: Date;
-  intro: React.ReactNode;
+  intro: (extra?: (item: WorkItem) => React.ReactNode) => React.ReactNode;
 }) {
   const s = await submissionFor(a.id, userId);
   const facts = s ? { ...s, state: s.state as SubmissionState } : null;
@@ -296,7 +299,23 @@ async function StudentView({
   const answered = s?.returnedAt || s?.returnedFeedback ? s : back ? s : null;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[auto_1fr]">
-      <div className="min-w-0">{intro}</div>
+      <div className="min-w-0">
+        {intro(
+          canEdit
+            ? (item) =>
+                item.board?.viewersCanExport ? (
+                  <WriteOnCopy
+                    action={writeOnCopyAction.bind(null, classId, a.id, item.board.id)}
+                    title={item.title}
+                    copy={
+                      items.find((i) => i.boardId === worksheetCopyId(a.id, item.board!.id, userId))
+                        ?.boardId ?? null
+                    }
+                  />
+                ) : null
+            : undefined,
+        )}
+      </div>
       <section
         aria-labelledby="yw-h"
         className="space-y-5 border-t border-border-subtle pt-6 lg:col-start-1"

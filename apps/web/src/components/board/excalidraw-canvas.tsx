@@ -15,6 +15,7 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
+import { fixPages, hasFixedPages } from "./pages";
 import { allInView, goTo, lookAt } from "./view";
 
 /** Pointer colours for other people, from the design system's data colours. */
@@ -27,6 +28,8 @@ export interface CanvasProps {
   firstTicket: Extract<Ticket, { kind: "ok" }>;
   userName: string;
   canExport: boolean;
+  /** Emptying the whole board at once is for the person whose board it is. */
+  mayClear: boolean;
   /** Start with the pen also when something is drawn already (in a call). */
   penReady?: boolean;
   onStatus: (s: SyncStatus) => void;
@@ -42,6 +45,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const binding = useRef<ExcalidrawBinding | null>(null);
+  const [pages, setPages] = useState<"none" | "fixed" | "loose">("none");
   const latest = useRef(props);
   useEffect(() => {
     latest.current = props;
@@ -59,6 +63,9 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     let fitted = false;
     let closed = false;
     let signedOut = false;
+    let refused = false;
+    /** The page is gone, and what was drawn is still on its way (see the end of this effect). */
+    let finish: (() => void) | undefined;
     /** The sync server refused to save a board this big (close code 4413), a moment ago. */
     let full = false;
     let fullAgain: ReturnType<typeof setTimeout> | undefined;
@@ -82,7 +89,9 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
                     ? "saving"
                     : "saved";
       if (s === "saved") unsent = false;
-      latest.current.onStatus(s);
+      if (finish) {
+        if (!unsent) finish();
+      } else latest.current.onStatus(s);
     };
     doc.on("update", (_: Uint8Array, __: unknown, ___: Y.Doc, tr: Y.Transaction) => {
       if (tr.local) unsent = true;
@@ -129,7 +138,9 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
         if (!t || closed || mine !== asking) return new Promise<string>(() => undefined);
         signedOut = false;
         if (t.kind !== "ok" || t.readOnly !== readOnly) {
-          latest.current.onAccessChanged();
+          refused = true;
+          if (finish) finish();
+          else latest.current.onAccessChanged();
           return "";
         }
         return t.token;
@@ -158,6 +169,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           fitted = true;
           // Open on the whole drawing, whatever the size of the screen; never larger than life.
           requestAnimationFrame(() => {
+            if (closed || finish) return;
             const drawn = api.getSceneElements();
             const place = lookAt(drawn, api.getAppState());
             if (place) goTo(api, place);
@@ -227,19 +239,32 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     });
 
     return () => {
-      closed = true;
       clearInterval(watch);
-      window.removeEventListener("beforeunload", onLeaving);
       clearTimeout(follow);
-      clearTimeout(fullAgain);
       yElements.unobserveDeep(onRemote);
       box.removeEventListener("pointerdown", takeOver, true);
       box.removeEventListener("wheel", takeOver, true);
       b.destroy();
       binding.current = null;
       undoManager.destroy();
-      provider.destroy();
-      doc.destroy();
+      const end = () => {
+        if (closed) return;
+        closed = true;
+        clearTimeout(fullAgain);
+        clearTimeout(tooLong);
+        window.removeEventListener("beforeunload", onLeaving);
+        // Not from inside one of its own messages.
+        setTimeout(() => {
+          provider.destroy();
+          doc.destroy();
+        });
+      };
+      // Left the board while something was still on its way, perhaps without a connection: it goes
+      // on being sent for as long as Connect is open in this tab.
+      const tooLong = setTimeout(end, 60 * 60_000);
+      if (!unsent || readOnly || refused) return end();
+      provider.awareness?.setLocalState(null);
+      finish = end;
     };
     // The ticket and role are fixed for this canvas; the parent remounts it when they change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -274,6 +299,14 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
             "data-elements",
             String(elements.filter((e) => !e.isDeleted).length),
           );
+          if (!readOnly && api)
+            setPages(
+              hasFixedPages(api)
+                ? "fixed"
+                : elements.some((e) => e.type === "image" && !e.isDeleted)
+                  ? "loose"
+                  : "none",
+            );
         }}
         aiEnabled={false}
         langCode="en"
@@ -285,7 +318,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
             saveToActiveFile: false,
             export: false,
             saveAsImage: props.canExport,
-            clearCanvas: !readOnly,
+            clearCanvas: props.mayClear && !readOnly,
             toggleTheme: true,
             changeViewBackgroundColor: !readOnly,
           },
@@ -296,7 +329,12 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           {props.canExport ? <MainMenu.DefaultItems.SaveAsImage /> : null}
           <MainMenu.DefaultItems.SearchMenu />
           <MainMenu.DefaultItems.Help />
-          {readOnly ? null : <MainMenu.DefaultItems.ClearCanvas />}
+          {api && pages !== "none" ? (
+            <MainMenu.Item onSelect={() => fixPages(api, pages === "loose")}>
+              {pages === "fixed" ? "Move or remove pages" : "Fix pages in place"}
+            </MainMenu.Item>
+          ) : null}
+          {props.mayClear && !readOnly ? <MainMenu.DefaultItems.ClearCanvas /> : null}
           <MainMenu.Separator />
           <MainMenu.DefaultItems.ToggleTheme />
           {readOnly ? null : <MainMenu.DefaultItems.ChangeCanvasBackground />}

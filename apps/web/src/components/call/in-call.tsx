@@ -126,10 +126,12 @@ export function InCall(props: {
   invited: number;
   /** The class this meeting belongs to, by name. */
   className: string | null;
+  signedIn: boolean;
   /** Kept outside, so going to a breakout room and back does not lose what was written. */
   chat: ChatLine[];
   setChat: React.Dispatch<React.SetStateAction<ChatLine[]>>;
-  onLeave: (reason: LeaveReason) => void;
+  /** `again` when the connection went: how they were in the call, to go back in like that. */
+  onLeave: (reason: LeaveReason, again?: JoinChoices) => void;
   /** Reconnect to another room of this meeting (breakout rooms, HOST-06). */
   onMove: (choices: JoinChoices, arrival: string | null) => void;
 }) {
@@ -230,6 +232,8 @@ export function InCall(props: {
   const opener = useRef<HTMLElement | null>(null);
   const panelRef = useRef(panel);
   const handRef = useRef(false);
+  /** Whether the microphone and camera are on. A call that dropped has forgotten it. */
+  const heardAndSeen = useRef({ micOn: false, camOn: false });
   const onLeave = props.onLeave;
   const onMove = props.onMove;
   useEffect(() => {
@@ -494,7 +498,7 @@ export function InCall(props: {
         else if (reason === DisconnectReason.CLIENT_INITIATED) onLeave("left");
         else {
           if (joined) reportFailure("call_dropped");
-          onLeave("error");
+          onLeave("error", joined ? { ...props.choices, ...heardAndSeen.current } : undefined);
         }
       });
 
@@ -760,6 +764,9 @@ export function InCall(props: {
     .map((p) => ({ id: p.identity, name: p.name ?? "Someone" }));
   const micOn = local.isMicrophoneEnabled;
   const camOn = local.isCameraEnabled;
+  useEffect(() => {
+    heardAndSeen.current = { micOn, camOn };
+  }, [micOn, camOn]);
   const remotes = keepOrder(order, [...room.remoteParticipants.keys()]).flatMap(
     (id) => room.remoteParticipants.get(id) ?? [],
   );
@@ -1331,6 +1338,7 @@ export function InCall(props: {
                 <BoardStage
                   code={props.code}
                   userName={local.name ?? "Guest"}
+                  signedIn={props.signedIn}
                   onClose={toggleBoard}
                   onEveryoneDraws={setEveryoneDraws}
                   drawers={drawers}

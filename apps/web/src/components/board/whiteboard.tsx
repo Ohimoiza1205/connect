@@ -52,6 +52,8 @@ export interface WhiteboardProps {
   userName: string;
   canExport: boolean;
   penReady?: boolean;
+  /** Whose board it is. In a meeting the ticket says who the hosts are. */
+  mine?: boolean;
   onReady?: (h: WhiteboardHandle | null) => void;
   onStatus?: (s: SyncStatus) => void;
   /** Called with the latest ticket, so the page can show "View only" or other changes. */
@@ -131,6 +133,7 @@ export function Whiteboard(props: WhiteboardProps) {
       userName={props.userName}
       canExport={props.canExport}
       penReady={props.penReady}
+      mayClear={props.mine ?? ticket.isHost ?? false}
       onStatus={(s) => props.onStatus?.(s)}
       onAccessChanged={onAccessChanged}
       onReady={(h) => props.onReady?.(h)}

@@ -59,6 +59,8 @@ export function MeetingForm({
   });
   const [lobby, setLobby] = useState(values.lobby);
   const form = useRef<HTMLFormElement>(null);
+  /** Saved again after a lost answer, it is still one meeting (server/once.ts). */
+  const once = useRef<string | null>(null);
   // Something to correct: go to it, rather than leave the person at the button.
   useEffect(() => {
     if (state.error) form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
@@ -91,6 +93,8 @@ export function MeetingForm({
         e.preventDefault();
         if (pending) return;
         const data = new FormData(e.currentTarget);
+        once.current ??= crypto.randomUUID();
+        data.set("once", once.current);
         startTransition(() => action(data));
       }}
     >

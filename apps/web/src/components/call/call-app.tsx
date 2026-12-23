@@ -23,7 +23,15 @@ type Phase =
   | { kind: "prejoin" }
   | { kind: "waiting"; choices: JoinChoices; tick: number; hostHere: boolean }
   | { kind: "call"; admitted: Admitted; choices: JoinChoices; arrival: string | null }
-  | { kind: "done"; message: string; rejoin: boolean; inside: boolean; lost?: boolean };
+  | {
+      kind: "done";
+      message: string;
+      rejoin: boolean;
+      inside: boolean;
+      lost?: boolean;
+      /** The connection went: they are brought back like this when it returns. */
+      again?: JoinChoices;
+    };
 
 type EnterReply =
   | ({ kind: "admitted" } & Admitted)
@@ -116,6 +124,14 @@ export function CallApp(props: {
   const [opening, setOpening] = useState(intent !== null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  /** When this page went back into the call by itself. */
+  const returns = useRef<number[]>([]);
+  /** Not again and again: a call that keeps breaking off waits for a press. */
+  const mayReturn = (choices: JoinChoices | undefined) =>
+    choices !== undefined &&
+    !props.other &&
+    returns.current.filter((t) => Date.now() - t < 3 * 60_000).length < 3;
+
   const gone = useRef(false);
   useEffect(() => {
     gone.current = false;
@@ -198,6 +214,29 @@ export function CallApp(props: {
     return () => clearTimeout(timer.current);
   }, [waitingTick, waitingChoices, enter]);
 
+  // Dropped: back in by itself, for as long as somebody can be expected to still want that.
+  const back = phase.kind === "done" ? phase.again : undefined;
+  useEffect(() => {
+    if (!back) return;
+    let soon: ReturnType<typeof setTimeout> | undefined;
+    const go = () => {
+      clearTimeout(soon);
+      returns.current.push(Date.now());
+      soon = setTimeout(() => void enter(back, null, 15), 1500);
+    };
+    if (navigator.onLine) go();
+    else window.addEventListener("online", go, { once: true });
+    const tooLate = setTimeout(() => {
+      window.removeEventListener("online", go);
+      setPhase((p) => (p.kind === "done" ? { ...p, again: undefined } : p));
+    }, 5 * 60_000);
+    return () => {
+      clearTimeout(soon);
+      clearTimeout(tooLate);
+      window.removeEventListener("online", go);
+    };
+  }, [back, enter]);
+
   if (phase.kind === "call") {
     return (
       <InCall
@@ -217,8 +256,9 @@ export function CallApp(props: {
         setChat={setChat}
         invited={props.invited}
         className={props.classroom?.name ?? null}
+        signedIn={!props.isGuest}
         onMove={(choices, arrival) => void enter(choices, arrival, 30)}
-        onLeave={(reason) => {
+        onLeave={(reason, again) => {
           leaveCallHistory();
           // Signing out this device from another one also ends the call here (D-063).
           if (reason === "removed" && !props.isGuest) {
@@ -244,6 +284,7 @@ export function CallApp(props: {
             rejoin: reason === "left" || reason === "error",
             inside: reason !== "removed",
             lost: reason === "error",
+            again: mayReturn(again) ? again : undefined,
           });
         }}
       />
@@ -283,6 +324,9 @@ export function CallApp(props: {
           >
             {phase.message}
           </h1>
+          <p role="status" className="mt-3 text-lg text-text-2 empty:hidden">
+            {phase.again ? "We bring you back in as soon as the connection returns." : ""}
+          </p>
           <div className="mt-7 flex flex-wrap gap-3">
             {phase.rejoin ? (
               <Button size="lg" onClick={() => setPhase({ kind: "prejoin" })}>

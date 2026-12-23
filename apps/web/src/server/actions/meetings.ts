@@ -1,4 +1,5 @@
 "use server";
+import { onceId } from "../once";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -186,6 +187,18 @@ export async function saveMeeting(
       v.id || undefined,
     ),
   };
+  // Sent again because the first answer got lost: it is there, and everyone was invited.
+  const newId = onceId(
+    "meeting",
+    user.id,
+    formData.get("once"),
+    JSON.stringify({ ...input, passcode: Boolean(passcode) }),
+  );
+  if (
+    !v.id &&
+    (await db().meeting.findFirst({ where: { id: newId, hostId: user.id }, select: { id: true } }))
+  )
+    redirect(`/meetings/${newId}`);
   if (!(await consume(`save-meeting:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) {
     return { error: SLOW_DOWN };
   }
@@ -218,7 +231,7 @@ export async function saveMeeting(
   let id: string;
   let told: Told;
   try {
-    const saved = await saveScheduledMeeting(user, input, v.id || undefined);
+    const saved = await saveScheduledMeeting(user, input, v.id || undefined, newId);
     id = saved.meeting.id;
     told = saved.told;
   } catch (error) {

@@ -17,6 +17,15 @@ export const FormAnswer = createContext<unknown>(null);
 const isRadio = (f: Field) => f instanceof HTMLInputElement && f.type === "radio";
 const isBox = (f: Field) => f instanceof HTMLInputElement && f.type === "checkbox";
 
+const SEEN = "connectSeen";
+/** Whether this step of the way back was here before: a reload, or Back. */
+function seenBefore() {
+  const state = window.history.state as Record<string, unknown> | null;
+  if (state?.[SEEN]) return true;
+  window.history.replaceState({ ...state, [SEEN]: true }, "");
+  return false;
+}
+
 /** Only what a person writes or chooses. Files and passcodes are never kept. */
 const fieldsOf = (form: HTMLFormElement) =>
   [...form.elements].filter(
@@ -104,6 +113,7 @@ export function KeepForm({
     const form = mark.current?.closest("form");
     if (!form) return;
     let changed = false;
+    const seen = fresh !== "" && seenBefore();
     const keep = () => {
       sent.current = false;
       const values: Values = listsOf(form);
@@ -122,7 +132,8 @@ export function KeepForm({
       if (fresh === "*") return keep();
       const kept = read(key);
       if (!kept) return;
-      const skip = fresh.split(" ");
+      // Changed by hand since it was chosen: then that is what they want.
+      const skip = seen ? [] : fresh.split(" ");
       for (const f of fieldsOf(form)) {
         const v = kept.values[f.name];
         if (v === undefined || Array.isArray(v) || skip.includes(f.name)) continue;

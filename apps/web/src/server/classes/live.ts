@@ -5,9 +5,15 @@ import { notify } from "../notify/service";
 import { consume } from "../rate";
 
 export type LiveClass = { id: string; name: string; code: string };
+/** For our own use: who is there, by their place in the meeting, and since when. */
+export type LiveNow = LiveClass & { ids: string[]; since: number };
 
 /** A person's classes that are meeting at this moment, asked of the media server itself. */
 export async function liveClassesFor(userId: string, now = new Date()): Promise<LiveClass[]> {
+  return (await liveNowFor(userId, now)).map(({ id, name, code }) => ({ id, name, code }));
+}
+
+export async function liveNowFor(userId: string, now = new Date()): Promise<LiveNow[]> {
   const rows = await db().classroom.findMany({
     where: {
       archivedAt: null,
@@ -30,11 +36,19 @@ export async function liveClassesFor(userId: string, now = new Date()): Promise<
       meeting: { select: { id: true, code: true, breakoutCount: true } },
     },
   });
-  const here = await Promise.all(
-    rows.map((c) => whoIsHere(c.meeting!).catch(() => ({ people: 0 }))),
-  );
+  const here = await Promise.all(rows.map((c) => whoIsHere(c.meeting!).catch(() => null)));
   return rows.flatMap((c, i) =>
-    here[i]!.people > 0 ? [{ id: c.id, name: c.name, code: c.meeting!.code }] : [],
+    here[i]?.people
+      ? [
+          {
+            id: c.id,
+            name: c.name,
+            code: c.meeting!.code,
+            ids: here[i].ids,
+            since: here[i].since,
+          },
+        ]
+      : [],
   );
 }
 

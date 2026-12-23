@@ -43,7 +43,11 @@ export function ConfirmDelete({
         title={label}
         aria-haspopup="dialog"
         className={className}
-        onClick={() => ref.current?.showModal()}
+        onClick={() => {
+          ref.current?.showModal();
+          // The safe answer has the focus: a key held down on the bin must not delete anything.
+          ref.current?.querySelector<HTMLElement>("[data-safe]")?.focus();
+        }}
       >
         {children}
       </button>
@@ -112,8 +116,7 @@ function Answers(props: {
       >
         {pending ? props.doing : props.verb}
       </Button>
-      {/* The safe answer has the focus: a key held down on the bin must not delete anything. */}
-      <Button variant="secondary" size="lg" disabled={pending} autoFocus onClick={props.onKeep}>
+      <Button variant="secondary" size="lg" disabled={pending} data-safe onClick={props.onKeep}>
         {props.verb === "Delete" ? "Keep it" : "Not now"}
       </Button>
     </>
