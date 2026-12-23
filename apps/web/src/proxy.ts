@@ -24,6 +24,7 @@ export function proxy(request: NextRequest) {
     process.env.NODE_ENV === "development",
     process.env.LIVEKIT_URL,
     process.env.COLLAB_URL,
+    process.env.APP_URL,
   );
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);

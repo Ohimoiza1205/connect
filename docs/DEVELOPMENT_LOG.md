@@ -162,7 +162,6 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Calls: `src/server/direct-calls`, Call button, incoming call dialog in the app layout, caller status in the call.
 - Tests: `e2e/messages.spec.ts` (notification email and unsubscribe, forged link refused, calendar and feed reset, reminder from the jobs endpoint, messages with a file, outsider gets 404, ringing call declined, report and block) plus a phone accessibility check. Decision D-033. Privacy policy draft 0.10.
 
-
 ## 2026-12-21: Phase 14, advanced meeting controls
 
 - Data: meeting permission columns and breakout state, attendee `breakout` and `talkAllowed` (migration `meeting_controls`).
@@ -209,7 +208,6 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Fixes: class tabs no longer make phones scroll sideways; sign-in returns people to the page they asked for; the readiness check reuses results for 5 seconds.
 - Report in `docs/QUALITY_REPORT.md`. Decision D-039.
 
-
 ## 2026-12-21: Phase 19 prep, hosting plan and deploy setup (D-040)
 
 The owner chose to see a hosting plan before anything goes live.
@@ -239,7 +237,6 @@ The owner chose to see a hosting plan before anything goes live.
 - Drawn faces in the product pictures replaced with the real clips (`shots.tsx`, `auto-video.tsx`).
 - One pause switch for all moving pictures (`lib/site-motion.ts`); reduced motion starts everything still.
 - Tests: `e2e/landing.spec.ts` covers playing and pausing the call, pinning, reduced motion, the demos and the media files; the accessibility sweep passes.
-
 
 ## 2026-12-23: Separate sign-up screen (D-043)
 
@@ -309,3 +306,10 @@ The owner chose to see a hosting plan before anything goes live.
 - Missed calls on Home with a note, "Where you left off" for hosts, emails for changed meeting times, class invitations for 150 people, assignments in the class stream, shorter class pages on phones.
 - No migration.
 - Tests: `e2e/awkward.spec.ts`, and `/api/calls/note` in the access suite.
+
+## 2026-12-23: Restoring, round 6 (D-054)
+
+- `deploy/restore.sh` brings a backup back, keeps decisions made since, and can be undone. Mounted in the backup container.
+- Runbooks: restore rewritten, new sections for a lost server and a lost authenticator. `GO_LIVE.md` step 9: encrypted copies, and a copy of `deploy/.env`.
+- `upgrade-insecure-requests` is not sent when `APP_URL` starts with `http://`: Safari then loaded no styles or scripts on localhost.
+- Test: `e2e/restore.spec.ts`. No migration.

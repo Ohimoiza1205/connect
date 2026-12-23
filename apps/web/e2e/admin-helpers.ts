@@ -74,9 +74,9 @@ export async function joinFromInvite(page: Page, invitePath: string, name: strin
   return auth;
 }
 
-export async function staffSignIn(page: Page, email: string, auth: Authenticator) {
+export async function staffSignIn(page: Page, email: string, auth: Authenticator, base = "") {
   const started = Date.now();
-  await page.goto("/admin/sign-in");
+  await page.goto(`${base}/admin/sign-in`);
   await page.getByLabel("Staff email").fill(email);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Two codes" })).toBeVisible();

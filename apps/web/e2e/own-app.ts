@@ -14,7 +14,13 @@ const WEB = path.join(__dirname, "..");
 export async function withOwnApp(
   request: APIRequestContext,
   port: number,
-  run: (own: { url: string; database: string; db: Client }) => Promise<void>,
+  run: (own: {
+    url: string;
+    database: string;
+    db: Client;
+    stop: () => Promise<void>;
+    start: (secret?: string) => Promise<void>;
+  }) => Promise<void>,
 ) {
   const name = `connect_own_${randomUUID().slice(0, 8)}`;
   const url = new URL(databaseUrl());
@@ -35,24 +41,38 @@ export async function withOwnApp(
   };
   const db = new Client({ connectionString: database });
   let web: ChildProcess | undefined;
-  try {
-    execFileSync("npx", ["prisma", "migrate", "deploy"], { cwd: WEB, env, stdio: "pipe" });
-    await db.connect();
+  const stop = async () => {
+    const running = web;
+    web = undefined;
+    if (!running || running.exitCode !== null) return;
+    const gone = new Promise((done) => running.once("exit", done));
+    running.kill();
+    await gone;
+  };
+  const start = async (secret = env.BETTER_AUTH_SECRET) => {
     web = spawn(
       process.execPath,
       [require.resolve("next/dist/bin/next"), "start", "--port", String(port)],
-      { cwd: WEB, env, stdio: "ignore" },
+      { cwd: WEB, env: { ...env, BETTER_AUTH_SECRET: secret }, stdio: "ignore" },
     );
     await expect
       .poll(async () => (await request.get(`${app}/api/health`).catch(() => null))?.status(), {
         timeout: 30_000,
       })
       .toBe(200);
-    await run({ url: app, database, db });
+  };
+  try {
+    execFileSync("npx", ["prisma", "migrate", "deploy"], { cwd: WEB, env, stdio: "pipe" });
+    await db.connect();
+    await start();
+    await run({ url: app, database, db, stop, start });
   } finally {
-    web?.kill();
+    await stop();
     await db.end().catch(() => undefined);
-    await base.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+    // The others are left by a test of deploy/restore.sh.
+    for (const end of ["", "_loading", "_restored", "_old", "_undone"]) {
+      await base.query(`DROP DATABASE IF EXISTS ${name}${end} WITH (FORCE)`);
+    }
     await base.end();
   }
 }

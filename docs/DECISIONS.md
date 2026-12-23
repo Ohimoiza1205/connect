@@ -529,6 +529,14 @@ Architecture and product decision records. Newest decisions take precedence over
   4. New reports are emailed to Admin owners and administrators: ones to read first at most once an hour, others once a day. The email never says who or what.
 - **Dependencies:** none added.
 
+### D-054 A restore is one script, practised by a test
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Context:** Backups were made and tested, but bringing one back was a page of hand-typed commands. Practising it showed what those commands forgot: accounts erased since the backup came back, a half-loaded backup could have been put in use, and nothing said that `deploy/.env` is in no backup, although the owner's authenticator cannot be read without it.
+- **Decision:** `deploy/restore.sh` (list, load, switch, undo, clean) loads next to the current database and swaps both names at once. Content goes back to the backup; decisions do not: erasures, pauses, parents' answers, sign-outs, blocks, reports, removals, staff, paused features, unsubscribes and the audit log are read from the database that is replaced. A table that cannot be read is named and handled on the safe side (no sessions, no open Admin invitations). `switch --as-is` leaves all of this out, for a restore that must reverse a decision. `e2e/restore.spec.ts` runs the real script on every change. Runbooks cover a lost server (10) and a lost authenticator (11). An authenticator that cannot be read is refused like a wrong code and logged as `authenticator_unreadable`.
+- **Rejected:** Copying whole tables both ways (it would bring back the damage a restore is meant to repair), and point-in-time recovery with archived logs (more to run and to go wrong on one server; worth another look with a hosted database).
+- **Consequence:** A new table that stores a decision about safety or access must be added to `WANTED` in the script. A restore keeps a second copy until `clean`, and needs room for it. Backups that leave the server should be encrypted (rclone `crypt`), which the owner sets up.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

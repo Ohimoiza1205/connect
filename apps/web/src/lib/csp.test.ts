@@ -15,6 +15,13 @@ describe("content security policy", () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
   });
+  it("moves every request to https, except on a server that has none", () => {
+    const upgrades = (url?: string) =>
+      buildCsp("n", false, undefined, undefined, url).includes("upgrade-insecure-requests");
+    expect(upgrades("https://connect.example.com")).toBe(true);
+    expect(upgrades()).toBe(true);
+    expect(upgrades("http://localhost:3100")).toBe(false);
+  });
   it("allows eval only in development", () =>
     expect(buildCsp("n", true)).toContain("'unsafe-eval'"));
 });
