@@ -33,6 +33,8 @@ model User {
   deletionRequestedAt DateTime?
   /// True when staff asked for the deletion: the person cannot cancel it themselves.
   deletionByStaff     Boolean   @default(false)
+  /// When a parent took back their permission (D-066). The account waits, and is erased a week later.
+  guardianWithdrawnAt DateTime?
   /// "Don't show tips again" (D-026).
   tipsOff             Boolean   @default(false)
 
@@ -161,11 +163,34 @@ model GuardianRequest {
   expiresAt     DateTime
   createdAt     DateTime  @default(now())
   decidedAt     DateTime?
-  /// "approved" or "declined"
+  /// "approved", "declined", "not_parent" (the address is not their parent's) or "superseded".
   decision      String?
+  /// The policies and versions the parent agreed to for the child, when they said yes.
+  agreedTo      String?
+  /// When the parent last opened the parent page. The child sees it.
+  seenAt        DateTime?
+  /// Staff closed the parent page for this parent.
+  closedAt      DateTime?
 
   @@index([userId])
+  @@index([guardianEmail])
   @@map("guardian_request")
+}
+
+/// How a parent without an account opens the parent page (D-066): an emailed link, then half an hour.
+model ParentAccess {
+  id        String    @id @default(cuid())
+  /// SHA-256 of the token in the link or in the cookie.
+  tokenHash String    @unique
+  email     String
+  /// "link" or "session"
+  kind      String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email])
+  @@map("parent_access")
 }
 
 /// Security-relevant events (SEC-40). Never holds message content, codes or full IP addresses.

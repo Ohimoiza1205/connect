@@ -15,7 +15,7 @@ Prototype: `design/prototype/signup.html`.
 5. Wrong code: the boxes shake gently, turn red and clear, with "That code isn't right." Resend becomes available after 30 seconds.
 6. Returning user: "Signing you in", the ring closes with a check, and Home fades in with "Good morning, Ohinoyi".
 7. New user: **What should we call you?** Name and date of birth, with the Terms line under Continue (version and timestamp recorded).
-8. Age 13 and over: "Setting up your space", ring closes, Home fades in with their name. Age 12: parent or guardian request, then "Request sent". Under 12: friendly stop, nothing stored.
+8. Age 13 and over: "Setting up your space", ring closes, Home fades in with their name. Age 12: parent or guardian request, then a waiting page that opens Connect by itself when they say yes. The parent can come back at `/parent` with an emailed link and take the permission back (D-066). Under 12: friendly stop, nothing stored.
 
 Success: verified account, consent recorded, signup event recorded for Admin analytics.
 Edge cases: email already registered (do not reveal whether an account exists on the public form; send an email instead), Google account email unverified, verification link expired, disposable email abuse, user under minimum age (stop and explain, store nothing beyond what law requires).

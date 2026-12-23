@@ -41,6 +41,7 @@
 | Files | Uploaded files | Storage | Contract | Until deleted |
 | Support | Tickets, emails | Support | Legitimate interest | 24 months |
 | Abuse reports | Reported content (last 30 messages if the reporter agrees), where the two met, the name a guest used, decisions (D-063) | Safety | Legitimate interest | 24 months |
+| Parent's permission | Parent's email, answer, policy versions agreed to, when they last opened the parent page, whether staff closed it (D-066) | Permission for a 12-year-old | Consent, legal obligation | With the child's account. Links and visits: 30 minutes |
 | Removals from a class | Class, account, date, whether they left by themselves (D-063) | A removed person can only ask to come back; both can still report someone from the class | Legitimate interest | Removed: until the class or account is deleted, or a teacher lets them back in. Left by themselves: 90 days |
 | Blocks | Who blocked whom, when, and the name at that moment (D-063) | Safety | Legitimate interest | Until taken back, or an account is deleted |
 | Analytics | Aggregated usage, signup source | Improve service, operate | Legitimate interest (or consent if cookies used) | Aggregates indefinitely; raw events 13 months |
@@ -77,6 +78,7 @@ The minimum age is **12** (D-012). Users aged 12 are children under COPPA (US), 
 
 - Decide minimum age per region and implement a neutral age gate (no pre-filled values, no hints about the "right" answer).
 - If under-13 (US) users are allowed: COPPA-compliant verifiable parental consent, or a school-consent model under FTC guidance, plus restrictions on data use.
+- Built (D-066): a parent is told what is kept and who sees it, can look at the account's classes, take permission back and have it erased. Not built: a check of who the parent is (D-OPEN-21).
 - If schools adopt Connect: data processing agreements with schools, FERPA-aligned handling, school as controller where appropriate.
 - High-privacy defaults for minors (no public profiles, no DMs with adults outside classes, limited discoverability).
 - Teacher responsibilities clearly stated in terms and help center.

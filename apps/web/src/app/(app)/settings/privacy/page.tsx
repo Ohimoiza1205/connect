@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteAccountForm } from "@/components/app/delete-account-form";
 import { getLegalDoc } from "@/content/legal";
+import { serverEnv } from "@/lib/env";
+import { maskEmail } from "@/lib/mask-email";
 import { longDate } from "@/lib/relative-time";
 import { DELETION_GRACE_DAYS } from "@/server/account";
+import { needsGuardian } from "@/server/age";
 import { unblockAction } from "@/server/actions/messages";
 import { signInAgain } from "@/server/actions/sign-out";
 import { db } from "@/server/db";
@@ -15,15 +18,54 @@ export const metadata: Metadata = { title: "Privacy and data" };
 export default async function PrivacySettingsPage() {
   const session = await requireActiveUser();
   const { user } = session;
-  const [consents, blocked] = await Promise.all([
+  const [consents, blocked, approval, account] = await Promise.all([
     db().policyAcceptance.findMany({
       where: { userId: user.id },
       orderBy: { acceptedAt: "desc" },
     }),
     blockedPeople(user.id),
+    db().guardianRequest.findFirst({
+      where: { userId: user.id, decision: "approved" },
+      orderBy: { decidedAt: "desc" },
+      select: { guardianEmail: true, seenAt: true, closedAt: true },
+    }),
+    db().user.findUnique({ where: { id: user.id }, select: { birthDate: true } }),
   ]);
+  const parent =
+    approval && !approval.closedAt && account?.birthDate && needsGuardian(account.birthDate)
+      ? approval
+      : null;
   return (
     <div className="space-y-10">
+      {parent ? (
+        <section aria-labelledby="parent-h" className="space-y-3">
+          <h2 id="parent-h" className="text-xl font-semibold">
+            What your parent or guardian can see
+          </h2>
+          <p className="text-text-2">
+            {maskEmail(parent.guardianEmail)} said yes to your account. Until you are 13 they can
+            see whether it is on, paused or going to be deleted, your name and email address, your
+            classes and who teaches them. They can also close the account.
+          </p>
+          <p className="text-text-2">
+            They cannot see your messages, calls, meetings, grades, who you talk to, or anyone you
+            block or report. Someone who uses your phone or your email sees what you see.
+          </p>
+          <p className="text-text-2">
+            {parent.seenAt
+              ? `They last looked on ${longDate(parent.seenAt, user.timeZone ?? "UTC")}.`
+              : "They have not looked yet."}
+          </p>
+          <p className="text-text-2">
+            Is this the wrong person, or does it worry you? Write to{" "}
+            <a href={`mailto:${serverEnv().CONTACT_EMAIL}`} className="text-accent underline">
+              {serverEnv().CONTACT_EMAIL}
+            </a>
+            . We can close their page. If you are in danger, call the police or tell an adult you
+            trust.
+          </p>
+        </section>
+      ) : null}
       <section aria-labelledby="download-h" className="space-y-3">
         <h2 id="download-h" className="text-xl font-semibold">
           Download your data

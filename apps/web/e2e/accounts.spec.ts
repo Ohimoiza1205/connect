@@ -144,22 +144,23 @@ test("age 12: a parent approves before the account works", async ({ page, browse
   await expect(page.getByRole("heading", { name: "Let's ask a parent" })).toBeVisible();
   await page.getByLabel("Parent or guardian's email").fill(parent);
   await page.getByRole("button", { name: "Send request" }).click();
-  await expect(page.getByRole("heading", { name: "Request sent" })).toBeVisible();
+  await expect(page).toHaveURL(/\/waiting$/);
+  await expect(page.getByRole("heading", { name: /^Waiting for your parent/ })).toBeVisible();
 
   // Before approval the app is closed to them.
   await page.goto("/home");
   await expect(page).toHaveURL(/\/waiting$/);
 
-  const mail = await latestEmail(parent, /would like to use Connect/);
+  const mail = await latestEmail(parent, /^Your permission is needed on Connect$/);
   const link = /http\S+\/guardian\/\S+/.exec(mail.text)?.[0] ?? "";
   const parentPage = await (await browser.newContext()).newPage();
   await parentPage.goto(link);
   await expect(
-    parentPage.getByRole("heading", { name: "Kemi Ade would like to use Connect" }),
+    parentPage.getByRole("heading", { name: "May Kemi Ade use Connect?" }),
   ).toBeVisible();
-  await parentPage.getByRole("button", { name: "Yes, I approve" }).click();
+  await parentPage.getByRole("button", { name: "Yes, I am their parent or guardian" }).click();
   await expect(
-    parentPage.getByRole("heading", { name: "Thank you, the account is active" }),
+    parentPage.getByRole("heading", { name: "Thank you, your answer is saved" }),
   ).toBeVisible();
 
   // The link cannot be used twice.

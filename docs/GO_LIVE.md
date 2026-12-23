@@ -113,6 +113,8 @@ Practise it once before you invite people: bring back yesterday's backup with `d
 
 ## 11. Invite the beta
 
+**Before anyone aged 12 is invited**, decide D-OPEN-21 with a lawyer. Until then invite people of 13 and over.
+
 Invite people by sharing the address. Keep it to people you know until the lawyer review is done and malware scanning of uploads exists. Ask testers to tell you about anything odd; an in-app feedback button is part of the Phase 19 build.
 
 ## Updating later

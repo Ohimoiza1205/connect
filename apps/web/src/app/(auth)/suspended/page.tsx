@@ -3,7 +3,10 @@ import { redirect } from "next/navigation";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { StepHeading } from "@/components/auth/parts";
 import { serverEnv } from "@/lib/env";
+import { longDate } from "@/lib/relative-time";
 import { DELETION_GRACE_DAYS } from "@/server/account";
+import { db } from "@/server/db";
+import { erasedAfterWithdrawal } from "@/server/guardian";
 import { getSession } from "@/server/session";
 
 export const metadata: Metadata = { title: "Account paused" };
@@ -12,6 +15,10 @@ export default async function SuspendedPage() {
   const session = await getSession();
   if (!session) redirect("/sign-in");
   if (session.user.status !== "suspended") redirect("/continue");
+  const account = await db().user.findUnique({
+    where: { id: session.user.id },
+    select: { guardianWithdrawnAt: true },
+  });
   const contact = serverEnv().CONTACT_EMAIL;
   const asked = session.user.deletionRequestedAt;
   const deletion = asked
@@ -31,7 +38,11 @@ export default async function SuspendedPage() {
             write to us before then.{" "}
           </>
         ) : (
-          "Nothing was deleted. "
+          <>
+            {account?.guardianWithdrawnAt
+              ? `Your parent or guardian also took back their permission, so it is deleted on ${longDate(erasedAfterWithdrawal(account.guardianWithdrawnAt), "UTC")}. `
+              : "Nothing was deleted. "}
+          </>
         )}
         <a href="/api/account/export" className="text-accent underline">
           Download your data

@@ -43,7 +43,7 @@ export const PAGE_WORDS = new Set(
   (
     "about accessibility account admin answer appearance assignments audit boards brakes calendar " +
     "classes classwork contact continue done edit features goodbye grades guardian help home " +
-    "invitation invite join legal live m meetings messages new notes notifications operations people " +
+    "invitation invite join legal live m meetings messages new notes notifications operations parent people " +
     "policy-update privacy profile report reports search security settings sign-in sign-up signups staff status " +
     "students suspended todos too-young unsubscribe usage users versions waiting welcome work"
   ).split(" "),

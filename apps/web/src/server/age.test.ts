@@ -39,6 +39,14 @@ describe("restingStatus", () => {
     expect(restingStatus({ ...child, approvedByGuardian: true }, now)).toBe("active");
   });
 
+  it("keeps a child out whose parent took back permission", () => {
+    const back = { ...child, approvedByGuardian: true, guardianWithdrawnAt: now };
+    expect(restingStatus(back, now)).toBe("pending_guardian");
+    expect(restingStatus({ ...back, birthDate: new Date("2010-01-01") }, now)).toBe(
+      "pending_guardian",
+    );
+  });
+
   it("returns everyone else to active", () => {
     expect(restingStatus({ ...child, birthDate: new Date("1990-01-01") }, now)).toBe("active");
     expect(restingStatus({ ...child, birthDate: null, onboardedAt: null }, now)).toBe("active");

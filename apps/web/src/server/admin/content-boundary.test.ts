@@ -16,6 +16,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   RateLimit: "metadata",
   PolicyAcceptance: "metadata",
   GuardianRequest: "metadata",
+  ParentAccess: "secret", // a way into the parent page
   AuditEvent: "metadata",
   RateBucket: "metadata",
   StaffMember: "metadata",

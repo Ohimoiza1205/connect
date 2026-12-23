@@ -6,11 +6,12 @@ import { accountAction } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { ReasonField, TotpField } from "@/components/admin/fields";
 import { ACTION_LABEL, PageTitle, Section, statusLabel, Table, When } from "@/components/admin/ui";
+import { serverEnv } from "@/lib/env";
 import { deviceName } from "@/lib/device";
 import { getUserDetail, userHistory } from "@/server/admin/queries";
 import { reportsAbout } from "@/server/admin/reports";
 import { requireStaff } from "@/server/admin/staff-auth";
-import { DELETION_GRACE_DAYS } from "@/server/account";
+import { DELETION_GRACE_DAYS, WITHDRAWN_DAYS } from "@/server/account";
 import { lastEmailsTo } from "@/server/email/history";
 import { auditFirst } from "@/server/audit";
 import { canStaff } from "@/server/policy/staff";
@@ -76,6 +77,10 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
   const erased = user.deletionRequestedAt
     ? new Date(user.deletionRequestedAt.getTime() + DELETION_GRACE_DAYS * 86_400_000)
     : null;
+  const approval = user.guardianRequests.find((r) => r.decision === "approved");
+  const answered = user.guardianRequests.some(
+    (r) => r.decision === "approved" || r.decision === "declined",
+  );
   const google = user.accounts.some((a) => a.providerId === "google");
 
   return (
@@ -108,6 +113,16 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
           {statusLabel(user.status, null)}
           {full && user.isMinor ? ", under 18" : ""}
         </Row>
+        {full && user.guardianWithdrawnAt ? (
+          <Row label="Parent">
+            Took back permission. Erased on{" "}
+            <When
+              date={new Date(user.guardianWithdrawnAt.getTime() + WITHDRAWN_DAYS * 86_400_000)}
+              day
+            />{" "}
+            unless they give it again.
+          </Row>
+        ) : null}
         {reports && reports.open + reports.closed > 0 ? (
           <Row label="Reports about them">
             {reports.open > 0 ? (
@@ -173,6 +188,58 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
               </ActionForm>
             </Act>
           ) : null}
+          {can("suspend_account") && full && approval && !user.guardianWithdrawnAt ? (
+            <Act
+              title={approval.closedAt ? "Open the parent page again" : "Close the parent page"}
+              about={
+                approval.closedAt
+                  ? "The parent who approved this account cannot see it now."
+                  : "For a child who is afraid of the parent who approved the account."
+              }
+            >
+              <ActionForm
+                key={approval.closedAt ? "closed" : "open"}
+                action={accountAction}
+                submitLabel={approval.closedAt ? "Open it again" : "Close it"}
+                variant="secondary"
+              >
+                <p className="max-w-prose">
+                  {approval.closedAt
+                    ? "They can see the classes and teachers again, and take their permission back."
+                    : "They can no longer see the classes and teachers, or take their permission back. The account stays on. Ask a lawyer when a parent objects."}
+                </p>
+                <input type="hidden" name="userId" value={user.id} />
+                <input
+                  type="hidden"
+                  name="what"
+                  value={approval.closedAt ? "open_parent" : "close_parent"}
+                />
+                <ReasonField id="reason-parent" />
+              </ActionForm>
+            </Act>
+          ) : null}
+          {can("suspend_account") && full && answered ? (
+            <Act
+              title="Ask for another parent"
+              about="When the wrong person answered, or to stop a deletion that a parent started."
+            >
+              <ActionForm
+                action={accountAction}
+                submitLabel="Ask for another parent"
+                variant="danger"
+              >
+                <p className="max-w-prose">
+                  {user.guardianWithdrawnAt ? "The deletion stops. " : ""}
+                  The account closes now and nothing in it is deleted. The child is asked for the
+                  address of another parent or guardian, who has 30 days to say yes. The first
+                  parent gets no email and cannot be asked again.
+                </p>
+                <input type="hidden" name="userId" value={user.id} />
+                <input type="hidden" name="what" value="replace_parent" />
+                <ReasonField id="reason-replace" />
+              </ActionForm>
+            </Act>
+          ) : null}
           <Act
             title="Answer someone who asks for their data"
             about="They, or a parent, can ask what Connect has. You never need to open it for them."
@@ -190,6 +257,10 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
                 meetings, classes, whiteboards, messages and files. To delete the account, use the
                 same page. Tell us if you would rather have us do it.
               </blockquote>
+              <p>
+                A parent who gave permission for a 12-year-old can use {serverEnv().APP_URL}/parent
+                themselves: it shows them the classes, and closes the account.
+              </p>
               <p className="text-text-2">
                 Deleting comes after downloading: a deletion started here signs them out, and 30
                 days later everything is gone.

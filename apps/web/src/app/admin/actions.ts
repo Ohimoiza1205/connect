@@ -7,6 +7,8 @@ import { accountsEnv } from "@/lib/env";
 import { deviceName } from "@/lib/device";
 import { adminNext } from "@/lib/safe-next";
 import { cutConnections, reactivateUser, suspendUser } from "@/server/account-state";
+import { askAnotherParent } from "@/server/guardian";
+import { lockUser } from "@/server/lock-user";
 import { STAFF_INVITE_HOURS, STAFF_INVITES_ENABLED, TOTP_PURPOSE } from "@/server/admin/constants";
 import {
   confirmWithTotp,
@@ -284,7 +286,14 @@ const reasonSchema = z
   .max(500, "Please keep the reason under 500 characters.");
 
 type AccountAction =
-  "suspend" | "reactivate" | "sign_out" | "mark_for_deletion" | "cancel_deletion";
+  | "suspend"
+  | "reactivate"
+  | "sign_out"
+  | "mark_for_deletion"
+  | "cancel_deletion"
+  | "close_parent"
+  | "open_parent"
+  | "replace_parent";
 
 const ACCOUNT_ACTIONS: Record<
   AccountAction,
@@ -319,6 +328,24 @@ const ACCOUNT_ACTIONS: Record<
     audit: "admin_cancelled_deletion",
     reauth: false,
     done: "The deletion was stopped. They get an email about it.",
+  },
+  close_parent: {
+    permission: "suspend_account",
+    audit: "admin_closed_parent_page",
+    reauth: false,
+    done: "The parent page is closed for this account. Nobody gets an email about it.",
+  },
+  open_parent: {
+    permission: "suspend_account",
+    audit: "admin_opened_parent_page",
+    reauth: false,
+    done: "The parent page is open again for this account.",
+  },
+  replace_parent: {
+    permission: "suspend_account",
+    audit: "admin_replaced_parent",
+    reauth: false,
+    done: "The account waits for another parent or guardian, who has 30 days. The child gets an email.",
   },
 };
 
@@ -373,6 +400,31 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
       await tellAccount(userId, "resumed");
       break;
     }
+    case "close_parent":
+    case "open_parent": {
+      const closing = kind === "close_parent";
+      // Behind the same lock as the parent's own changes, so that only one of them counts.
+      const changed = await prisma.$transaction(async (tx) => {
+        await lockUser(tx, userId);
+        return tx.guardianRequest.updateMany({
+          where: {
+            userId,
+            decision: "approved",
+            closedAt: closing ? null : { not: null },
+            // Once permission is taken back, closing the page would only stop them undoing it.
+            ...(closing ? { user: { guardianWithdrawnAt: null } } : {}),
+          },
+          data: { closedAt: closing ? new Date() : null },
+        });
+      });
+      if (changed.count === 0) return { error: "There is nothing to change here any more." };
+      break;
+    }
+    case "replace_parent":
+      if (!(await askAnotherParent(userId))) {
+        return { error: "There is nothing to change here any more." };
+      }
+      break;
     case "sign_out":
       await prisma.session.deleteMany({ where: { userId } });
       await cutConnections(userId);

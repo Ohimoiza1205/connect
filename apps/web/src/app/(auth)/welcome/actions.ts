@@ -3,16 +3,16 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { notifyNewSignup } from "@/server/admin/notify";
 import { z } from "zod";
-import { serverEnv } from "@/lib/env";
 import { ADULT_AGE, ageFromMonthYear, ageOutcome, todayUtc } from "@/server/age";
 import { audit } from "@/server/audit";
 import { recordSignupConsent } from "@/server/consent";
-import { normaliseEmail, sameMailbox, randomToken, sha256 } from "@/server/crypto";
+import { normaliseEmail } from "@/server/crypto";
 import { cleanName } from "@/server/auth";
 import { codeKeyPrefix } from "@/server/sign-in-limits";
 import { db } from "@/server/db";
-import { queueEmails } from "@/server/email/outbox";
-import { guardianRequestEmail } from "@/server/mail";
+import { forgetAddress } from "@/server/email/outbox";
+import { askGuardian } from "@/server/guardian";
+import { clientIp } from "@/server/ip";
 import { getSession } from "@/server/session";
 
 export type OnboardingResult =
@@ -52,6 +52,7 @@ async function eraseUnderAge(userId: string, email: string) {
     prisma.auditEvent.deleteMany({ where: { OR: [{ actorId: userId }, { targetId: userId }] } }),
     prisma.user.delete({ where: { id: userId } }), // sessions, accounts and consents cascade
   ]);
+  await forgetAddress(email);
   const jar = await cookies();
   for (const c of jar.getAll()) if (c.name.includes("better-auth")) jar.delete(c.name);
   // A record with no personal data, so we can count how often the age gate stops someone.
@@ -124,12 +125,12 @@ export async function completeOnboarding(input: {
   }
   await recordSignupConsent(session.user.id);
   await audit("onboarding_completed", { actorId: session.user.id, headers: await headers() });
-  // Not awaited: staff notification emails must not slow down sign-up.
-  void notifyNewSignup({ id: session.user.id, name, email: session.user.email });
+  // Not awaited: staff notification emails must not slow down sign-up. About a child, staff hear
+  // only once a parent has said yes.
+  if (outcome === "ok")
+    void notifyNewSignup({ id: session.user.id, name, email: session.user.email });
   return { ok: true, next: outcome === "needs_guardian" ? "guardian" : "home" };
 }
-
-const GUARDIAN_LINK_DAYS = 7;
 
 export async function requestGuardian(
   guardianEmail: string,
@@ -140,32 +141,9 @@ export async function requestGuardian(
   }
   const email = z.email().safeParse(normaliseEmail(guardianEmail));
   if (!email.success) return { ok: false, error: "Please enter a valid email address." };
-  if (sameMailbox(email.data, session.user.email)) {
-    return { ok: false, error: "Please use your parent or guardian's own email address." };
-  }
-  const prisma = db();
-  const today = await prisma.guardianRequest.count({
-    where: {
-      userId: session.user.id,
-      createdAt: { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
-    },
-  });
-  if (today >= 3)
-    return { ok: false, error: "You can send 3 requests a day. Please try again tomorrow." };
-
-  const token = randomToken();
-  await prisma.guardianRequest.create({
-    data: {
-      userId: session.user.id,
-      guardianEmail: email.data,
-      tokenHash: sha256(token),
-      expiresAt: new Date(Date.now() + GUARDIAN_LINK_DAYS * 24 * 60 * 60 * 1000),
-    },
-  });
-  const link = `${serverEnv().APP_URL.replace(/\/$/, "")}/guardian/${token}`;
-  await queueEmails([
-    { kind: "guardian", email: guardianRequestEmail(email.data, session.user.name, link) },
-  ]);
-  await audit("guardian_requested", { actorId: session.user.id, headers: await headers() });
+  const h = await headers();
+  const asked = await askGuardian(session.user, email.data, clientIp(h));
+  if (!asked.ok) return asked;
+  await audit("guardian_requested", { actorId: session.user.id, headers: h });
   return { ok: true };
 }
