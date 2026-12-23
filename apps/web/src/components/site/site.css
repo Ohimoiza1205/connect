@@ -234,6 +234,19 @@ button.site-link {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
+/* The faces keep one height, so the person who reacts can grow without moving the page. */
+.stage:not([data-wide]) .stage-faces {
+  aspect-ratio: 4.1;
+  transition: grid-template-columns 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stage:not([data-wide]) .stage-face {
+  aspect-ratio: auto;
+}
+@media (max-width: 639px) {
+  .stage:not([data-wide]) .stage-faces[data-done="true"] {
+    grid-template-columns: 2.1fr 1fr 1fr 1fr;
+  }
+}
 .stage-face {
   position: relative;
   overflow: hidden;
@@ -301,6 +314,35 @@ button.site-link {
   aspect-ratio: 512 / 412;
   order: 1;
 }
+.stage-slot {
+  display: contents;
+}
+.stage-stamp {
+  display: none;
+}
+.stage-mine {
+  width: min(58%, 4.5rem);
+}
+.stage-mine path {
+  fill: #dce7fb;
+  stroke: var(--c-accent);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.stage-mine path[fill="none"] {
+  fill: none;
+  stroke: #a9bfec;
+}
+.stage-you[data-drew="true"] {
+  border: 2px solid var(--c-accent);
+}
+.stage-teacher {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  margin-top: 1rem;
+  border-radius: 8px;
+}
 .stage-bar {
   display: flex;
   flex-wrap: wrap;
@@ -324,7 +366,7 @@ button.site-link {
 @media (max-width: 479px) {
   .stage-tool,
   .stage-leave {
-    padding: 0 9px;
+    padding: 0 8px;
   }
   .stage-leave svg {
     display: none;
@@ -449,6 +491,98 @@ button.site-link {
   left: 28px;
   width: 62%;
   height: min(var(--homework), calc(var(--stage-h) - 154px));
+}
+
+/* Phones held upright: the call is laid straight onto the page, and its board stays at the top
+   while the steps scroll under it. The slot keeps the board's full height, so nothing jumps when
+   the board inside it gets smaller. Everything else keeps one card per step. */
+@media (max-width: 639px) and (max-aspect-ratio: 3/4) and (min-height: 30em) and (scripting: enabled) {
+  .lesson-text {
+    --pin: 4.5rem;
+    --pinned: clamp(11.5rem, 28.5svh, 15rem);
+  }
+  .lesson .lesson-hero,
+  .lesson-hero > .lesson-own,
+  .lesson-hero .stage:not([data-wide]) {
+    display: contents;
+  }
+  .lesson-hero .stage-title {
+    margin-top: 2.75rem;
+  }
+  .lesson-hero :is(.stage-faces, .stage-bar) {
+    margin-top: 10px;
+  }
+  .lesson-hero .stage-slot {
+    position: sticky;
+    z-index: 10;
+    top: var(--pin);
+    display: block;
+    aspect-ratio: 344 / 412;
+    margin-top: 10px;
+    pointer-events: none;
+  }
+  .lesson .lesson-hero .stage-slot > .stage-board {
+    position: relative;
+    height: 100%;
+    aspect-ratio: auto;
+    pointer-events: auto;
+    /* White around the pinned board hides the text passing behind it. */
+    box-shadow:
+      0 0 0 10px #fff,
+      -20px -10px 0 10px #fff,
+      20px -10px 0 10px #fff;
+    transition: height 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .lesson .lesson-hero .stage-slot:not([data-at="0"]) > .stage-board {
+    height: var(--pinned);
+  }
+  .lesson .lesson-hero .stage-slot:not([data-at="0"]) .stage-stamp {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    display: block;
+    font-size: 13px;
+    font-weight: 550;
+    color: var(--c-success);
+  }
+  .lesson-stop + .lesson-stop {
+    min-height: 74svh;
+    margin-top: 0;
+    padding-top: 1.5rem;
+    scroll-margin-top: calc(var(--pin) + var(--pinned));
+  }
+  .lesson-hero + .lesson-stop {
+    margin-top: 3.5rem;
+  }
+  .lesson-stop:not(.lesson-hero) .lesson-own {
+    margin-top: 1.25rem;
+  }
+  .lesson-stop:not(.lesson-hero) .stage:not([data-wide]) {
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .lesson-stop:not(.lesson-hero) :is(.stage-slot, .stage-title) {
+    display: none;
+  }
+  .lesson-stop:not(.lesson-hero) :is(.stage-class, .stage-side) {
+    padding: 0;
+  }
+  .lesson-stop[data-stop="3"] .stage-class {
+    display: none;
+  }
+  .stage-teacher {
+    width: 9rem;
+  }
+}
+/* A phone on its side: the whole board has to fit on the screen. */
+@media (max-height: 479px) and (max-width: 959px) {
+  .stage:not([data-wide]) .stage-board {
+    height: calc(100svh - 6rem);
+    aspect-ratio: auto;
+  }
 }
 
 /* The drawing ----------------------------------------------------------------------------- */
@@ -767,6 +901,11 @@ button.site-link {
   background: #fff;
   box-shadow: 0 24px 48px -24px rgb(20 23 28 / 0.18);
 }
+@media (max-width: 899px) {
+  .keepsake-frame {
+    order: -1;
+  }
+}
 @media (min-width: 900px) {
   .keepsake {
     grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
@@ -934,6 +1073,12 @@ button.site-link {
 .pad-hint text {
   fill: var(--c-text-2);
   font-size: 44px;
+}
+@media (max-width: 639px) {
+  .pad-hint {
+    transform: scale(2);
+    transform-origin: 600px 300px;
+  }
 }
 .pad-hint path {
   stroke: var(--c-accent);

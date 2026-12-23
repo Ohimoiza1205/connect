@@ -97,8 +97,11 @@ export function shadedCount(slices: Slices): number {
   return slices.filter(Boolean).length;
 }
 
-export function toggleSlice(slices: Slices, i: number): Slices {
-  return slices.map((s, k) => (k === i ? (s ? null : "you") : s)) as unknown as Slices;
+/** Quarters the visitor changed: shaded by them, or rubbed out. */
+export type Edits = { readonly [i: number]: "you" | null };
+
+export function applyEdits(base: Slices, edits: Edits): Slices {
+  return base.map((s, i) => (i in edits ? edits[i] : s)) as unknown as Slices;
 }
 
 const AMOUNTS = ["nothing", "one quarter", "one half", "three quarters", "the whole circle"];

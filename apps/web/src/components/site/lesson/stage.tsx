@@ -8,7 +8,7 @@ import { clips } from "../media";
 import { PauseButton } from "../pause-button";
 import { BoardTools, ToolButton } from "./board-tools";
 import { Drawing } from "./drawing";
-import { BLANK, GUEST_HALF, teacherNote } from "./drawing-model";
+import { BLANK, CIRCLE_PATH, GUEST_HALF, SLICE_PATHS, teacherNote } from "./drawing-model";
 import { sceneOrder, scenes } from "./scenes";
 import { useFinishedDrawing, useLesson, type Version } from "./state";
 
@@ -32,14 +32,16 @@ function Part({
   on,
   className,
   children,
+  ...data
 }: {
   /** Parts of other steps stay laid out on the wide stage, but hidden and out of reach. */
   on: boolean;
   className: string;
   children: ReactNode;
+  "data-done"?: boolean;
 }) {
   return (
-    <div className={className} data-on={on} inert={!on}>
+    <div {...data} className={className} data-on={on} inert={!on}>
       {children}
     </div>
   );
@@ -48,10 +50,13 @@ function Part({
 export function Stage({
   stop,
   wide,
+  boardStop = stop,
   goTo,
 }: {
   stop: Stop;
   wide?: boolean;
+  /** On phones the board of the call stays pinned and shows the step being read. */
+  boardStop?: Stop;
   goTo: (stop: Stop, wide: boolean) => void;
 }) {
   const lesson = useLesson();
@@ -61,13 +66,14 @@ export function Stage({
   const { tool, version } = lesson;
 
   const inCall = stop === 0;
+  const live = boardStop === 0;
   // Classwork is always the maths homework, whatever the visitor was looking at before.
-  const scene = stop >= 2 && lesson.scene.id === "team" ? scenes.family : lesson.scene;
-  const shown = inCall
+  const scene = boardStop >= 2 && lesson.scene.id === "team" ? scenes.family : lesson.scene;
+  const shown = live
     ? lesson
-    : stop === 1 && version === "blank"
+    : boardStop === 1 && version === "blank"
       ? { slices: BLANK, strokes: [] }
-      : stop === 1 && version === "guest"
+      : boardStop === 1 && version === "guest"
         ? { slices: GUEST_HALF, strokes: [] }
         : finished;
   const renders = (...stops: Stop[]) => wide || stops.includes(stop);
@@ -112,7 +118,11 @@ export function Stage({
       ) : null}
 
       {renders(0) ? (
-        <Part on={inCall} className="stage-faces">
+        <Part
+          on={inCall}
+          className="stage-faces"
+          data-done={lesson.done && Boolean(lesson.scene.reaction)}
+        >
           {[0, 1, 2].map((seat) => (
             <div key={seat} className="stage-face">
               {/* Everyone's tile stays mounted, so changing the call is a cross-fade. */}
@@ -121,7 +131,16 @@ export function Stage({
                 const here = id === lesson.scene.id;
                 return (
                   <div key={id} className="stage-seat" data-here={here} aria-hidden={!here}>
-                    <AutoVideo clip={p} eager={id === "family"} still={!here || !inCall} />
+                    <AutoVideo
+                      clip={p}
+                      eager={id === "family"}
+                      still={!here || !inCall}
+                      cue={
+                        lesson.done && scenes[id].reaction?.seat === seat
+                          ? scenes[id].reaction.at
+                          : undefined
+                      }
+                    />
                     <span className="stage-name">{scenes[id].short?.[seat] ?? p.name}</span>
                   </div>
                 );
@@ -129,32 +148,52 @@ export function Stage({
               {seat === 0 ? <span aria-hidden="true" className="stage-ring" /> : null}
             </div>
           ))}
-          <div className="stage-face stage-you" data-drawing={drawing}>
-            <CallIcon name="pen" size={22} />
+          <div
+            className="stage-face stage-you"
+            data-drawing={drawing}
+            data-drew={lesson.slices.includes("you")}
+          >
+            {lesson.slices.includes("you") ? (
+              <svg viewBox="66 102 268 268" aria-hidden="true" className="stage-mine">
+                {SLICE_PATHS.map((d, i) =>
+                  lesson.slices[i] === "you" ? <path key={i} d={d} /> : null,
+                )}
+                <path d={CIRCLE_PATH} fill="none" />
+              </svg>
+            ) : (
+              <CallIcon name="pen" size={22} />
+            )}
             <span className="stage-name">You</span>
           </div>
         </Part>
       ) : null}
 
-      <div className="stage-board">
-        <Drawing
-          scene={scene}
-          slices={shown.slices}
-          strokes={shown.strokes}
-          compact={!wide && stop < 2}
-          prompt={inCall && lesson.prompt && tool === "shade"}
-          cursor={inCall ? { at: lesson.cursor, name: lesson.scene.guest } : undefined}
-          interactive={
-            inCall
-              ? {
-                  tool,
-                  onSlice: lesson.shade,
-                  onStroke: lesson.draw,
-                  onPenDown: setDrawing,
-                }
-              : undefined
-          }
-        />
+      <div className="stage-slot" data-at={boardStop}>
+        <div className="stage-board">
+          <span aria-hidden="true" className="stage-stamp">
+            {boardStop === 1 && "Saved"}
+            {boardStop === 2 && (lesson.turnedIn ? "Turned in" : "Attached")}
+            {boardStop === 3 && "Returned"}
+          </span>
+          <Drawing
+            scene={scene}
+            slices={shown.slices}
+            strokes={shown.strokes}
+            compact={!wide && stop < 2}
+            prompt={live && lesson.prompt && tool === "shade"}
+            cursor={live ? { at: lesson.cursor, name: lesson.scene.guest } : undefined}
+            interactive={
+              live
+                ? {
+                    tool,
+                    onSlice: lesson.shade,
+                    onStroke: lesson.draw,
+                    onPenDown: setDrawing,
+                  }
+                : undefined
+            }
+          />
+        </div>
       </div>
 
       {renders(0) ? (
@@ -233,11 +272,9 @@ export function Stage({
         <Part on={stop === 3} className="stage-side">
           <p className="font-semibold">Your work</p>
           <p className="mt-1 text-success">Returned</p>
-          <div className="mt-5 flex items-center gap-3">
-            <span className="size-12 shrink-0 overflow-hidden rounded-full">
-              <AutoVideo clip={clips.teacher} still />
-            </span>
-            <span className="font-medium">{clips.teacher.name}</span>
+          <div className="stage-teacher">
+            <AutoVideo clip={clips.teacher} still={stop !== 3} />
+            <span className="stage-name">{clips.teacher.name}</span>
           </div>
           <p className="mt-4 text-[1.125rem] leading-relaxed">
             {teacherNote(finished.slices, finished.strokes.length)}

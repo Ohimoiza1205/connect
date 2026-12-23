@@ -16,7 +16,9 @@ import {
   GUEST_HALF,
   GUEST_START,
   SLICE_CENTRES,
-  toggleSlice,
+  applyEdits,
+  shadedCount,
+  type Edits,
   type Point,
   type Slices,
   type Stroke,
@@ -36,6 +38,8 @@ type Lesson = {
   slices: Slices;
   strokes: Stroke[];
   touched: boolean;
+  /** The visitor completed the three quarters: the people in the call react. */
+  done: boolean;
   cursor: Point;
   prompt: boolean;
   /** `from` is what the board showed, for boards that start from the finished sample. */
@@ -58,13 +62,16 @@ export function useLesson(): Lesson {
   return v;
 }
 
+const UNTOUCHED: { base: Slices | null; edits: Edits } = { base: null, edits: {} };
 const MAX_STROKES = 300;
 const RESTING: Point = { x: 96, y: 366 };
 
 export function LessonProvider({ children }: { children: ReactNode }) {
   const reduced = usePrefersReducedMotion();
   const [sceneId, setScene] = useState<SceneId>("family");
-  const [mine, setMine] = useState<Slices | null>(null);
+  // What the visitor changed is kept apart from the other person's part, so shading early never
+  // stops them half way. `base` replaces that part once the visitor clears the board.
+  const [board, setBoard] = useState<{ base: Slices | null; edits: Edits }>(UNTOUCHED);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [turnedIn, setTurnedIn] = useState(false);
   const [tool, setTool] = useState<Tool>("shade");
@@ -81,27 +88,29 @@ export function LessonProvider({ children }: { children: ReactNode }) {
   }, [reduced]);
 
   const guestPart = beat >= 2 ? GUEST_HALF : GUEST_START;
-  const slices = mine ?? guestPart;
-  const touched = mine !== null || strokes.length > 0;
+  const slices = applyEdits(board.base ?? guestPart, board.edits);
+  const touched = board !== UNTOUCHED || strokes.length > 0;
+  const done = shadedCount(slices) === 3 && slices.includes("you");
 
   const shade = useCallback(
     (i: number, from?: Slices) => {
-      setMine((m) => toggleSlice(m ?? from ?? guestPart, i));
+      setBoard((b) => {
+        const base = b === UNTOUCHED && from ? from : b.base;
+        const shaded = applyEdits(base ?? guestPart, b.edits)[i];
+        return { base, edits: { ...b.edits, [i]: shaded ? null : "you" } };
+      });
       setTurnedIn(false);
     },
     [guestPart],
   );
-  const draw = useCallback(
-    (d: string, from?: Slices) => {
-      setStrokes((s) => [...s.slice(-MAX_STROKES + 1), { id: (s[s.length - 1]?.id ?? 0) + 1, d }]);
-      setMine((m) => m ?? from ?? guestPart);
-      setTurnedIn(false);
-    },
-    [guestPart],
-  );
+  const draw = useCallback((d: string, from?: Slices) => {
+    setStrokes((s) => [...s.slice(-MAX_STROKES + 1), { id: (s[s.length - 1]?.id ?? 0) + 1, d }]);
+    if (from) setBoard((b) => (b === UNTOUCHED ? { base: from, edits: {} } : b));
+    setTurnedIn(false);
+  }, []);
   const clear = useCallback(() => {
     setVersion("now");
-    setMine(BLANK);
+    setBoard({ base: BLANK, edits: {} });
     setStrokes([]);
     setTurnedIn(false);
   }, []);
@@ -113,6 +122,7 @@ export function LessonProvider({ children }: { children: ReactNode }) {
       slices,
       strokes,
       touched,
+      done,
       cursor: beat === 0 ? SLICE_CENTRES[3]! : beat < 3 ? SLICE_CENTRES[2]! : RESTING,
       prompt: beat >= 3 && !touched,
       shade,
@@ -125,7 +135,7 @@ export function LessonProvider({ children }: { children: ReactNode }) {
       turnedIn,
       setTurnedIn,
     }),
-    [sceneId, slices, strokes, touched, beat, shade, draw, clear, tool, version, turnedIn],
+    [sceneId, slices, strokes, touched, done, beat, shade, draw, clear, tool, version, turnedIn],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

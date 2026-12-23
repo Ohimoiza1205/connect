@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { JoinForm } from "../join-form";
 import { Stage, type Stop } from "./stage";
+
+/** Upright phones: the call's board stays pinned while the steps scroll under it. Same as in site.css. */
+const PINNED = "(max-width: 639px) and (max-aspect-ratio: 3/4) and (min-height: 30em)";
 
 const stops: { title: string; text: string; note?: string }[] = [
   {
@@ -29,6 +33,7 @@ const stops: { title: string; text: string; note?: string }[] = [
  */
 export function Lesson() {
   const [stop, setStop] = useState<Stop>(0);
+  const pinned = useMediaQuery(PINNED);
   const reduced = usePrefersReducedMotion();
   const steps = useRef<(HTMLElement | null)[]>([]);
   const headings = useRef<(HTMLElement | null)[]>([]);
@@ -40,10 +45,12 @@ export function Lesson() {
     let frame = 0;
     const measure = () => {
       frame = 0;
-      const middle = window.innerHeight / 2;
+      const slot = pinned ? steps.current[0]?.querySelector(".stage-slot") : null;
+      // On a phone a step starts when its heading is about to touch the pinned board.
+      const line = slot ? slot.getBoundingClientRect().height + 92 : window.innerHeight / 2;
       let next: Stop = 0;
       steps.current.forEach((el, i) => {
-        if (el && el.getBoundingClientRect().top <= middle) next = i as Stop;
+        if (el && el.getBoundingClientRect().top <= line) next = i as Stop;
       });
       setStop((now) => {
         if (now === next) return now;
@@ -65,7 +72,7 @@ export function Lesson() {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
-  }, []);
+  }, [pinned]);
 
   const goTo = useCallback(
     (to: Stop, wide: boolean) => {
@@ -108,7 +115,7 @@ export function Lesson() {
             </div>
           </div>
           <div className="lesson-own">
-            <Stage stop={0} goTo={goTo} />
+            <Stage stop={0} boardStop={pinned ? stop : 0} goTo={goTo} />
           </div>
           <p className="lesson-caption">A sample call. Nothing you draw leaves this page.</p>
         </div>

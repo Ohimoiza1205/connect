@@ -32,7 +32,8 @@ export default function FeaturesPage() {
         <nav aria-label="On this page" className="mt-8">
           <ul className="flex flex-wrap gap-x-6 gap-y-1">
             {[
-              ...productAreas.map((a) => ({ id: a.id, name: a.name })),
+              ...productAreas.filter((a) => demos[a.id]).map((a) => ({ id: a.id, name: a.name })),
+              { id: "everything", name: "The whole list" },
               { id: "fair-use", name: "Limits" },
             ].map((a) => (
               <li key={a.id}>
@@ -45,35 +46,55 @@ export default function FeaturesPage() {
         </nav>
       </PageIntro>
 
-      {productAreas.map((area) => (
-        <section
-          key={area.id}
-          id={area.id}
-          aria-labelledby={`${area.id}-title`}
-          className="mx-auto w-full max-w-7xl scroll-mt-16 px-5 pt-14 pb-4 sm:pt-20 lg:px-8"
-        >
-          <div>
-            <div className="max-w-2xl">
-              <h2 id={`${area.id}-title`} className="site-h2">
-                {area.title}
-              </h2>
-              <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
-                {area.summary}
-              </p>
+      {productAreas
+        .filter((a) => demos[a.id])
+        .map((area) => (
+          <section
+            key={area.id}
+            id={area.id}
+            aria-labelledby={`${area.id}-title`}
+            className="mx-auto w-full max-w-7xl scroll-mt-16 px-5 pt-14 pb-4 sm:pt-20 lg:px-8"
+          >
+            <div>
+              <div className="max-w-2xl">
+                <h2 id={`${area.id}-title`} className="site-h2">
+                  {area.title}
+                </h2>
+                <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
+                  {area.summary}
+                </p>
+              </div>
+              <div className="mt-10">{demos[area.id]}</div>
             </div>
-            {demos[area.id] ? <div className="mt-10">{demos[area.id]}</div> : null}
-            <div className="mt-10">
-              <ul className="grid gap-x-10 border-t border-border-subtle sm:grid-cols-2 lg:grid-cols-3">
+          </section>
+        ))}
+
+      <section
+        id="everything"
+        aria-labelledby="everything-title"
+        className="mx-auto w-full max-w-7xl scroll-mt-16 px-5 pt-16 pb-4 sm:pt-24 lg:px-8"
+      >
+        <h2 id="everything-title" className="site-h2">
+          The whole list.
+        </h2>
+        <div className="mt-10">
+          {productAreas.map((area) => (
+            <div
+              key={area.id}
+              className="grid gap-x-8 gap-y-3 border-t border-border py-7 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
+            >
+              <h3 className="text-xl font-semibold tracking-tight">{area.name}</h3>
+              <ul className="text-[1.0625rem] text-text-2">
                 {area.items.map((item) => (
-                  <li key={item} className="border-b border-border-subtle py-3.5">
+                  <li key={item} className="py-1.5">
                     {item}
                   </li>
                 ))}
               </ul>
             </div>
-          </div>
-        </section>
-      ))}
+          ))}
+        </div>
+      </section>
 
       <section
         id="fair-use"

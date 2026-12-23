@@ -3,26 +3,33 @@ import {
   BLANK,
   GUEST_DONE,
   GUEST_HALF,
+  GUEST_START,
   HATCH_PATHS,
   SLICE_PATHS,
   amount,
+  applyEdits,
   describeDrawing,
   penPath,
   shadedCount,
   teacherNote,
-  toggleSlice,
 } from "./drawing-model";
 
 describe("home page drawing", () => {
   it("adds the visitor's quarter to the half that is already there", () => {
-    const after = toggleSlice(GUEST_HALF, 1);
+    const after = applyEdits(GUEST_HALF, { 1: "you" });
     expect(after).toEqual([null, "you", "guest", "guest"]);
     expect(amount(after)).toBe("three quarters");
-    expect(toggleSlice(after, 1)).toEqual(GUEST_HALF);
+    expect(applyEdits(after, { 1: null })).toEqual(GUEST_HALF);
+  });
+
+  it("lets the other person finish after the visitor shaded early", () => {
+    const early = { 1: "you" } as const;
+    expect(shadedCount(applyEdits(GUEST_START, early))).toBe(2);
+    expect(shadedCount(applyEdits(GUEST_HALF, early))).toBe(3);
   });
 
   it("does not change the drawing it was given", () => {
-    toggleSlice(GUEST_HALF, 0);
+    applyEdits(GUEST_HALF, { 0: "you" });
     expect(GUEST_HALF).toEqual([null, null, "guest", "guest"]);
   });
 
@@ -30,7 +37,7 @@ describe("home page drawing", () => {
     let s = BLANK;
     const notes = new Set([teacherNote(s, 0)]);
     for (let i = 0; i < 4; i++) {
-      s = toggleSlice(s, i);
+      s = applyEdits(s, { [i]: "you" });
       notes.add(teacherNote(s, 0));
     }
     expect(notes.size).toBe(5);

@@ -12,11 +12,19 @@ function stage(page: Page, step: number) {
     : page.locator(`.lesson-stop[data-stop="${step}"] .stage`);
 }
 
+/** The board a step shows: on upright phones it is the call's own board, pinned to the top. */
+function boardAt(page: Page, step: number) {
+  return isWide(page) ? stage(page, step) : page.locator(`.stage-slot[data-at="${step}"]`).first();
+}
+
 async function showStep(page: Page, step: number) {
   await page.locator(`.lesson-stop[data-stop="${step}"]`).evaluate((el) => {
-    el.scrollIntoView({ block: "center", behavior: "instant" });
+    const wide = innerWidth >= 960;
+    if (el.matches(".lesson-hero")) window.scrollTo({ top: 0, behavior: "instant" });
+    else el.scrollIntoView({ block: wide ? "center" : "start", behavior: "instant" });
   });
   await expect(stage(page, step)).toHaveAttribute("data-stop", String(step));
+  await expect(boardAt(page, step)).toBeAttached();
 }
 
 test.describe("home page (D-044)", () => {
@@ -47,15 +55,17 @@ test.describe("home page (D-044)", () => {
       page.getByRole("heading", { name: "The call ends. The board stays." }),
     ).toBeFocused();
     await showStep(page, 1);
-    await expect(stage(page, 1).getByRole("img", { name: /three quarters shaded/ })).toBeVisible();
+    await expect(
+      boardAt(page, 1).getByRole("img", { name: /three quarters shaded/ }),
+    ).toBeVisible();
     await stage(page, 1)
       .getByRole("button", { name: /Blank board/ })
       .click();
-    await expect(stage(page, 1).getByRole("img", { name: /nothing shaded/ })).toBeVisible();
+    await expect(boardAt(page, 1).getByRole("img", { name: /nothing shaded/ })).toBeVisible();
 
     await showStep(page, 2);
     await stage(page, 2).getByRole("button", { name: "Turn in" }).click();
-    await expect(stage(page, 2).getByText("Turned in", { exact: true })).toBeVisible();
+    await expect(stage(page, 2).getByRole("status")).toHaveText("Turned in");
     await showStep(page, 3);
     await expect(stage(page, 3).getByText(/^Three quarters, clearly shown/)).toBeVisible();
     await expect(page.getByRole("heading", { name: "You made this." })).toBeAttached();
@@ -123,6 +133,33 @@ test.describe("home page (D-044)", () => {
     const line = (await call.locator(".pen-ink path").boundingBox())!;
     expect(line.height).toBeGreaterThan(100);
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  });
+
+  test("finishing the drawing makes someone in the call react", async ({ page }) => {
+    await page.goto("/");
+    const call = stage(page, 0);
+    await expect(call.locator("[data-cue]")).toHaveCount(0);
+    // Shading before Sam is done must not stop him half way.
+    await call.getByRole("button", { name: "Bottom right quarter, shade" }).press("Enter");
+    await expect(call.getByRole("button", { pressed: true, name: /quarter/ })).toHaveCount(3);
+    await expect(call.locator('[data-cue="true"]')).toHaveCount(1);
+  });
+
+  test("on a phone the board stays pinned while the steps scroll", async ({ page }) => {
+    test.skip(isWide(page), "phones only");
+    await page.goto("/");
+    const tops: number[] = [];
+    for (const step of [1, 2, 3]) {
+      await showStep(page, step);
+      const board = boardAt(page, step).locator(".stage-board");
+      await expect(board).toBeInViewport({ ratio: 1 });
+      await expect.poll(async () => (await board.boundingBox())!.height).toBeLessThan(260);
+      const box = (await board.boundingBox())!;
+      tops.push(Math.round(box.y));
+      const heading = page.locator(`.lesson-stop[data-stop="${step}"] h2`);
+      expect((await heading.boundingBox())!.y).toBeGreaterThan(box.y + box.height);
+    }
+    expect(new Set(tops).size).toBe(1);
   });
 
   test("the stage shows the right step after any jump", async ({ page }) => {

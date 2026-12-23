@@ -39,6 +39,23 @@ What was debated, decided, built and checked during the unattended work that sta
 
 **Decided against.** One long pen line drawn by scrolling down the page (seen on many sites, and it would compete with the board). Three columns when the guest arrives in the lobby (tried it: it cut Grandma in half).
 
-**Still open.** A board from a meeting cannot be handed in yet, only one made for the assignment. The app track has been asked for "use one of my boards". If it does not arrive, the page must be reworded. The About photo is 1,200 px wide and a little soft on sharp screens; a larger original could not be downloaded.
+**Still open.** A board from a meeting cannot be handed in yet, only one made for the assignment. The app track has been asked for "use one of my boards". The app track has since built it, so its pull request must be merged before this page goes online. The About photo is 1,200 px wide and a little soft on sharp screens; a larger original could not be downloaded.
 
 **Checked.** Landing and website suites on desktop and phone: 132 passed before the new tests, and the new tests pass (7, with 2 skipped where they do not apply).
+
+### Round 3 (2026-12-23)
+
+**Debate.** A designer was asked what is still weakest and whether phones should get a pinned stage. A sceptic was asked whether the drawing should follow the visitor into a new account.
+
+| Question | Position | Outcome |
+| --- | --- | --- |
+| Pin the stage on phones | Designer first said yes, then argued against it: the call is taller than a small phone and a pinned pen traps scrolling | Pin only the board. It is live in the call, shrinks and becomes a picture once the steps begin, so scrolling always works |
+| Does shading the last quarter pay off? | No: it draws well but nobody in the call notices | The footage already has the answer. Grandma and Grandpa wave, and in the Team call Daniel laughs and signals OK. No new footage, no words |
+| Weakest page | Features: 24 equal fragments under good samples | Samples first, then one plain list of everything |
+| Carry the drawing into a new account | For: the page promises one drawing that travels, then stops at a picture. Against: shared school computers, a new input from the open internet, privacy wording | Yes, but only by the visitor's own choice, in the same tab, for one hour. That is round 4 |
+
+**Also fixed.** Shading before Sam had finished froze his half of the work. The visitor's changes are now kept apart from his.
+
+**Built.** `useMediaQuery`, the pinned board (`.stage-slot`), clip reactions (`Cue` in `auto-video.tsx`), the visitor's own quarter in the "You" seat, the teacher on video beside the comment, the closing board first on phones.
+
+**Checked.** Landing and website suites on desktop and phone after the change, with new tests for the reaction and the pinned board; screenshots at 390 x 844, 360 x 640 and 1440 x 900.
