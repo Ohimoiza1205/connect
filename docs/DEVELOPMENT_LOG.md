@@ -493,3 +493,10 @@ The owner chose to see a hosting plan before anything goes live.
 - News about a class that ends is always true, whoever leaves or stays.
 - `docs/GO_LIVE.md` corrected in 12 places, `npm run preflight` finds the usual first mistakes, and `deploy/update.sh` says whether both addresses can really be opened.
 - Tests: `e2e/shares.spec.ts`, more in `e2e/kept-work.spec.ts` and `e2e/email.spec.ts`. No database change.
+
+## 2026-12-23: Round 16, a private test by invitation (D-072)
+
+- Admin, Who can join: open to everyone, or only people who were invited there or by a member by email. `src/server/admission.ts`, `src/server/admin/joining.ts`.
+- A restore puts people who joined since the backup back on the list. Two clean-ups at once no longer report a failure.
+- Migration `20261223270000_by_invitation` (`signup_invite`).
+- Tests: `e2e/joining.spec.ts`, more in `e2e/restore.spec.ts`, `src/lib/addresses.test.ts`.

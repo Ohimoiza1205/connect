@@ -3,6 +3,9 @@ import { headers } from "next/headers";
 import { forbidden, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { splitAddresses } from "@/lib/addresses";
+import { suggestEmail } from "@/lib/mail-help";
+import { inviteOnly } from "@/server/admission";
 import { accountsEnv } from "@/lib/env";
 import { deviceName } from "@/lib/device";
 import { adminNext } from "@/lib/safe-next";
@@ -26,6 +29,7 @@ import { db } from "@/server/db";
 import { tellAccount } from "@/server/email/account-notice";
 import { queueEmails } from "@/server/email/outbox";
 import { staffInviteEmail } from "@/server/mail";
+import { MAX_ADDRESSES, invitePeople, setInviteOnly, uninvite } from "@/server/admin/joining";
 import { decideReports, reopenReports } from "@/server/admin/reports";
 import { endMeetingById, liveMeetings, STAFF_CLOSE_HOURS } from "@/server/ops/operations";
 import { clearsItself } from "@/server/ops/rules";
@@ -534,6 +538,78 @@ export async function setBrakeAction(_prev: AdminState, form: FormData): Promise
         ? "New guests are kept out now. Nobody is in a call."
         : `New guests are kept out now. ${live.length === 1 ? "1 call is" : `${live.length} calls are`} going on, and guests in it stay: see Live calls.`,
   };
+}
+
+/** Let only invited people make an account, or anyone (D-072). */
+export async function setInviteOnlyAction(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const staff = await requireStaff("admit_people");
+  const on = text(form, "on") === "1";
+  await auditFirst(on ? "admin_joining_invited" : "admin_joining_open", {
+    actorKind: "staff",
+    actorId: staff.id,
+    headers: await headers(),
+  });
+  const changed = await setInviteOnly(on, staff.id);
+  revalidatePath("/admin", "layout");
+  if (!changed) return { error: "Someone changed this just now. Look again." };
+  return {
+    ok: true,
+    message: on
+      ? "Only invited people can make an account now."
+      : "Anyone can make an account now.",
+  };
+}
+
+export async function invitePeopleAction(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const staff = await requireStaff("admit_people");
+  const typed = splitAddresses(text(form, "emails"));
+  if (typed.length === 0) return { error: "Enter at least one email address." };
+  if (typed.length > MAX_ADDRESSES) {
+    return { error: `That is ${typed.length} addresses. Up to ${MAX_ADDRESSES} fit in one go.` };
+  }
+  const wrong = typed.find((e) => !z.email().max(254).safeParse(e).success);
+  if (wrong) return { error: `"${wrong.slice(0, 80)}" is not an email address. Nobody was added.` };
+  const write = form.get("write") === "on";
+  await auditFirst("admin_people_invited", {
+    actorKind: "staff",
+    actorId: staff.id,
+    headers: await headers(),
+    meta: { count: typed.length, emailed: write },
+  });
+  const { added, members } = await invitePeople(typed, write, staff);
+  revalidatePath("/admin/joining");
+  const has = members ? ` ${members} already ${members === 1 ? "has" : "have"} an account.` : "";
+  if (added === 0) return { ok: true, message: `Nobody was added.${has}` };
+  const people = added === 1 ? "1 person" : `${added} people`;
+  const typos = typed.filter((e) => suggestEmail(e)).slice(0, 5);
+  const check = typos.length ? ` Check the spelling of ${typos.join(", ")}.` : "";
+  // True, but not the whole truth while the door is open to everybody.
+  const open = (await inviteOnly())
+    ? ""
+    : " So can anyone else, until you let in only invited people.";
+  return {
+    ok: true,
+    message: `${people} can make an account${write ? ", and an email is on its way to them" : ""}.${has}${check}${open}`,
+  };
+}
+
+export async function uninviteAction(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const staff = await requireStaff("admit_people");
+  const id = text(form, "id").slice(0, 64);
+  await auditFirst("admin_person_uninvited", {
+    actorKind: "staff",
+    actorId: staff.id,
+    targetId: id,
+    headers: await headers(),
+  });
+  const gone = await uninvite(id);
+  revalidatePath("/admin/joining");
+  return gone
+    ? {
+        ok: true,
+        message: "Taken off the list. A teacher or a host may still have invited this address.",
+      }
+    : { error: "This address is not on the list any more." };
 }
 
 /** End one of your other Admin sessions, or all of them: a lost laptop, a strange network. */

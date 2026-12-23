@@ -19,6 +19,7 @@ const NAV: { items: Entry[] }[] = [
   {
     items: [
       { href: "/admin/users", label: "People", needs: "view_users" },
+      { href: "/admin/joining", label: "Who can join", needs: "admit_people" },
       { href: "/admin/reports", label: "Reports", needs: "handle_reports" },
       { href: "/admin/signups", label: "Usage", needs: "view_analytics" },
     ],

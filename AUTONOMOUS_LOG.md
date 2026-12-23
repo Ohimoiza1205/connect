@@ -1037,3 +1037,17 @@ Should email over the allowance wait instead of being left out? No: it would arr
 **Left.** A flood of invitations could push real meetings out of the newest 500 that Home reads. With 20 a day from one person this takes many accounts. An invitation email that is forwarded lets the receiver answer for the person invited, which its page says.
 
 **Taken apart by a third person (10 faults, all repaired).** They were asked to argue from three chairs. From the teacher's: the new allowance would have stopped a teacher with 28 students from moving a lesson, after grading. The safety of everybody's email was paid for by the person it was meant to protect. From the attacker's: reminders to oneself, due work and cancelled meetings did not count, and one parent and child could empty the reserve made for parents. From the engineer's at night: news for a class was sent before a removed member lost access, so a fault there would have left them in. The lesson is the first one: work out an ordinary busy day in numbers before choosing a limit.
+
+### Round 16: a private test that is really private
+
+**Question.** What is missing on the owner's first day online? Not a feature for users: a door. Whoever found the address could make an account, or, with the pause, nobody.
+
+**Argued by four.** The owner: I want to ask 30 people and nobody else. The teacher: my class must get in without the owner typing 28 addresses. The attacker: a class code will be on the internet within a week, and if the refusal comes before the emailed code, I can find out who was invited. The skeptic: this is a guest list, not a wall, so keep it small. Decided (D-072): a list in Admin, plus people a member invites by email. Codes and links do not count, and the answer comes only after the code was right.
+
+**Turned down.** Switched on from the start: whoever sets up Connect would stand before a closed door. The go-live guide closes it instead.
+
+**Taken apart by a fresh reviewer (9 faults, repaired).** The two worst: after restoring a backup, everybody who had joined since would have been refused, and nobody would have known who they were. And a slip in the birth year used the invitation up for good. Also: a guest was offered an account after the meeting and then refused; "sent" stood beside email that was still waiting; addresses copied out of a mail program were refused; the guide had the owner invite testers before backups and email were tested.
+
+**Not done.** Asking "are you sure" before opening to everyone: it can be undone with one press, and the audit log has it. Today reminds the owner when people are invited and the door is open.
+
+**Found on the way.** Two tests failed once on a phone screen. Cause: two runs of the clean-up erased the same account at the same moment, and the second reported a failure. Harmless, but during an update it would have raised an alert. The second now sees that it is done.

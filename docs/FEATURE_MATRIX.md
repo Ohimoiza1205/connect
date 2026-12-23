@@ -108,6 +108,7 @@
 | Admin | Optional IP allowlist, separate /admin path, not indexed | ADM-AC-05 | P0 | 06 | Built |
 | Admin | No content access, checked by an automated test | ADM-AC-07 | P0 | 06 | Built |
 | Admin | Staff invitations (72 hours), removal signs out at once | ADM-AC-08 | P0 | 06 | Built, switched off: Admin is owner-only (D-024) |
+| Admin | Who can join: anyone, or invited people only | M6 | P0 | 19 | Built (D-072), switched on by the owner |
 | Admin | Overview | ADM 3.1 | P0 | 06 | Built (open alerts and system checks on the page) |
 | Admin | User directory and account detail | ADM 3.2 | P0 | 06 | Built (storage per user on Operations) |
 | Admin | Sign-up analytics | ADM 3.3 | P0 | 06 | Built (no referral tracking, by choice) |

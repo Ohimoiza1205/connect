@@ -91,6 +91,8 @@ export function CallApp(props: {
   when: string | null;
   isHost: boolean;
   isGuest: boolean;
+  /** New accounts are only for invited people now (D-072). */
+  inviteOnly: boolean;
   goesToLobby: boolean;
   defaultName: string;
   recordingBy?: string | null;
@@ -318,7 +320,10 @@ export function CallApp(props: {
               <p className="text-text-2">
                 You can close this page. To call{" "}
                 {props.hostName ? firstName(props.hostName) : "people"} yourself next time, make a
-                free account. You only need your email address.
+                free account.{" "}
+                {props.inviteOnly
+                  ? "Connect is by invitation for now: it works with the email address this meeting was sent to."
+                  : "You only need your email address."}
               </p>
               <Link
                 href="/sign-up"
