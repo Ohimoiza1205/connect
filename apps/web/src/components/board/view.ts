@@ -51,11 +51,11 @@ export function lookAt(
   return { zoom, scrollX, scrollY: Math.min(middle ?? Infinity, TOP / zoom - top) };
 }
 
-type Drawn = Box & { type: string; locked?: boolean };
+type Drawn = Box & { type: string; locked?: boolean; customData?: Record<string, unknown> };
 
 /** The pages on a board, in the order of reading: down, and then the next pile to the right. */
 export function pagesOf<T extends Drawn>(drawn: readonly T[]): T[] {
-  const pages = drawn.filter((e) => e.type === "image" && (e.locked || e.height >= 1000));
+  const pages = drawn.filter((e) => e.type === "image" && (e.locked || e.customData?.page));
   const piles: T[][] = [];
   for (const p of pages.toSorted((a, b) => a.x - b.x)) {
     const pile = piles.at(-1);

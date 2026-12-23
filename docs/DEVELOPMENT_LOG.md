@@ -500,3 +500,9 @@ The owner chose to see a hosting plan before anything goes live.
 - Lost answers: `src/server/once.ts`. Dropped calls return by themselves. Offline links stay on the page. Older messages than the newest 200 can be opened.
 - Leaving a class asks first. The safe answer of every such question has the focus.
 - No migration. Tests: `e2e/worksheet.spec.ts`, `e2e/lost-answer.spec.ts`, `src/lib/steps.test.ts`, `src/lib/fresh-ids.test.ts`, `src/server/once.test.ts`, more in `packages/whiteboard-sync/src/diff.test.ts`.
+
+## 2026-12-23: Several pages, and looking before restoring, round 12 of the app (D-073)
+
+- Whiteboards with several pages open on the first one and have page buttons. Teachers mark them at full width.
+- Earlier versions are shown before they are restored. Fixed: a restore went ahead when the current whiteboard could not be saved.
+- No migration.

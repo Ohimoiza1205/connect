@@ -719,7 +719,21 @@ Turned down: letting absent pupils copy the board themselves (a teacher should l
 
 **Turned down.** Starting a step from a stroke that is touched (needs its own way of finding strokes, and hides a rule), frozen worksheets for the whole class, turning off preloading of links in lists (each page would open later for everyone to save the server a little).
 
-**Left.** Page arrows and marks on boards with several pages, formulas, following what another person looks at, drawing with only a keyboard.
+**Left.** Page arrows and marks on boards with several pages (done in round 12), formulas, following what another person looks at, drawing with only a keyboard.
+
+### Round 12, 2026-12-23: several pages, and looking before restoring
+
+**Why these.** They were the two weakest things that the teacher's review of round 11 had left: a worksheet of four pages was a strip that nobody could read, and restoring an old version was a jump in the dark.
+
+**No debate was held.** Both are small, can be taken back, and add nothing that people have to decide.
+
+**Found while building.** A restore went ahead when saving the current whiteboard had failed (`typeof null` is "object"). And the picture that teachers mark was four by three, so four pages took up a sixth of its width.
+
+**Attack on the result.** One reviewer, 7 findings, 4 proved: whoever reads with the keyboard was thrown back to where the teacher draws, the page buttons covered "Scroll back to content", two pages with working beside them were still a strip, the focus went to the wrong version, "Back" during a restore looked like stopping it, and short pages lost their buttons when they were loosened. These six are fixed. The seventh (older marks on tall whiteboards move) touches test data only and is written down in D-073.
+
+**A test that failed** showed that round 11 had changed "Leave this class" without its test in `kept-work.spec.ts`. The test follows the new question now.
+
+**Left.** Following what another person looks at (a student who scrolled away has no button back to the teacher), formulas, drawing with only a keyboard.
 
 ## Security and admin
 

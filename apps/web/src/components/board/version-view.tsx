@@ -19,6 +19,8 @@ export function VersionView({
   const [state, setState] = useState<{ url: string } | "opening" | "empty" | "failed">("opening");
   const back = useRef<HTMLButtonElement>(null);
   const close = useEffectEvent(onClose);
+  // Half way through restoring, going back would only look like stopping it.
+  const busyNow = useEffectEvent(() => busy);
 
   useEffect(() => {
     const stop = new AbortController();
@@ -47,13 +49,16 @@ export function VersionView({
     const opener = document.activeElement;
     back.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape" && !busyNow()) close();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      // On a phone the list is back a moment later.
-      setTimeout(() => opener instanceof HTMLElement && opener.focus());
+      // On a phone the list is back a moment later. Another version may be open by then.
+      setTimeout(() => {
+        if (document.activeElement === document.body && opener instanceof HTMLElement)
+          opener.focus();
+      });
     };
   }, []);
 
@@ -87,7 +92,7 @@ export function VersionView({
             Restoring changes it for everyone. What is there now is saved first.
           </p>
         </div>
-        <Button ref={back} variant="secondary" size="lg" onClick={onClose}>
+        <Button ref={back} variant="secondary" size="lg" disabled={busy} onClick={onClose}>
           Back to now
         </Button>
         <Button size="lg" disabled={busy} onClick={onRestore}>

@@ -132,6 +132,15 @@ test("owner draws, shares a link, a second person draws live, and access can be 
   await owner.page.keyboard.press("Escape");
   await expect(version).toBeFocused();
   expect(await count(owner.page)).toBe("4");
+  // From one version straight to another one: the way back has the focus.
+  await version.click();
+  await owner.page
+    .getByRole("button", { name: /^\w{3} .*Saved/ })
+    .last()
+    .focus();
+  await owner.page.keyboard.press("Enter");
+  await expect(owner.page.getByRole("button", { name: "Back to now" })).toBeFocused();
+  await owner.page.keyboard.press("Escape");
   // When the board as it is now cannot be kept, nothing is replaced.
   await owner.page.route("**/versions?kind=before_restore", (r) => r.abort());
   await version.click();

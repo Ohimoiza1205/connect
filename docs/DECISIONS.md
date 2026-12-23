@@ -870,6 +870,21 @@ Date: 2026-12-23. Status: accepted (technical).
 
 **Known limits.** Order is the order of the board, so a line that was corrected later comes later. Steps are guessed from where the writing stands. A whiteboard with several pages still opens on the first page and has no page arrows, and marks on such a board are made on one picture of it.
 
+### D-073: Whiteboards with several pages, and looking before restoring
+
+**Status:** accepted, 2026-12-23 (round 12 of the app, decided without the owner present)
+
+**Decision.**
+
+1. A whiteboard with several imported pages opens on the first one, as wide as the screen, and says "Page 2 of 4" with a button to the page before and after. Pages are what was imported (`customData.page`) or what is locked. The order is down, then the next pile to the right.
+2. An earlier version is shown as a picture before anything changes. "Restore this version" is there, not in the list. The question that the browser asked before is gone, because the picture answers it.
+3. Nothing is restored before the whiteboard as it is now is saved. Before this, a restore went ahead when saving had failed.
+4. A picture that people read (marking, sharing a lesson, an earlier version) keeps the shape of a tall whiteboard instead of putting it as a strip into four by three. Small pictures in lists stay four by three.
+
+**Where.** `src/components/board/page-arrows.tsx`, `view.ts`, `version-view.tsx`, `src/server/boards/picture.ts`, `?picture` at `/api/boards/[id]/versions/[versionId]`. Tests in `e2e/worksheet.spec.ts`, `e2e/board.spec.ts` and `e2e/authz.spec.ts`.
+
+**Known limit.** Marks are kept as places on the picture. Marks that were made on a tall whiteboard before this change stand in another place now. Nothing is online yet, so this touches test data only.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

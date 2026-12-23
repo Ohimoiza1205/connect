@@ -136,6 +136,7 @@ export async function importFile(
       width: p.width,
       height: p.height,
       locked: true,
+      customData: { page: true },
     });
     y += p.height + 40;
   }

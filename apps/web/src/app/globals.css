@@ -451,7 +451,7 @@ form[aria-busy="true"] button[type="submit"] {
     box-shadow: none;
   }
 }
-[data-board-canvas]:has(.App-mobile-menu) [data-board-pages] {
+[data-board-canvas]:has(.App-mobile-menu, .scroll-back-to-content) [data-board-pages] {
   display: none;
 }
 @media (max-width: 640px) {

@@ -207,6 +207,8 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
       own = true;
     };
     box.addEventListener("pointerdown", takeOver, true);
+    // Also a button that was pressed with the keyboard.
+    box.addEventListener("click", takeOver, true);
     box.addEventListener("wheel", takeOver, { capture: true, passive: true });
     let follow: ReturnType<typeof setTimeout> | undefined;
     const onRemote = (_: unknown, tr: Y.Transaction) => {
@@ -249,6 +251,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
       clearTimeout(follow);
       yElements.unobserveDeep(onRemote);
       box.removeEventListener("pointerdown", takeOver, true);
+      box.removeEventListener("click", takeOver, true);
       box.removeEventListener("wheel", takeOver, true);
       b.destroy();
       binding.current = null;

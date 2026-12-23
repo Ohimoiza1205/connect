@@ -84,6 +84,10 @@ test("a worksheet with several pages opens on the first one, and is read page by
   await expect(next).toBeFocused();
   await pages.getByRole("button", { name: "Page before" }).click();
   await expect(pages).toContainText("Page 2 of 3");
+  // Far away from everything, the way back is not covered by the pages.
+  for (let i = 0; i < 12; i++) await surface(p).dispatchEvent("wheel", { deltaX: 3000 });
+  await p.getByRole("button", { name: "Scroll back to content" }).click();
+  await expect(pages).toBeVisible();
 });
 
 test("one step back is one stroke, a text is not lost, and pages stay put", async ({
