@@ -358,3 +358,32 @@ test("the main button explains why it asks for an account", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
   await expect(page.getByText("Your guests do not: they just open your link.")).toBeVisible();
 });
+
+test("somebody draws back on the pad, and leaves with the line they answered", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/features");
+  const figure = page.locator(".demo", { has: page.locator(".pad") });
+  const pad = figure.locator(".pad");
+  await pad.scrollIntoViewIfNeeded();
+  const box = (await pad.boundingBox())!;
+  const round = async (r: number) => {
+    for (let i = 0; i <= 24; i++) {
+      const [x, y] = [
+        box.x + box.width / 2 + r * Math.cos(i / 4),
+        box.y + box.height / 2 + r * Math.sin(i / 4),
+      ];
+      await page.mouse.move(x, y);
+      if (i === 0) await page.mouse.down();
+    }
+    await page.mouse.up();
+  };
+  await round(80);
+  await expect(figure.getByRole("status")).toHaveText("Sam gave it a face.");
+  await expect(pad.locator("path.pen-guest")).toHaveCount(3);
+  await figure.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(pad.locator("path")).toHaveCount(1); // only the hint's line
+  // Handwriting is left alone.
+  await round(9);
+  await page.waitForTimeout(900);
+  await expect(pad.locator("path.pen-guest")).toHaveCount(0);
+});

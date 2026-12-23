@@ -1826,8 +1826,22 @@ button.site-link {
 }
 .pad path {
   fill: none;
+  /* As thick on a phone as on a computer. */
+  vector-effect: non-scaling-stroke;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.pad .guest-cursor path {
+  fill: #1e7f4f;
+}
+/* Units of the drawing: the name stays readable however small the board is. */
+.pad-sam-size {
+  transform: scale(1.5);
+}
+@media (max-width: 39.9375rem) {
+  .pad-sam-size {
+    transform: scale(3);
+  }
 }
 .demo-pad {
   background-color: #fff;

@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { useSitePaused } from "@/lib/site-motion";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { AutoVideo } from "./auto-video";
+import { answerTo, type Answer } from "./draws-back";
 import { Drawing } from "./lesson/drawing";
 import { penPath, type Point, type Slices } from "./lesson/drawing-model";
 import { scenes } from "./lesson/scenes";
@@ -138,9 +139,16 @@ const COLOURS = [
   { name: "Green", value: "#1e7f4f" },
   { name: "Red", value: "#c8302a" },
 ];
-type Line = { d: string; colour: string; width: number };
+type Line = { d: string; colour: string; width: number; points: readonly Point[]; sam?: boolean };
+/** Sam waits until the pen has rested, joins in a few times, and then leaves the board to you. */
+const SAM_WAITS = 650;
+const SAM_ANSWERS = 5;
+const SAM_COLOUR = "#1e7f4f";
 
-/** A small real drawing pad. Pressing harder with a stylus gives a thicker line. */
+/**
+ * A small real drawing pad on which somebody draws back. Pressing harder with a stylus gives a
+ * thicker line.
+ */
 export function PadDemo() {
   const [lines, setLines] = useState<Line[]>([]);
   const [live, setLive] = useState<Line | null>(null);
@@ -149,6 +157,70 @@ export function PadDemo() {
   const points = useRef<Point[]>([]);
   const width = useRef(4);
   const pointer = useRef<number | null>(null);
+  const still = usePrefersReducedMotion();
+  /** What Sam is about to draw, and how many of its points are there already. */
+  const [sam, setSam] = useState<(Answer & { width: number; shown: number }) | null>(null);
+  const [said, setSaid] = useState("");
+  const answers = useRef(0);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const total = sam?.lines.reduce((n, l) => n + l.length, 0) ?? 0;
+  const drawing = sam !== null;
+  useEffect(() => {
+    if (!drawing) return;
+    let frame = 0;
+    let start = 0;
+    const tick = (now: number) => {
+      start ||= now;
+      const length = Math.min(2600, Math.max(1100, total * 20));
+      const shown = still ? Infinity : Math.floor(((now - start) / length) * total);
+      setSam((s) => s && { ...s, shown });
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [drawing, still, total]);
+  if (sam && sam.shown >= total) finishSam();
+
+  /** Sam's lines become part of the drawing: when they are done, or when you go on before that. */
+  function finishSam() {
+    if (!sam) return;
+    const { width } = sam;
+    setLines((l) => [
+      ...l,
+      ...sam.lines.map((p) => ({ d: penPath(p), colour: SAM_COLOUR, width, points: p, sam: true })),
+    ]);
+    setSaid(sam.said);
+    setSam(null);
+  }
+  function add(line: Line) {
+    const before = lines.slice(-199);
+    setLines([...before, line]);
+    setSaid("");
+    if (answers.current >= SAM_ANSWERS) return;
+    timer.current = window.setTimeout(() => {
+      const box = svg.current?.getBoundingClientRect();
+      const m = svg.current?.getScreenCTM()?.inverse();
+      if (!box || !m) return;
+      const from = new DOMPoint(box.left + 6, box.top + 6).matrixTransform(m);
+      const to = new DOMPoint(box.right - 6, box.bottom - 6).matrixTransform(m);
+      const answer = answerTo(
+        line.points,
+        before.map((l) => l.points),
+        { left: from.x, top: from.y, right: to.x, bottom: to.y },
+        // About a thumb's width on the screen, whatever the size of the board.
+        64 * m.a,
+      );
+      if (!answer) return;
+      answers.current++;
+      setSam({ ...answer, width: line.width, shown: 0 });
+    }, SAM_WAITS);
+  }
+  function rest() {
+    window.clearTimeout(timer.current);
+    finishSam();
+  }
 
   function at(e: PointerEvent): Point | null {
     const m = svg.current?.getScreenCTM();
@@ -161,9 +233,10 @@ export function PadDemo() {
     if (!e.isPrimary || e.button !== 0 || !p) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     pointer.current = e.pointerId;
+    rest();
     points.current = [p];
     width.current = e.pointerType === "pen" ? 2 + e.pressure * 7 : 4;
-    setLive({ d: penPath([p]), colour: colour.value, width: width.current });
+    setLive({ d: penPath([p]), colour: colour.value, width: width.current, points: [p] });
   }
   function move(e: PointerEvent) {
     if (pointer.current !== e.pointerId) return;
@@ -172,12 +245,13 @@ export function PadDemo() {
     if (!p) return;
     if (e.pointerType === "pen") width.current = Math.max(width.current, 2 + e.pressure * 7);
     points.current.push(p);
-    setLive({ d: penPath(points.current), colour: colour.value, width: width.current });
+    const now = [...points.current];
+    setLive({ d: penPath(now), colour: colour.value, width: width.current, points: now });
   }
   function up(e: PointerEvent) {
     if (pointer.current !== e.pointerId) return;
     pointer.current = null;
-    if (live) setLines((l) => [...l.slice(-199), live]);
+    if (live) add(live);
     points.current = [];
     setLive(null);
   }
@@ -187,12 +261,24 @@ export function PadDemo() {
     bounds: { left: 12, right: 1188, top: 12, bottom: 548 },
     step: 14,
     busy: () => pointer.current !== null,
-    onLine: (line) => setLive({ d: penPath(line), colour: colour.value, width: 4 }),
+    onLine: (line) => {
+      if (line.length === 1) rest();
+      setLive({ d: penPath(line), colour: colour.value, width: 4, points: [...line] });
+    },
     onLift: (line) => {
-      setLines((l) => [...l.slice(-199), { d: penPath(line), colour: colour.value, width: 4 }]);
+      add({ d: penPath(line), colour: colour.value, width: 4, points: [...line] });
       setLive(null);
     },
   });
+
+  const mine = lines.filter((l) => !l.sam).length;
+  const samNow: Point[][] = [];
+  let left = sam?.shown ?? 0;
+  for (const l of sam?.lines ?? []) {
+    if (left > 0) samNow.push(l.slice(0, left));
+    left -= l.length;
+  }
+  const hand = samNow.at(-1)?.at(-1);
 
   return (
     <figure className="demo">
@@ -202,8 +288,8 @@ export function PadDemo() {
           viewBox="0 0 1200 560"
           role="group"
           aria-label={
-            lines.length
-              ? `Your drawing, ${lines.length} ${lines.length === 1 ? "line" : "lines"}`
+            mine
+              ? `Your drawing, ${mine} ${mine === 1 ? "line" : "lines"}${mine < lines.length ? ", and what Sam added" : ""}`
               : "An empty board to draw on"
           }
           className="pad"
@@ -215,13 +301,22 @@ export function PadDemo() {
           {lines.length === 0 && !live ? (
             <g className="pad-hint">
               <text x={600} y={286} textAnchor="middle" className="drawing-hand">
-                Draw something here
+                Draw a circle here
               </text>
               <path d="M432 316C520 304 640 324 772 308" />
             </g>
           ) : null}
           {[...lines, ...(live ? [live] : [])].map((l, i) => (
-            <path key={i} d={l.d} stroke={l.colour} strokeWidth={l.width} />
+            <path
+              key={i}
+              d={l.d}
+              stroke={l.colour}
+              strokeWidth={l.width}
+              className={l.sam ? "pen-guest" : undefined}
+            />
+          ))}
+          {samNow.map((l, i) => (
+            <path key={i} d={penPath(l)} className="pen-guest" strokeWidth={sam?.width} />
           ))}
           <rect
             width={1200}
@@ -240,7 +335,26 @@ export function PadDemo() {
               data-down={keys.hand.down || undefined}
             />
           ) : null}
+          {hand ? (
+            <g
+              aria-hidden="true"
+              className="guest-cursor"
+              data-live
+              style={{ transform: `translate(${hand.x}px, ${hand.y}px)` }}
+            >
+              <g className="pad-sam-size">
+                <path d="M0 0L5.2 16.5L8.6 9.6L15.8 7.2Z" />
+                <rect x={13} y={14} width={40} height={22} rx={5} />
+                <text x={20} y={29.5} fontSize={13} fontWeight={600}>
+                  Sam
+                </text>
+              </g>
+            </g>
+          ) : null}
         </svg>
+        <p role="status" className="sr-only">
+          {said}
+        </p>
       </div>
       <div className="demo-bar">
         <div role="group" aria-label="Pen colour" className="flex gap-1.5">
@@ -262,7 +376,18 @@ export function PadDemo() {
             type="button"
             className="stage-tool"
             disabled={lines.length === 0}
-            onClick={() => setLines((l) => l.slice(0, -1))}
+            onClick={() => {
+              // What Sam added to a line goes with it.
+              window.clearTimeout(timer.current);
+              setSam(null);
+              setSaid("");
+              setLines((l) =>
+                l.slice(
+                  0,
+                  l.findLastIndex((x) => !x.sam),
+                ),
+              );
+            }}
           >
             Undo
           </button>
@@ -270,15 +395,21 @@ export function PadDemo() {
             type="button"
             className="stage-tool"
             disabled={lines.length === 0}
-            onClick={() => setLines([])}
+            onClick={() => {
+              window.clearTimeout(timer.current);
+              answers.current = 0;
+              setSam(null);
+              setSaid("");
+              setLines([]);
+            }}
           >
             Clear
           </button>
         </div>
       </div>
       <figcaption>
-        This pad is only a taste. The real board adds shapes, text, worksheets to write on, and
-        other people. What you draw here stays on this page.{" "}
+        Sam is a sample. On the real board it is whoever you are with, and there are shapes, text
+        and worksheets to write on. What you draw here stays on this page.{" "}
         <Link href="/draw" className="site-link">
           Draw something for someone
         </Link>
