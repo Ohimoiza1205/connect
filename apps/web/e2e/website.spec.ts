@@ -14,7 +14,7 @@ const pages: { path: string; h1: string | RegExp }[] = [
   { path: "/draw", h1: "Draw something for someone." },
   { path: "/status", h1: "System status" },
   { path: "/security", h1: "What we can see, and what we cannot." },
-  { path: "/accessibility", h1: "Accessibility statement" },
+  { path: "/accessibility", h1: "Use it your way." },
   { path: "/legal/privacy", h1: "Privacy Policy" },
   { path: "/legal/terms", h1: "Terms of Service" },
   { path: "/legal/acceptable-use", h1: "Acceptable Use Policy" },
@@ -418,4 +418,67 @@ test("a quick line on the pad keeps its end", async ({ page }) => {
   await expect
     .poll(async () => ((await line.boundingBox())?.width ?? 0) / width)
     .toBeGreaterThan(0.45);
+});
+
+test("the sample call can be used by keyboard, larger, and without looking", async ({ page }) => {
+  await page.goto("/accessibility");
+  const call = page.locator(".heard");
+  const said = call.locator(".heard-said");
+  await expect(said).toHaveText("Sam joined");
+  await call.getByRole("button", { name: "Eyes closed" }).press("Enter");
+  await expect(call.locator("video, img")).toHaveCount(0);
+
+  const mute = call.getByRole("button", { name: "Mute" });
+  await mute.focus();
+  await expect(said).toHaveText("Mute, button");
+  await page.keyboard.press("Enter");
+  await expect(said).toHaveText("Unmute, button");
+  await page.keyboard.press("Tab");
+  await expect(said).toHaveText("Stop video, button");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+  await expect(said).toHaveText("Lower hand, button");
+  await expect(said).toHaveText("Message from Sam: Yes, go ahead");
+
+  await call.getByRole("button", { name: "Larger" }).click();
+  await expect(call.getByRole("button", { name: "Unmute" })).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  expect(violations).toEqual([]);
+});
+
+test("reading aloud uses only a voice on this device", async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    const voice = (name: string, localService: boolean) => ({
+      name,
+      localService,
+      lang: "en-US",
+      default: !localService,
+    });
+    class Words {
+      voice: { name: string } | null = null;
+      lang = "";
+      constructor(public text: string) {}
+    }
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: Words });
+    Object.defineProperty(window, "speechSynthesis", {
+      value: {
+        getVoices: () => [voice("far away", false), voice("here", true)],
+        speak: (w: Words) => spoken.push(`${w.voice?.name}: ${w.text}`),
+        cancel: () => {},
+      },
+    });
+  });
+  await page.goto("/accessibility");
+  const call = page.locator(".heard");
+  await call.getByRole("button", { name: "Read it aloud" }).click();
+  await call.getByRole("button", { name: "Mute" }).press("Enter");
+  await call.getByRole("button", { name: "Stop reading aloud" }).click();
+  await call.getByRole("button", { name: "Unmute" }).click();
+  expect(await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)).toEqual([
+    "here: Sam joined",
+    "here: Mute, button",
+    "here: Unmute, button",
+  ]);
 });
