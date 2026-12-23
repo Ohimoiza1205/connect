@@ -710,10 +710,7 @@ export async function pastFor(user: { id: string }, now = new Date()): Promise<P
         meeting: {
           kind: { not: "call" },
           status: { not: "cancelled" },
-          AND: [
-            { OR: [{ recurrence: "none" }, { status: "ended" }] },
-            notFromBlocked(user.id),
-          ],
+          AND: [{ OR: [{ recurrence: "none" }, { status: "ended" }] }, notFromBlocked(user.id)],
         },
       },
       orderBy: { updatedAt: "desc" },
