@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { invitePeopleAction, setInviteOnlyAction, uninviteAction } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
-import { PageTitle, Section, Table, When } from "@/components/admin/ui";
+import { FRAME, Notice, PageTitle, Section, SETTING_ROW, Table, When } from "@/components/admin/ui";
 import { Field } from "@/components/auth/parts";
 import { inviteOnly } from "@/server/admission";
 import { MAX_ADDRESSES, SIGNUP_INVITE_DAYS, signupInvites } from "@/server/admin/joining";
@@ -44,7 +44,7 @@ export default async function JoiningPage() {
                 submitLabel="Remove"
                 describes={i.email}
                 variant="ghost"
-                className="-my-3"
+                small
               >
                 <input type="hidden" name="id" value={i.id} />
               </ActionForm>
@@ -64,34 +64,37 @@ export default async function JoiningPage() {
   return (
     <>
       <PageTitle title="Who can join">
-        Who can make an account. It changes nothing for people who have one, or for guests who join
-        a meeting from its link.
+        Who can make an account. People who have one, and guests in a meeting, are not affected.
       </PageTitle>
       {paused ? (
-        <p role="status" className="mb-6 rounded-md bg-warning-subtle px-4 py-3">
+        <Notice role="status">
           New accounts are paused, so nobody can join now, invited or not.{" "}
           <Link href="/admin/brakes" className="font-medium underline">
             Pause features
           </Link>
-        </p>
+        </Notice>
       ) : null}
-      <div className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
-        <div>
-          <h2 className="text-lg font-semibold">{only ? "By invitation" : "Open to everyone"}</h2>
-          <p className="mt-2 max-w-prose text-text-2">
-            {only
-              ? "The people you invite here can make an account, and people a member invites by email to a class or a meeting. A class code or a link alone is not enough."
-              : "Whoever finds this website can make an account. For a private test, let in only invited people."}
-          </p>
+      <div className={`${FRAME} max-w-5xl`}>
+        <div className={SETTING_ROW}>
+          <div>
+            <h2 className="text-[1.0625rem] font-semibold">
+              {only ? "By invitation" : "Open to everyone"}
+            </h2>
+            <p className="mt-1.5 max-w-prose text-sm text-text-2">
+              {only
+                ? "The people you invite here can make an account, and people a member invites by email to a class or a meeting. A class code or a link alone is not enough."
+                : "Whoever finds this website can make an account. For a private test, let in only invited people."}
+            </p>
+          </div>
+          <ActionForm
+            key={String(only)}
+            action={setInviteOnlyAction}
+            submitLabel={only ? "Open to everyone" : "Let in only invited people"}
+            variant={only ? "secondary" : "primary"}
+          >
+            <input type="hidden" name="on" value={only ? "0" : "1"} />
+          </ActionForm>
         </div>
-        <ActionForm
-          key={String(only)}
-          action={setInviteOnlyAction}
-          submitLabel={only ? "Open to everyone" : "Let in only invited people"}
-          variant={only ? "secondary" : "primary"}
-        >
-          <input type="hidden" name="on" value={only ? "0" : "1"} />
-        </ActionForm>
       </div>
       {list.length > 0 ? invited : null}
       <Section title="Invite people">

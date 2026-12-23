@@ -2,6 +2,7 @@
 import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
 import type { AdminState } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import { useTell } from "./result";
 
 type Action = (prev: AdminState, form: FormData) => Promise<AdminState>;
@@ -72,6 +73,7 @@ export function ActionForm({
   submitLabel,
   describes,
   variant = "primary",
+  small = false,
   children,
   className = "space-y-4",
 }: {
@@ -80,6 +82,8 @@ export function ActionForm({
   /** Which row of a list the button is about, for people who hear the page. */
   describes?: string;
   variant?: "primary" | "secondary" | "danger" | "ghost";
+  /** For a row of a list. Still large enough for a thumb on a phone. */
+  small?: boolean;
   children?: ReactNode;
   className?: string;
 }) {
@@ -94,7 +98,10 @@ export function ActionForm({
           type="submit"
           variant={variant}
           aria-disabled={pending}
-          className="aria-disabled:opacity-45"
+          className={cn(
+            "aria-disabled:opacity-45",
+            small && "min-h-9 px-3.5 text-sm max-md:min-h-11",
+          )}
         >
           {submitLabel}
           {describes ? <span className="sr-only"> {describes}</span> : null}

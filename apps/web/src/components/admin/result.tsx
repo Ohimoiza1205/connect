@@ -52,7 +52,7 @@ export function ResultProvider({ children }: { children: ReactNode }) {
       {children}
       {/* Room to scroll the end of the page out from under it. */}
       {words ? <div aria-hidden className="h-20 shrink-0" /> : null}
-      <div className="pointer-events-none fixed inset-x-4 bottom-20 z-30 flex justify-center md:bottom-6">
+      <div className="pointer-events-none fixed inset-x-4 bottom-20 z-30 flex justify-center lg:bottom-6">
         <div role="status" aria-label="Result" className="contents">
           {words ? (
             <div className="pointer-events-auto flex max-w-xl items-center gap-2 rounded-md bg-text py-1 pr-1 pl-4 text-sm text-bg shadow-lg">

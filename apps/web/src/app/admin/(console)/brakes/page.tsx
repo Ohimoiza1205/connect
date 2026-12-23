@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { setBrakeAction } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { ReasonField } from "@/components/admin/fields";
-import { PageTitle, When } from "@/components/admin/ui";
+import { FRAME, PageTitle, SETTING_ROW, Status, When } from "@/components/admin/ui";
 import { requireStaff } from "@/server/admin/staff-auth";
 import { listBrakes, type BrakeKey } from "@/server/brakes";
 
@@ -20,29 +20,23 @@ export default async function BrakesPage() {
   return (
     <>
       <PageTitle title="Pause features">
-        For when something is being abused and you need time. Each one takes effect at once and
-        stays until you end it. Everything else keeps working.
+        Stops something for everyone at once, until you end it. Everything else keeps working.
       </PageTitle>
-      <ul>
+      <ul className={`${FRAME} max-w-5xl`}>
         {brakes.map((b) => (
-          <li
-            key={b.key}
-            className="grid gap-x-10 gap-y-4 border-t border-border py-8 first:border-t-0 first:pt-0 lg:grid-cols-2"
-          >
+          <li key={b.key} className={SETTING_ROW}>
             <div>
-              <h2 className="text-lg font-semibold">{b.title}</h2>
-              <p
-                className={
-                  b.active ? "mt-1 font-medium text-danger" : "mt-1 font-medium text-success"
-                }
-              >
-                {b.active ? "Paused" : "On"}
-                {b.active && b.changedAt ? (
-                  <span className="font-normal text-text-2">
-                    {" "}
-                    since <When date={b.changedAt} />
-                  </span>
-                ) : null}
+              <h2 className="text-[1.0625rem] font-semibold">{b.title}</h2>
+              <p className="mt-1.5 text-sm">
+                <Status tone={b.active ? "paused" : "ok"}>
+                  <span className="font-medium">{b.active ? "Paused" : "On"}</span>
+                  {b.active && b.changedAt ? (
+                    <span className="font-normal text-text-2">
+                      {" "}
+                      since <When date={b.changedAt} />
+                    </span>
+                  ) : null}
+                </Status>
               </p>
               {b.active && b.reason ? <p className="mt-1 text-text-2">{b.reason}</p> : null}
               <p className="mt-3 max-w-prose text-sm text-text-2">

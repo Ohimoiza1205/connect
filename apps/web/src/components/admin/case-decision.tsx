@@ -68,7 +68,7 @@ export function CaseDecision({
 
   if (decided) {
     return (
-      <div className="border-l-2 border-border-strong pl-3">
+      <div>
         <p ref={result} tabIndex={-1} className="outline-none">
           <span className="font-medium">{said(decided.outcome, paused, gone)}</span>{" "}
           {decided.note ? <span className="text-text-2">{decided.note}</span> : null}

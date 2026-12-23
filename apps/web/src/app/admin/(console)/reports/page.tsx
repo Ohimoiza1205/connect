@@ -4,7 +4,17 @@ import Link from "next/link";
 import { reopenReportsAction } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { CaseDecision } from "@/components/admin/case-decision";
-import { Empty, PageTitle, Pages, statusLabel, Table, When } from "@/components/admin/ui";
+import {
+  Empty,
+  PageTitle,
+  Pages,
+  Status,
+  statusLabel,
+  Table,
+  Tabs,
+  When,
+} from "@/components/admin/ui";
+import { Avatar } from "@/components/app/avatar";
 import { closedReports, openCases, type ReportCase } from "@/server/admin/reports";
 import { requireStaff } from "@/server/admin/staff-auth";
 import { auditView } from "@/server/audit";
@@ -39,7 +49,7 @@ function PersonLink({
   if (!person) return <>{guest ? `"${guest}", no account known` : "Deleted account"}</>;
   if (!link) return <>{person.name}</>;
   return (
-    <Link href={`/admin/users/${person.id}`} className="underline decoration-border-strong">
+    <Link href={`/admin/users/${person.id}`} className="hover:underline">
       {person.name}
     </Link>
   );
@@ -47,7 +57,7 @@ function PersonLink({
 
 function Report({ r, link }: { r: ReportCase["reports"][number]; link: boolean }) {
   return (
-    <li className="grid gap-x-6 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)]">
+    <li className="grid gap-x-6 gap-y-1 border-border-subtle px-5 py-4 not-first:border-t sm:grid-cols-[10rem_minmax(0,1fr)]">
       <div className="text-sm text-text-2">
         <When date={r.createdAt} />
         <span className="block">
@@ -109,46 +119,63 @@ function Case({ c, link, canPause }: { c: ReportCase; link: boolean; canPause: b
       : null,
   ].filter(Boolean);
   return (
-    <li className="border-t border-border py-8 first:border-t-0 first:pt-0">
-      <article aria-labelledby={`case-${id}`} className={c.decided ? "text-text-2" : undefined}>
-        <h2 id={`case-${id}`} className="text-xl font-semibold text-text">
-          <PersonLink person={c.person} link={link} guest={c.reports[0]!.targetGuest} />
-        </h2>
-        <p className="mt-0.5 text-sm text-text-2">
-          {facts.join(", ")}
-          {c.person ? (
-            <>
-              , joined <When date={c.person.createdAt} day />
-            </>
+    <li>
+      <article
+        aria-labelledby={`case-${id}`}
+        className="overflow-hidden rounded-lg border border-border"
+      >
+        <header className="flex items-center gap-3.5 border-b border-border-subtle bg-surface px-5 py-3.5">
+          {c.person ? <Avatar id={c.person.id} name={c.person.name} size={40} /> : null}
+          <div className="min-w-0 flex-1">
+            <h2 id={`case-${id}`} className="text-[1.0625rem] font-semibold">
+              <PersonLink person={c.person} link={link} guest={c.reports[0]!.targetGuest} />
+            </h2>
+            <p className="text-sm text-text-2">
+              {facts.join(", ")}
+              {c.person ? (
+                <>
+                  , joined <When date={c.person.createdAt} day />
+                </>
+              ) : null}
+            </p>
+          </div>
+          {!c.decided && c.first ? (
+            <span className="text-sm font-medium">
+              <Status tone="bad">Urgent</Status>
+            </span>
           ) : null}
-        </p>
-        <ol className="mt-5 space-y-5">
-          {shown.map((r) => (
-            <Report key={r.id} r={r} link={link} />
-          ))}
-        </ol>
-        {more.length > 0 ? (
-          <details className="mt-5">
-            <summary className="w-fit cursor-pointer font-medium underline decoration-border-strong sm:ml-[12.5rem]">
-              {more.length === 1 ? "1 more report" : `${more.length} more reports`}
-            </summary>
-            <ol className="mt-5 space-y-5">
-              {more.map((r) => (
+        </header>
+        <div className="grid xl:grid-cols-[minmax(0,1fr)_26rem]">
+          <div className="min-w-0">
+            <ol>
+              {shown.map((r) => (
                 <Report key={r.id} r={r} link={link} />
               ))}
             </ol>
-          </details>
-        ) : null}
-        <div className="mt-6 sm:pl-[12.5rem]">
-          <CaseDecision
-            caseId={id}
-            reportIds={c.reports.map((r) => r.id)}
-            name={c.person?.name ?? null}
-            canPause={canPause && c.person !== null}
-            paused={c.person?.status === "suspended"}
-            gone={c.person === null}
-            decided={c.decided}
-          />
+            {more.length > 0 ? (
+              <details className="border-t border-border-subtle">
+                <summary className="cursor-pointer px-5 py-3 font-medium hover:bg-surface">
+                  {more.length === 1 ? "1 more report" : `${more.length} more reports`}
+                </summary>
+                <ol className="border-t border-border-subtle">
+                  {more.map((r) => (
+                    <Report key={r.id} r={r} link={link} />
+                  ))}
+                </ol>
+              </details>
+            ) : null}
+          </div>
+          <div className="border-border-subtle px-5 py-4 max-xl:border-t xl:border-l">
+            <CaseDecision
+              caseId={id}
+              reportIds={c.reports.map((r) => r.id)}
+              name={c.person?.name ?? null}
+              canPause={canPause && c.person !== null}
+              paused={c.person?.status === "suspended"}
+              gone={c.person === null}
+              decided={c.decided}
+            />
+          </div>
         </div>
       </article>
     </li>
@@ -166,30 +193,19 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   const closed = show === "closed";
   const can = (a: Parameters<typeof canStaff>[1]) => canStaff(staff.role, a).allowed;
   const link = can("view_user_detail");
-  const tab = (active: boolean) =>
-    `inline-flex h-10 items-center border-b-2 ${active ? "border-accent font-medium" : "border-transparent text-text-2 hover:text-text"}`;
 
   return (
     <>
       <PageTitle title="Reports">
         You see only what the person reporting chose to share, never the rest of a conversation.
       </PageTitle>
-      <nav aria-label="Reports" className="mb-8 flex gap-6 border-b border-border-subtle text-sm">
-        <Link
-          href="/admin/reports"
-          aria-current={closed ? undefined : "page"}
-          className={tab(!closed)}
-        >
-          To decide
-        </Link>
-        <Link
-          href="/admin/reports?show=closed"
-          aria-current={closed ? "page" : undefined}
-          className={tab(closed)}
-        >
-          Decided
-        </Link>
-      </nav>
+      <Tabs
+        label="Reports"
+        tabs={[
+          { href: "/admin/reports", label: "To decide", on: !closed },
+          { href: "/admin/reports?show=closed", label: "Decided", on: closed },
+        ]}
+      />
       {closed ? (
         <Closed link={link} page={Number(page) || 1} />
       ) : (
@@ -208,7 +224,7 @@ async function Open(props: { link: boolean; canPause: boolean; page: number }) {
   const page = Math.min(Math.max(1, Math.floor(props.page)), pages);
   return (
     <>
-      <ol>
+      <ol className="space-y-6">
         {cases.slice((page - 1) * CASES, page * CASES).map((c) => (
           <Case key={c.reports[0]!.id} c={c} link={props.link} canPause={props.canPause} />
         ))}
@@ -254,6 +270,7 @@ async function Closed({ link, page: asked }: { link: boolean; page: number }) {
                 action={reopenReportsAction}
                 submitLabel="Open again"
                 variant="secondary"
+                small
                 className="max-md:mt-2"
               >
                 <input type="hidden" name="report" value={r.id} />

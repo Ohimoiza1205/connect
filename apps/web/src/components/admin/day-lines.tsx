@@ -1,15 +1,14 @@
-import { CELL_MIN, CELLS, startOf, type Line } from "@/server/ops/watch-rules";
-import { When } from "./ui";
+import { CELL_MIN, CELLS, startOf, type Cell, type Line } from "@/server/ops/watch-rules";
+import { Status } from "./ui";
+import { When } from "./when";
 
-/** Runs of the same state, so a quiet day is one long bar and not 96 boxes. */
-function runs(cells: Line["cells"]) {
-  const out: { state: Line["cells"][number]; at: number; length: number }[] = [];
-  cells.forEach((state, i) => {
-    const last = out.at(-1);
-    if (last?.state === state) last.length++;
-    else out.push({ state, at: i, length: 1 });
+/** Half an hour for each bar: enough to see when, and wide enough to see at all. */
+const PER_BAR = 2;
+function bars(cells: Cell[]): Cell[] {
+  return Array.from({ length: CELLS / PER_BAR }, (_, i) => {
+    const part = cells.slice(i * PER_BAR, (i + 1) * PER_BAR);
+    return part.includes("bad") ? "bad" : part.includes("ok") ? "ok" : "unknown";
   });
-  return out;
 }
 
 function hours(minutes: number): string {
@@ -18,98 +17,75 @@ function hours(minutes: number): string {
   return h === 1 ? "1 hour" : `${h} hours`;
 }
 
-function Note({ line }: { line: Line }) {
-  const bad = line.cells.filter((c) => c === "bad").length * CELL_MIN;
+/** How it is now, and in the title what went wrong before that. */
+function State({ line }: { line: Line }) {
   const open = line.bad.find((b) => b.to === null);
   if (open) {
     return (
-      <span className="font-medium text-danger">
-        Not working since <When date={open.from} />
-      </span>
+      <Status tone="bad">
+        <span className="font-medium text-danger">
+          Not working since <When date={open.from} />
+        </span>
+      </Status>
     );
   }
-  if (bad > 0) {
-    const what = line.name === "pages" ? "Some failed" : line.name === "checks" ? "Failed" : "Down";
-    return (
-      <span className="text-danger">
-        {what} for up to {hours(bad)}
-      </span>
-    );
+  const now = line.cells.at(-1);
+  if (now === "bad") return <Status tone="bad">Failing</Status>;
+  if (now === "unknown") {
+    const never = line.unknownMin >= CELLS * CELL_MIN;
+    return <Status tone="off">{never ? "Not checked" : "Unknown now"}</Status>;
   }
-  if (line.unknownMin >= CELLS * CELL_MIN) return <>Not checked</>;
-  if (line.cells.at(-1) === "unknown") return <>Unknown now</>;
-  if (line.unknownMin > 0) return <>No problems seen, {hours(line.unknownMin)} unchecked</>;
-  return <>No problems</>;
+  return <Status tone="ok">Working</Status>;
 }
 
+/** What the bars say, in words. */
+function Past({ line }: { line: Line }) {
+  const bad = line.cells.filter((c) => c === "bad").length * CELL_MIN;
+  const parts = [
+    bad > 0
+      ? `${line.name === "pages" ? "Some failed" : line.name === "checks" ? "Failed" : "Down"} for up to ${hours(bad)}`
+      : null,
+    // The same gap shows in every row, so it is said once: beside the checks themselves.
+    line.name === "checks" && line.unknownMin > 0 && line.unknownMin < CELLS * CELL_MIN
+      ? `${hours(line.unknownMin)} not checked`
+      : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? <p className="mt-1 text-sm text-text-2">{parts.join(", ")}</p> : null;
+}
+
+const BAR: Record<Cell, string> = {
+  ok: "h-4 bg-success",
+  bad: "h-6 bg-danger",
+  unknown: "h-1 bg-border-strong",
+};
+
 /**
- * The last 24 hours, one line for each thing that has to work. A solid line is checked and fine, a
- * thick red one is trouble, and dots are time when nobody checked. Colour is never the only sign:
- * the shape differs and the words beside each line say the same.
+ * Each thing that has to work: how it is now, and its last 24 hours as bars. A middle bar is checked
+ * and fine, a tall red one is trouble, and a dot is time when nobody checked. Colour is never the
+ * only sign: the height differs and the words say the same.
  */
 export function DayLines({ lines, now }: { lines: Line[]; now: Date }) {
-  const start = startOf(now);
-  // The same few words beside every line would hide the one that differs, so say them once.
-  const unknown = Math.max(0, ...lines.map((l) => l.unknownMin));
-  const calm = lines.every(
-    (l) => !l.cells.includes("bad") && l.cells.at(-1) === "ok" && l.unknownMin === unknown,
-  );
   return (
-    <div>
-      {calm ? (
-        <p className="mb-3 text-text-2">
-          {unknown === 0
-            ? "Everything worked."
-            : `Everything worked when it was checked. For ${hours(unknown)} nobody checked: the dots.`}
-        </p>
-      ) : null}
-      <ul className="space-y-1">
+    <div className="rounded-lg border border-border-subtle">
+      <ul>
         {lines.map((l) => (
-          <li
-            key={l.name}
-            className="grid grid-cols-[1fr_auto] items-center gap-x-4 text-sm sm:grid-cols-[6.5rem_minmax(0,1fr)_16rem]"
-          >
-            <span className="font-medium">{l.label}</span>
-            <span className="text-text-2 max-sm:text-right sm:order-3">
-              {calm ? null : <Note line={l} />}
-            </span>
-            <svg
-              viewBox={`0 0 ${CELLS} 10`}
-              preserveAspectRatio="none"
-              aria-hidden
-              className="h-6 w-full max-sm:col-span-2 max-sm:h-5 sm:order-2"
-            >
-              {runs(l.cells).map((r) => (
-                <line
-                  key={r.at}
-                  x1={r.at}
-                  x2={r.at + r.length}
-                  y1={5}
-                  y2={5}
-                  vectorEffect="non-scaling-stroke"
-                  strokeWidth={r.state === "bad" ? 14 : r.state === "ok" ? 3 : 2}
-                  strokeDasharray={r.state === "unknown" ? "2 5" : undefined}
-                  className={
-                    r.state === "bad"
-                      ? "stroke-danger"
-                      : r.state === "ok"
-                        ? "stroke-success"
-                        : "stroke-border-strong"
-                  }
-                />
+          <li key={l.name} className="border-border-subtle px-4 pt-3 pb-3.5 not-first:border-t">
+            <p className="flex items-center justify-between gap-3 text-sm">
+              <span className="font-medium">{l.label}</span>
+              <State line={l} />
+            </p>
+            <div aria-hidden className="mt-2 flex h-6 items-center gap-[2px]">
+              {bars(l.cells).map((c, i) => (
+                <span key={i} className={`min-w-0 flex-1 rounded-[1px] ${BAR[c]}`} />
               ))}
-            </svg>
+            </div>
+            <Past line={l} />
           </li>
         ))}
       </ul>
-      <p className="mt-1 grid text-xs text-muted sm:grid-cols-[6.5rem_minmax(0,1fr)_16rem] sm:gap-x-4">
-        <span className="hidden sm:block" />
-        <span className="flex justify-between">
-          <span>
-            <When date={start} />
-          </span>
-          <span>Now</span>
-        </span>
+      <p className="flex justify-between border-t border-border-subtle px-4 py-2 text-xs text-muted">
+        <When date={startOf(now)} />
+        <span>Now</span>
       </p>
     </div>
   );

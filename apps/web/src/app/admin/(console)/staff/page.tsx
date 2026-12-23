@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { changeStaffRole, inviteStaff, removeStaff, revokeInvite } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { TotpField } from "@/components/admin/fields";
-import { PageTitle, Section, When } from "@/components/admin/ui";
+import { FRAME, PageTitle, Section, When } from "@/components/admin/ui";
 import { Field, Select, TextInput } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
 import { STAFF_INVITES_ENABLED } from "@/server/admin/constants";
@@ -44,13 +44,9 @@ export default async function StaffPage() {
         Everyone with access to Connect Admin. Changes need a fresh authenticator code, and a
         changed or removed person is signed out at once.
       </PageTitle>
-      <div className="space-y-8">
+      <div className={`${FRAME} max-w-5xl`}>
         {team.map((s) => (
-          <section
-            key={s.id}
-            aria-labelledby={`staff-${s.id}`}
-            className="border-t border-border-subtle pt-4"
-          >
+          <section key={s.id} aria-labelledby={`staff-${s.id}`} className="px-5 py-4">
             <h2 id={`staff-${s.id}`} className="font-semibold">
               {s.name}
               {s.id === me.id ? " (you)" : ""}

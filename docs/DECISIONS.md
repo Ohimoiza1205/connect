@@ -903,6 +903,21 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Known limit.** Marks are kept as places on the picture. Marks that were made on a tall whiteboard before this change stand in another place now. Nothing is online yet, so this touches test data only.
 
+## D-074: Admin looks and works like a console
+
+**Date.** 2026-12-23. **Status.** Built, waits for the owner's yes. Replaces the look of D-050, not its rules.
+
+**Why.** The owner saw Today ("3 things need you.") and said that it looks entirely AI. It did: a sentence as a headline, coloured bars beside each item, advice in large type, a narrow column in the middle and empty space around it.
+
+**What.**
+
+1. Admin fills the screen: a fixed menu with icons on the left, the search on top, content up to 100 rem wide. Below 1024 px the menu is a bar at the bottom.
+2. Today is a list of work (what, area, since, action), then new accounts and meetings for each of 30 days, the newest accounts, calls now, and each service with its last 24 hours. No tiles with totals.
+3. Every list is the same table, every state the same icon with a word (`Status`), every view switch the same tabs. Titles are names, never sentences.
+4. Nothing new is shown about anybody. The newest accounts on Today are the first rows of People, so opening Today is written to the audit log as looking at people, at most once in 15 minutes.
+
+**Where.** `src/components/admin` (`ui.tsx`, `shell.tsx`, `icons.tsx`, `day-bars.tsx`, `day-lines.tsx`), `perDay` in `src/server/ops/watch.ts`. No new dependency, no migration.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |
