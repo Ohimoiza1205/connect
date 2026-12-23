@@ -1,8 +1,8 @@
 "use server";
 import { redirect } from "next/navigation";
-import { parseJoinInput } from "@/server/meetings/code";
+import { joinProblem, parseJoinInput } from "@/server/meetings/code";
 
-export type WebsiteJoinState = { error?: string };
+export type WebsiteJoinState = { error?: string; typed?: string };
 
 /**
  * Join box on the public website. Anyone can open a meeting link (guests wait in the lobby,
@@ -12,7 +12,8 @@ export async function joinFromWebsite(
   _prev: WebsiteJoinState,
   formData: FormData,
 ): Promise<WebsiteJoinState> {
-  const code = parseJoinInput(String(formData.get("code") ?? ""));
-  if (!code) return { error: "Enter a meeting link, or a code like abc-defg-hij." };
+  const typed = String(formData.get("code") ?? "").slice(0, 500);
+  const code = parseJoinInput(typed);
+  if (!code) return { error: joinProblem(typed), typed };
   redirect(`/m/${code}`);
 }

@@ -275,7 +275,7 @@ test("join box accepts links and codes and explains bad input", async ({ browser
   const host = await person(browser, "joinbox", "Jo Box");
   await host.page.getByLabel("Meeting or class code, or link").fill("not a code");
   await host.page.getByRole("button", { name: "Join", exact: true }).click();
-  await expect(host.page.getByText(/does not look like a link or code/)).toBeVisible();
+  await expect(host.page.getByText(/This has 8 letters/)).toBeVisible();
   await host.page
     .getByLabel("Meeting or class code, or link")
     .fill("https://connect.app/m/ABC-DEFG-HIJ");

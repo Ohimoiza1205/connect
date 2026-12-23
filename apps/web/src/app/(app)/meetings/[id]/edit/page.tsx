@@ -99,6 +99,19 @@ export default async function EditMeetingPage({
             allowGuests: m.allowGuests,
             screenShare: m.screenShare,
             hasPasscode: Boolean(m.passcodeHash),
+            changedDates: repeats
+              ? m.changes
+                  .filter((c) => c.day >= utcToZoned(now, m.timeZone).date)
+                  .map((c) => c.day)
+                  .sort()
+                  .map((day) =>
+                    new Intl.DateTimeFormat("en-US", {
+                      month: "long",
+                      day: "numeric",
+                      timeZone: "UTC",
+                    }).format(new Date(`${day}T12:00:00Z`)),
+                  )
+              : [],
           }}
         />
       )}

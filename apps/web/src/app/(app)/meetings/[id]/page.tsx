@@ -13,6 +13,7 @@ import { Notice } from "@/components/site/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogButton } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
+import { spelled } from "@/lib/spell";
 import { withPeople } from "@/lib/with-people";
 import { answerInvitation } from "@/server/actions/absence";
 import { cancelMeetingAction, keepBoardAction, leaveOutDate } from "@/server/actions/meetings";
@@ -326,6 +327,23 @@ export default async function MeetingPage({
               Code: <span className="font-medium text-text">{m.code}</span>
               {m.passcodeHash ? ". People also need the passcode." : ""}
             </p>
+            <details className="group">
+              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-sm font-medium text-accent hover:underline [&::-webkit-details-marker]:hidden">
+                Read it out over the phone
+              </summary>
+              <div className="flex flex-wrap gap-x-8 gap-y-4 pb-2">
+                {spelled(m.code).map((group, i) => (
+                  <ul key={i}>
+                    {group.map((x, j) => (
+                      <li key={j}>
+                        <span className="inline-block w-6 font-semibold">{x.letter}</span>
+                        <span className="text-text-2">{x.word}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+              </div>
+            </details>
           </section>
         ) : null}
 

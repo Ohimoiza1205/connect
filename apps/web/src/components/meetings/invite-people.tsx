@@ -94,7 +94,7 @@ export function InvitePeople({
           ))}
           {emails.map((e) => (
             <li key={e} className={`${chip} pl-3.5`}>
-              <span className="max-w-64 truncate">{e}</span>
+              <span className="max-w-full wrap-anywhere">{e}</span>
               {x(e, () => setEmails((l) => l.filter((o) => o !== e)))}
             </li>
           ))}

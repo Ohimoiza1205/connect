@@ -191,7 +191,7 @@ test("words written in a meeting are found by those who may read them, and only 
   for (const p of [host, guest]) {
     const { hits } = await search(p.page, "quokka");
     expect(hits).toMatchObject([
-      { kind: "note", title: "The quokka logo won", href: `/meetings/${id}#day-${day}` },
+      { kind: "note", title: "The quokka logo won", href: `/meetings/${id}?day=${day}#day-${day}` },
     ]);
     expect(hits[0]!.detail).toContain("Studio hour");
   }

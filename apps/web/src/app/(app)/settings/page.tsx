@@ -26,7 +26,7 @@ export default async function SettingsPage() {
     { href: "/settings/profile", label: "Profile", now: user.name },
     {
       href: "/settings/appearance",
-      label: "Appearance",
+      label: "Text size and colors",
       now:
         LOOK[themeFrom(jar.get(THEME_COOKIE)?.value)] +
         SIZE[lettersFrom(jar.get(LETTERS_COOKIE)?.value)],

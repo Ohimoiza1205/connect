@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { BackLink } from "@/components/app/back-link";
 import { NewConversation } from "@/components/messages/forms";
 import { startConversationAction } from "@/server/actions/messages";
-import { classmates } from "@/server/messages/service";
+import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Call or write to someone" };
 
 export default async function NewMessagePage() {
   const { user } = await requireActiveUser();
-  const people = await classmates(user.id);
+  const people = await peopleFor(user, PEOPLE_TO_PICK);
   return (
     <section aria-labelledby="new-h" className="max-w-xl">
       <div className="lg:hidden">

@@ -1,11 +1,14 @@
 "use client";
+import Link from "next/link";
+import { listed } from "@/lib/with-people";
 import { steady } from "@/lib/steady";
 import type { Zone } from "@/lib/zones";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Field, Select, TextInput } from "@/components/auth/parts";
 import { AppIcon } from "@/components/app/icons";
 import { Button } from "@/components/ui/button";
-import { AlreadyBusy, timeIn, type Time } from "./busy";
+import { KeepForm } from "@/lib/keep-form";
+import { AlreadyBusy, InWords, timeIn, type Time } from "./busy";
 import { DURATIONS, durationLabel } from "./durations";
 import { InvitePeople, type Pickable } from "./invite-people";
 import { saveMeeting, type MeetingFormState } from "@/server/actions/meetings";
@@ -26,6 +29,8 @@ export interface MeetingFormValues {
   allowGuests: boolean;
   screenShare: string;
   hasPasscode: boolean;
+  /** Single dates that were moved or left out, in words. A new time puts an end to them. */
+  changedDates?: string[];
 }
 
 /** Schedule or edit a meeting (F5). Security options follow D-025. */
@@ -87,7 +92,7 @@ export function MeetingForm({
         startTransition(() => action(data));
       }}
     >
-      {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
+      {values.id ? <input type="hidden" name="id" value={values.id} /> : <KeepForm id="meeting" />}
       <Field label="Title" htmlFor="title">
         <TextInput
           id="title"
@@ -99,7 +104,7 @@ export function MeetingForm({
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 [&>:last-child]:max-sm:col-span-2">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 tight:grid-cols-1 [&>:last-child]:max-sm:col-span-2 [&>:last-child]:tight:col-span-1">
         <Field label="Date" htmlFor="date">
           <TextInput
             id="date"
@@ -131,6 +136,26 @@ export function MeetingForm({
         </Field>
       </div>
 
+      <InWords at={at} />
+      {values.id &&
+      values.recurrence !== "none" &&
+      (at.date !== values.date || at.time !== values.time) ? (
+        <div role="status" className="rounded-lg bg-surface px-4 py-3">
+          <p>
+            This moves every date from now on.
+            {values.changedDates?.length
+              ? ` What you changed about ${listed(values.changedDates)} is lost.`
+              : ""}
+          </p>
+          <Link
+            href={`/meetings/${values.id}/edit?only=1`}
+            replace
+            className="inline-flex min-h-11 items-center font-medium text-accent hover:underline"
+          >
+            Move just one date
+          </Link>
+        </div>
+      ) : null}
       <AlreadyBusy at={at} except={values.id} />
 
       <div className="grid items-start gap-4 sm:grid-cols-2">

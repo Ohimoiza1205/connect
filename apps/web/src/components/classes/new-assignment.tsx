@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { startTransition, useRef, useState } from "react";
+import { KeepForm } from "@/lib/keep-form";
 import { AppIcon } from "@/components/app/icons";
 import { TextInput } from "@/components/auth/parts";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -145,6 +146,7 @@ export function NewAssignment({
         void run(new FormData(e.currentTarget), button?.value !== "later");
       }}
     >
+      <KeepForm id={`assignment:${classId}`} also="Files have to be added again." />
       <AssignmentFields timeZone={timeZone}>
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2.5">

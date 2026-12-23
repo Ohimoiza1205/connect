@@ -7,6 +7,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/app/avatar";
 import { clearCallIntent, peekCallIntent } from "@/lib/call-intent";
+import { IncomingCall } from "./incoming-call";
+import { PulseProvider } from "@/components/app/pulse";
+import type { PulseState } from "@/server/home/pulse";
+import { leaveCallHistory } from "./back-button";
 import { CallOver } from "./call-over";
 import type { Other } from "./calling";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -41,10 +45,29 @@ const REFUSED: Record<string, string> = {
   sign_in: "Please enter your name to join.",
 };
 
-/** Pre-join, lobby and call, in one page at the meeting link (F3, F4, F6). */
-function Frame({ children }: { children: React.ReactNode }) {
+const NO_NEWS: PulseState = {
+  call: null,
+  notifications: 0,
+  messages: 0,
+  messagesAt: null,
+  live: [],
+};
+
+/** Before and after a call people can be called, as everywhere else in Connect. */
+function Reachable({ signedIn, children }: { signedIn: boolean; children: React.ReactNode }) {
+  return signedIn ? (
+    <PulseProvider initial={NO_NEWS}>
+      {children}
+      <IncomingCall />
+    </PulseProvider>
+  ) : (
+    children
+  );
+}
+
+function Frame({ signedIn, children }: { signedIn: boolean; children: React.ReactNode }) {
   return (
-    <>
+    <Reachable signedIn={signedIn}>
       <header className="border-b border-border-subtle">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center px-5 flat:h-10">
           <Link href="/" aria-label="Connect home" className="rounded-md">
@@ -55,10 +78,11 @@ function Frame({ children }: { children: React.ReactNode }) {
       <main id="main" className="flex flex-1 flex-col md:justify-center">
         {children}
       </main>
-    </>
+    </Reachable>
   );
 }
 
+/** Pre-join, lobby and call, in one page at the meeting link (F3, F4, F6). */
 export function CallApp(props: {
   code: string;
   title: string;
@@ -195,6 +219,7 @@ export function CallApp(props: {
         className={props.classroom?.name ?? null}
         onMove={(choices, arrival) => void enter(choices, arrival, 30)}
         onLeave={(reason) => {
+          leaveCallHistory();
           // Signing out this device from another one also ends the call here (D-063).
           if (reason === "removed" && !props.isGuest) {
             void fetch("/api/me/pulse", { cache: "no-store" })
@@ -241,11 +266,15 @@ export function CallApp(props: {
     );
   }
   if (phase.kind === "done" && props.other) {
-    return <CallOver other={props.other} lost={phase.lost} />;
+    return (
+      <Reachable signedIn={!props.isGuest}>
+        <CallOver other={props.other} lost={phase.lost} />
+      </Reachable>
+    );
   }
   if (phase.kind === "done") {
     return (
-      <Frame>
+      <Frame signedIn={!props.isGuest}>
         <div className="mx-auto w-full max-w-[30rem] px-5 py-16">
           <h1
             ref={takeFocus}
@@ -318,7 +347,7 @@ export function CallApp(props: {
   }
   const first = firstName(props.hostName);
   return (
-    <Frame>
+    <Frame signedIn={!props.isGuest}>
       <PreJoin
         title={props.other ? `Call with ${props.other.name}` : props.title}
         hostName={props.other || props.isHost ? null : props.hostName}

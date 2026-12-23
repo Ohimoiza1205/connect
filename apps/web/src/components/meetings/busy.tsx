@@ -6,6 +6,32 @@ import { clock } from "@/lib/relative-time";
 export type Time = { date: string; time: string; durationMin: number; timeZone: string };
 type Busy = { title: string; start: string; end: string };
 
+/** The date and time once more, as someone would say them: five in the morning is no evening. */
+export function InWords({ at }: { at: Time }) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(at.date) || !/^\d\d:\d\d/.test(at.time)) return null;
+  const when = new Date(`${at.date}T${at.time.slice(0, 5)}:00Z`);
+  if (Number.isNaN(when.getTime())) return null;
+  const say = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...o }).format(when);
+  const hour = when.getUTCHours();
+  const part =
+    hour < 5
+      ? "at night"
+      : hour < 12
+        ? "in the morning"
+        : hour < 18
+          ? "in the afternoon"
+          : hour < 22
+            ? "in the evening"
+            : "at night";
+  const time = say({ hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/, "");
+  return (
+    <p className="-mt-2 text-text-2">
+      {say({ weekday: "long", month: "long", day: "numeric" })}, at {time} {part}
+    </p>
+  );
+}
+
 /** Says so when the person already has something at the time they picked. It never stops them. */
 export function AlreadyBusy({ at, except }: { at: Time; except?: string }) {
   const { date, time, durationMin, timeZone } = at;
