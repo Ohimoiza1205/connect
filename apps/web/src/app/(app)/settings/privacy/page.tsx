@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteAccountForm } from "@/components/app/delete-account-form";
 import { getLegalDoc } from "@/content/legal";
+import { longDate } from "@/lib/relative-time";
 import { DELETION_GRACE_DAYS } from "@/server/account";
 import { unblockAction } from "@/server/actions/messages";
 import { signInAgain } from "@/server/actions/sign-out";
@@ -23,50 +24,31 @@ export default async function PrivacySettingsPage() {
   ]);
   return (
     <div className="space-y-10">
-      <section aria-labelledby="consent-h" className="space-y-3">
-        <h2 id="consent-h" className="text-xl font-semibold">
-          Policies you accepted
-        </h2>
-        <ul className="divide-y divide-border-subtle border-y border-border-subtle">
-          {consents.map((c) => (
-            <li key={c.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
-              <Link href={`/legal/${c.policy}`} className="text-accent underline">
-                {getLegalDoc(c.policy)?.title ?? c.policy}
-              </Link>
-              <span className="text-muted">
-                Version {c.version}, accepted{" "}
-                <time dateTime={c.acceptedAt.toISOString()}>{c.acceptedAt.toDateString()}</time>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
       <section aria-labelledby="download-h" className="space-y-3">
         <h2 id="download-h" className="text-xl font-semibold">
           Download your data
         </h2>
         <p className="text-text-2">
-          A ZIP file with your account details, meetings, classes, work, messages and notifications
-          (as JSON), your whiteboards (as Excalidraw files) and the files you uploaded. Recordings
-          are not included: Connect never stores them.
+          One ZIP file with everything Connect keeps about you: your account, meetings, classes,
+          work, messages, whiteboards and files. Recordings are not in it, because Connect never
+          stores them.
         </p>
         {isFresh(session) ? (
           <a
             href="/api/account/export"
             download
-            className="inline-flex h-10 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
+            className="inline-flex min-h-12 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
           >
             Download my data
           </a>
         ) : (
           <form action={signInAgain.bind(null, "/settings/privacy")} className="space-y-2">
             <p className="text-sm text-text-2">
-              For your safety, downloading needs a recent sign-in. Sign in again and you will have
-              15 minutes to download.
+              For your safety, sign in again first. You then have 15 minutes to download.
             </p>
             <button
               type="submit"
-              className="inline-flex h-10 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
+              className="inline-flex min-h-12 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
             >
               Sign in again to download
             </button>
@@ -87,7 +69,10 @@ export default async function PrivacySettingsPage() {
               <li key={b.blockedId} className="flex items-center justify-between gap-2 py-3">
                 <span>{b.blocked.name}</span>
                 <form action={unblockAction.bind(null, b.blockedId)}>
-                  <button type="submit" className="text-sm text-accent hover:underline">
+                  <button
+                    type="submit"
+                    className="min-h-11 rounded-md px-3 font-medium text-accent hover:bg-surface"
+                  >
                     Unblock<span className="sr-only"> {b.blocked.name}</span>
                   </button>
                 </form>
@@ -95,6 +80,26 @@ export default async function PrivacySettingsPage() {
             ))}
           </ul>
         )}
+      </section>
+      <section aria-labelledby="consent-h" className="space-y-3">
+        <h2 id="consent-h" className="text-xl font-semibold">
+          Policies you accepted
+        </h2>
+        <ul className="divide-y divide-border-subtle border-y border-border-subtle">
+          {consents.map((c) => (
+            <li key={c.id} className="flex flex-wrap justify-between gap-2 py-3">
+              <Link href={`/legal/${c.policy}`} className="text-accent underline">
+                {getLegalDoc(c.policy)?.title ?? c.policy}
+              </Link>
+              <span className="text-sm text-text-2">
+                Version {c.version}, accepted{" "}
+                <time dateTime={c.acceptedAt.toISOString()}>
+                  {longDate(c.acceptedAt, user.timeZone ?? "UTC")}
+                </time>
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
       <section aria-labelledby="delete-h" className="space-y-3">
         <h2 id="delete-h" className="text-xl font-semibold">

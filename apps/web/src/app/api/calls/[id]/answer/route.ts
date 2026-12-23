@@ -13,7 +13,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const { id } = await ctx.params;
   const body = Body.safeParse(await readJson(req));
   if (!body.success || !/^[0-9a-f-]{36}$/.test(id)) return json({ error: "bad_request" }, 400);
-  const r = await answerCall(id, session.user.id, body.data.accept);
+  const r = await answerCall(id, session.user.id, body.data.accept, session.session.id);
   if (!r) return json({ error: "This call is no longer ringing." }, 409);
   return json(r);
 }

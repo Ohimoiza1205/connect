@@ -4,9 +4,9 @@ import { Badge } from "@/components/site/page";
 import { Button } from "@/components/ui/button";
 import { revokeOtherSessions, revokeSession } from "@/server/actions/account";
 import { db } from "@/server/db";
-import { truncateIp } from "@/server/ip";
 import { requireActiveUser } from "@/server/session";
 import { deviceName } from "@/lib/device";
+import { longDate } from "@/lib/relative-time";
 
 export const metadata: Metadata = { title: "Sign-in and devices" };
 
@@ -16,7 +16,7 @@ export default async function SecuritySettingsPage() {
   const sessions = await db().session.findMany({
     where: { userId: user.id, expiresAt: { gt: new Date() } },
     orderBy: { updatedAt: "desc" },
-    select: { id: true, createdAt: true, updatedAt: true, userAgent: true, ipAddress: true },
+    select: { id: true, createdAt: true, updatedAt: true, userAgent: true },
   });
   return (
     <section aria-labelledby="sec-h" className="space-y-6">
@@ -36,9 +36,8 @@ export default async function SecuritySettingsPage() {
                   {deviceName(s.userAgent)}{" "}
                   {s.id === session.id ? <Badge tone="success">This device</Badge> : null}
                 </p>
-                <p className="text-sm text-muted">
-                  Signed in {s.createdAt.toDateString()}
-                  {s.ipAddress ? `, network ${truncateIp(s.ipAddress)}` : ""}
+                <p className="text-sm text-text-2">
+                  Signed in {longDate(s.createdAt, user.timeZone ?? "UTC")}
                 </p>
               </div>
               {s.id !== session.id ? (
@@ -60,7 +59,7 @@ export default async function SecuritySettingsPage() {
       </div>
       {sessions.length > 1 ? (
         <form action={revokeOtherSessions}>
-          <Button type="submit" variant="secondary">
+          <Button type="submit" variant="secondary" className="min-h-11">
             Sign out everywhere else
           </Button>
         </form>

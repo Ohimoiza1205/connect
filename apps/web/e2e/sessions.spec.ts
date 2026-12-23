@@ -101,7 +101,7 @@ test("each session starts fresh, and someone removed asks first", async ({ brows
   await page.goto("/meetings/new");
   await page.getByLabel("Title").fill("Weekly review");
   await page.getByLabel("Invite people").fill(`${ina.email}, ${remy.email}`);
-  await page.getByRole("button", { name: "Save and send invites" }).click();
+  await page.getByRole("button", { name: "Schedule meeting" }).click();
   const mail = await latestEmail(ina.email, /^Invitation: Weekly review/);
   const link = /https?:\/\/\S+\/m\/([a-z-]+)/.exec(mail.text)!;
   const code = link[1]!;

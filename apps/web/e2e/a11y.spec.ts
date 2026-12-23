@@ -105,7 +105,7 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
   // A scheduled meeting, a board and a conversation.
   await t.page.goto("/meetings/new");
   await t.page.getByLabel("Title").fill("Parents evening");
-  await t.page.getByRole("button", { name: "Save and send invites" }).click();
+  await t.page.getByRole("button", { name: "Schedule meeting" }).click();
   await expect(t.page.getByText("Saved", { exact: true })).toBeVisible();
   const meetingPath = new URL(t.page.url()).pathname;
   const meetingCode = `/m/${(await t.page.locator("text=/^Code: /").textContent())!.match(/[a-z]{3}-[a-z]{4}-[a-z]{3}/)![0]}`;
@@ -134,6 +134,7 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
     convPath,
     "/notifications",
     "/settings",
+    "/settings/profile",
     "/settings/appearance",
     "/settings/security",
     "/settings/notifications",

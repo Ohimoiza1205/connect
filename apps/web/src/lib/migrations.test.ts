@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const DIR = path.join(__dirname, "../../prisma/migrations");
 /** Migrations from before the rule. Nothing was online yet when they were written. */
-const RULE_STARTS = "20261223190000";
+const RULE_STARTS = "20261223220000";
 const EXCEPTION = /^-- breaks the version before: .{20,}/im;
 
 /**

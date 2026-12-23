@@ -61,3 +61,21 @@ test("a picture that is given to people keeps big photos and every stroke", () =
   expect(full.match(/<rect/g)).toHaveLength(3100);
   expect(full).not.toContain("erased");
 });
+
+test("a cropped photo shows only the part that was kept", () => {
+  const svg = boardPicture(
+    [
+      {
+        ...box,
+        type: "image",
+        fileId: "a",
+        crop: { x: 10, y: 20, width: 100, height: 50, naturalWidth: 400, naturalHeight: 300 },
+      },
+    ],
+    { a: { dataURL: "data:image/png;base64,AAAA" } },
+  )!;
+  expect(svg).toMatch(
+    /<svg width="[^"]+" height="[^"]+" viewBox="10 20 100 50"[^>]*overflow="hidden"/,
+  );
+  expect(svg).toContain('<image width="400" height="300"');
+});

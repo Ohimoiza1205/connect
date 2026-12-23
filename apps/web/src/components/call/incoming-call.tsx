@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { usePulse } from "@/components/app/pulse";
 import { Avatar } from "@/components/app/avatar";
 import { AppIcon } from "@/components/app/icons";
+import { clearAlert } from "@/lib/call-alerts";
 import { pressedCall } from "@/lib/call-intent";
 import { startRinging } from "@/lib/ring";
 
@@ -33,6 +34,12 @@ export function IncomingCall() {
   useEffect(() => {
     if (!callId) return;
     return startRinging("in");
+  }, [callId]);
+
+  // Answered, declined or over: an alert about it leaves this device's screen too.
+  useEffect(() => {
+    if (!callId) return;
+    return () => clearAlert(callId);
   }, [callId]);
 
   if (!call) return null;

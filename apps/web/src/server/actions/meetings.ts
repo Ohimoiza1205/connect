@@ -7,6 +7,8 @@ import { audit } from "@/server/audit";
 import { copyBoard } from "@/server/boards/service";
 import { normaliseEmail } from "@/server/crypto";
 import { parseClassInput } from "@/server/classes/code";
+import { endMeeting } from "@/server/calls/attendees";
+import { whoIsHere } from "@/server/calls/presence";
 import { db } from "@/server/db";
 import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
 import { parseJoinInput } from "@/server/meetings/code";
@@ -244,9 +246,23 @@ export async function dismissTip(formData: FormData) {
 }
 
 /** Settings switch to bring tips back. */
-export async function setTips(formData: FormData) {
+/** Ends the meetings this person started with one press and that nobody is in any more. */
+export async function endEmptyMeetings() {
   const { user } = await requireActiveUser();
-  const on = formData.get("tips") === "on";
+  const open = await db().meeting.findMany({
+    where: { hostId: user.id, kind: "instant", status: "scheduled" },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+  for (const m of open) {
+    if ((await whoIsHere(m)).people === 0) await endMeeting(m);
+  }
+  revalidatePath("/", "layout");
+}
+
+export async function setTips(on: boolean) {
+  const { user } = await requireActiveUser();
+  on = on === true;
   const prisma = db();
   await prisma.user.update({ where: { id: user.id }, data: { tipsOff: !on } });
   if (on) await prisma.tipDismissal.deleteMany({ where: { userId: user.id } });

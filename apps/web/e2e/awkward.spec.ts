@@ -156,8 +156,7 @@ test("two people who call each other meet, and a note waits for someone who did 
   await ada.getByRole("button", { name: "Send" }).click();
   await expect(ada.getByText("Ben will see your note.")).toBeVisible();
   await ben.goto("/home");
-  await expect(ben.getByText("Ada Caller called you")).toBeVisible();
-  await expect(ben.getByText("Call me after dinner")).toBeVisible();
+  await expect(ben.getByText("Missed call. Call me after dinner")).toBeVisible();
   await ben.getByRole("button", { name: "Call back" }).click();
   await expect(ben.getByRole("heading", { name: "Ada Caller" })).toBeVisible();
 });

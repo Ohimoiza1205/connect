@@ -87,6 +87,8 @@ model Session {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  pushSubscriptions PushSubscription[]
+
   @@index([userId])
   @@map("session")
 }
@@ -487,6 +489,8 @@ model MeetingAttendee {
   keyHash     String?  @unique
   /// The breakout room this person is in (1 to breakoutCount), or null for the main room.
   breakout    Int?
+  /// When this person raised their hand in that breakout room, until it is dealt with (D-055).
+  handAt      DateTime?
   /// The host let this person talk while unmuting is turned off for participants.
   talkAllowed Boolean  @default(false)
   /// Was removed from an earlier session (D-056): waits for the host, whatever the settings say.
@@ -877,6 +881,8 @@ model Conversation {
   pairKey       String               @unique
   createdAt     DateTime             @default(now())
   lastMessageAt DateTime             @default(now())
+  /// The newest call between the two, so calls have their place in Messages (D-059).
+  lastCallAt    DateTime?
   members       ConversationMember[]
   messages      DirectMessage[]
 
@@ -967,11 +973,28 @@ model DirectCall {
   state      String    @default("ringing")
   createdAt  DateTime  @default(now())
   answeredAt DateTime?
+  /// When a call alert went to the devices of the person called (D-059). Never shown to the caller.
+  alertedAt  DateTime?
 
-  @@index([callerId])
+  @@index([callerId, calleeId, createdAt])
   @@index([meetingId])
   @@index([calleeId, state])
   @@map("direct_call")
+}
+
+/// A device where someone turned on call alerts (D-059): an address at the push service of their
+/// browser and the keys to write to it. It belongs to one sign-in and goes with it.
+model PushSubscription {
+  id        String   @id
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([sessionId])
+  @@map("push_subscription")
 }
 
 /// Consent record for a recording (PRIV-07, LEG-07): who recorded and when. Metadata only: the

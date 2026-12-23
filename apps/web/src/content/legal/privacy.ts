@@ -5,8 +5,9 @@ export const privacyPolicy: LegalDoc = {
   title: "Privacy Policy",
   summary: "What we collect, why, how long we keep it, and your rights.",
   version: "0.15 (draft)",
-  reacceptFrom: "0.14",
+  reacceptFrom: "0.15",
   changes: [
+    "You can choose to be alerted on a device when someone calls you and Connect is closed. The alert travels through the company that makes your browser (Google, Apple, Mozilla or Microsoft). It is off until you turn it on.",
     "Meetings can now keep notes: the host's plan, what people wrote and to-dos. They are kept for 12 months and only people who belong to the meeting can read them.",
     "Schoolwork saves itself as you write. Your teacher sees it only once you turn it in.",
     "Search looks through your own things. What you search for is not kept.",
@@ -61,6 +62,7 @@ export const privacyPolicy: LegalDoc = {
             "Assignments: what teachers set, the work students hand in (answers, files, links and whiteboards), when it was turned in and whether it was late, grades, feedback and private comments. Only the student and the class's teachers see a student's work, grades and private comments, and a student sees a grade only after the teacher returns it. Teachers can download the class's grades as a spreadsheet.",
             "Direct messages: the messages and files you send and receive, when they were sent and when each person last read the conversation. Only the two people in a conversation see it. Deleting a message removes its text and file. You can message people who share a class with you; adults can also message other adults by email address. Anyone under 18 can be messaged only by people from their classes.",
             "Calls: who called whom, when, and whether the call was answered, declined or missed.",
+            "Call alerts, only on devices where an adult turns them on: an address that your browser gives us for that device, and keys to write to it. When someone calls you, we send an alert with the caller's name through the push service of your browser's maker (Google, Apple, Mozilla or Microsoft). The alert is encrypted, so that company learns that your device was sent something and when, but not what it says or who called. The address is removed when you turn alerts off, sign out or are signed out.",
             "Blocks and reports: who you blocked. If you report someone, we keep your reason, your note and, only if you choose, the last 10 messages they sent you, so the Connect team can review them.",
             "Notifications: what each notification says, when it was sent and whether you opened it, and your email choices for each kind. Notifications are deleted after 90 days.",
             "Calendar: your calendar shows meetings and due work from your account. If you turn on a calendar address, we store a scrambled copy of its secret. Anyone you give the address to can see the titles and times of your meetings and due work.",
@@ -100,6 +102,7 @@ export const privacyPolicy: LegalDoc = {
       heading: "Who we share it with",
       blocks: [
         "We will use a small number of service providers (sub-processors) to host the app, store files, send email and, at first, run meeting media servers. None have been chosen yet. The full list, with what each one does and where it is based, will be published here before anyone can sign up, and kept up to date.",
+        "If you turn on call alerts, the company that makes your browser (Google, Apple, Mozilla or Microsoft) delivers them, possibly from another country. Which company it is depends on the browser you choose.",
         "We will share data with authorities only when the law requires it, and will tell you when we are allowed to.",
         "Inside a meeting or class, other participants see what you share with them, such as your name, video and messages.",
         "Connect staff: a small team can see account details (name, email, account status, sign-up date, signed-in devices, policy versions accepted, and the kind and time of the last emails to you and whether they were accepted) to run the service and help you. Each person gets only the access their job needs, and every time staff open an account, the list of people or the reports it is recorded. Staff who choose to can get an email when someone new signs up, with that person's name and email address only. When staff pause your account or mark it for deletion, we email you. Staff never see your meetings, recordings, messages, whiteboards, files or classwork. The one exception is a report you send: staff who handle reports see what you chose to include in it.",

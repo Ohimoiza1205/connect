@@ -18,6 +18,7 @@ import {
 } from "@/server/actions/messages";
 import { ACCEPT, MAX_FILE_BYTES } from "@/server/classes/files";
 import { REPORT_REASONS } from "@/server/messages/rules";
+import { callsBetween } from "@/server/direct-calls/service";
 import { contactDecision, conversationFor, isBlocked, messagesIn } from "@/server/messages/service";
 import { requireActiveUser } from "@/server/session";
 
@@ -32,8 +33,9 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const found = await conversationFor(id, user.id);
   if (!found) notFound();
   const { other, lastReadAt } = found;
-  const [messages, iBlocked, decision] = await Promise.all([
+  const [messages, calls, iBlocked, decision] = await Promise.all([
     messagesIn(id),
+    callsBetween(user.id, other.id),
     isBlocked(user.id, other.id),
     contactDecision(user.id, other.id),
   ]);
@@ -57,6 +59,25 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           }
         : null,
   }));
+  // Calls stand between the messages, where they happened. With 200 messages on the page, calls
+  // from before the first of them stay out.
+  const from = messages.length >= 200 ? messages[0]!.createdAt.getTime() : 0;
+  for (const c of calls) {
+    if (c.at.getTime() < from) continue;
+    rows.push({
+      id: c.id,
+      mine: false,
+      body: null,
+      deleted: false,
+      call: { text: c.text, missed: c.missed },
+      day: capital(dayWord(c.at, now, timeZone)),
+      time: clock(c.at, timeZone),
+      at: c.at.getTime(),
+      file: null,
+    });
+  }
+  rows.sort((a, b) => a.at - b.at);
+  const missed = calls.findLast((c) => c.missed && (!lastReadAt || c.at > lastReadAt));
   const newest = messages.findLast(
     (m) => m.authorId !== user.id && (!lastReadAt || m.createdAt > lastReadAt),
   );
@@ -74,7 +95,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         uploadUrl={`/api/messages/${id}/files`}
         maxMb={MAX_FILE_BYTES / 1024 / 1024}
         accept={ACCEPT}
-        unreadId={newest?.id ?? null}
+        unreadId={newest?.id ?? missed?.id ?? null}
         markRead={markReadAction.bind(null, id)}
         closed={
           decision.ok ? null : iBlocked ? (
@@ -98,8 +119,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
               className={cn(buttonVariants({ variant: "secondary" }), "min-h-11 max-sm:px-3")}
             >
               <AppIcon name="phone" size={20} />
-              {/* On a phone the name needs the room. */}
-              <span className="max-sm:sr-only">Call</span>
+              Call
             </CallButton>
           ) : null
         }

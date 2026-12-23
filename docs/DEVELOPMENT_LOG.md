@@ -342,3 +342,12 @@ The owner chose to see a hosting plan before anything goes live.
 - Closing a tip in a call goes through `/api/me/tips`. Leaving the page while recording asks first.
 - Rules for migrations, checked by `src/lib/migrations.test.ts`. No migration.
 - Tests: `e2e/update.spec.ts`, `src/lib/keep-static.test.ts`.
+
+## 2026-12-23: App, round 6 (D-059)
+
+- Calls show in Messages, missed calls lead to the person. Hands in breakout rooms are kept by the server.
+- Settings as a list on phones, text size, switches for emails. Meetings page and calendar redrawn.
+- Call alerts for when Connect is closed, off until the server has keys. Web manifest and icons, so Connect can go on a Home Screen.
+- Migrations `20261223190000_hand_at`, `20261223200000_last_call`, `20261223210000_call_alerts`.
+- Tests: `e2e/alerts.spec.ts` (plays the push service), `src/server/push/*.test.ts`.
+- Open: call alerts on real phones; whether push services are sub-processors (lawyer).

@@ -180,6 +180,8 @@ export function InCall(props: {
   // In the order they went up: a Set keeps the order in which things were added.
   const [hands, setHands] = useState<Set<string>>(new Set());
   const [roomHands, setRoomHands] = useState<Hand[]>([]);
+  /** Whether our server passed our hand in a breakout room on to the hosts. */
+  const [handTold, setHandTold] = useState<boolean | null>(null);
   const [roomsOpen, setRoomsOpen] = useState(breakout.count > 0);
   /** True while this person turns their own camera off, which looks the same as the host doing it. */
   const ownCamera = useRef(false);
@@ -368,6 +370,10 @@ export function InCall(props: {
                 : [...h, { id: sm.id, name: sm.name, room: sm.room }];
             });
             if (sm.up) setAnnounce(`${sm.name} raised their hand in Room ${sm.room}`);
+          } else if (sm.t === "lower") {
+            setHands((h) => new Set([...h].filter((id) => id !== room.localParticipant.identity)));
+            void sendMessage(room, { t: "hand", up: false });
+            setNotice("The host saw your hand.");
           } else if (sm.t === "notice") {
             setHostMessage({ from: sm.from, text: sm.text });
             setAnnounce(`Message from ${sm.from} to all rooms: ${sm.text}`);
@@ -541,6 +547,11 @@ export function InCall(props: {
           body: JSON.stringify({ action: "stop" }),
         });
       }
+      handDown();
+    };
+    // Leaving with a hand up in a breakout room: nobody waits for it any more.
+    const handDown = () => {
+      if (inBreakout && handRef.current) void roomHand({ up: false });
     };
     // The recording is only in this page until it is stopped, so closing the page asks first.
     const onLeaving = (e: BeforeUnloadEvent) => {
@@ -556,6 +567,7 @@ export function InCall(props: {
       window.removeEventListener("online", onOnline);
       // Leaving this room (breakout move or leaving): save the recording first.
       if (recorderRef.current) void finishRecording(true);
+      handDown();
       void room.disconnect();
     };
     // The room is created once per call; props are fixed for its lifetime.
@@ -636,9 +648,14 @@ export function InCall(props: {
           waiting: Waiting[];
           locked: boolean;
           rooms: number;
+          hands: Hand[];
         };
         setRoomsOpen(data.rooms > 0);
-        if (data.rooms === 0) setRoomHands((h) => (h.length > 0 ? [] : h));
+        // The server knows them all, also after we changed rooms or came back.
+        setRoomHands((h) => {
+          const next = data.hands.filter((x) => x.id !== room.localParticipant.identity);
+          return next.map((x) => x.id).join() === h.map((x) => x.id).join() ? h : next;
+        });
         setWaiting((prev) => {
           if (data.waiting.length > prev.length)
             setAnnounce(
@@ -657,7 +674,7 @@ export function InCall(props: {
       stop = true;
       clearInterval(timer);
     };
-  }, [isMod, props.code]);
+  }, [isMod, props.code, room]);
 
   const local = room.localParticipant;
   const everyone: Participant[] = [local, ...Array.from(room.remoteParticipants.values())];
@@ -704,12 +721,24 @@ export function InCall(props: {
     await sendMessage(room, { t: "hand", up });
     if (inBreakout) {
       // The host is most likely in another room.
-      await fetch(`/api/meetings/${props.code}/hand`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ up }),
-      }).catch(() => undefined);
+      setHandTold(null);
+      setHandTold(await roomHand({ up }));
     }
+  }
+  /** Our hand in a breakout room, or (for a host) somebody else's that was dealt with. */
+  async function roomHand(body: { up: boolean; id?: string }): Promise<boolean> {
+    const res = await fetch(`/api/meetings/${props.code}/hand`, {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).catch(() => null);
+    const said = res?.ok ? ((await res.json().catch(() => null)) as { ok: boolean } | null) : null;
+    return said?.ok === true;
+  }
+  function roomHandDone(h: Hand) {
+    setRoomHands((r) => r.filter((x) => x.id !== h.id));
+    void roomHand({ up: false, id: h.id });
   }
   function chatNote(text: string) {
     setChat((c) => [
@@ -718,6 +747,10 @@ export function InCall(props: {
     ]);
   }
   function lowerHand(id: string) {
+    if (inBreakout) {
+      setRoomHands((r) => r.filter((x) => x.id !== id));
+      void roomHand({ up: false, id });
+    }
     setHands((h) => new Set([...h].filter((x) => x !== id)));
     void local
       .publishData(encodeCallMessage({ t: "lower" }), {
@@ -961,7 +994,10 @@ export function InCall(props: {
       const p = room.remoteParticipants.get(id);
       return p ? [{ id, name: p.name ?? "Someone", room: null }] : [];
     }),
-    ...roomHands,
+    // Someone in the room we are in needs no "Go to Room 1": they are right here.
+    ...roomHands
+      .filter((h) => !hands.has(h.id))
+      .map((h) => (h.room === breakout.room ? { ...h, room: null } : h)),
   ];
   // On a phone People is inside More, so the button shows that someone is waiting.
   const narrowBadge =
@@ -1335,11 +1371,9 @@ export function InCall(props: {
             void post("moderate", { action: "allow_talk", identity: h.id });
             lowerHand(h.id);
           }}
-          onLower={(h) =>
-            h.room ? setRoomHands((r) => r.filter((x) => x.id !== h.id)) : lowerHand(h.id)
-          }
+          onLower={(h) => (h.room ? roomHandDone(h) : lowerHand(h.id))}
           onJoin={(h) => {
-            setRoomHands((r) => r.filter((x) => x.id !== h.id));
+            // The hand stays up until it is dealt with, also once we are there.
             void post("breakouts", { action: "join", to: h.room });
           }}
         />
@@ -1348,6 +1382,7 @@ export function InCall(props: {
           {myHandText(
             [...hands].indexOf(local.identity),
             remotes.some((p) => isModRole(p.attributes.role)),
+            inBreakout ? handTold : null,
           )}
         </p>
       ) : null}

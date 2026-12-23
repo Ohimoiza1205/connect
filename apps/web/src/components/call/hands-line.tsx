@@ -13,9 +13,13 @@ export function handsText(hands: Hand[]): string {
   return `${nameOf(first)} has a hand up, then ${nameOf(second)}${more.length ? ` and ${more.length} more` : ""}`;
 }
 
-/** What the person with the raised hand reads. before: hands that went up earlier. */
-export function myHandText(before: number, hostHere: boolean): string {
-  if (!hostHere) return "Your hand is up. The host has been told.";
+/**
+ * What the person with the raised hand reads. before: hands that went up earlier. told: whether
+ * the hosts got it, for someone in a breakout room; null when it is still on its way.
+ */
+export function myHandText(before: number, hostHere: boolean, told: boolean | null): string {
+  if (!hostHere && told) return "Your hand is up. The host has been told.";
+  if (!hostHere) return "Your hand is up. The host is not in this room now.";
   if (before === 0) return "Your hand is up. You are next.";
   return `Your hand is up. ${before} ${before === 1 ? "person is" : "people are"} before you.`;
 }

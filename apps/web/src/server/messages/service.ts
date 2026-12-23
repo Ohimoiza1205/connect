@@ -104,7 +104,10 @@ export async function conversationFor(id: string, userId: string) {
 
 export async function listConversations(userId: string) {
   const rows = await db().conversation.findMany({
-    where: { members: { some: { userId } }, messages: { some: {} } },
+    where: {
+      members: { some: { userId } },
+      OR: [{ messages: { some: {} } }, { lastCallAt: { not: null } }],
+    },
     orderBy: { lastMessageAt: "desc" },
     take: 200,
     include: {
@@ -119,6 +122,8 @@ export async function listConversations(userId: string) {
       id: c.id,
       other: c.members.find((m) => m.userId !== userId)?.user ?? GONE,
       last,
+      calledAt: c.lastCallAt,
+      readAt: mine.lastReadAt,
       unread: Boolean(
         last && last.authorId !== userId && (!mine.lastReadAt || last.createdAt > mine.lastReadAt),
       ),
@@ -145,7 +150,12 @@ export async function markConversationRead(conversationId: string, userId: strin
       data: { lastReadAt: now },
     }),
     db().notification.updateMany({
-      where: { userId, type: "message", href: `/messages/${conversationId}`, readAt: null },
+      where: {
+        userId,
+        type: { in: ["message", "missed_call"] },
+        href: `/messages/${conversationId}`,
+        readAt: null,
+      },
       data: { readAt: now },
     }),
   ]);

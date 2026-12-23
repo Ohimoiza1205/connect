@@ -29,3 +29,36 @@ export function layoutDay<T extends Span>(events: T[]): Placed<T>[] {
   close();
   return out;
 }
+
+export type Crowded<T> = { startMin: number; endMin: number; items: T[] };
+
+/**
+ * The same, but never more than two side by side, because a third of a day's width holds no
+ * title. What does not fit stands together as "3 more", where it overlaps.
+ */
+export function layoutTwo<T extends Span>(events: T[]): { shown: Placed<T>[]; more: Crowded<T>[] } {
+  const shown: Placed<T>[] = [];
+  const more: Crowded<T>[] = [];
+  const rest: T[] = [];
+  for (const e of layoutDay(events)) {
+    if (e.columns <= 2) shown.push(e);
+    else if (e.column === 0) shown.push({ ...e, columns: 2 });
+    else rest.push(e);
+  }
+  let group: T[] = [];
+  let end = -1;
+  const close = () => {
+    if (group.length === 1) shown.push({ ...group[0]!, column: 1, columns: 2 });
+    else if (group.length > 1) {
+      more.push({ startMin: group[0]!.startMin, endMin: end, items: group });
+    }
+    group = [];
+  };
+  for (const e of rest.sort((a, b) => a.startMin - b.startMin)) {
+    if (e.startMin >= end) close();
+    end = Math.max(group.length === 0 ? -1 : end, endOf(e));
+    group.push(e);
+  }
+  close();
+  return { shown, more };
+}

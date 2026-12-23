@@ -5,6 +5,8 @@ import { KeepFresh } from "@/components/app/keep-fresh";
 import { Avatar } from "@/components/app/avatar";
 import { BoardTile } from "@/components/board/board-tile";
 import { CallButton } from "@/components/call/call-button";
+import { CallAlertOffer } from "@/components/app/call-alerts";
+import { pushEnv } from "@/lib/env";
 import { AppIcon, type AppIconName } from "@/components/app/icons";
 import { TodoRow } from "@/components/app/todo-row";
 import { DayLine, NextUpPanel } from "@/components/app/today";
@@ -27,6 +29,7 @@ export const metadata: Metadata = { title: "Home" };
 export default async function HomePage() {
   const { user } = await requireActiveUser();
   const timeZone = user.timeZone ?? "UTC";
+  const push = pushEnv();
   const now = new Date();
   const [home, me] = await Promise.all([
     homeFor(user, now),
@@ -132,7 +135,11 @@ export default async function HomePage() {
         </section>
 
         {home.needs.length > 0 ? (
-          <NeedsYou needs={home.needs} now={now} timeZone={timeZone} />
+          <NeedsYou needs={home.needs} now={now} timeZone={timeZone}>
+            {push && !user.isMinor && home.needs.some((n) => n.kind === "call") ? (
+              <CallAlertOffer userId={user.id} serverKey={push.publicKey} />
+            ) : null}
+          </NeedsYou>
         ) : null}
         {home.people.length > 0 || home.classes.length > 0 ? (
           <div className="space-y-10 lg:col-start-2 lg:row-span-2 lg:row-start-2">
@@ -257,7 +264,17 @@ const NEED_ICON: Record<Need["kind"], AppIconName> = {
   todo: "check",
 };
 
-function NeedsYou({ needs, now, timeZone }: { needs: Need[]; now: Date; timeZone: string }) {
+function NeedsYou({
+  needs,
+  now,
+  timeZone,
+  children,
+}: {
+  needs: Need[];
+  now: Date;
+  timeZone: string;
+  children: React.ReactNode;
+}) {
   const rest = needs.slice(5);
   // One more is shown rather than hidden behind a press.
   const shown = rest.length > 1 ? needs.slice(0, 5) : needs;
@@ -271,6 +288,7 @@ function NeedsYou({ needs, now, timeZone }: { needs: Need[]; now: Date; timeZone
     <section aria-labelledby="needs-h">
       <SectionTitle id="needs-h">Needs you</SectionTitle>
       <ul className="mt-2">{rows(shown)}</ul>
+      {children}
       {rest.length > 1 ? (
         <details className="group">
           <summary className="flex min-h-11 cursor-pointer list-none items-center font-medium text-accent hover:underline group-open:hidden">
@@ -324,9 +342,9 @@ function NeedRow({ n, now, timeZone }: { n: Need; now: Date; timeZone: string })
         className={n.kind === "late" ? "text-danger" : "text-accent"}
       />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{n.title}</span>
+        <span className="line-clamp-2 font-medium">{n.title}</span>
         {n.detail || due ? (
-          <span className="block truncate text-sm text-text-2">
+          <span className="line-clamp-2 text-sm text-text-2">
             {/* On a phone the day goes under the title, so the title keeps the whole width. */}
             {due ? <span className={cn("sm:hidden", tone)}>{due}. </span> : null}
             {n.detail}

@@ -86,6 +86,12 @@ test("hands, the board, the chat and the camera in a call with breakout rooms", 
     timeout: 20_000,
   });
 
+  // The hand is still up after the host moved.
+  await expect(hands).toContainText("Mia Moss (Guest) has a hand up");
+  await hands.getByRole("button", { name: "Lower hand" }).click();
+  await expect(mia.getByRole("button", { name: "Raise hand" })).toBeVisible();
+  await expect(hands).toHaveCount(0);
+
   // What was written before the rooms opened is still there.
   await mia.getByRole("button", { name: /^Chat/ }).click();
   await expect(mia.getByRole("log").getByText("Homework is on page 12")).toBeVisible();

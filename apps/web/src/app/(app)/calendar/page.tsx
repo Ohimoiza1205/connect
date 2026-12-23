@@ -115,14 +115,9 @@ export default async function CalendarPage({
   return (
     <div className="lg:-mb-12">
       <h1 className="sr-only">Calendar</h1>
-      <div className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-3">
-        <p className="mr-auto text-[1.75rem] leading-tight font-semibold tracking-tight">{title}</p>
-        <nav aria-label="Weeks" className="flex items-center gap-1">
-          {start !== mondayOf(today) ? (
-            <Link href="/calendar" className={buttonVariants({ variant: "ghost" })}>
-              This week
-            </Link>
-          ) : null}
+      <div className="mb-5 flex flex-wrap items-center gap-x-1 gap-y-3">
+        <p className="mr-2 text-[1.75rem] leading-tight font-semibold tracking-tight">{title}</p>
+        <nav aria-label="Weeks" className="mr-auto flex items-center">
           <Link href={`/calendar?week=${addDays(start, -DAYS)}`} className={arrow}>
             <AppIcon name="chevronLeft" />
             <span className="sr-only">Previous week</span>
@@ -131,19 +126,16 @@ export default async function CalendarPage({
             <AppIcon name="chevronRight" />
             <span className="sr-only">Next week</span>
           </Link>
+          {start !== mondayOf(today) ? (
+            <Link href="/calendar" className={buttonVariants({ variant: "ghost" })}>
+              This week
+            </Link>
+          ) : null}
         </nav>
-        <DialogButton
-          button="Other calendars"
-          title="See this in your own calendar"
-          className={buttonVariants({ variant: "secondary", className: "min-h-11" })}
+        <Link
+          href="/meetings/new"
+          className={buttonVariants({ className: "min-h-11 max-lg:hidden" })}
         >
-          <p className="mb-4 text-text-2">
-            A private address for Google Calendar, Outlook or Apple Calendar. Your meetings and due
-            work show up there and stay up to date.
-          </p>
-          <FeedLink on={Boolean(feed?.calendarTokenHash)} action={feedAction} />
-        </DialogButton>
-        <Link href="/meetings/new" className={buttonVariants({ className: "min-h-11" })}>
           Schedule
         </Link>
       </div>
@@ -151,8 +143,26 @@ export default async function CalendarPage({
         <WeekGrid days={days} timeZone={timeZone} serverNow={now.toISOString()} />
       </div>
       <div className="lg:hidden">
-        <WeekList days={days} />
+        <WeekList key={start} days={days} />
+        <Link
+          href="/meetings/new"
+          className={buttonVariants({ size: "lg", className: "mt-8 w-full" })}
+        >
+          <AppIcon name="calendar" />
+          Schedule
+        </Link>
       </div>
+      <DialogButton
+        button="Show this in Google, Outlook or Apple Calendar"
+        title="See this in your own calendar"
+        className="mt-2 min-h-11 text-left font-medium text-accent hover:underline"
+      >
+        <p className="mb-4 text-text-2">
+          A private address for your own calendar. Your meetings and due work show up there and stay
+          up to date.
+        </p>
+        <FeedLink on={Boolean(feed?.calendarTokenHash)} action={feedAction} />
+      </DialogButton>
     </div>
   );
 }

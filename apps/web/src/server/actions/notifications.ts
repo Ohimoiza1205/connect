@@ -1,8 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import type { FormResult } from "@/components/classes/action-form";
 import { markRead, setEmailPreference } from "@/server/notify/service";
-import { NOTIFICATION_TYPES, type NotificationType } from "@/server/notify/types";
+import { isNotificationType } from "@/server/notify/types";
 import { requireActiveUser } from "@/server/session";
 
 export async function markAllReadAction() {
@@ -11,12 +10,10 @@ export async function markAllReadAction() {
   revalidatePath("/", "layout");
 }
 
-/** Saves which notifications also come by email (NOT-02). Unlisted boxes mean off. */
-export async function saveEmailPrefsAction(_prev: FormResult, fd: FormData): Promise<FormResult> {
+/** Turns the email for one kind of notification on or off (NOT-02). */
+export async function saveEmailPrefAction(type: string, on: boolean) {
   const { user } = await requireActiveUser();
-  for (const type of Object.keys(NOTIFICATION_TYPES) as NotificationType[]) {
-    await setEmailPreference(user.id, type, fd.get(`email:${type}`) === "on");
-  }
+  if (!isNotificationType(type)) return;
+  await setEmailPreference(user.id, type, on === true);
   revalidatePath("/settings/notifications");
-  return { ok: "Saved.", at: Date.now() };
 }

@@ -548,6 +548,19 @@ Architecture and product decision records. Newest decisions take precedence over
   5. Deleting something for other people asks first (`ConfirmDelete`). `KeepPlace` keeps the focus near where it was when its element disappears.
 - **Dependencies:** none added.
 
+### D-059 App round 6: call alerts, calls in Messages, plain settings
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. Call alerts by Web Push for direct calls to adults, opt in on each device. Code in `src/server/push`, `public/sw.js`, `src/lib/call-alerts.ts`. Off until `PUSH_PUBLIC_KEY` and `PUSH_PRIVATE_KEY` are set (`npm run push:keys -w @connect/web`).
+  2. The server posts only to the push services of Google, Mozilla, Apple and Microsoft (`endpoint.ts`). A device belongs to one sign-in and goes with it. At most 3 alerts in 10 minutes and 10 a day from one person to another. The caller is never told.
+  3. The words never promise ringing or delivery. The missed-call email is now on unless turned off.
+  4. The service worker only shows alerts. It has no fetch handler and keeps nothing.
+  5. Calls are part of a conversation: `Conversation.lastCallAt`, read together with the messages.
+  6. Text size is a cookie on the device, like light and dark.
+- **Consequences:** the draft privacy policy (0.15) names the push services, and everyone is asked to agree again. Counsel has to say whether they are sub-processors. Under-18s stay out until the DPIA covers it.
+- **Dependencies:** none added.
+
 ### D-056 What a host decides counts for one session of a meeting
 - **Date:** 2026-12-23
 - **Status:** Accepted

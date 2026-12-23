@@ -4,13 +4,21 @@ import { connection } from "next/server";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import { cn } from "@/lib/cn";
-import { THEME_COOKIE, themeClass, themeFrom } from "@/lib/theme";
+import {
+  LETTERS_COOKIE,
+  THEME_COOKIE,
+  lettersClass,
+  lettersFrom,
+  themeClass,
+  themeFrom,
+} from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Connect", template: "%s | Connect" },
   description: "Meet, teach, learn and collaborate in one place.",
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: "/favicon.svg", apple: "/icons/apple.png" },
+  appleWebApp: { title: "Connect" },
 };
 
 async function theme() {
@@ -35,8 +43,12 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Every page renders per request so it can carry the CSP nonce from src/proxy.ts (D-021).
   await connection();
+  const letters = lettersFrom((await cookies()).get(LETTERS_COOKIE)?.value);
   return (
-    <html lang="en" className={cn("h-full antialiased", themeClass(await theme()))}>
+    <html
+      lang="en"
+      className={cn("h-full antialiased", themeClass(await theme()), lettersClass(letters))}
+    >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
