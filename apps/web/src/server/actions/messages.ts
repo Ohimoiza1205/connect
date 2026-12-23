@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import type { FormResult } from "@/components/classes/action-form";
 import { audit } from "@/server/audit";
 import { clip } from "@/server/classes/service";
-import { tooMany } from "@/server/limit";
+import { consume } from "@/server/rate";
 import { REPORT_REASONS } from "@/server/messages/rules";
 import {
   MAX_MESSAGE,
@@ -24,6 +24,9 @@ import { requireActiveUser } from "@/server/session";
 /** Account ids are random letters and digits (Better Auth). */
 const USER_ID = /^[\w-]{10,64}$/;
 
+const UNREACHABLE =
+  "You cannot message anyone at that address. They may not have an account, or you may need to share a class first.";
+
 const text = (fd: FormData, key: string) => {
   const v = fd.get(key);
   return typeof v === "string" ? v : "";
@@ -35,22 +38,24 @@ export async function startConversationAction(
   fd: FormData,
 ): Promise<FormResult> {
   const { user } = await requireActiveUser();
-  if (tooMany(`dm-start:${user.id}`, 30, 60 * 60_000)) {
+  if (!(await consume(`dm-start:${user.id}`, 30, 3600))) {
     return { error: "You are starting many conversations. Please wait a while." };
   }
   const to = text(fd, "to").trim();
   const email = text(fd, "email").trim();
   let otherId: string | null = null;
-  // One answer for every address that cannot be reached, so nobody can probe who has an account.
-  const nobody = "No one can be reached at that address. They may not have an account yet.";
   if (USER_ID.test(to)) otherId = to;
   else if (email) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Check the email address." };
     otherId = (await userByEmail(email))?.id ?? null;
-    if (!otherId) return { error: nobody };
   } else return { error: "Choose a person or type their email address." };
-  const decision = await contactDecision(user.id, otherId);
-  if (!decision.ok) return { error: USER_ID.test(to) ? decision.reason : nobody };
+  const decision = otherId ? await contactDecision(user.id, otherId) : null;
+  if (!otherId || !decision?.ok) {
+    // By address, every refusal reads the same: no account, a child, a block. Otherwise this form
+    // would tell anyone who is on Connect and who is under 18.
+    if (email && !USER_ID.test(to)) return { error: UNREACHABLE };
+    return { error: decision && !decision.ok ? decision.reason : UNREACHABLE };
+  }
   const c = await openConversation(user.id, otherId);
   redirect(`/messages/${c.id}`);
 }
@@ -70,7 +75,7 @@ export async function sendMessageAction(
   const { user, other } = await authorise(conversationId);
   const body = clip(text(fd, "body"), MAX_MESSAGE);
   if (!body) return { error: "Write a message first." };
-  if (tooMany(`dm-send:${user.id}`, 120, 10 * 60_000)) {
+  if (!(await consume(`dm-send:${user.id}`, 120, 600))) {
     return { error: "You are sending messages very fast. Please wait a few minutes." };
   }
   const r = await sendMessage(conversationId, user, other.id, { body });
@@ -117,7 +122,7 @@ export async function reportAction(
   const { user, other } = await authorise(conversationId);
   const reason = text(fd, "reason");
   if (!Object.hasOwn(REPORT_REASONS, reason)) return { error: "Choose a reason." };
-  if (tooMany(`report:${user.id}`, 10, 60 * 60_000)) {
+  if (!(await consume(`report:${user.id}`, 10, 3600))) {
     return { error: "You have sent many reports. Please wait an hour." };
   }
   await fileReport({

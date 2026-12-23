@@ -1,5 +1,6 @@
 import "server-only";
 import { collabEnv } from "@/lib/env";
+import { errorText, log } from "../ops/log";
 import { TICKET_TTL_SECONDS, signInternal, signTicket } from "./token";
 
 export type BoardTicketResponse =
@@ -27,19 +28,25 @@ export function boardTicket(opts: {
   return { kind: "ok", url: env.url, token, readOnly: !opts.canDraw };
 }
 
-/**
- * Drops everyone connected to a board so they reconnect with a fresh ticket. Used after sharing
- * changes, removal of a person, or deletion. Best effort: tickets expire within 5 minutes anyway.
- */
-export async function closeBoardConnections(boardId: string): Promise<void> {
+async function askToClose(kind: "board" | "subject", id: string): Promise<void> {
   const env = collabEnv();
   if (!env) return;
-  const path = "/internal/close";
-  const { ts, mac } = signInternal(path, boardId, env.secret, Math.floor(Date.now() / 1000));
-  const url = `${env.internalUrl}${path}?board=${encodeURIComponent(boardId)}&ts=${ts}&mac=${mac}`;
+  const path = kind === "board" ? "/internal/close" : "/internal/close-subject";
+  const { ts, mac } = signInternal(path, id, env.secret, Math.floor(Date.now() / 1000));
+  const url = `${env.internalUrl}${path}?${kind}=${encodeURIComponent(id)}&ts=${ts}&mac=${mac}`;
   try {
     await fetch(url, { method: "POST", signal: AbortSignal.timeout(3000) });
-  } catch (e) {
-    console.warn("Could not reach the whiteboard sync server", e);
+  } catch (error) {
+    log("warn", "collab_close_failed", { error: errorText(error) });
   }
 }
+
+/**
+ * Drops everyone connected to a board so they reconnect with a fresh ticket. Used after sharing
+ * changes, removal of a person, or deletion. If this request is lost, the sync server's own check
+ * (boardAccessNow, once a minute) closes them.
+ */
+export const closeBoardConnections = (boardId: string) => askToClose("board", boardId);
+
+/** The same for every board one person (a user id, or "guest:<attendee id>") has open. */
+export const closeSubjectConnections = (subject: string) => askToClose("subject", subject);

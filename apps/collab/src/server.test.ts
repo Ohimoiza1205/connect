@@ -13,7 +13,10 @@ const boards = new Map<string, Uint8Array>([
   ["b1", new Uint8Array()],
   ["b2", new Uint8Array()],
 ]);
+/** Stands in for the web app's answer about who may be connected. */
+let access: ((b: string, s: string) => string) | null = null;
 const server = createCollabServer({
+  checkAccess: async (checks) => (access ? checks.map((c) => access!(c.b, c.s)) : null),
   secret: SECRET,
   appOrigin: ORIGIN,
   store: memoryStore(boards),
@@ -151,6 +154,42 @@ describe("whiteboard sync server", () => {
     expect(tickets).toBeGreaterThan(1);
     a.provider.destroy();
     b.provider.destroy();
+  });
+
+  it("closes only the connections whose access changed", async () => {
+    const stays = connect(ticket({ s: "stays" }));
+    const gone = connect(ticket({ s: "gone" }));
+    const demoted = connect(ticket({ s: "demoted" }));
+    const all = [stays, gone, demoted];
+    await until(() => all.every((c) => c.events.synced));
+    // The web app cannot answer: nobody is thrown out.
+    access = null;
+    expect(await server.recheckAccess()).toBe(0);
+    access = (_b, s) => (s === "gone" ? "none" : s === "demoted" ? "view" : "edit");
+    expect(await server.recheckAccess()).toBe(2);
+    await until(() => !gone.provider.isSynced && !demoted.provider.isSynced);
+    expect(stays.provider.isSynced).toBe(true);
+    access = null;
+    all.forEach((c) => c.provider.destroy());
+  });
+
+  it("closes every board of one person, with a valid signature only", async () => {
+    const mine = connect(ticket({ s: "u7" }));
+    const other = connect(ticket({ s: "u8" }));
+    await until(() => mine.events.synced && other.events.synced);
+    const http = `http://127.0.0.1:${server.address.port}/internal/close-subject`;
+    const ts = String(Math.floor(Date.now() / 1000));
+    const sign = (s: string) =>
+      createHmac("sha256", SECRET).update(`/internal/close-subject\n${s}\n${ts}`).digest("hex");
+    const bad = await fetch(`${http}?subject=u7&ts=${ts}&mac=${sign("u8")}`, { method: "POST" });
+    expect(bad.status).toBe(403);
+    expect(mine.provider.isSynced).toBe(true);
+    const ok = await fetch(`${http}?subject=u7&ts=${ts}&mac=${sign("u7")}`, { method: "POST" });
+    expect(ok.status).toBe(204);
+    await until(() => !mine.provider.isSynced);
+    expect(other.provider.isSynced).toBe(true);
+    mine.provider.destroy();
+    other.provider.destroy();
   });
 
   it("answers health checks and checks signatures on internal requests", async () => {

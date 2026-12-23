@@ -7,12 +7,14 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { dayWord } from "@/lib/relative-time";
 import { startInstantMeeting } from "@/server/actions/meetings";
 import { db } from "@/server/db";
+import { SLOW_DOWN } from "@/server/limits";
 import { pastFor, upcomingFor } from "@/server/meetings/service";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Meetings" };
 
-export default async function MeetingsPage() {
+export default async function MeetingsPage({ searchParams }: PageProps<"/meetings">) {
+  const { slow } = await searchParams;
   const { user } = await requireActiveUser();
   const timeZone = user.timeZone ?? "UTC";
   const now = new Date();
@@ -48,6 +50,7 @@ export default async function MeetingsPage() {
           Schedule
         </Link>
         <JoinBox />
+        {slow ? <p role="alert">{SLOW_DOWN}</p> : null}
       </section>
       <div className="min-w-0 space-y-12">
         <section aria-labelledby="up-h">

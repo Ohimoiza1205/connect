@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageFromMonthYear, ageOn, ageOutcome, parseDateOnly } from "./age";
+import { ageFromMonthYear, ageOn, ageOutcome, parseDateOnly, restingStatus } from "./age";
 
 const today = { y: 2026, m: 12, d: 20 };
 
@@ -27,5 +27,20 @@ describe("age rules (D-012)", () => {
     expect(ageFromMonthYear({ y: 2014, m: 12 }, { y: 2026, m: 12 })).toBe(11);
     expect(ageFromMonthYear({ y: 2014, m: 11 }, { y: 2026, m: 12 })).toBe(12);
     expect(ageFromMonthYear({ y: 2014, m: 12 }, { y: 2027, m: 1 })).toBe(12);
+  });
+});
+
+describe("restingStatus", () => {
+  const now = new Date("2026-12-20T12:00:00Z");
+  const child = { birthDate: new Date("2014-06-01"), onboardedAt: now, approvedByGuardian: false };
+
+  it("never turns a pause into a parent's approval", () => {
+    expect(restingStatus(child, now)).toBe("pending_guardian");
+    expect(restingStatus({ ...child, approvedByGuardian: true }, now)).toBe("active");
+  });
+
+  it("returns everyone else to active", () => {
+    expect(restingStatus({ ...child, birthDate: new Date("1990-01-01") }, now)).toBe("active");
+    expect(restingStatus({ ...child, birthDate: null, onboardedAt: null }, now)).toBe("active");
   });
 });

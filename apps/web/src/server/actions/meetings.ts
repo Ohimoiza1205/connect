@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { audit } from "@/server/audit";
 import { copyBoard } from "@/server/boards/service";
-import { tooMany } from "@/server/limit";
 import { db } from "@/server/db";
 import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
 import { parseJoinInput } from "@/server/meetings/code";
@@ -16,6 +15,8 @@ import {
   createInstantMeeting,
   saveScheduledMeeting,
 } from "@/server/meetings/service";
+import { INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
+import { consume } from "@/server/rate";
 import { requireActiveUser } from "@/server/session";
 import { isTipId } from "@/server/tips";
 
@@ -24,6 +25,9 @@ export type MeetingFormState = { error?: string; field?: string };
 /** New meeting: start one now and go straight to it (F3, two clicks). */
 export async function startInstantMeeting() {
   const { user } = await requireActiveUser();
+  if (!(await consume(`new-meeting:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) {
+    redirect("/meetings?slow=1");
+  }
   const meeting = await createInstantMeeting(user);
   await audit("meeting_created", {
     actorId: user.id,
@@ -157,6 +161,18 @@ export async function saveMeeting(
       v.id || undefined,
     ),
   };
+  if (!(await consume(`save-meeting:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) {
+    return { error: SLOW_DOWN };
+  }
+  // Every save emails every invited person, so all of them count.
+  const cost = v.invitees.length;
+  if (cost > 0 && !(await consume(`invites:${user.id}`, INVITES_PER_DAY, 86_400, cost))) {
+    return {
+      error:
+        "You have sent a lot of invitations today. Please try again tomorrow, or share the meeting link yourself.",
+      field: "invitees",
+    };
+  }
   let id: string;
   try {
     const meeting = await saveScheduledMeeting(user, input, v.id || undefined);
@@ -181,7 +197,7 @@ export async function saveMeeting(
 /** Someone who was in a meeting keeps their own copy of its whiteboard. */
 export async function keepBoardAction(boardId: string) {
   const { user } = await requireActiveUser();
-  if (tooMany(`board-copy:${user.id}`, 30, 60 * 60_000)) redirect("/boards");
+  if (!(await consume(`board-copy:${user.id}`, 30, 3600))) redirect("/boards?slow=1");
   const copy = await copyBoard(boardId, user.id);
   if (!copy) notFound();
   redirect(`/boards/${copy.id}`);

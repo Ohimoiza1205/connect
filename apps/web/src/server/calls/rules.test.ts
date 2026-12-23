@@ -4,6 +4,7 @@ import {
   allowedSources,
   assignRooms,
   currentBreakout,
+  effectiveRole,
   isModerator,
   mayChat,
   publicPermissions,
@@ -100,5 +101,25 @@ describe("meetingIdOfRoom", () => {
     expect(meetingIdOfRoom("m1")).toBe("m1");
     expect(meetingIdOfRoom(roomName("m1", 3))).toBe("m1");
     expect(meetingIdOfRoom("m-b1x")).toBe("m-b1x");
+  });
+});
+
+describe("effectiveRole", () => {
+  const teacher = { userId: "t", role: "coteacher" };
+  const student = { userId: "s", role: "student" };
+  const m = { hostId: "h", classroom: { members: [teacher, student] } };
+
+  it("follows the host and the class, not what was stored on joining", () => {
+    expect(effectiveRole(m, { userId: "h", role: "participant" })).toBe("host");
+    expect(effectiveRole(m, { userId: "t", role: "participant" })).toBe("cohost");
+    expect(effectiveRole(m, { userId: "s", role: "participant" })).toBe("participant");
+    // The host handed the meeting over: the old host is not a host any more.
+    expect(effectiveRole(m, { userId: "old", role: "host" })).toBe("participant");
+  });
+
+  it("keeps a co-host the host picked, but never a guest", () => {
+    expect(effectiveRole(m, { userId: "s", role: "cohost" })).toBe("cohost");
+    expect(effectiveRole(m, { userId: null, role: "cohost" })).toBe("guest");
+    expect(effectiveRole(m, { userId: null, role: "host" })).toBe("guest");
   });
 });

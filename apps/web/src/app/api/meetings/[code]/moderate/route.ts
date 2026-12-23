@@ -8,9 +8,10 @@ import {
   moderate,
   moderatorRole,
 } from "@/server/calls/attendees";
+import { readJson } from "@/server/body";
 import { json, sameOrigin } from "@/server/calls/http";
 import { isMeetingCode } from "@/server/meetings/code";
-import { getSession } from "@/server/session";
+import { getActiveSession } from "@/server/session";
 
 const body = z.object({
   action: z.enum(MODERATE_ACTIONS),
@@ -43,12 +44,12 @@ const AUDITED = new Set<string>([
 export async function POST(req: Request, ctx: { params: Promise<{ code: string }> }) {
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
   const { code } = await ctx.params;
-  const session = await getSession();
+  const session = await getActiveSession();
   if (!session || !isMeetingCode(code)) return json({ error: "forbidden" }, 403);
   const meeting = await meetingByCode(code);
   const role = meeting ? await moderatorRole(meeting, session.user.id) : null;
   if (!meeting || !role) return json({ error: "forbidden" }, 403);
-  const parsed = body.safeParse(await req.json().catch(() => null));
+  const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   const { action, identity, trackSid } = parsed.data;
   if (role !== "host" && HOST_ONLY.includes(action)) return json({ error: "host_only" }, 403);

@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { enterMeeting, meetingByCode } from "@/server/calls/attendees";
+import { readJson } from "@/server/body";
 import { guestCookieName, json, sameOrigin } from "@/server/calls/http";
 import { cleanDisplayName } from "@/server/calls/steps";
 import { isMeetingCode } from "@/server/meetings/code";
@@ -14,7 +15,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
   const { code } = await ctx.params;
   if (!isMeetingCode(code)) return json({ error: "not_found" }, 404);
-  const parsed = body.safeParse(await req.json().catch(() => ({})));
+  const parsed = body.safeParse((await readJson(req)) ?? {});
   if (!parsed.success) return json({ error: "bad_request" }, 400);
 
   const session = await getSession();

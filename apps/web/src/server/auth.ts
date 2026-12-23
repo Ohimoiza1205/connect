@@ -5,30 +5,23 @@ import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { accountsEnv } from "@/lib/env";
 import { audit } from "./audit";
-import { normaliseEmail, sha256 } from "./crypto";
 import { db } from "./db";
 import { sendEmail, signInCodeEmail } from "./mail";
-import { mayResend } from "./otp-throttle";
 
 /** Sign-in codes: 6 digits, 10 minutes, 5 tries, stored hashed (SEC-07). */
 export const OTP_SECONDS = 600;
 
-async function sendCode(email: string, otp: string) {
-  const emailHash = sha256(normaliseEmail(email));
-  const recent = await db().emailSendLog.findMany({
-    where: { emailHash, sentAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } },
-    select: { sentAt: true },
-  });
-  // Over the limit: quietly send nothing. The response is the same either way (SEC-04, SEC-07).
-  if (
-    !mayResend(
-      recent.map((r) => r.sentAt),
-      new Date(),
-    )
-  )
-    return;
-  await db().emailSendLog.create({ data: { emailHash } });
-  await sendEmail(signInCodeEmail(email, otp));
+/** Carries the visitor's checked address to Better Auth's own limits. */
+export const CLIENT_IP_HEADER = "x-connect-client-ip";
+
+/** A display name someone typed: one line, no control or direction characters, at most 80. */
+export function cleanName(raw: string): string {
+  return raw
+    .normalize("NFC")
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
 }
 
 function createAuth() {
@@ -48,8 +41,9 @@ function createAuth() {
     emailAndPassword: { enabled: false },
     socialProviders: google,
     account: {
-      // Google accounts link to an existing account only when both emails are verified (SEC-06).
-      accountLinking: { enabled: true, trustedProviders: ["google"] },
+      // Google accounts link to an existing account only when Google says the email is verified
+      // (SEC-06). No "trusted" providers: those would link without that check.
+      accountLinking: { enabled: true },
     },
     user: {
       additionalFields: {
@@ -74,14 +68,22 @@ function createAuth() {
       window: 60,
       max: 100,
       customRules: {
-        "/email-otp/send-verification-otp": { window: 60, max: 5 },
-        "/sign-in/email-otp": { window: 60, max: 10 },
-        "/sign-in/social": { window: 60, max: 10 },
+        // Per network. High enough for a whole class behind one school address; the limits for
+        // each email address are in sign-in-limits.ts.
+        "/email-otp/send-verification-otp": { window: 60, max: 100 },
+        "/sign-in/email-otp": { window: 60, max: 150 },
+        "/sign-in/social": { window: 60, max: 100 },
       },
     },
+    // Set by our own route handler from the proxy chain (ip.ts), never by the visitor.
+    advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
     databaseHooks: {
       user: {
         create: {
+          // Pictures are not used anywhere, so they are not kept (PRIV: collect less).
+          before: async (user) => ({
+            data: { ...user, name: cleanName(user.name ?? ""), image: null },
+          }),
           after: async (user, ctx) => {
             await audit("account_created", { actorId: user.id, headers: ctx?.request?.headers });
           },
@@ -104,13 +106,17 @@ function createAuth() {
         otpLength: 6,
         expiresIn: OTP_SECONDS,
         allowedAttempts: 5,
-        storeOTP: "hashed",
-        rateLimit: { window: 60, max: 5 },
+        // Asking again sends the same code again while it lasts, so a stranger who types someone
+        // else's address cannot replace the code that person is about to enter. That needs the
+        // code to be readable by the server: it is encrypted with BETTER_AUTH_SECRET.
+        storeOTP: "encrypted",
+        resendStrategy: "reuse",
+        rateLimit: { window: 60, max: 100 },
         overrideDefaultEmailVerification: true,
         async sendVerificationOTP({ email, otp, type }) {
-          if (type !== "sign-in" && type !== "email-verification") return;
+          if (type !== "sign-in") return;
           // Not awaited, so response time does not reveal whether an email was sent.
-          void sendCode(email, otp).catch((error: unknown) =>
+          void sendEmail(signInCodeEmail(email, otp)).catch((error: unknown) =>
             console.error("sign-in code email failed", error),
           );
         },

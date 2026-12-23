@@ -104,6 +104,7 @@ export const ACTION_LABEL: Record<string, string> = {
   staff_joined: "Joined the team",
   staff_signed_in: "Staff signed in",
   staff_sign_in_failed: "Staff sign-in failed",
+  staff_confirm_failed: "Wrong authenticator code in Admin",
   staff_signed_out: "Staff signed out",
   staff_role_changed: "Changed a staff role",
   staff_removed: "Removed staff",

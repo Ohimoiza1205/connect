@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { dayWord } from "@/lib/relative-time";
 import { newBoard } from "@/server/actions/boards";
 import { listBoards, type BoardListItem } from "@/server/boards/service";
+import { SLOW_DOWN } from "@/server/limits";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Whiteboards" };
@@ -50,7 +51,8 @@ function BoardRows({
   );
 }
 
-export default async function BoardsPage() {
+export default async function BoardsPage({ searchParams }: PageProps<"/boards">) {
+  const { slow } = await searchParams;
   const { user } = await requireActiveUser();
   const boards = await listBoards(user.id);
   const mine = boards.filter((b) => b.role === "owner");
@@ -67,6 +69,7 @@ export default async function BoardsPage() {
           </Button>
         </form>
       </div>
+      {slow ? <p role="alert">{SLOW_DOWN}</p> : null}
       {mine.length > 0 ? (
         <section aria-labelledby="mine-h">
           <h2

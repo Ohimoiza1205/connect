@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { serverEnv } from "@/lib/env";
 import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail } from "../crypto";
+import { closeMeeting, revokeMeetingAccess } from "../calls/live";
 import { db } from "../db";
 import { meetingCancelledEmail, meetingInviteEmail, sendEmail } from "../mail";
 import { newMeetingCode } from "./code";
@@ -174,6 +175,7 @@ export async function saveScheduledMeeting(
     await prisma.meetingInvite.deleteMany({
       where: { meetingId: meeting.id, email: { in: removed } },
     });
+    await revokeMeetingAccess(meeting.id, [...(await linkAccounts(removed)).values()]);
   } else {
     meeting = await withUniqueCode((code) =>
       prisma.meeting.create({
@@ -197,8 +199,16 @@ export async function saveScheduledMeeting(
     });
   }
 
+  // People who blocked the host hear nothing from them, by email either. The host is not told.
+  const blockers = await prisma.userBlock.findMany({
+    where: { blockedId: host.id, blockerId: { in: [...accounts.values()] } },
+    select: { blockerId: true },
+  });
+  const silent = new Set(blockers.map((b) => b.blockerId));
+  const reachable = (email: string) => !silent.has(accounts.get(email) ?? "");
+
   const when = whenOf(meeting);
-  for (const to of invitees) {
+  for (const to of invitees.filter(reachable)) {
     await deliver(
       meetingInviteEmail(to, {
         title: meeting.title,
@@ -247,6 +257,7 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
     where: { id },
     data: { status: "cancelled", icsSequence: { increment: 1 } },
   });
+  await closeMeeting(updated);
   if (meeting.kind === "scheduled") {
     const emails = meeting.invites.map((i) => i.email);
     const when = whenOf(meeting);

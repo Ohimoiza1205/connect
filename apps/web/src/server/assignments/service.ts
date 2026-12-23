@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { Assignment, Submission } from "@/generated/prisma/client";
+import { closeBoardConnections } from "../boards/collab";
 import { db } from "../db";
 import { isLate, mayTurnIn, mayUnsubmit, type SubmissionState } from "./rules";
 
@@ -197,10 +198,12 @@ export async function turnIn(
   const s = await ensureSubmission(a.id, studentId);
   if (s.state !== "draft") return "already";
   // Turning in with nothing attached is allowed ("Mark as done"), as in other class tools.
-  await prisma.submission.update({
-    where: { id: s.id },
+  const done = await prisma.submission.updateMany({
+    where: { id: s.id, state: "draft" },
     data: { state: "turned_in", turnedInAt: now, late: isLate(a, now) },
   });
+  if (done.count !== 1) return "already";
+  await reopenBoards(s.id);
   return "ok";
 }
 
@@ -215,7 +218,17 @@ export async function unsubmit(
   });
   if (!s || !mayUnsubmit(a, { ...s, state: s.state as SubmissionState }, now)) return false;
   await prisma.submission.update({ where: { id: s.id }, data: { state: "draft" } });
+  await reopenBoards(s.id);
   return true;
+}
+
+/** Boards in handed-in work are read-only for the student: open tabs get the new access now. */
+async function reopenBoards(submissionId: string) {
+  const items = await db().submissionItem.findMany({
+    where: { submissionId, boardId: { not: null } },
+    select: { boardId: true },
+  });
+  await Promise.all(items.map((i) => closeBoardConnections(i.boardId!)));
 }
 
 // Grading (teachers)

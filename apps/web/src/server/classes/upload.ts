@@ -1,7 +1,9 @@
 import "server-only";
 import { audit } from "../audit";
+import { readBytes } from "../body";
 import { json } from "../calls/http";
 import { ALLOWED_TEXT, MAX_FILE_BYTES, USER_QUOTA_BYTES, cleanFileName, detectType } from "./files";
+import { consume } from "../rate";
 import { clip, usedBytes } from "./service";
 
 export type CheckedUpload = {
@@ -23,11 +25,17 @@ export async function readUpload(
   userId: string,
   classId: string,
 ): Promise<CheckedUpload | Response> {
-  const declared = Number(req.headers.get("content-length") ?? 0);
-  if (declared > MAX_FILE_BYTES + 64 * 1024) {
-    return json({ error: `Files can be up to ${MB} MB.` }, 413);
+  if (!(await consume(`upload:${userId}`, 200, 3600))) {
+    return json({ error: "You are adding many files. Please wait a while." }, 429);
   }
-  const form = await req.formData().catch(() => null);
+  // Read with a hard stop first: a request can leave out its length and never end.
+  const raw = await readBytes(req, MAX_FILE_BYTES + 64 * 1024);
+  if (!raw) return json({ error: `Files can be up to ${MB} MB.` }, 413);
+  const form = await new Response(new Uint8Array(raw), {
+    headers: { "content-type": req.headers.get("content-type") ?? "" },
+  })
+    .formData()
+    .catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File) || file.size === 0) return json({ error: "Choose a file." }, 400);
   if (file.size > MAX_FILE_BYTES) return json({ error: `Files can be up to ${MB} MB.` }, 413);

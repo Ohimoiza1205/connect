@@ -10,15 +10,15 @@ import { json, sameOrigin } from "@/server/calls/http";
 import { classFor, storeFile } from "@/server/classes/service";
 import { readUpload } from "@/server/classes/upload";
 import { db } from "@/server/db";
-import { destinationFor, getSession } from "@/server/session";
+import { getActiveSession } from "@/server/session";
 
 type Ctx = { params: Promise<{ id: string; aid: string }> };
 
 /** A student adds a file to their own work (ASG-02). Only while the work is not handed in. */
 export async function POST(req: Request, ctx: Ctx) {
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
-  const session = await getSession();
-  if (!session || destinationFor(session.user)) return json({ error: "forbidden" }, 403);
+  const session = await getActiveSession();
+  if (!session) return json({ error: "forbidden" }, 403);
   const { id, aid } = await ctx.params;
   const view = await classFor(id, session.user.id, "submit_work");
   const assignment = view ? await assignmentInClass(aid, id) : null;

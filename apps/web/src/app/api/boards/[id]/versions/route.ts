@@ -1,8 +1,10 @@
 import { audit } from "@/server/audit";
-import { openBoard, saveVersion, validBoardState } from "@/server/boards/service";
+import { MAX_BOARD_BYTES, openBoard, saveVersion, validBoardState } from "@/server/boards/service";
+import { readBytes } from "@/server/body";
 import { json, sameOrigin } from "@/server/calls/http";
 import { canOnBoard } from "@/server/policy";
-import { destinationFor, getSession } from "@/server/session";
+import { consume } from "@/server/rate";
+import { getActiveSession } from "@/server/session";
 
 /**
  * Save version, or the safety copy taken before a restore. The browser sends its current board
@@ -10,8 +12,8 @@ import { destinationFor, getSession } from "@/server/session";
  */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
-  const session = await getSession();
-  if (!session || destinationFor(session.user)) return json({ error: "sign_in" }, 401);
+  const session = await getActiveSession();
+  if (!session) return json({ error: "sign_in" }, 401);
   const { id } = await ctx.params;
   const opened = await openBoard(id, session.user);
   if (!opened) return json({ error: "not_found" }, 404);
@@ -20,7 +22,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
   const url = new URL(req.url);
   const kind = url.searchParams.get("kind") === "before_restore" ? "before_restore" : "manual";
-  const state = new Uint8Array(await req.arrayBuffer());
+  if (!(await consume(`board-version:${session.user.id}`, 60, 3600))) {
+    return json({ error: "too_many" }, 429);
+  }
+  const state = await readBytes(req, MAX_BOARD_BYTES);
+  if (!state) return json({ error: "too_large" }, 413);
   if (!validBoardState(state)) return json({ error: "bad_state" }, 400);
   const version = await saveVersion({
     boardId: id,

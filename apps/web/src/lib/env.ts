@@ -34,6 +34,13 @@ const serverEnvSchema = z
     // Read directly by src/proxy.ts; listed here so a typo is caught at start-up.
     ADMIN_IP_ALLOWLIST: optional(z.string().min(1)),
 
+    /**
+     * How many proxies of ours sit in front of the app (Caddy: 1). The visitor's address is read
+     * that many places from the right of X-Forwarded-For; everything further left can be made up
+     * by the visitor. Read by src/server/ip.ts.
+     */
+    TRUSTED_PROXY_COUNT: optional(z.coerce.number().int().min(0).max(5)),
+
     // Video calls (Phase 08): a LiveKit server. Locally `livekit-server --dev` uses
     // ws://localhost:7880 with key "devkey" and secret "secret". Set all three or none.
     LIVEKIT_URL: optional(z.url()),

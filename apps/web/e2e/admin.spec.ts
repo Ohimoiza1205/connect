@@ -17,7 +17,7 @@ test("Admin needs a staff account; a product account does not open it", async ({
   await finishWelcome(page, "Not Staff", 4, 1988);
   await expect(page).toHaveURL(/\/home$/);
   await page.goto("/admin/users");
-  await expect(page).toHaveURL(/\/admin\/sign-in$/);
+  await expect(page).toHaveURL(/\/admin\/sign-in\?next=%2Fadmin%2Fusers$/);
 });
 
 test("staff sign-in needs the emailed code and the authenticator code", async ({ page }) => {

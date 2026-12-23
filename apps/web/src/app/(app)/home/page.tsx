@@ -13,6 +13,7 @@ import { DELETION_GRACE_DAYS } from "@/server/account";
 import { cancelDeletion } from "@/server/actions/account";
 import { startCallAction } from "@/server/actions/calls";
 import { startInstantMeeting } from "@/server/actions/meetings";
+import { serverEnv } from "@/lib/env";
 import { db } from "@/server/db";
 import { homeFor, type HomeData, type Need } from "@/server/home/service";
 import { requireActiveUser } from "@/server/session";
@@ -28,7 +29,7 @@ export default async function HomePage() {
     homeFor(user, now),
     db().user.findUnique({
       where: { id: user.id },
-      select: { tipsOff: true, tipDismissals: { select: { tipId: true } } },
+      select: { deletionByStaff: true, tipsOff: true, tipDismissals: { select: { tipId: true } } },
     }),
   ]);
   const tip = pickTip(
@@ -55,11 +56,21 @@ export default async function HomePage() {
             It will be deleted on{" "}
             <time dateTime={deletionDate.toISOString()}>{deletionDate.toDateString()}</time>.
           </p>
-          <form action={cancelDeletion} className="mt-2">
-            <button type="submit" className="font-medium text-accent underline">
-              Keep my account
-            </button>
-          </form>
+          {me?.deletionByStaff ? (
+            <p className="mt-2">
+              The Connect team started this deletion. If you think it is a mistake, write to{" "}
+              <a href={`mailto:${serverEnv().CONTACT_EMAIL}`} className="text-accent underline">
+                {serverEnv().CONTACT_EMAIL}
+              </a>
+              .
+            </p>
+          ) : (
+            <form action={cancelDeletion} className="mt-2">
+              <button type="submit" className="font-medium text-accent underline">
+                Keep my account
+              </button>
+            </form>
+          )}
         </Notice>
       ) : null}
 

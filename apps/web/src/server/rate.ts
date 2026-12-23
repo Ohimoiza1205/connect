@@ -1,0 +1,47 @@
+import "server-only";
+import { createHmac } from "node:crypto";
+import { accountsEnv } from "@/lib/env";
+import { db } from "./db";
+
+/**
+ * Limits that must hold across restarts, parallel requests and several server processes (SEC-03):
+ * sign-in codes, passcodes, authenticator tries, emails to other people and other costly work.
+ *
+ * One statement counts and decides, so parallel requests cannot all read the same old number.
+ * The try is counted before the work happens: callers must not roll it back. A window starts at
+ * the first try and ends `seconds` later.
+ */
+export async function consume(
+  key: string,
+  max: number,
+  seconds: number,
+  cost = 1,
+): Promise<boolean> {
+  const rows = await db().$queryRaw<{ count: number }[]>`
+    INSERT INTO "rate_bucket" ("key", "count", "expiresAt")
+    VALUES (${key}, ${cost}::int, now() AT TIME ZONE 'UTC' + make_interval(secs => ${seconds}::double precision))
+    ON CONFLICT ("key") DO UPDATE SET
+      "count" = CASE
+        WHEN "rate_bucket"."expiresAt" <= now() AT TIME ZONE 'UTC' THEN EXCLUDED."count"
+        ELSE LEAST("rate_bucket"."count" + EXCLUDED."count", 1000000000)
+      END,
+      "expiresAt" = CASE
+        WHEN "rate_bucket"."expiresAt" <= now() AT TIME ZONE 'UTC' THEN EXCLUDED."expiresAt"
+        ELSE "rate_bucket"."expiresAt"
+      END
+    RETURNING "count"`;
+  return (rows[0]?.count ?? max + 1) <= max;
+}
+
+/** Forget a counter, for example after the right code was given. */
+export async function clearRate(key: string): Promise<void> {
+  await db().rateBucket.deleteMany({ where: { key } });
+}
+
+/** A network address as it appears in a counter key: a keyed hash, never the address (PRIV-12). */
+export function networkKey(ip: string | null): string {
+  return createHmac("sha256", accountsEnv().BETTER_AUTH_SECRET)
+    .update(`network:${ip ?? "local"}`)
+    .digest("base64url")
+    .slice(0, 22);
+}
