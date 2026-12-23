@@ -19,6 +19,10 @@ LOG=deploy/update.log
 
 # The work runs by itself: closing this window or losing the connection only stops the watching.
 if [ -z "${UPDATE_ALONE:-}" ]; then
+  if ! flock -n deploy/.update-lock true; then
+    echo "update: another update is still running. Follow it with: tail -f $LOG"
+    exit 1
+  fi
   : >"$LOG"
   UPDATE_ALONE=1 setsid sh deploy/update.sh "$@" >>"$LOG" 2>&1 </dev/null &
   work=$!
@@ -38,7 +42,7 @@ has() { docker image inspect "$1" >/dev/null 2>&1; }
 version_of() { docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$1" | sed -n 's/^APP_VERSION=//p'; }
 
 exec 9>deploy/.update-lock
-flock -n 9 || stop "another update is still running. Follow it with: tail -f $LOG"
+flock -n 9 || stop "another update is still running."
 [ -f deploy/.env ] || stop "deploy/.env is missing. See docs/GO_LIVE.md, step 6."
 
 # The app answers, it is the version we mean, and a page with the database behind it opens.
