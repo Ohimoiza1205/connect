@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { forgetAlerts } from "@/lib/call-alerts";
 import { forgetDrafts } from "@/lib/draft";
 import { forgetDrawing } from "@/lib/keep-drawing";
 import { signOut } from "@/server/actions/sign-out";
@@ -13,6 +14,7 @@ export function SignOutForm({ children }: { children: ReactNode }) {
       onSubmit={() => {
         forgetDrawing();
         forgetDrafts();
+        forgetAlerts();
       }}
     >
       {children}

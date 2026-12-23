@@ -31,7 +31,7 @@ export default async function SettingsPage() {
         LOOK[themeFrom(jar.get(THEME_COOKIE)?.value)] +
         SIZE[lettersFrom(jar.get(LETTERS_COOKIE)?.value)],
     },
-    { href: "/settings/notifications", label: "Emails", now: user.email },
+    { href: "/settings/notifications", label: "Notifications", now: user.email },
     {
       href: "/settings/security",
       label: "Sign-in and devices",

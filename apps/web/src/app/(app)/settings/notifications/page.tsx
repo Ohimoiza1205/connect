@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { CallAlerts } from "@/components/app/call-alerts";
+import { pushEnv } from "@/lib/env";
 import { SaveSwitch } from "@/components/app/save-switch";
 import { saveEmailPrefAction } from "@/server/actions/notifications";
 import { db } from "@/server/db";
 import { NOTIFICATION_TYPES, emailOn, type NotificationType } from "@/server/notify/types";
 import { requireActiveUser } from "@/server/session";
 
-export const metadata: Metadata = { title: "Emails" };
+export const metadata: Metadata = { title: "Notifications" };
 
 const GROUPS = { people: "People", meetings: "Meetings", classes: "Classes" } as const;
 
@@ -15,6 +17,7 @@ const GROUPS = { people: "People", meetings: "Meetings", classes: "Classes" } as
  */
 export default async function EmailSettingsPage() {
   const { user } = await requireActiveUser();
+  const push = pushEnv();
   const prisma = db();
   const [saved, member] = await Promise.all([
     prisma.notificationSetting.findMany({ where: { userId: user.id } }),
@@ -34,18 +37,23 @@ export default async function EmailSettingsPage() {
   return (
     <section aria-labelledby="np-h">
       <h2 id="np-h" className="text-xl font-semibold">
-        Emails
+        Notifications
       </h2>
-      <p className="mt-1 text-text-2">
-        Sent to <span className="font-medium wrap-anywhere text-text">{user.email}</span>.
-        Everything is in Connect too, under Notifications.
+      {push && !user.isMinor ? (
+        <div className="mt-5 mb-8 border-b border-border-subtle pb-8">
+          <CallAlerts userId={user.id} serverKey={push.publicKey} />
+        </div>
+      ) : null}
+      <p className="mt-2 text-text-2">
+        Emails go to <span className="font-medium wrap-anywhere text-text">{user.email}</span>.
+        Everything is in Connect too.
       </p>
       {Object.entries(GROUPS).map(([group, title]) => {
         const list = types.filter((t) => NOTIFICATION_TYPES[t].group === group);
         return list.length === 0 ? null : (
           <div key={group} role="group" aria-labelledby={`np-${group}`} className="mt-7">
             <h3 id={`np-${group}`} className="mb-1 font-semibold">
-              {title}
+              Emails about {title.toLowerCase()}
             </h3>
             {list.map((type) => (
               <SaveSwitch

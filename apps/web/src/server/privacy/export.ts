@@ -1,6 +1,7 @@
 import "server-only";
 import { yjsToElements, type YElement } from "@connect/whiteboard-sync";
 import * as Y from "yjs";
+import { pushService } from "../push/endpoint";
 import { db } from "../db";
 import type { ZipEntry } from "./zip";
 
@@ -63,7 +64,13 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
       tipsOff: true,
       calendarTokenHash: true,
       sessions: {
-        select: { createdAt: true, expiresAt: true, userAgent: true, ipAddress: true },
+        select: {
+          createdAt: true,
+          expiresAt: true,
+          userAgent: true,
+          ipAddress: true,
+          pushSubscriptions: { select: { endpoint: true, createdAt: true } },
+        },
       },
       accounts: { select: { providerId: true, createdAt: true } },
       policyAcceptances: { select: { policy: true, version: true, acceptedAt: true } },
@@ -268,7 +275,7 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
   ]);
 
   const now = new Date();
-  const { calendarTokenHash, ...profile } = user;
+  const { calendarTokenHash, sessions, ...profile } = user;
   const visits = await prisma.meetingVisit.findMany({
     where: { userId },
     orderBy: { day: "desc" },
@@ -281,6 +288,14 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
       data: json({
         exportedAt: now,
         ...profile,
+        // The address itself would let its reader send alerts, so only whose service it is.
+        sessions: sessions.map(({ pushSubscriptions, ...s }) => ({
+          ...s,
+          callAlerts: pushSubscriptions.map((p) => ({
+            service: pushService(p.endpoint) ?? "other",
+            since: p.createdAt,
+          })),
+        })),
         calendarFeed: calendarTokenHash ? "on (the secret address is not stored readably)" : "off",
       }),
     },

@@ -33,7 +33,7 @@ async function schedule(page: Page, opts: { title: string; invitees?: string; pa
     await page.getByRole("radio", { name: "Require a passcode" }).check();
     await page.getByLabel("New passcode").fill(opts.passcode);
   }
-  await page.getByRole("button", { name: "Save and send invites" }).click();
+  await page.getByRole("button", { name: "Schedule meeting" }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   const code = (await page.locator("text=/^Code: /").textContent())?.match(
     /[a-z]{3}-[a-z]{4}-[a-z]{3}/,

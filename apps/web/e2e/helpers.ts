@@ -87,6 +87,20 @@ export async function forgetCodeEmails(email: string, database = databaseUrl()) 
   await client.end();
 }
 
+/** One question to the database, for what no page shows. */
+export async function sql<T = Record<string, unknown>>(
+  query: string,
+  params: unknown[] = [],
+): Promise<T[]> {
+  const client = new Client({ connectionString: databaseUrl() });
+  await client.connect();
+  try {
+    return (await client.query(query, params)).rows as T[];
+  } finally {
+    await client.end();
+  }
+}
+
 /** Sign out is in the account menu on computers and under More on phones. */
 export async function signOut(page: Page) {
   const more = page.getByRole("button", { name: "More", exact: true });

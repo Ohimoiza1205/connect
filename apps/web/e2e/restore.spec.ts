@@ -277,7 +277,7 @@ test("everything comes back from a backup, and what was erased stays erased", as
         ).toEqual([keeps]);
 
         // A damaged database: what cannot be read is named, and nobody stays signed in on trust.
-        await after.query(`DROP TABLE session`);
+        await after.query(`DROP TABLE session CASCADE`);
         await after.end();
         expect(restore("load", "connect-good.dump")).toContain("10 people");
         const damaged = restore("switch");

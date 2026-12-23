@@ -17,7 +17,7 @@ test("ten people join one call", async ({ browser }) => {
   await host.goto("/meetings/new");
   await host.getByLabel("Title").fill("Load check");
   await host.getByRole("radio", { name: /Nobody/ }).check();
-  await host.getByRole("button", { name: "Save and send invites" }).click();
+  await host.getByRole("button", { name: "Schedule meeting" }).click();
   const code = (await host.locator("text=/^Code: /").textContent())!.match(
     /[a-z]{3}-[a-z]{4}-[a-z]{3}/,
   )![0];

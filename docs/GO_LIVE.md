@@ -72,6 +72,7 @@ Fill in, using the server IP with dashes:
 - three secrets, each made with `openssl rand -base64 32` (different each time)
 - `SMTP_URL=smtps://joinconnect.team%40gmail.com:APPPASSWORD@smtp.gmail.com:465` (app password without spaces)
 - the three LiveKit values from step 4
+- optional, for call alerts when Connect is closed: the two lines that `npm run push:keys -w @connect/web` prints. Run it once and keep the keys: new keys switch the alerts off for everyone. Try them on a real iPhone and Android phone before telling people about them (D-059)
 
 Then check them:
 
