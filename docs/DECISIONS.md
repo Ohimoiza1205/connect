@@ -880,6 +880,7 @@ Date: 2026-12-23. Status: accepted (technical).
 2. An earlier version is shown as a picture before anything changes. "Restore this version" is there, not in the list. The question that the browser asked before is gone, because the picture answers it.
 3. Nothing is restored before the whiteboard as it is now is saved. Before this, a restore went ahead when saving had failed.
 4. A picture that people read (marking, sharing a lesson, an earlier version) keeps the shape of a tall whiteboard instead of putting it as a strip into four by three. Small pictures in lists stay four by three.
+5. Somebody who may only watch and scrolled away gets "See what is being drawn" as soon as something is drawn outside their screen. Not for people who draw themselves: two people often draw in two places.
 
 **Where.** `src/components/board/page-arrows.tsx`, `view.ts`, `version-view.tsx`, `src/server/boards/picture.ts`, `?picture` at `/api/boards/[id]/versions/[versionId]`. Tests in `e2e/worksheet.spec.ts`, `e2e/board.spec.ts` and `e2e/authz.spec.ts`.
 

@@ -4,6 +4,7 @@
  * D-029). Loaded only on board pages and when a board is opened in a call, because Excalidraw is
  * large. Fonts load from our own site (/vendor/excalidraw), never a CDN.
  */
+import { Button } from "@/components/ui/button";
 import { reportFailure } from "@/lib/report-problem";
 import { SignedOut } from "./types";
 import { CaptureUpdateAction, Excalidraw, MainMenu } from "@excalidraw/excalidraw";
@@ -47,6 +48,9 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const binding = useRef<ExcalidrawBinding | null>(null);
   const [pages, setPages] = useState<"none" | "fixed" | "loose">("none");
+  /** Somebody who only watches looks elsewhere, and drawing goes on outside their screen. */
+  const [behind, setBehind] = useState(false);
+  const catchUp = useRef(() => {});
   const latest = useRef(props);
   useEffect(() => {
     latest.current = props;
@@ -212,16 +216,24 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     box.addEventListener("wheel", takeOver, { capture: true, passive: true });
     let follow: ReturnType<typeof setTimeout> | undefined;
     const onRemote = (_: unknown, tr: Y.Transaction) => {
-      if (own || tr.local || !fitted) return;
+      if ((own && !readOnly) || tr.local || !fitted) return;
       clearTimeout(follow);
-      follow = setTimeout(() => {
-        const drawn = api.getSceneElements();
-        if (own || drawn.length === 0 || allInView(drawn, api.getAppState())) return;
-        const newest = drawn.reduce((a, b) => (b.updated > a.updated ? b : a));
-        const place = lookAt(drawn, api.getAppState(), newest.y + newest.height / 2);
-        if (place) goTo(api, place);
-        else api.scrollToContent(drawn, { fitToContent: true, animate: false });
-      }, 250);
+      follow = setTimeout(toNewest, 250);
+    };
+    const toNewest = () => {
+      const drawn = api.getSceneElements();
+      if (drawn.length === 0) return setBehind(false);
+      const newest = drawn.reduce((a, b) => (b.updated > a.updated ? b : a));
+      if (own) return setBehind(readOnly && !allInView([newest], api.getAppState()));
+      setBehind(false);
+      if (allInView(drawn, api.getAppState())) return;
+      const place = lookAt(drawn, api.getAppState(), newest.y + newest.height / 2);
+      if (place) goTo(api, place);
+      else api.scrollToContent(drawn, { fitToContent: true, animate: false });
+    };
+    catchUp.current = () => {
+      own = false;
+      toNewest();
     };
     yElements.observeDeep(onRemote);
 
@@ -349,6 +361,15 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           {readOnly ? null : <MainMenu.DefaultItems.ChangeCanvasBackground />}
         </MainMenu>
       </Excalidraw>
+      {behind ? (
+        <Button
+          size="lg"
+          className="absolute top-3 left-1/2 z-10 -translate-x-1/2 shadow-md"
+          onClick={() => catchUp.current()}
+        >
+          See what is being drawn
+        </Button>
+      ) : null}
       {api ? <PageArrows api={api} readOnly={readOnly} /> : null}
     </div>
   );

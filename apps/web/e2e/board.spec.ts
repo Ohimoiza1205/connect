@@ -165,6 +165,19 @@ test("owner draws, shares a link, a second person draws live, and access can be 
   await owner.page.getByRole("button", { name: "Share" }).click();
   await owner.page.getByLabel("Access for Gina Guest").selectOption("viewer");
   await expect(guest.page.getByText("View only")).toBeVisible({ timeout: 15_000 });
+  // Who only watches and looked elsewhere has a way back to where something is drawn.
+  await expect.poll(() => count(guest.page)).toBe(await count(owner.page));
+  const there = guest.page.getByRole("button", { name: "See what is being drawn" });
+  await guest.page.waitForTimeout(500);
+  await expect(there).toHaveCount(0);
+  for (let i = 0; i < 6; i++)
+    await guest.page
+      .locator("[data-board-canvas] canvas.interactive")
+      .dispatchEvent("wheel", { deltaY: 3000 });
+  await drawRectangle(owner.page, 520, 300);
+  await there.click();
+  await expect(there).toHaveCount(0);
+  await expect(guest.page.getByRole("button", { name: "Scroll back to content" })).toHaveCount(0);
 
   // Turning the link off stops the guest.
   await owner.page.getByLabel("Link sharing").selectOption("none");

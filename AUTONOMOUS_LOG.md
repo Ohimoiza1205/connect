@@ -733,7 +733,9 @@ Turned down: letting absent pupils copy the board themselves (a teacher should l
 
 **A test that failed** showed that round 11 had changed "Leave this class" without its test in `kept-work.spec.ts`. The test follows the new question now.
 
-**Left.** Following what another person looks at (a student who scrolled away has no button back to the teacher), formulas, drawing with only a keyboard.
+**Added last.** A button back to the drawing for whoever only watches and scrolled away.
+
+**Left.** Formulas, drawing with only a keyboard.
 
 ## Security and admin
 
