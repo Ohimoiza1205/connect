@@ -39,7 +39,7 @@ export function HandsLine(props: {
       aria-label="Raised hands"
       className="mx-3 mb-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg bg-[#3a3423] px-4 py-1.5 sm:mx-auto"
     >
-      <p className="flex min-w-0 items-center gap-2 text-[15px] font-medium text-[#fde293]">
+      <p className="flex min-w-0 items-center gap-2 text-[0.9375rem] font-medium text-[#fde293]">
         <CallIcon name="hand" size={20} />
         <span className="wrap-anywhere">{handsText(props.hands)}</span>
       </p>

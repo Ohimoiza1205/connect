@@ -57,7 +57,8 @@ export function InvitePeople({
     return true;
   }
 
-  const chip = "inline-flex h-9 items-center gap-2 rounded-full bg-surface pr-1 pl-1.5 text-[15px]";
+  const chip =
+    "inline-flex h-9 items-center gap-2 rounded-full bg-surface pr-1 pl-1.5 text-[0.9375rem]";
   const x = (label: string, onClick: () => void) => (
     <button
       type="button"
@@ -71,7 +72,7 @@ export function InvitePeople({
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor="invitees" className="block text-[15px] font-medium">
+      <label htmlFor="invitees" className="block text-[0.9375rem] font-medium">
         Invite people
       </label>
       {/* Anything still in the box is sent too, so an unfinished address is checked, not lost. */}

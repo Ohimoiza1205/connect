@@ -51,7 +51,14 @@ export default async function HomePage() {
   const live = home.classes.filter((c) => home.news.get(c.id)?.live);
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_1fr]">
+      <div
+        className={cn(
+          "grid grid-cols-[minmax(0,1fr)] gap-x-16",
+          home.isNew
+            ? "max-w-2xl gap-y-7"
+            : "gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_1fr]",
+        )}
+      >
         <div>
           <KeepFresh until={home.staleAt} />
           <RefreshOnLive />
@@ -77,7 +84,14 @@ export default async function HomePage() {
           {home.next ? (
             <NextUpPanel next={home.next} timeZone={timeZone} serverNow={now.toISOString()} />
           ) : home.isNew ? (
-            <Begin name={user.name} teaches={!user.isMinor} />
+            <>
+              <h2 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
+                Welcome, {firstName(user.name)}
+              </h2>
+              <p className="mt-1 text-text-2">
+                Start a meeting and send the link to anyone, or use a code you were given.
+              </p>
+            </>
           ) : live.length > 0 ? null : (
             <p className="text-[1.75rem] leading-tight font-semibold tracking-tight">
               No meetings coming up
@@ -88,7 +102,10 @@ export default async function HomePage() {
         {/* On a phone: the next meeting, two buttons, what is waiting, then people to call. */}
         <section
           aria-label="Start or join"
-          className="grid grid-cols-2 gap-2.5 self-start lg:col-start-2 lg:grid-cols-1"
+          className={cn(
+            "grid grid-cols-2 gap-2.5 self-start tight:grid-cols-1",
+            !home.isNew && "lg:col-start-2 lg:grid-cols-1",
+          )}
         >
           <OnceForm action={startInstantMeeting}>
             <button
@@ -124,68 +141,61 @@ export default async function HomePage() {
           </div>
         ) : null}
 
-        <div className="space-y-10 lg:col-start-1">
-          <Day home={home} now={now} timeZone={timeZone} />
-          <Boards boards={home.boards} now={now} timeZone={timeZone} />
-          {tip ? <TipCard tip={tip} /> : null}
-        </div>
+        {home.isNew ? (
+          <Begin teaches={!user.isMinor} />
+        ) : (
+          <div className="space-y-10 lg:col-start-1">
+            <Day home={home} now={now} timeZone={timeZone} />
+            <Boards boards={home.boards} now={now} timeZone={timeZone} />
+            {tip ? <TipCard tip={tip} /> : null}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-/** A first visit: the three ways in, in plain words, instead of empty lists. */
-function Begin({ name, teaches }: { name: string; teaches: boolean }) {
+/** A first visit: besides a meeting or a code, the other ways in, instead of empty lists. */
+function Begin({ teaches }: { teaches: boolean }) {
   const ways: { href: string; icon: AppIconName; title: string; text: string }[] = [
-    {
-      href: "/classes",
-      icon: "classes",
-      title: "Join your class",
-      text: "Type the code your teacher gave you.",
-    },
-    ...(teaches
-      ? [
-          {
-            href: "/classes/new",
-            icon: "work" as const,
-            title: "Teach a class",
-            text: "Share work, give grades and meet, all in one place.",
-          },
-        ]
-      : []),
     {
       href: "/messages",
       icon: "phone",
       title: "Call or write to someone",
       text: teaches ? "Find them by their email address." : "Anyone in your classes.",
     },
+    ...(teaches
+      ? [
+          {
+            href: "/classes/new",
+            icon: "classes" as const,
+            title: "Teach a class",
+            text: "Share work, give grades and meet, all in one place.",
+          },
+        ]
+      : []),
   ];
   return (
-    <section aria-labelledby="begin-h">
-      <h2 id="begin-h" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
-        Welcome, {firstName(name)}
-      </h2>
-      <p className="mt-1 text-text-2">
-        Press New meeting to talk to anyone: you get a link to send them. Or start here.
-      </p>
-      <ul className="mt-5 divide-y divide-border-subtle border-y border-border-subtle">
-        {ways.map((w) => (
-          <li key={w.href}>
-            <Link
-              href={w.href}
-              className="-mx-2 flex min-h-18 items-center gap-4 rounded-md px-2 hover:bg-surface"
-            >
-              <AppIcon name={w.icon} size={24} className="text-accent" />
-              <span className="flex-1">
-                <span className="block font-medium">{w.title}</span>
-                <span className="block text-sm text-text-2">{w.text}</span>
-              </span>
-              <AppIcon name="chevronRight" className="text-muted" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul
+      aria-label="More ways to begin"
+      className="divide-y divide-border-subtle border-y border-border-subtle"
+    >
+      {ways.map((w) => (
+        <li key={w.href}>
+          <Link
+            href={w.href}
+            className="-mx-3 flex min-h-18 items-center gap-4 rounded-md px-3 hover:bg-surface"
+          >
+            <AppIcon name={w.icon} size={24} className="text-accent" />
+            <span className="flex-1">
+              <span className="block font-medium">{w.title}</span>
+              <span className="block text-sm text-text-2">{w.text}</span>
+            </span>
+            <AppIcon name="chevronRight" className="text-muted" />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -221,10 +231,12 @@ function CallSomeone({ people }: { people: HomeData["people"] }) {
             className={cn("flex min-h-15 items-center gap-3", i > 2 && "max-lg:hidden")}
           >
             <Avatar id={p.id} name={p.name} size={40} />
-            <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
+            <span className="min-w-0 flex-1 truncate font-medium tight:whitespace-normal">
+              {p.name}
+            </span>
             <CallButton
               personId={p.id}
-              className={cn(buttonVariants({ variant: "secondary" }), "h-11 px-3.5")}
+              className={cn(buttonVariants({ variant: "secondary" }), "min-h-11 px-3.5")}
             >
               <AppIcon name="phone" size={18} />
               Call<span className="sr-only"> {p.name}</span>
@@ -292,7 +304,7 @@ function NeedRow({ n, now, timeZone }: { n: Need; now: Date; timeZone: string })
         </div>
         <CallButton
           personId={n.callBack}
-          className={cn(buttonVariants(), "h-11 whitespace-nowrap")}
+          className={cn(buttonVariants(), "min-h-11 whitespace-nowrap")}
         >
           Call back
         </CallButton>
@@ -355,7 +367,7 @@ function Day({ home, now, timeZone }: { home: HomeData; now: Date; timeZone: str
               <li key={i.key}>
                 <Link
                   href={i.href}
-                  className="grid min-h-11 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-12 rounded-md hover:bg-surface"
+                  className="grid min-h-11 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-11 rounded-md hover:bg-surface"
                 >
                   <time
                     dateTime={i.start}

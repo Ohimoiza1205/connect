@@ -1,7 +1,7 @@
 "use client";
 import { steady } from "@/lib/steady";
 import type { Zone } from "@/lib/zones";
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Field, Select, TextInput } from "@/components/auth/parts";
 import { AppIcon } from "@/components/app/icons";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,11 @@ export function MeetingForm({
   );
   const [passcodeMode, setPasscodeMode] = useState(values.hasPasscode ? "keep" : "off");
   const [lobby, setLobby] = useState(values.lobby);
+  const form = useRef<HTMLFormElement>(null);
+  // Something to correct: go to it, rather than leave the person at the button.
+  useEffect(() => {
+    if (state.error) form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+  }, [state]);
   const invalid = (name: string) => (state.field === name ? true : undefined);
   const durations = DURATIONS.includes(values.durationMin)
     ? DURATIONS
@@ -66,6 +71,7 @@ export function MeetingForm({
 
   return (
     <form
+      ref={form}
       className="space-y-6"
       noValidate
       action={action}

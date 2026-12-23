@@ -7,20 +7,26 @@ const REPEAT_TEXT: Record<Recurrence, string> = {
   weekly: "every week",
 };
 
-/** "Mon, Dec 28, 2026, 1:30 to 2:15 PM CST, every week", in the reader's time zone. */
+/**
+ * "Mon, Dec 28, 2026, 1:30 to 2:15 PM CST, every week", in the reader's time zone. With `now`,
+ * the year is left out when it is this year: on a page read today it says nothing.
+ */
 export function describeWhen(
   start: Date,
   durationMin: number,
   timeZone: string,
   recurrence: Recurrence = "none",
+  now?: Date,
 ): string {
   const end = new Date(start.getTime() + durationMin * 60_000);
+  const yearOf = (d: Date) =>
+    new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric" }).format(d);
   const day = new Intl.DateTimeFormat("en-US", {
     timeZone,
     weekday: "short",
     month: "short",
     day: "numeric",
-    year: "numeric",
+    ...(now && yearOf(now) === yearOf(start) ? {} : { year: "numeric" }),
   }).format(start);
   const time = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "2-digit" });
   const endText = new Intl.DateTimeFormat("en-US", {

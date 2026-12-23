@@ -194,8 +194,11 @@ test("profile changes are saved", async ({ page }) => {
   await page.getByLabel("Name", { exact: true }).fill("New Name");
   await page.getByLabel("Time zone").selectOption("Africa/Lagos");
   await page.getByRole("button", { name: "Save" }).first().click();
-  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  await page.getByLabel(/^Show short tips/).uncheck();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
+  await expect(page.getByLabel(/^Show short tips/)).not.toBeChecked();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("New Name");
   await expect(page.getByLabel("Time zone")).toHaveValue("Africa/Lagos");
 });

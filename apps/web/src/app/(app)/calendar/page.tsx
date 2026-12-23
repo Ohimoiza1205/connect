@@ -135,7 +135,7 @@ export default async function CalendarPage({
         <DialogButton
           button="Other calendars"
           title="See this in your own calendar"
-          className={buttonVariants({ variant: "secondary", className: "h-11" })}
+          className={buttonVariants({ variant: "secondary", className: "min-h-11" })}
         >
           <p className="mb-4 text-text-2">
             A private address for Google Calendar, Outlook or Apple Calendar. Your meetings and due
@@ -143,7 +143,7 @@ export default async function CalendarPage({
           </p>
           <FeedLink on={Boolean(feed?.calendarTokenHash)} action={feedAction} />
         </DialogButton>
-        <Link href="/meetings/new" className={buttonVariants({ className: "h-11" })}>
+        <Link href="/meetings/new" className={buttonVariants({ className: "min-h-11" })}>
           Schedule
         </Link>
       </div>

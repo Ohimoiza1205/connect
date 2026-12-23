@@ -72,11 +72,19 @@ export default async function MeetingPage({
     isHost ? keptBoard(m.id) : null,
   ]);
   const nameOf = new Map(names.map((n) => [n.id, n.name]));
+  const asked = m.invites.some((i) => i.userId === user.id || i.email === user.email);
+  const others = m.invites.length - (asked ? 1 : 0);
   const mayKeep = boards.some((b) => b.id === m.board?.id);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="lg:col-span-2">
+    <div
+      className={cn(
+        "grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10",
+        // Someone who was only asked to come reads one column; the host has a side for settings.
+        isHost ? "lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]" : "max-w-2xl",
+      )}
+    >
+      <div>
         <BackLink href="/meetings">Meetings</BackLink>
         {saved ? (
           <div className="mb-6">
@@ -97,17 +105,25 @@ export default async function MeetingPage({
               : m.classroom
                 ? "Class meeting"
                 : next
-                  ? describeWhen(next, m.durationMin, viewerZone, recurrence)
+                  ? describeWhen(next, m.durationMin, viewerZone, recurrence, new Date())
                   : m.startsAt
-                    ? `Ended. It was ${describeWhen(m.startsAt, m.durationMin, viewerZone)}`
+                    ? `Ended. It was ${describeWhen(m.startsAt, m.durationMin, viewerZone, "none", new Date())}`
                     : ""}
         </p>
         <h1 className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight">
           {m.title}
         </h1>
         <p className="mt-1 text-text-2">
-          {isHost ? "You are the host" : `With ${m.host.name}`}
-          {!isHost && m.invites.length > 1 ? `, ${m.invites.length} invited` : ""}
+          {isHost
+            ? "You are the host"
+            : asked
+              ? `${m.host.name} invited you`
+              : `With ${m.host.name}`}
+          {!isHost && others > 0
+            ? asked
+              ? ` and ${others} ${others === 1 ? "other person" : "other people"}`
+              : `, ${m.invites.length} invited`
+            : ""}
         </p>
         {!over ? (
           <div className="mt-6 flex flex-wrap gap-2.5">
@@ -152,7 +168,7 @@ export default async function MeetingPage({
               ) : (
                 <Link
                   href={`/boards/${m.board.id}`}
-                  className={buttonVariants({ variant: "secondary", className: "mt-3 h-11" })}
+                  className={buttonVariants({ variant: "secondary", className: "mt-3 min-h-11" })}
                 >
                   <AppIcon name="boards" />
                   Open the whiteboard
@@ -163,7 +179,7 @@ export default async function MeetingPage({
                 <p className="text-text-2">
                   You were in this meeting, so you can keep what was drawn.
                 </p>
-                <Button type="submit" variant="secondary" className="h-11">
+                <Button type="submit" variant="secondary" className="min-h-11">
                   <AppIcon name="boards" />
                   Keep a copy
                 </Button>
@@ -173,11 +189,16 @@ export default async function MeetingPage({
         ) : null}
       </div>
 
-      <div className="space-y-10">
+      <div
+        className={cn(
+          "space-y-10",
+          isHost && "lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-13",
+        )}
+      >
         {!over ? (
           <section aria-labelledby="link-h">
             <h2 id="link-h" className="text-lg font-semibold tracking-tight">
-              Send the link
+              {isHost ? "Send the link" : "Bring someone else"}
             </h2>
             <p className="mt-1 mb-3 font-medium break-all text-text-2">{link}</p>
             <ShareLink link={link} title={m.title} />
@@ -231,7 +252,10 @@ export default async function MeetingPage({
             <DialogButton
               button={m.kind === "scheduled" ? "Cancel this meeting" : "Close this meeting link"}
               title={m.kind === "scheduled" ? "Cancel this meeting?" : "Close this link?"}
-              className={cn(buttonVariants({ variant: "ghost" }), "mt-6 -ml-4 h-11 text-danger")}
+              className={cn(
+                buttonVariants({ variant: "ghost" }),
+                "mt-6 -ml-4 min-h-11 text-danger",
+              )}
             >
               <p className="mb-5 text-text-2">
                 {m.kind !== "scheduled"

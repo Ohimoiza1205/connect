@@ -58,7 +58,7 @@ export function GradePanel({
       >
         {points !== null ? (
           <div>
-            <label htmlFor="grade" className="text-[15px] font-medium">
+            <label htmlFor="grade" className="text-[0.9375rem] font-medium">
               Grade <span className="sr-only">(out of {points})</span>
             </label>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -90,7 +90,7 @@ export function GradePanel({
           <p className="text-text-2">This assignment has no points.</p>
         )}
         <div className="space-y-1.5">
-          <label htmlFor="feedback" className="block text-[15px] font-medium">
+          <label htmlFor="feedback" className="block text-[0.9375rem] font-medium">
             Feedback
           </label>
           <textarea

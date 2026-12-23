@@ -49,7 +49,7 @@ export function ThemePicker({
               {c.value !== "dark" ? <Preview dark={false} /> : null}
               {c.value !== "light" ? <Preview dark /> : null}
             </span>
-            <span className="block px-1 pt-2.5 pb-1.5 text-center text-[15px] leading-tight font-medium">
+            <span className="block px-1 pt-2.5 pb-1.5 text-center text-[0.9375rem] leading-tight font-medium">
               {c.label}
             </span>
           </label>

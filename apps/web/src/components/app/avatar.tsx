@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn";
-import { initialsOf, pairFor } from "@/lib/person-colour";
+import { classLetters, initialsOf, pairFor } from "@/lib/person-colour";
 
 /** A person's initials on their own colour. Decorative: the name is always written beside it. */
 export function Avatar({
@@ -44,12 +44,12 @@ export function ClassTile({ id, name, size = 40 }: { id: string; name: string; s
       style={{
         width: size,
         height: size,
-        fontSize: Math.round(size * 0.38),
+        fontSize: Math.round(size * 0.34),
         background: `var(--pair-${pair}-bg)`,
         color: `var(--pair-${pair}-fg)`,
       }}
     >
-      {initialsOf(name)}
+      {classLetters(name)}
     </span>
   );
 }

@@ -41,11 +41,11 @@ export function FeedLink({
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" name="intent" value="new" variant="secondary" size="sm">
+        <Button type="submit" name="intent" value="new" variant="secondary" className="min-h-11">
           {state.on ? "Make a new address" : "Get a calendar address"}
         </Button>
         {state.on ? (
-          <Button type="submit" name="intent" value="off" variant="ghost" size="sm">
+          <Button type="submit" name="intent" value="off" variant="ghost" className="min-h-11">
             Turn off
           </Button>
         ) : null}

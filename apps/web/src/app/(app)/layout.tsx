@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AccountMenu, Bell, MenuSubmit, Sidebar, TabBar } from "@/components/app/nav";
+import { KeepPlace } from "@/components/app/keep-place";
 import { DeletionNotice } from "@/components/app/deletion-notice";
 import { Search } from "@/components/app/search";
 import { PulseProvider } from "@/components/app/pulse";
@@ -62,6 +63,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       <TabBar signOut={<SignOut />} />
       <IncomingCall />
+      <KeepPlace />
     </PulseProvider>
   );
 }

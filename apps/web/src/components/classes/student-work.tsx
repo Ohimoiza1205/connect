@@ -2,8 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
-import { AppIcon, type AppIconName } from "@/components/app/icons";
-import { Button } from "@/components/ui/button";
+import { AppIcon } from "@/components/app/icons";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { saveText } from "@/lib/autosave";
 import { useDraft } from "@/lib/use-draft";
 import { OtherWords, SignedOut, keepWords } from "./draft-notes";
@@ -48,7 +48,7 @@ export function AnswerForm({
       >
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between gap-3">
-            <label htmlFor="work-text" className="text-[15px] font-medium">
+            <label htmlFor="work-text" className="text-[0.9375rem] font-medium">
               Your answer
             </label>
             <span
@@ -63,8 +63,8 @@ export function AnswerForm({
             name="text"
             rows={6}
             maxLength={20000}
-            placeholder="Write here, or add your work below"
-            className={`${area} field-sizing-content max-h-[60vh] min-h-36`}
+            placeholder="Write here, or add a file, a whiteboard or a link"
+            className={`${area} field-sizing-content max-h-[60vh] min-h-52`}
             value={value.text}
             onChange={(e) => draft.set({ text: e.target.value })}
           />
@@ -84,8 +84,8 @@ export function AnswerForm({
       <div
         className={
           ready
-            ? "max-lg:sticky max-lg:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] max-lg:-mx-5 max-lg:border-t max-lg:border-border-subtle max-lg:bg-raised max-lg:px-5 max-lg:py-3"
-            : undefined
+            ? "flex flex-wrap items-center gap-x-5 gap-y-2 max-lg:sticky max-lg:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] max-lg:-mx-5 max-lg:border-t max-lg:border-border-subtle max-lg:bg-bg max-lg:px-5 max-lg:py-3"
+            : "flex flex-wrap items-center gap-x-5 gap-y-2"
         }
       >
         <Button
@@ -96,28 +96,27 @@ export function AnswerForm({
           value="turn_in"
           size="lg"
           disabled={!mayTurnIn || other !== null}
-          className="w-full"
+          className="w-full sm:w-auto sm:min-w-44"
         >
           {ready ? "Turn in" : "Mark as done, with nothing added"}
         </Button>
+        {mayTurnIn ? (
+          <p className={`text-sm text-text-2 ${ready ? "max-lg:sr-only" : ""}`}>
+            Your teacher sees your work when you turn it in, not before.
+          </p>
+        ) : null}
       </div>
     </div>
   );
 }
 
-const row =
-  "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left font-medium hover:bg-surface focus-within:outline-2 focus-within:outline-accent max-lg:scroll-mb-40";
+const way = buttonVariants({
+  variant: "secondary",
+  className:
+    "min-h-11 cursor-pointer px-3.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+});
 
-function RowLabel({ icon, children }: { icon: AppIconName; children: ReactNode }) {
-  return (
-    <>
-      <AppIcon name={icon} size={20} className="text-accent" />
-      {children}
-    </>
-  );
-}
-
-/** Four ways to add work, each one press away. Files upload as soon as they are chosen. */
+/** Three ways to add work, each one press away. Files upload as soon as they are chosen. */
 export function AddWork({
   uploadUrl,
   allowedText,
@@ -136,7 +135,7 @@ export function AddWork({
   boards: { id: string; title: string }[];
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState<"link" | "copy" | null>(null);
+  const [open, setOpen] = useState<"link" | "board" | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -167,13 +166,14 @@ export function AddWork({
   }
 
   return (
-    <div>
-      <h4 className="text-[15px] font-medium">Add to your work</h4>
-      <div className="mt-1 -mx-3">
-        <label className={row}>
-          <RowLabel icon="attach">
-            {uploading ? `Uploading ${uploading}` : "A file or photo"}
-          </RowLabel>
+    <div className="space-y-3">
+      <h4 className="sr-only">Add to your work</h4>
+      <div className="flex flex-wrap gap-2.5">
+        <label className={way}>
+          <AppIcon name="attach" size={20} className="text-accent max-[26rem]:hidden" />
+          <span className="min-w-0 truncate">
+            {uploading ? `Uploading ${uploading}` : "File or photo"}
+          </span>
           <input
             ref={input}
             id="work-file"
@@ -185,25 +185,44 @@ export function AddWork({
             onChange={(e) => void upload([...(e.target.files ?? [])])}
           />
         </label>
-        <form action={newBoard}>
-          <button type="submit" className={row}>
-            <RowLabel icon="boards">New whiteboard</RowLabel>
-          </button>
-        </form>
         {boards.length > 0 ? (
           <button
             type="button"
-            aria-expanded={open === "copy"}
-            onClick={() => setOpen(open === "copy" ? null : "copy")}
-            className={row}
+            aria-expanded={open === "board"}
+            onClick={() => setOpen(open === "board" ? null : "board")}
+            className={way}
           >
-            <RowLabel icon="boards">Copy a whiteboard you have</RowLabel>
+            <AppIcon name="boards" size={20} className="text-accent max-[26rem]:hidden" />
+            Whiteboard
           </button>
-        ) : null}
-        {open === "copy" ? (
-          <ActionForm action={copyBoard} className="space-y-3 px-3 pt-1 pb-3">
+        ) : (
+          <form action={newBoard}>
+            <button type="submit" className={way}>
+              <AppIcon name="boards" size={20} className="text-accent max-[26rem]:hidden" />
+              Whiteboard
+            </button>
+          </form>
+        )}
+        <button
+          type="button"
+          aria-expanded={open === "link"}
+          onClick={() => setOpen(open === "link" ? null : "link")}
+          className={way}
+        >
+          <AppIcon name="link" size={20} className="text-accent max-[26rem]:hidden" />
+          Link
+        </button>
+      </div>
+      {open === "board" ? (
+        <div className="space-y-5 rounded-lg bg-surface p-4">
+          <form action={newBoard}>
+            <Button type="submit" variant="secondary" size="lg">
+              Start an empty whiteboard
+            </Button>
+          </form>
+          <ActionForm action={copyBoard} className="space-y-3">
             <Field
-              label="Copy one of your whiteboards"
+              label="Or copy one you have"
               htmlFor="copy-board"
               hint="Boards from meetings you were in are here too. The first one stays as it is."
             >
@@ -219,43 +238,35 @@ export function AddWork({
                 ))}
               </select>
             </Field>
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="secondary" size="lg">
               Add a copy
             </Button>
           </ActionForm>
-        ) : null}
-        <button
-          type="button"
-          aria-expanded={open === "link"}
-          onClick={() => setOpen(open === "link" ? null : "link")}
-          className={row}
-        >
-          <RowLabel icon="link">A link</RowLabel>
-        </button>
-        {open === "link" ? (
-          <ActionForm action={addLink} className="space-y-3 px-3 pt-1 pb-3">
-            <Field label="Web address" htmlFor="work-url">
-              <TextInput
-                id="work-url"
-                name="url"
-                required
-                placeholder="https://"
-                inputMode="url"
-                autoFocus
-              />
-            </Field>
-            <Button type="submit" variant="secondary">
-              Add link
-            </Button>
-          </ActionForm>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
+      {open === "link" ? (
+        <ActionForm action={addLink} className="space-y-3 rounded-lg bg-surface p-4">
+          <Field label="Web address" htmlFor="work-url">
+            <TextInput
+              id="work-url"
+              name="url"
+              required
+              placeholder="https://"
+              inputMode="url"
+              autoFocus
+            />
+          </Field>
+          <Button type="submit" variant="secondary" size="lg">
+            Add link
+          </Button>
+        </ActionForm>
+      ) : null}
       {error ? (
-        <p role="alert" className="mt-1 text-sm text-danger">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       ) : null}
-      <p id="work-file-hint" className="mt-1 text-sm text-muted">
+      <p id="work-file-hint" className="sr-only">
         Files up to {maxMb} MB. {allowedText}.
       </p>
     </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PAIRS, initialsOf, pairFor } from "./person-colour";
+import { PAIRS, classLetters, initialsOf, pairFor } from "./person-colour";
 
 describe("person colours and initials", () => {
   it("gives the same id the same pair, inside the range", () => {
@@ -8,6 +8,12 @@ describe("person colours and initials", () => {
       expect(pairFor(id)).toBeGreaterThanOrEqual(0);
       expect(pairFor(id)).toBeLessThan(PAIRS);
     }
+  });
+  it("shortens a class to its first letters, never to initials", () => {
+    expect(classLetters("Algebra II")).toBe("Alg");
+    expect(classLetters("  physics 101")).toBe("Phy");
+    expect(classLetters("7B")).toBe("7b");
+    expect(classLetters("")).toBe("?");
   });
   it("makes initials from first and last words", () => {
     expect(initialsOf("Grace Adeyemi")).toBe("GA");

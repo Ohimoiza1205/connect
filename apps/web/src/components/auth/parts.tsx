@@ -36,7 +36,7 @@ export function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="block text-[15px] font-medium">
+      <label htmlFor={htmlFor} className="block text-[0.9375rem] font-medium">
         {label}
       </label>
       {children}

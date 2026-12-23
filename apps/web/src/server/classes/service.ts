@@ -533,6 +533,22 @@ export async function stream(classId: string, before?: string) {
   };
 }
 
+/** The next work to hand in, at most two. A student does not see what they already turned in. */
+export async function dueNext(classId: string, studentId: string | null, now = new Date()) {
+  return db().assignment.findMany({
+    where: {
+      classId,
+      dueAt: { gt: now },
+      ...(studentId
+        ? { submissions: { none: { studentId, state: { in: ["turned_in", "returned"] } } } }
+        : {}),
+    },
+    orderBy: { dueAt: "asc" },
+    take: 2,
+    select: { id: true, title: true, dueAt: true },
+  });
+}
+
 export async function createPost(classId: string, authorId: string, body: string) {
   return db().classPost.create({ data: { id: randomUUID(), classId, authorId, body } });
 }

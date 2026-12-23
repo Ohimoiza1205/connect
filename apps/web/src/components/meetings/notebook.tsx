@@ -125,7 +125,7 @@ export function CallNotebook({
         ) : null}
         <Entries day={today} send={send} />
         {count === 0 ? (
-          <p className="text-[15px] text-text-2">
+          <p className="text-[0.9375rem] text-text-2">
             {data.mayWrite
               ? "Write down what matters. Everyone here with an account can read it, now and after the call."
               : "Nothing written yet."}
@@ -289,7 +289,7 @@ function Plan({
         <button
           type="button"
           onClick={() => setWriting(true)}
-          className={cn(buttonVariants({ variant: "secondary" }), "h-11")}
+          className={cn(buttonVariants({ variant: "secondary" }), "min-h-11")}
         >
           <AppIcon name="plus" size={18} />
           Add a plan
@@ -611,7 +611,7 @@ function Composer({ code, data, send }: { code: string; data: NotebookData; send
             </button>
           ))}
         </div>
-        <Button type="submit" disabled={busy || tooLong || !line.trim()} className="h-11">
+        <Button type="submit" disabled={busy || tooLong || !line.trim()} className="min-h-11">
           Add
         </Button>
       </div>

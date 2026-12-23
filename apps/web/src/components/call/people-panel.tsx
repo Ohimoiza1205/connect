@@ -32,7 +32,7 @@ export function PeoplePanel(props: {
   const allowed = (key: (typeof PERMISSION_BOXES)[number]["key"]) =>
     key === "share" ? props.perms.share === "everyone" : props.perms[key];
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 text-[15px]">
+    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 text-[0.9375rem]">
       {props.isMod && props.waiting.length > 0 ? (
         <section aria-labelledby="lobby-h" className="mb-4 rounded-lg bg-[#33373d] p-3">
           <div className="flex items-center">

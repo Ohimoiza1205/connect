@@ -77,7 +77,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
           {canAssign ? (
             <Link
               href={`/classes/${c.id}/assignments/new`}
-              className={buttonVariants({ size: "sm" })}
+              className={buttonVariants({ className: "min-h-11" })}
             >
               Create assignment
             </Link>
@@ -116,8 +116,9 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
                         </p>
                       </div>
                       {teacher ? (
-                        <span className="text-text-2">
-                          {handedIn} of {studentCount} turned in
+                        <span className="shrink-0 text-sm text-text-2 tabular-nums">
+                          {handedIn} of {studentCount}
+                          <span className="max-sm:sr-only"> turned in</span>
                         </span>
                       ) : (
                         <span className={`shrink-0 text-sm font-medium ${status.className}`}>

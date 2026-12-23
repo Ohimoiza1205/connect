@@ -35,7 +35,7 @@ export default async function ClassesPage() {
   return (
     <div className="max-w-4xl space-y-10">
       <RefreshOnLive />
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
         <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">Classes</h1>
         <div className="flex flex-wrap items-end gap-3">
           {all.length > 0 ? (

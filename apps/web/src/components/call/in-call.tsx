@@ -1306,7 +1306,10 @@ export function InCall(props: {
         ) : null}
       </div>
       {heardBy ? (
-        <p role="status" className="mx-auto mb-1 px-4 py-2 text-[15px] font-medium text-[#c6dafc]">
+        <p
+          role="status"
+          className="mx-auto mb-1 px-4 py-2 text-[0.9375rem] font-medium text-[#c6dafc]"
+        >
           {remotes.length > 1
             ? `Your sound is reaching ${Math.min(heardBy.length, remotes.length)} of ${remotes.length} people`
             : `Your sound is reaching ${heardBy[0]}`}
@@ -1336,7 +1339,7 @@ export function InCall(props: {
           }}
         />
       ) : handUp ? (
-        <p className="mx-auto mb-1 px-4 py-1.5 text-[15px] font-medium text-[#fde293]">
+        <p className="mx-auto mb-1 px-4 py-1.5 text-[0.9375rem] font-medium text-[#fde293]">
           {myHandText(
             [...hands].indexOf(local.identity),
             remotes.some((p) => isModRole(p.attributes.role)),
@@ -1378,7 +1381,7 @@ export function InCall(props: {
         role="toolbar"
         aria-label="Call controls"
       >
-        <p className="hidden min-w-0 flex-1 truncate pl-2 text-[15px] font-medium xl:block">
+        <p className="hidden min-w-0 flex-1 truncate pl-2 text-[0.9375rem] font-medium xl:block">
           {props.title}
         </p>
         <div className="flex items-center gap-1 max-md:w-full max-md:max-w-md max-md:justify-between">

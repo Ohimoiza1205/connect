@@ -89,7 +89,7 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
                   {m.boardId ? (
                     <Link
                       href={`/boards/${m.boardId}`}
-                      className={buttonVariants({ variant: "ghost", className: "h-11 px-3" })}
+                      className={buttonVariants({ variant: "ghost", className: "min-h-11 px-3" })}
                     >
                       <AppIcon name="boards" />
                       Whiteboard<span className="sr-only"> from {m.title}</span>

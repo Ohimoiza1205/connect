@@ -1,5 +1,4 @@
 "use client";
-import { firstName } from "@/lib/names";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,6 +10,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
+import { firstName } from "@/lib/names";
 import { Avatar } from "@/components/app/avatar";
 import { AppIcon } from "@/components/app/icons";
 import type { FormResult } from "@/components/classes/action-form";
@@ -73,6 +74,22 @@ export function Thread({
   const atEnd = useRef(true);
   const newest = shown.at(-1)?.id;
 
+  // What just came in, for a screen reader. Nothing is said about what was already there.
+  const latest = shown.at(-1);
+  const [heard, setHeard] = useState<{ id: string | undefined; text: string }>({
+    id: newest,
+    text: "",
+  });
+  if (heard.id !== newest) {
+    setHeard({
+      id: newest,
+      text:
+        latest && !latest.mine && !latest.deleted
+          ? `New from ${other.name}: ${latest.body || latest.file?.name || ""}`
+          : "",
+    });
+  }
+
   // Read means seen: wait until the page is in front of the person.
   const reading = useRef<string | null>(null);
   useEffect(() => {
@@ -99,7 +116,7 @@ export function Thread({
 
   return (
     <div className="flex h-[calc(100dvh-8.5rem-env(safe-area-inset-bottom))] flex-col max-lg:-mb-28 lg:h-full">
-      <header className="flex items-center gap-2.5 border-b border-border-subtle pb-3">
+      <header className="flex items-center gap-2.5 border-b tight:flex-wrap border-border-subtle pb-3">
         <Link
           href="/messages"
           aria-label="All messages"
@@ -107,8 +124,8 @@ export function Thread({
         >
           <AppIcon name="chevronLeft" size={24} />
         </Link>
-        <Avatar id={other.id} name={other.name} size={40} />
-        <h1 className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">
+        <Avatar id={other.id} name={other.name} size={40} className="tight:mr-auto" />
+        <h1 className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight tight:order-last tight:basis-full tight:whitespace-normal">
           {other.name}
         </h1>
         {callButton}
@@ -144,6 +161,9 @@ export function Thread({
         )}
       </div>
 
+      <p role="status" className="sr-only">
+        {heard.text}
+      </p>
       {closed ? (
         <div className="border-t border-border-subtle py-4 text-text-2">{closed}</div>
       ) : (
@@ -198,22 +218,21 @@ function Bubble({
         )}
       >
         {m.mine && !m.deleted && !m.sending ? (
-          <form
-            action={remove.bind(null, m.id)}
+          <div
             className={cn(
               "group-focus-within:visible group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100",
               picked ? "opacity-100" : "opacity-0 [@media(hover:none)]:pointer-events-none",
             )}
           >
-            <button
-              type="submit"
-              aria-label="Delete this message"
-              title="Delete"
-              className="grid size-9 place-items-center rounded-md text-muted hover:text-danger"
+            <ConfirmDelete
+              action={remove.bind(null, m.id)}
+              label="Delete this message"
+              question={`Delete this message for you and ${firstName(otherName)}?`}
+              className="grid size-11 place-items-center rounded-md text-muted hover:text-danger"
             >
               <AppIcon name="trash" size={18} />
-            </button>
-          </form>
+            </ConfirmDelete>
+          </div>
         ) : null}
         <div
           className={cn("flex max-w-[78%] min-w-0 flex-col", m.mine ? "items-end" : "items-start")}
@@ -405,7 +424,7 @@ function Composer({
       <div className="flex items-end gap-2">
         <label
           title={`Send a file (up to ${maxMb} MB)`}
-          className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-lg text-text-2 focus-within:outline-2 focus-within:outline-accent hover:bg-surface"
+          className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-lg text-text-2 tight:-ml-2 tight:w-9 focus-within:outline-2 focus-within:outline-accent hover:bg-surface"
         >
           <span className="sr-only">Send a file</span>
           <AppIcon name="attach" size={24} />
@@ -427,9 +446,9 @@ function Composer({
           ref={box}
           id="dm-body"
           rows={1}
+          placeholder={`Write to ${firstName(name)}`}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={`Write to ${firstName(name)}`}
           enterKeyHint="send"
           className="min-h-12 min-w-0 flex-1 resize-none rounded-lg border border-border-strong bg-raised px-3.5 py-2.5 outline-none focus:border-accent focus:ring-3 focus:ring-accent/20"
           onPaste={(e) => {

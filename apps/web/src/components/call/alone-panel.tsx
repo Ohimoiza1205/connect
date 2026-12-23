@@ -49,7 +49,7 @@ export function AlonePanel({
     return (
       <div className="rounded-lg bg-[#25272b] px-5 py-4">
         <p className="text-base font-medium">Waiting for your class</p>
-        <p className="mt-1 text-[15px] text-[#bdc1c6]">
+        <p className="mt-1 text-[0.9375rem] text-[#bdc1c6]">
           Everyone in {ofClass} sees this meeting on their Home page and can join from there.
         </p>
       </div>
@@ -60,7 +60,7 @@ export function AlonePanel({
       <h2 id="alone-h" className="text-lg font-semibold">
         You are the only one here
       </h2>
-      <p className="mt-1 text-[15px] text-[#bdc1c6]">
+      <p className="mt-1 text-[0.9375rem] text-[#bdc1c6]">
         {invited > 0
           ? `${invited === 1 ? "1 person is" : `${invited} people are`} invited. Anyone else needs this link.`
           : "Send this link to the people you want to talk to."}
