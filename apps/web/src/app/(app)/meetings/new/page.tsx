@@ -34,6 +34,7 @@ export default async function NewMeetingPage({
         people={people}
         timeZones={zoneChoices(timeZone)}
         values={{
+          keep: { me: user.id, fresh: ok ? "date time" : "" },
           title: "",
           date,
           time,

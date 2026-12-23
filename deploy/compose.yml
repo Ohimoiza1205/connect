@@ -102,7 +102,7 @@ services:
       ["node", "--experimental-strip-types", "--no-warnings=ExperimentalWarning", "src/main.ts"]
     mem_limit: 1g
     # Saves every open whiteboard before it stops.
-    stop_grace_period: 1m
+    stop_grace_period: 2m
     # Only the settings it needs: not the mail password, not the key that signs sessions.
     env_file: []
     environment:

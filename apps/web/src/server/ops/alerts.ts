@@ -122,7 +122,7 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
     browserReports: mostReported(browser.map((b) => ({ ...b, count: b._sum.count ?? 0 }))),
     backupAgeHours: backupDue ? hoursSince(backup?.startedAt ?? firstRun?.startedAt) : null,
     diskFree: disk,
-    boardsUnsaved: collab.unsaved ?? 0,
+    boardsUnsaved: collab.state === "down" ? null : (collab.unsaved ?? 0),
     callMinutes: minutes.limit === null ? null : { used: minutes.used, limit: minutes.limit },
     restoreFailed: restore ? !restore.ok || hoursSince(restore.startedAt) > RESTORE_HOURS : false,
   };
@@ -156,7 +156,9 @@ export async function runAlerts(now = new Date()) {
         continue;
       }
       if (c.kind === "browser_reports") {
-        const others = await prisma.opsAlert.count({ where: { kind: c.kind, resolvedAt: null } });
+        const others = await prisma.opsAlert.count({
+          where: { kind: c.kind, key: { startsWith: c.key.split("/")[0]! }, resolvedAt: null },
+        });
         if (others >= MAX_BROWSER_ALERTS) continue;
       }
       await prisma.opsAlert.create({
@@ -167,6 +169,7 @@ export async function runAlerts(now = new Date()) {
           message: c.message,
           firstAt: now,
           lastAt: now,
+          notifiedAt: c.noEmail ? now : null,
         },
       });
       opened++;

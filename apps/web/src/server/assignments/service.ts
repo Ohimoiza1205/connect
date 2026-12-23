@@ -372,6 +372,18 @@ export async function saveGrade(
   return { result: "returned", notes: 0 };
 }
 
+/**
+ * Takes the words of an earlier grade back, for feedback that went to the wrong student: it would
+ * stay in that student's download. The grade and the day stay.
+ */
+export async function withdrawWords(assignmentId: string, studentId: string, id: string) {
+  const { count } = await db().returnedGrade.updateMany({
+    where: { id, submission: { assignmentId, studentId }, feedback: { not: null } },
+    data: { feedback: null },
+  });
+  return count === 1;
+}
+
 /** Grades this student was given before the one they have now, newest first. For teachers. */
 export async function earlierGrades(assignmentId: string, studentId: string) {
   const all = await db().returnedGrade.findMany({

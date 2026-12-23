@@ -54,8 +54,8 @@ export type Signals = {
   restoreFailed: boolean;
   /** Percent of the disk that is free. Null where nobody measures it. */
   diskFree: number | null;
-  /** Whiteboards that the sync server holds in memory because saving them failed. */
-  boardsUnsaved: number;
+  /** Whiteboards that the sync server holds in memory because saving them failed. Null: no answer. */
+  boardsUnsaved: number | null;
   /** Video minutes this month, everybody's together. Null where they have no limit. */
   callMinutes: { used: number; limit: number } | null;
 };
@@ -88,6 +88,8 @@ export type AlertCandidate = {
   key: string;
   severity: "warning" | "critical";
   message: string;
+  /** Shown in Admin only. */
+  noEmail?: boolean;
 };
 
 export function evaluateRules(s: Signals): AlertCandidate[] {
@@ -145,15 +147,13 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
       ? ALERT_RULES.callReportsPerHour
       : ALERT_RULES.browserReportsPerHour;
     if (r.count < enough) continue;
-    const onePlace =
-      r.count < ALERT_RULES.browserReportsPerHour
-        ? " They may all come from one place, such as a school."
-        : "";
+    const one = r.count < ALERT_RULES.browserReportsPerHour;
     out.push({
       kind: "browser_reports",
-      key: `browser_reports:${r.route}:${r.what}`,
+      key: `browser_reports${one ? "_one_place" : ""}:${r.route}:${r.what}`,
+      noEmail: one,
       severity: "warning",
-      message: `Browsers reported a problem ${r.count} times within an hour: ${problemText(r.what)}, on ${r.route}.${onePlace}`,
+      message: `Browsers reported a problem ${r.count} times within an hour: ${problemText(r.what)}, on ${r.route}.${one ? " They may all come from one place: a school, or one person who tried again." : ""}`,
     });
   }
   if (backupLate(s)) {
@@ -182,7 +182,7 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
       message: `Only ${s.diskFree}% of the server's disk is free. When it is full, Connect stops.`,
     });
   }
-  if (s.boardsUnsaved > 0) {
+  if (s.boardsUnsaved) {
     out.push({
       kind: "boards_unsaved",
       key: "boards_unsaved",
@@ -223,6 +223,7 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
 const backupLate = (s: Signals) =>
   s.backupAgeHours !== null && s.backupAgeHours >= ALERT_RULES.backupHours;
 
+const DISK_MARGIN = 3;
 const diskLow = (s: Signals) => s.diskFree !== null && s.diskFree < ALERT_RULES.diskLow;
 
 function minutesLevel(s: Signals): "call_minutes_60" | "call_minutes_85" | null {
@@ -278,8 +279,13 @@ export function autoResolvable(key: string, s: Signals): boolean {
   }
   if (key === "email_failing") return !emailTrouble(s);
   if (key === "backup_late") return !backupLate(s);
-  if (key === "disk_low") return !diskLow(s) || s.diskFree! < ALERT_RULES.diskVeryLow;
-  if (key === "disk_very_low") return !diskLow(s) || s.diskFree! >= ALERT_RULES.diskVeryLow;
+  // Not measured is not solved, and a number going up and down around the line is not news.
+  if (key.startsWith("disk_"))
+    return (
+      s.diskFree !== null &&
+      s.diskFree >=
+        (key === "disk_low" ? ALERT_RULES.diskLow : ALERT_RULES.diskVeryLow) + DISK_MARGIN
+    );
   if (key === "boards_unsaved") return s.boardsUnsaved === 0;
   if (key.startsWith("call_minutes_")) return minutesLevel(s) !== key;
   if (key === "restore_failed") return !s.restoreFailed;

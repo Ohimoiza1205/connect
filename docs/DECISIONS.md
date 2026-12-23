@@ -726,6 +726,23 @@ Architecture and product decision records. Newest decisions take precedence over
 
 **Known limits.** An email address does not prove who somebody is: a child with a second mailbox can say yes to themselves. That is why D-OPEN-21 is open. Strangers can still get up to 10 such emails a day in one mailbox.
 
+### D-067: One answer to an invitation, and forms that are kept
+
+**Status:** accepted, 2026-12-23 (round 9 of the app, decided without the owner present; the debate is in `AUTONOMOUS_LOG.md`)
+
+**Decision.**
+
+1. The only answer to an invitation is "I can't come", for one date or for all. No yes, no maybe, no reason. Only the host sees it. It works signed in and from the email, without an account.
+2. The address in the email is signed for one invitation and does nothing when it is opened. It ends with the invitation or the meeting.
+3. An answer is about a start time. When that moves, the answer is gone and the email about the new time asks to say it again.
+4. A block is never revealed: what the host knew before stays as it is, nothing new is shown.
+5. Forms that make something new are kept in the browser tab, by account, until they are sent or the person signs out. Never a passcode, never a file.
+6. During a call, Back closes what is open and then asks. After a call it works as everywhere else.
+
+**Where.** `src/server/meetings/absence.ts`, page `(auth)/invitation/[id]`, table `meeting_absence` (migration `20261223250000_cant_come`), `src/lib/keep-form.tsx`, `src/components/call/back-button.tsx`, `src/lib/spell.ts`. Tests in `e2e/first-hour.spec.ts` and `e2e/meetings.spec.ts`.
+
+**Known limits.** Taking an answer back after a block removes what the host saw of it. A kept form does not hold files, links or whiteboards of an assignment.
+
 ### D-068: Nothing people made disappears without a word
 
 **Status:** accepted, 2026-12-23 (round 14, decided without the owner present; the log is in `AUTONOMOUS_LOG.md`)
@@ -734,18 +751,19 @@ Architecture and product decision records. Newest decisions take precedence over
 
 **Decision.**
 
-1. What a teacher makes for a class belongs to the class. When an account is erased, its assignments, materials, their files and whiteboards pass to the class's owner, also in classes the teacher left before. Announcements, comments and messages are the person's own words and go with them.
+1. What a teacher makes for a class belongs to the class. When an account is erased, its assignments, materials and their files pass to the class's owner, also in classes the teacher left before. Of a whiteboard the class keeps a copy as it is now; older versions are the teacher's own and go. Announcements, comments and messages are the person's own words and go too, but an announcement that others answered stays as an empty one, with the answers. Before that, the page about deleting an account lists the classes and shared meeting notes that go with it, and members of a class that ends are told the day.
 2. A whiteboard that says "saved" stays in the sync server's memory until the database has it. A failed save is tried again every 5 seconds, also when everyone has left and while the server is stopping. Admin says how many are waiting.
-3. Automatic whiteboard versions get thinner with age (all of the last hour, then hourly for a day, daily for a month, monthly) with at most 30 and 100 MB for a board. The newest always stays.
-4. Every returned grade is written down with who gave it (`returned_grade`), and teachers can read earlier ones. A page that did not show another teacher's newer grade cannot return over it: the teacher sees both and picks.
+3. Automatic whiteboard versions get thinner with age: at most 30 and 100 MB for a board, close together for today and further apart before, back to the oldest. The newest always stays.
+4. Every returned grade is written down with who gave it (`returned_grade`), and teachers can read earlier ones, or delete the words of one that was meant for someone else. A page that did not show another teacher's newer grade cannot return over it: the teacher sees both and picks.
 5. The backup program measures the disk every half hour. Admin warns below 20% free and again below 10%. Old backups go before the disk fills, never the newest three, and no copy is started that would not fit.
 6. `/api/health/ready` answers 503 on the production server when jobs have stopped. With a full disk the database still answers, but no alert can be sent from inside, so the outside monitor has to call.
 7. Video minutes are added up for everyone together, one number a day, and Admin warns at 60% and 85% of the free plan. Never per person or per meeting.
-8. For failed calls, one network is enough for an alert: a school is one network. It says so.
+8. For failed calls, one network is enough for an alert: a school is one network. It says so, and it is not emailed, because it may also be one person who tried five times.
+9. A whiteboard above 50 MB says that the last changes are not saved, instead of "saved".
 
 **Rejected.** Keeping a deleted teacher's name on their assignments (they asked to be erased). Showing students their earlier grades (the teacher corrected them on purpose; they are in the student's data download). A limit on whiteboards per person (nothing shows that it is needed). A test write to the database at every readiness check.
 
-**Known limits.** When the owner of a class without a second teacher deletes their account, the class goes, as the page before it says. If the sync server is killed while the database refuses to save, the drawing is lost unless someone still has it open.
+**Known limits.** When the owner of a class without a second teacher deletes their account, the class goes, as the page before it says. A meeting goes with its host, and the notes that others wrote in it; the page says that too. Files that pass to a class owner count towards their space. If the sync server is killed while the database refuses to save, the drawing is lost unless someone still has it open.
 
 ## Open decisions (owner input needed)
 

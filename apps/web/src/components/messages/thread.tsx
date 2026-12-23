@@ -314,7 +314,7 @@ function Bubble({
               )}
             </div>
             {last || takeBack ? (
-              <p className="mt-1 flex items-center gap-3 px-1 text-xs text-muted">
+              <div className="mt-1 flex items-center gap-3 px-1 text-xs text-muted">
                 {m.sending ? "Sending" : m.time}
                 {takeBack && !m.deleted && !m.sending ? (
                   <ConfirmDelete
@@ -337,7 +337,7 @@ function Bubble({
                     Take back
                   </ConfirmDelete>
                 ) : null}
-              </p>
+              </div>
             ) : null}
           </div>
         </li>

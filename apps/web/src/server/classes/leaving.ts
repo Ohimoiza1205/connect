@@ -1,9 +1,15 @@
 import "server-only";
 import { DELETION_GRACE_DAYS } from "../account";
+import { longDate } from "@/lib/relative-time";
 import { db } from "../db";
+import { notify } from "../notify/service";
 
-/** A class lives on when its owner goes, if one of its other teachers can take it over. */
-const OTHER_TEACHER = { role: "coteacher", state: "active" } as const;
+/** A class lives on when its owner goes, if another teacher is there to take it over. */
+export const CAN_TAKE_OVER = {
+  role: "coteacher",
+  state: "active",
+  user: { status: "active", deletionRequestedAt: null },
+} as const;
 
 /** What happens to each class someone owns when they delete their account, for the page before it. */
 export async function classesWithout(userId: string) {
@@ -15,7 +21,7 @@ export async function classesWithout(userId: string) {
       id: true,
       name: true,
       members: {
-        where: OTHER_TEACHER,
+        where: CAN_TAKE_OVER,
         orderBy: { createdAt: "asc" },
         take: 1,
         select: { user: { select: { name: true } } },
@@ -43,9 +49,50 @@ export async function classEndsOn(classId: string): Promise<Date | null> {
     where: { id: classId },
     select: {
       owner: { select: { deletionRequestedAt: true } },
-      members: { where: OTHER_TEACHER, take: 1, select: { id: true } },
+      members: { where: CAN_TAKE_OVER, take: 1, select: { id: true } },
     },
   });
   if (!c?.owner.deletionRequestedAt || c.members.length > 0) return null;
-  return new Date(c.owner.deletionRequestedAt.getTime() + DELETION_GRACE_DAYS * 86_400_000);
+  // An account that is being erased right now has a date long ago.
+  const ends = c.owner.deletionRequestedAt.getTime() + DELETION_GRACE_DAYS * 86_400_000;
+  return new Date(Math.max(ends, Date.now()));
+}
+
+/** Everyone in a class that will end hears it in time to save their work, not only if they look. */
+export async function tellClassesTheyEnd(userId: string, asked: Date) {
+  const day = longDate(new Date(asked.getTime() + DELETION_GRACE_DAYS * 86_400_000), "UTC");
+  for (const c of await classesWithout(userId)) {
+    if (c.next) continue;
+    const members = await db().classMember.findMany({
+      where: { classId: c.id, state: "active", userId: { not: userId } },
+      select: { userId: true },
+    });
+    await notify(
+      members.map((m) => m.userId),
+      {
+        type: "class_post",
+        title: `${c.name} will be deleted on ${day}`,
+        body: "Nobody will be teaching it any more. Download your data in Settings to keep your own work and grades.",
+        href: `/classes/${c.id}`,
+      },
+    );
+  }
+}
+
+/** Meetings the person hosts that hold what others wrote: those go with the account too. */
+export async function sharedNotesWithout(userId: string): Promise<number> {
+  return db().meeting.count({
+    where: {
+      hostId: userId,
+      kind: { not: "class" },
+      days: {
+        some: {
+          OR: [
+            { notes: { some: { authorId: { not: userId } } } },
+            { todos: { some: { ownerId: { not: userId } } } },
+          ],
+        },
+      },
+    },
+  });
 }

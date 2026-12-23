@@ -48,7 +48,15 @@ make_room() {
   done
 }
 
+# One at a time: deploy/update.sh asks for a copy too, perhaps while the daily one is being made.
 backup() {
+  (
+    flock 9
+    make_copy
+  ) 9>/backups/.lock
+}
+
+make_copy() {
   started=$(date +%s)
   # Left behind when the container was stopped in the middle of a copy.
   rm -f /backups/connect-*.part
@@ -91,6 +99,13 @@ backup() {
 restore_check() {
   started=$(date +%s)
   scratch="connect_restore_check"
+  # It is a second database for a while, on the same disk.
+  need=$(psql -d "$DB" -qAt -c "SELECT pg_database_size(current_database()) / 1024 * 5 / 4")
+  if [ "$(free_kb)" -lt "$((${need:-0} + ${SPARE_KB:-1048576}))" ]; then
+    echo "backup: not enough free space for a test restore" >&2
+    record restore_check false "$started" "" "The disk is too full for a test restore."
+    return 1
+  fi
   newest=$(ls -1t /backups/connect-*.dump 2>/dev/null | head -n 1)
   if [ -z "$newest" ] || ! dropdb --if-exists --force "$scratch" || ! createdb "$scratch"; then
     echo "backup: the test restore could not start" >&2

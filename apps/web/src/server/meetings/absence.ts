@@ -144,18 +144,27 @@ export async function answer(
   if (cannot && (once || !every) && date.start.getTime() !== about) return "changed";
   const prisma = db();
   const key = every ? "" : day;
-  const before = i.absences.some((a) => a.day === key);
-  if (cannot) {
+  const aboutAt = every && !once ? null : date.start;
+  const before = i.absences.some(
+    (a) => a.day === key && a.aboutAt?.getTime() === aboutAt?.getTime(),
+  );
+  // Whether the host would get to see one more. If not, what they see stays as it is: an answer
+  // that vanishes would tell them about the block.
+  const after = { day: "new", aboutAt: null, createdAt: new Date() };
+  const heard =
+    ((await saidToHost(m.hostId, [{ ...i, absences: [after] }])).get(i.id) ?? []).length > 0;
+  if (cannot && !before) {
     await prisma.$transaction([
       // Every date holds the single ones as well.
       prisma.meetingAbsence.deleteMany({
-        where: { inviteId: i.id, ...(every ? {} : { day: key }) },
+        where: { inviteId: i.id, ...(every && heard ? {} : { day: key }) },
       }),
       prisma.meetingAbsence.create({
-        data: { inviteId: i.id, day: key, aboutAt: every && !once ? null : date.start },
+        data: { inviteId: i.id, day: key, aboutAt },
       }),
     ]);
-  } else await prisma.meetingAbsence.deleteMany({ where: { inviteId: i.id, day: key } });
+  } else if (!cannot)
+    await prisma.meetingAbsence.deleteMany({ where: { inviteId: i.id, day: key } });
 
   // One quiet line for the host, under the name they know this person by.
   const faces = await facesFor({ id: m.hostId }, [{ id: m.id, hostId: m.hostId, hostName: "" }]);
@@ -163,16 +172,18 @@ export async function answer(
   const href = `/meetings/${m.id}`;
   if (!cannot) {
     await prisma.notification.deleteMany({
-      where: { userId: m.hostId, type: "meeting_invite", href, title, readAt: null },
+      where: {
+        userId: m.hostId,
+        type: "meeting_invite",
+        href,
+        title,
+        readAt: null,
+        // They may have said the same about another date, which still stands.
+        aboutAt,
+      },
     });
     return "ok";
   }
-  const now = await prisma.meetingInvite.findUnique({
-    where: { id: i.id },
-    select: { id: true, userId: true, email: true, absences: true },
-  });
-  const heard =
-    now && ((await saidToHost(m.hostId, [now])).get(i.id) ?? []).some((a) => a.day === key);
   if (!before && heard) {
     await notify(
       [m.hostId],

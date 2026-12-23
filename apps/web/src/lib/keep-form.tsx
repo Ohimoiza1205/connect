@@ -1,28 +1,48 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 /** The same prefix as other drafts, so signing out clears these too (see forgetDrafts). */
 const PREFIX = "connect.draft:form:";
 const KEEP_MS = 7 * 86_400_000;
+/** Tells a part of the form that keeps its own state what was in it. */
+export const KEPT = "connect:kept";
 
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-type Kept = { at: number; values: Record<string, string | boolean> };
+export type Values = Record<string, string | boolean | string[]>;
+type Kept = { at: number; values: Values };
 
-/** Only what a person writes or chooses. Files, passcodes and hidden fields are never kept. */
+/** The last answer of the form around it, for KeepForm: a refused form was not sent. */
+export const FormAnswer = createContext<unknown>(null);
+
+const isRadio = (f: Field) => f instanceof HTMLInputElement && f.type === "radio";
+const isBox = (f: Field) => f instanceof HTMLInputElement && f.type === "checkbox";
+
+/** Only what a person writes or chooses. Files and passcodes are never kept. */
 const fieldsOf = (form: HTMLFormElement) =>
   [...form.elements].filter(
     (el): el is Field =>
       (el instanceof HTMLTextAreaElement ||
         el instanceof HTMLSelectElement ||
         (el instanceof HTMLInputElement &&
-          ["text", "date", "time", "checkbox"].includes(el.type))) &&
+          ["text", "date", "time", "checkbox", "radio"].includes(el.type))) &&
       Boolean(el.name) &&
       el.name !== "passcode",
   );
 
+/** Hidden fields that stand for something chosen, marked by the part that owns them. */
+const listsOf = (form: HTMLFormElement) => {
+  const lists: Record<string, string[]> = {};
+  for (const box of form.querySelectorAll<HTMLElement>("[data-keep-lists]"))
+    for (const name of box.dataset.keepLists!.split(" "))
+      lists[name] = [...box.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)].map(
+        (i) => i.value,
+      );
+  return lists;
+};
+
 /** As if the person had done it, so that everything that listens to the field hears of it. */
 function put(f: Field, v: string | boolean) {
-  if (typeof v === "boolean") {
+  if (typeof v === "boolean" || isRadio(f)) {
     f.click();
     return;
   }
@@ -54,54 +74,91 @@ const forget = (key: string) => {
  * a look at another page, or a phone that ran out of memory while its camera was open. It is gone
  * once the form was sent.
  */
-export function KeepForm({ id, also }: { id: string; also?: string }) {
+export function KeepForm({
+  id,
+  me,
+  also,
+  answer,
+  fresh = "",
+}: {
+  id: string;
+  /** Whose words they are: someone else in the same tab must not see them. */
+  me: string;
+  /** What has to be done again, in words. */
+  also?: string;
+  /** Changes when the server answered with a problem. */
+  answer?: unknown;
+  /** Names of fields that were just chosen elsewhere and stay as they are, or "*" for all. */
+  fresh?: string;
+}) {
+  const key = `${me}:${id}`;
   const mark = useRef<HTMLParagraphElement>(null);
+  const sent = useRef(false);
   const [back, setBack] = useState(false);
+  const around = useContext(FormAnswer);
+  // An answer while the form is still here: it was refused, and nothing is forgotten.
+  useEffect(() => {
+    sent.current = false;
+  }, [around, answer]);
   useEffect(() => {
     const form = mark.current?.closest("form");
     if (!form) return;
-    const kept = read(id);
-    if (kept) {
-      let changed = false;
-      for (const f of fieldsOf(form)) {
-        const v = kept.values[f.name];
-        if (v === undefined) continue;
-        const now = f instanceof HTMLInputElement && f.type === "checkbox" ? f.checked : f.value;
-        if (now === v) continue;
-        put(f, v);
-        changed = true;
-      }
-      if (changed) {
-        // The server cannot know these words, so they arrive after the first drawing.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setBack(true);
-      }
-    }
-    let sent = false;
+    let changed = false;
     const keep = () => {
-      sent = false;
-      const values: Kept["values"] = {};
-      for (const f of fieldsOf(form))
-        values[f.name] =
-          f instanceof HTMLInputElement && f.type === "checkbox" ? f.checked : f.value;
+      sent.current = false;
+      const values: Values = listsOf(form);
+      for (const f of fieldsOf(form)) {
+        if (isBox(f)) values[f.name] = (f as HTMLInputElement).checked;
+        else if (!isRadio(f) || (f as HTMLInputElement).checked) values[f.name] = f.value;
+      }
       try {
-        sessionStorage.setItem(PREFIX + id, JSON.stringify({ at: Date.now(), values }));
+        sessionStorage.setItem(PREFIX + key, JSON.stringify({ at: Date.now(), values }));
       } catch {
         // Full or switched off.
       }
     };
+    const fill = () => {
+      // Filled in already by what they asked for: that is what is kept from now on.
+      if (fresh === "*") return keep();
+      const kept = read(key);
+      if (!kept) return;
+      const skip = fresh.split(" ");
+      for (const f of fieldsOf(form)) {
+        const v = kept.values[f.name];
+        if (v === undefined || Array.isArray(v) || skip.includes(f.name)) continue;
+        const on = (f as HTMLInputElement).checked;
+        if (isRadio(f) ? on || f.value !== v : (isBox(f) ? on : f.value) === v) continue;
+        put(f, v);
+        changed = true;
+      }
+      const lists = listsOf(form);
+      if (Object.keys(lists).some((n) => String(kept.values[n] ?? "") !== String(lists[n]))) {
+        form.dispatchEvent(new CustomEvent<Values>(KEPT, { detail: kept.values }));
+        changed = true;
+      }
+      if (changed) setBack(true);
+    };
     const onSubmit = () => {
-      sent = true;
+      sent.current = true;
     };
-    form.addEventListener("input", keep);
     form.addEventListener("submit", onSubmit);
+    // The other parts of the form have to be listening first.
+    let stopped = false;
+    queueMicrotask(() => {
+      if (stopped) return;
+      fill();
+      form.addEventListener("input", keep);
+      form.addEventListener("change", keep);
+    });
     return () => {
+      stopped = true;
       form.removeEventListener("input", keep);
+      form.removeEventListener("change", keep);
       form.removeEventListener("submit", onSubmit);
-      // Sent, and the page went on: it arrived. Refused, the form is still here.
-      if (sent) forget(id);
+      // Sent, and the page went on: it arrived.
+      if (sent.current) forget(key);
     };
-  }, [id]);
+  }, [key, fresh]);
   return (
     <p ref={mark} role="status" className={back ? "text-text-2" : "sr-only"}>
       {back ? (
@@ -110,9 +167,8 @@ export function KeepForm({ id, also }: { id: string; also?: string }) {
           <button
             type="button"
             onClick={() => {
-              forget(id);
-              mark.current?.closest("form")?.reset();
-              setBack(false);
+              forget(key);
+              window.location.reload();
             }}
             className="min-h-11 font-medium text-accent hover:underline"
           >

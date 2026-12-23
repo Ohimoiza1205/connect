@@ -17,40 +17,31 @@ export const AUTO_VERSIONS_KEPT = 30;
 export const AUTO_BYTES_KEPT = 100 * 1024 * 1024;
 
 const HOUR = 60 * 60 * 1000;
-const DAY = 24 * HOUR;
 
 /**
- * Which automatic versions to let go: all of the last hour stay, then one an hour for a day, one a
- * day for a month and one a month after that. So 30 versions reach back months, not five hours.
- * The newest one always stays.
+ * Which automatic versions to let go when there are too many or they are too big together: each
+ * time the one that is missed least, because the versions around it are close for their age. What
+ * stays is close together for today and further apart before, back to the oldest one. The newest
+ * always stays, and the oldest until only two are left.
  */
 export function versionsToDrop(
   versions: { id: string; at: Date; bytes: number }[],
   now: number,
 ): string[] {
+  const left = [...versions].sort((a, b) => b.at.getTime() - a.at.getTime());
+  let bytes = left.reduce((n, v) => n + v.bytes, 0);
   const drop: string[] = [];
-  const seen = new Set<string>();
-  let kept = 0;
-  let bytes = 0;
-  for (const v of [...versions].sort((a, b) => b.at.getTime() - a.at.getTime())) {
-    const t = v.at.getTime();
-    const age = now - t;
-    const slot =
-      age < HOUR
-        ? v.id
-        : age < DAY
-          ? `h${Math.floor(t / HOUR)}`
-          : age < 30 * DAY
-            ? `d${Math.floor(t / DAY)}`
-            : `m${v.at.toISOString().slice(0, 7)}`;
-    const fits = kept < AUTO_VERSIONS_KEPT && bytes + v.bytes <= AUTO_BYTES_KEPT;
-    if (kept > 0 && (seen.has(slot) || !fits)) {
-      drop.push(v.id);
-      continue;
+  while (left.length > 1 && (left.length > AUTO_VERSIONS_KEPT || bytes > AUTO_BYTES_KEPT)) {
+    let least = left.length - 1;
+    let gap = Infinity;
+    for (let i = 1; i < left.length - 1; i++) {
+      const hole = left[i - 1]!.at.getTime() - left[i + 1]!.at.getTime();
+      const g = hole / (now - left[i]!.at.getTime() + HOUR);
+      if (g < gap) [least, gap] = [i, g];
     }
-    seen.add(slot);
-    kept++;
-    bytes += v.bytes;
+    const [gone] = left.splice(least, 1);
+    bytes -= gone!.bytes;
+    drop.push(gone!.id);
   }
   return drop;
 }

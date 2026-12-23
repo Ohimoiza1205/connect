@@ -99,6 +99,25 @@ test("a class keeps its work and grades when one of its teachers deletes their a
     await classWith(second.id, owner.id, student.id),
   ];
   for (const c of classes) await gradedWork(c, second.id, student.id);
+  // An announcement that a student answered, one that nobody did, and an old version of a drawing.
+  const [answered, silent] = [randomUUID(), randomUUID()];
+  for (const [id, body] of [
+    [answered, "Bring a leaf"],
+    [silent, "Hello"],
+  ])
+    await sql(
+      `INSERT INTO class_post (id, "classId", "authorId", body) VALUES ($1, $2, $3, $4)`,
+      [id, classes[0], second.id, body],
+    );
+  await sql(
+    `INSERT INTO class_comment (id, "postId", "authorId", body) VALUES ($1, $2, $3, 'I have one')`,
+    [randomUUID(), answered, student.id],
+  );
+  await sql(
+    `INSERT INTO board_version (id, "boardId", kind, state, "sizeBytes")
+     SELECT gen_random_uuid()::text, id, 'auto', '\\x00', 1 FROM board WHERE "ownerId" = $1`,
+    [second.id],
+  );
   const all = { assignments: 3, grades: 3, files: 3, boards: 3 };
   expect(await counts(classes)).toEqual(all);
 
@@ -111,6 +130,18 @@ test("a class keeps its work and grades when one of its teachers deletes their a
   expect(tick.status()).toBe(200);
   expect(await sql(`SELECT id FROM "user" WHERE id = $1`, [second.id])).toHaveLength(0);
   expect(await counts(classes)).toEqual(all);
+
+  // Older versions were the teacher's own.
+  expect(
+    await sql(
+      `SELECT v.id FROM board_version v JOIN class_material m ON m."boardId" = v."boardId" WHERE m."classId" = ANY($1)`,
+      [classes],
+    ),
+  ).toHaveLength(0);
+  await student.page.goto(`/classes/${classes[0]}`);
+  await expect(student.page.getByText("I have one")).toBeVisible();
+  await expect(student.page.getByText(/wrote this has left Connect/)).toHaveCount(1);
+  await expect(student.page.getByText("Bring a leaf")).toHaveCount(0);
 
   // And the student still finds their grade.
   await student.page.goto(`/classes/${classes[0]}/classwork`);
@@ -136,8 +167,15 @@ test("before a class goes, its teacher and its students are told", async ({ brow
 
   await student.page.goto(`/classes/${alone}`);
   await expect(student.page.getByText(/will be deleted on/)).toHaveCount(0);
-  await sql(`UPDATE "user" SET "deletionRequestedAt" = now() WHERE id = $1`, [owner.id]);
-  await student.page.reload();
+  await owner.page.goto("/settings/privacy");
+  await owner.page.getByRole("button", { name: "Delete my account" }).click();
+  await owner.page.getByLabel('Type "delete" to confirm').fill("delete");
+  await owner.page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(owner.page).toHaveURL(/\/goodbye$/);
+  await student.page.goto("/notifications");
+  await expect(student.page.getByText(/^Biology will be deleted on/)).toBeVisible();
+  await expect(student.page.getByText(/^Chemistry will be deleted/)).toHaveCount(0);
+  await student.page.goto(`/classes/${alone}`);
   await expect(student.page.getByText(/This class .* will be deleted on/)).toBeVisible();
   await student.page.goto(`/classes/${kept}`);
   await expect(student.page.getByText(/will be deleted on/)).toHaveCount(0);
@@ -188,6 +226,10 @@ test("two teachers cannot replace each other's grade without seeing it", async (
   await ada.page.getByText("Earlier grades").click();
   await expect(ada.page.getByText(/8.*by Ada First/)).toBeVisible();
   await expect(ada.page.getByText("Good drawing")).toBeVisible();
+  // Words that were meant for someone else can be taken out of it.
+  await ada.page.getByRole("button", { name: "Delete these words" }).click();
+  await expect(ada.page.getByText("Good drawing")).toHaveCount(0);
+  await expect(ada.page.getByText(/8.*by Ada First/)).toBeVisible();
   await student.page.goto(`/classes/${c}/assignments/${a}`);
   await expect(student.page.getByText("Earlier grades")).toHaveCount(0);
 });

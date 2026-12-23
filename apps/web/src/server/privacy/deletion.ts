@@ -3,7 +3,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { DELETION_GRACE_DAYS, ERASING, WITHDRAWN_DAYS } from "../account";
 import { audit } from "../audit";
 import { deletingMeetings, disconnectPerson } from "../calls/live";
-import { transferOwnership } from "../classes/service";
+import { CAN_TAKE_OVER } from "../classes/leaving";
+import { keepBoardsOf, transferOwnership } from "../classes/service";
 import { db } from "../db";
 import { forgetAddress } from "../email/outbox";
 import { graduate } from "../guardian-age";
@@ -23,7 +24,7 @@ async function handOverClasses(userId: string) {
   const owned = await prisma.classroom.findMany({ where: { ownerId: userId } });
   for (const c of owned) {
     const next = await prisma.classMember.findFirst({
-      where: { classId: c.id, role: "coteacher", state: "active" },
+      where: { classId: c.id, ...CAN_TAKE_OVER },
       orderBy: { createdAt: "asc" },
     });
     if (!next || !(await transferOwnership(c, next.userId))) continue;
@@ -35,14 +36,37 @@ async function handOverClasses(userId: string) {
   }
 }
 
+/** In place of an announcement whose author is gone, above the answers that others wrote. */
+const POST_GONE = "(The person who wrote this has left Connect. The answers are kept.)";
+
 /**
  * What a teacher made for a class belongs to the class: its assignments, with everything students
- * handed in and every grade, its materials, and the files and whiteboards on them. They pass to the
- * class's owner, also in classes this teacher left long ago. What they wrote under their own name
- * (announcements, comments, messages) goes with them.
+ * handed in and every grade, its materials, and the files on them. They pass to the class's owner,
+ * also in classes this teacher left long ago. Of a whiteboard the class keeps a copy as it is now:
+ * older versions and things that were wiped off are the teacher's own. What they wrote under their
+ * own name (announcements, comments, messages) goes with them, but answers by others stay.
  */
 async function leaveWorkToClasses(userId: string) {
   const prisma = db();
+  const theirs = { board: { ownerId: userId } };
+  const [m, t] = await Promise.all([
+    prisma.classMaterial.findMany({
+      where: theirs,
+      select: { classroom: { select: { id: true, ownerId: true } } },
+    }),
+    prisma.assignmentAttachment.findMany({
+      where: theirs,
+      select: { assignment: { select: { classroom: { select: { id: true, ownerId: true } } } } },
+    }),
+  ]);
+  const classes = new Map(
+    [...m.map((x) => x.classroom), ...t.map((x) => x.assignment.classroom)].map((c) => [
+      c.id,
+      c.ownerId,
+    ]),
+  );
+  for (const [id, ownerId] of classes)
+    if (ownerId !== userId) await keepBoardsOf(id, userId, ownerId);
   await prisma.$transaction([
     prisma.$executeRaw`
       UPDATE stored_file f SET "ownerId" = c."ownerId"
@@ -54,20 +78,15 @@ async function leaveWorkToClasses(userId: string) {
         JOIN classroom c ON c.id = a."classId"
       WHERE t."fileId" = f.id AND f."ownerId" = ${userId}`,
     prisma.$executeRaw`
-      UPDATE board b SET "ownerId" = c."ownerId"
-      FROM class_material m JOIN classroom c ON c.id = m."classId"
-      WHERE m."boardId" = b.id AND b."ownerId" = ${userId} AND c."ownerId" <> ${userId}`,
-    prisma.$executeRaw`
-      UPDATE board b SET "ownerId" = c."ownerId"
-      FROM assignment_attachment t JOIN assignment a ON a.id = t."assignmentId"
-        JOIN classroom c ON c.id = a."classId"
-      WHERE t."boardId" = b.id AND b."ownerId" = ${userId} AND c."ownerId" <> ${userId}`,
-    prisma.$executeRaw`
       UPDATE class_material m SET "authorId" = c."ownerId"
       FROM classroom c WHERE c.id = m."classId" AND m."authorId" = ${userId}`,
     prisma.$executeRaw`
       UPDATE assignment a SET "authorId" = c."ownerId"
       FROM classroom c WHERE c.id = a."classId" AND a."authorId" = ${userId}`,
+    prisma.$executeRaw`
+      UPDATE class_post p SET "authorId" = c."ownerId", body = ${POST_GONE}
+      FROM classroom c WHERE c.id = p."classId" AND p."authorId" = ${userId} AND c."ownerId" <> ${userId}
+        AND EXISTS (SELECT 1 FROM class_comment r WHERE r."postId" = p.id AND r."authorId" <> ${userId})`,
   ]);
 }
 

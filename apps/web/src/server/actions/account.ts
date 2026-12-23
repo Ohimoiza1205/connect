@@ -7,6 +7,8 @@ import { cutConnections } from "@/server/account-state";
 import { audit } from "@/server/audit";
 import { auth, cleanName } from "@/server/auth";
 import { dropSignedOut } from "@/server/calls/live";
+import { tellClassesTheyEnd } from "../classes/leaving";
+import { errorText, log } from "../ops/log";
 import { db } from "@/server/db";
 import { safeNext } from "@/lib/safe-next";
 import { destinationFor, getSession, isFresh, requireActiveUser } from "@/server/session";
@@ -84,10 +86,16 @@ export async function requestDeletion(
   }
   const h = await headers();
   const prisma = db();
-  await prisma.user.updateMany({
+  const asked = new Date();
+  const first = await prisma.user.updateMany({
     where: { id: session.user.id, deletionRequestedAt: null },
-    data: { deletionRequestedAt: new Date() },
+    data: { deletionRequestedAt: asked },
   });
+  // Their own classes hear it, but a fault there must not keep anyone from leaving.
+  if (first.count === 1)
+    await tellClassesTheyEnd(session.user.id, asked).catch((e: unknown) =>
+      log("error", "class_end_not_told", { error: errorText(e) }),
+    );
   await audit("deletion_requested", { actorId: session.user.id, headers: h });
   // Sign out everywhere: every session of this account is removed.
   await prisma.session.deleteMany({ where: { userId: session.user.id } });

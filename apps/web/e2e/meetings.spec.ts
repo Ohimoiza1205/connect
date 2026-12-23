@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { finishWelcome, latestEmail, randomIp, signIn, testEmail } from "./helpers";
+import { finishWelcome, latestEmail, randomIp, signIn, sql, testEmail } from "./helpers";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const OUTBOX = path.join(__dirname, "..", ".outbox", "emails.jsonl");
@@ -396,6 +396,29 @@ test("someone who cannot come says so, from the email or signed in, and the host
   await expect(p.getByText(new RegExp(`${ines.email} can't come`))).toBeVisible();
   await p.goto("/notifications");
   await expect(p.getByText(`${tomMail} can't come to Book club`)).toBeVisible();
+
+  // A block is never told: what the host knew stays, and nothing new arrives.
+  const [hostId, inesId] = await Promise.all(
+    [host.email, ines.email].map(
+      async (e) =>
+        (await sql<{ id: string }>(`SELECT id FROM "user" WHERE email = $1`, [e]))[0]!.id,
+    ),
+  );
+  await sql(
+    `INSERT INTO user_block ("blockerId", "blockedId", "createdAt") VALUES ($1, $2, now())`,
+    [inesId, hostId],
+  );
+  const hers = await latestEmail(ines.email, /^Invitation: Book club/, since);
+  await ines.page.goto(/Can't come\? Tell Hope Host: (\S+)/.exec(hers.text)![1]!);
+  await ines.page.getByLabel("Which date?").selectOption({ label: "Every date" });
+  await ines.page.getByRole("button", { name: "Tell Hope Host" }).click();
+  await expect(ines.page.getByText("You said you can't come on any date.")).toBeVisible();
+  await p.goto(url);
+  await expect(p.getByText(`Can't come on ${label(0)}`)).toBeVisible();
+  await expect(p.getByText(/on any date/)).toHaveCount(0);
+  await sql(`DELETE FROM user_block WHERE "blockerId" = $1`, [inesId]);
+  await ines.page.getByRole("button", { name: "I can come after all" }).click();
+  await expect(ines.page.getByText(`You said you can't come on ${label(0)}.`)).toBeVisible();
 
   // Taken back, and nothing is left of it.
   await ines.page.goto(url);

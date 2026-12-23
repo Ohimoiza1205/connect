@@ -8,7 +8,11 @@ import { PrivateCommentForm } from "@/components/classes/assignment-forms";
 import { GradePanel } from "@/components/classes/grade-panel";
 import { GradingStack, type StackPerson } from "@/components/classes/grading-stack";
 import { PrivateComments, WorkItems } from "@/components/classes/work-items";
-import { gradeAction, privateCommentAction } from "@/server/actions/assignments";
+import {
+  gradeAction,
+  privateCommentAction,
+  withdrawWordsAction,
+} from "@/server/actions/assignments";
 import { gradeText, statusTone, whenText } from "@/server/assignments/format";
 import { groupOf, workStatus, type SubmissionState } from "@/server/assignments/rules";
 import {
@@ -187,9 +191,21 @@ export default async function StudentWorkPage({
                       </span>
                     </p>
                     {g.feedback ? (
-                      <p className="line-clamp-4 wrap-anywhere whitespace-pre-wrap text-text-2">
-                        {g.feedback}
-                      </p>
+                      <>
+                        <p className="wrap-anywhere whitespace-pre-wrap text-text-2">
+                          {g.feedback}
+                        </p>
+                        {archived ? null : (
+                          <form action={withdrawWordsAction.bind(null, id, aid, sid, g.id)}>
+                            <button
+                              type="submit"
+                              className="min-h-11 font-medium text-accent hover:underline"
+                            >
+                              Delete these words
+                            </button>
+                          </form>
+                        )}
+                      </>
                     ) : null}
                   </li>
                 ))}

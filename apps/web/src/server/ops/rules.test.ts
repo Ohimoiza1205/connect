@@ -32,7 +32,10 @@ describe("alert rules", () => {
     expect(keys({ diskFree: 20 })).toEqual([]);
     expect(keys({ diskFree: 19 })).toEqual(["disk_low"]);
     expect(keys({ diskFree: 9 })).toEqual(["disk_very_low"]);
-    expect(autoResolvable("disk_low", { ...quiet, diskFree: 9 })).toBe(true);
+    expect(autoResolvable("disk_low", { ...quiet, diskFree: 9 })).toBe(false);
+    expect(autoResolvable("disk_low", { ...quiet, diskFree: 21 })).toBe(false);
+    // The program that measures it has stopped.
+    expect(autoResolvable("disk_low", { ...quiet, diskFree: null })).toBe(false);
     expect(autoResolvable("disk_very_low", { ...quiet, diskFree: 9 })).toBe(false);
     expect(autoResolvable("disk_low", { ...quiet, diskFree: 40 })).toBe(true);
   });
@@ -51,12 +54,15 @@ describe("alert rules", () => {
     expect(keys({ boardsUnsaved: 2 })).toEqual(["boards_unsaved"]);
     expect(autoResolvable("boards_unsaved", { ...quiet, boardsUnsaved: 1 })).toBe(false);
     expect(autoResolvable("boards_unsaved", quiet)).toBe(true);
+    // The sync server is gone, perhaps with the drawings.
+    expect(autoResolvable("boards_unsaved", { ...quiet, boardsUnsaved: null })).toBe(false);
   });
 
   it("hears a school whose calls all fail", () => {
     const five = (what: string) => ({ browserReports: [{ route: "/m/[id]", what, count: 5 }] });
     expect(keys(five("TypeError"))).toEqual([]);
-    expect(evaluateRules({ ...quiet, ...five("call_connect") })[0]?.message).toContain("a school");
+    const [one] = evaluateRules({ ...quiet, ...five("call_connect") });
+    expect(one).toMatchObject({ noEmail: true, message: expect.stringContaining("a school") });
   });
 
   it("raises nothing when all is quiet", () => {

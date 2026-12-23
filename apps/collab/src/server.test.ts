@@ -290,25 +290,41 @@ describe("whiteboard sync server", () => {
     }
   });
 
-  it("lets go of old versions, not of the newest", () => {
-    const now = Date.UTC(2026, 11, 23, 12, 0);
-    const min = 60_000;
-    const at = (ago: number, bytes = 1000) => ({ id: `${ago}`, at: new Date(now - ago), bytes });
-    // Every 10 minutes for three days: 6 of the last hour, an hour each, then a day each.
-    const three = Array.from({ length: 432 }, (_, i) => at(i * 10 * min));
-    const left = 432 - versionsToDrop(three, now).length;
-    expect(left).toBe(30);
-    expect(versionsToDrop(three, now)).not.toContain("0");
-    // Doing it again changes nothing.
-    const gone = new Set(versionsToDrop(three, now));
-    expect(
-      versionsToDrop(
-        three.filter((v) => !gone.has(v.id)),
-        now,
-      ),
-    ).toEqual([]);
-    // Big boards keep fewer, and always one.
-    expect(versionsToDrop([at(0, AUTO_BYTES_KEPT), at(10 * min)], now)).toEqual([`${10 * min}`]);
-    expect(versionsToDrop([at(0, AUTO_BYTES_KEPT * 2)], now)).toEqual([]);
+  it("keeps versions from long ago as well as from today", () => {
+    const start = Date.UTC(2026, 0, 1, 9);
+    const DAY = 86_400_000;
+    /** Six months of drawing, an hour a day, as the store does it: one more, then thin out. */
+    const after = (bytes: number) => {
+      let kept: { id: string; at: Date; bytes: number }[] = [];
+      let now = start;
+      for (let d = 0; d < 180; d++)
+        for (let i = 0; i < 6; i++) {
+          now = start + d * DAY + i * 600_000;
+          kept.push({ id: `${now}`, at: new Date(now), bytes });
+          const gone = new Set(versionsToDrop(kept, now));
+          kept = kept.filter((v) => !gone.has(v.id));
+        }
+      return kept.map((v) => (now - v.at.getTime()) / DAY).sort((x, y) => x - y);
+    };
+    const small = after(1000);
+    expect(small).toHaveLength(30);
+    expect(small[0]).toBe(0);
+    expect(small.filter((d) => d < 1).length).toBeGreaterThan(3);
+    for (const [from, to] of [
+      [1, 7],
+      [7, 30],
+      [30, 90],
+      [90, 180],
+    ])
+      expect(small.filter((d) => d >= from! && d < to!).length).toBeGreaterThan(1);
+    // Three of these fit. One is the newest, and one is from another day.
+    const big = after(AUTO_BYTES_KEPT / 3);
+    expect(big).toHaveLength(3);
+    expect(big[0]).toBe(0);
+    expect(big[1]).toBeGreaterThan(0);
+    expect(big[2]).toBeGreaterThan(1);
+    // Too big for two: the newest stays.
+    const at = (ago: number, bytes: number) => ({ id: `${ago}`, at: new Date(start - ago), bytes });
+    expect(versionsToDrop([at(0, AUTO_BYTES_KEPT * 2), at(DAY, 1)], start)).toEqual([`${DAY}`]);
   });
 });

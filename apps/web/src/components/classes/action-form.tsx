@@ -7,6 +7,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { FormAnswer } from "@/lib/keep-form";
 import { steady } from "@/lib/steady";
 
 export type FormResult = { error?: string; ok?: string; at?: number };
@@ -61,7 +62,7 @@ export function ActionForm({
         startTransition(() => run(data));
       }}
     >
-      {children}
+      <FormAnswer value={state}>{children}</FormAnswer>
       {state.error ? (
         <p role="alert" className="text-sm text-danger">
           {state.error}

@@ -29,8 +29,10 @@ export const MAX_BOARD_BYTES = 50 * 1024 * 1024;
 const CHECKS_PER_REQUEST = 200;
 /** A whiteboard that could not be saved is tried again this often, until it is saved. */
 const RETRY_SAVE_MS = 5000;
-/** While stopping there is no later: how long to keep trying (compose allows a minute in all). */
-const STOPPING_TRIES_MS = 40_000;
+/** A few at a time: putting a board together for saving takes memory. */
+const RETRY_AT_ONCE = 5;
+/** While stopping there is no later: how long to keep trying (compose allows two minutes in all). */
+const STOPPING_TRIES_MS = 60_000;
 
 export interface Context {
   boardId: string;
@@ -226,10 +228,14 @@ export function createCollabServer(config: CollabConfig) {
    */
   function saveAgain() {
     const { documents, failedStores, debouncer } = server.hocuspocus;
+    let busy = 0;
     for (const [name, payload] of failedStores) {
+      if (busy >= RETRY_AT_ONCE && !server.hocuspocus.isShuttingDown) break;
       const document = documents.get(name);
       const key = `onStoreDocument-${name}`;
-      if (!document || debouncer.isDebounced(key) || debouncer.isCurrentlyExecuting(key)) continue;
+      if (!document) continue;
+      busy++;
+      if (debouncer.isDebounced(key) || debouncer.isCurrentlyExecuting(key)) continue;
       void server.hocuspocus.storeDocumentHooks(document, { ...payload, document }, true);
     }
   }

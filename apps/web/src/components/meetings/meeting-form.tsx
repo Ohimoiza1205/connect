@@ -15,6 +15,8 @@ import { saveMeeting, type MeetingFormState } from "@/server/actions/meetings";
 
 export interface MeetingFormValues {
   id?: string;
+  /** For a new one: whose words are kept, and what was just picked in the calendar. */
+  keep?: { me: string; fresh: string };
   title: string;
   date: string;
   time: string;
@@ -92,7 +94,16 @@ export function MeetingForm({
         startTransition(() => action(data));
       }}
     >
-      {values.id ? <input type="hidden" name="id" value={values.id} /> : <KeepForm id="meeting" />}
+      {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
+      {values.keep ? (
+        <KeepForm
+          id="meeting"
+          me={values.keep.me}
+          fresh={values.keep.fresh}
+          answer={state}
+          also={passcodeMode === "set" ? "Type the passcode again." : undefined}
+        />
+      ) : null}
       <Field label="Title" htmlFor="title">
         <TextInput
           id="title"
@@ -139,7 +150,7 @@ export function MeetingForm({
       <InWords at={at} />
       {values.id &&
       values.recurrence !== "none" &&
-      (at.date !== values.date || at.time !== values.time) ? (
+      (at.date !== values.date || at.time !== values.time || at.timeZone !== values.timeZone) ? (
         <div role="status" className="rounded-lg bg-surface px-4 py-3">
           <p>
             This moves every date from now on.

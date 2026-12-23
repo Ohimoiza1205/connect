@@ -21,6 +21,7 @@ import {
   removeWorkItem,
   highestGrade,
   saveGrade,
+  withdrawWords,
   nextToGrade,
   saveWorkText,
   studentsMissing,
@@ -376,6 +377,18 @@ export async function remindMissingAction(
     ok: `Reminded ${missing.length} ${missing.length === 1 ? "student" : "students"}.`,
     at: Date.now(),
   };
+}
+
+export async function withdrawWordsAction(
+  classId: string,
+  assignmentId: string,
+  studentId: string,
+  gradeId: string,
+): Promise<void> {
+  await authorise(classId, assignmentId, "grade");
+  if (!(await isStudentOf(classId, studentId))) notFound();
+  await withdrawWords(assignmentId, studentId, gradeId);
+  refresh(classId, assignmentId);
 }
 
 export async function gradeAction(

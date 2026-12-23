@@ -59,6 +59,9 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     let fitted = false;
     let closed = false;
     let signedOut = false;
+    /** The sync server refused to save a board this big (close code 4413), a moment ago. */
+    let full = false;
+    let fullAgain: ReturnType<typeof setTimeout> | undefined;
     /** Drawn since everything was last known to be saved. */
     let unsent = false;
     /** Counts the times a ticket was needed again, so that only the newest one is used. */
@@ -67,15 +70,17 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
       const s: SyncStatus =
         signedOut && !synced
           ? "signed_out"
-          : status === WebSocketStatus.Disconnected || (!synced && fitted)
-            ? "offline"
-            : !synced
-              ? "connecting"
-              : readOnly
-                ? "view_only"
-                : unsynced > 0
-                  ? "saving"
-                  : "saved";
+          : full && !readOnly
+            ? "full"
+            : status === WebSocketStatus.Disconnected || (!synced && fitted)
+              ? "offline"
+              : !synced
+                ? "connecting"
+                : readOnly
+                  ? "view_only"
+                  : unsynced > 0
+                    ? "saving"
+                    : "saved";
       if (s === "saved") unsent = false;
       latest.current.onStatus(s);
     };
@@ -132,6 +137,18 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
       onStatus: ({ status: s }) => {
         status = s;
         if (s !== WebSocketStatus.Connected) synced = false;
+        report();
+      },
+      onClose: ({ event }) => {
+        if (event.code !== 4413) return;
+        // It connects again by itself, so pictures can be taken off. If the server is content for
+        // a while, the board fits.
+        full = true;
+        clearTimeout(fullAgain);
+        fullAgain = setTimeout(() => {
+          full = false;
+          report();
+        }, 30_000);
         report();
       },
       onSynced: ({ state }) => {
@@ -214,6 +231,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
       clearInterval(watch);
       window.removeEventListener("beforeunload", onLeaving);
       clearTimeout(follow);
+      clearTimeout(fullAgain);
       yElements.unobserveDeep(onRemote);
       box.removeEventListener("pointerdown", takeOver, true);
       box.removeEventListener("wheel", takeOver, true);

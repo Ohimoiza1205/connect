@@ -9,7 +9,7 @@ import { DELETION_GRACE_DAYS } from "@/server/account";
 import { needsGuardian } from "@/server/age";
 import { unblockAction } from "@/server/actions/messages";
 import { signInAgain } from "@/server/actions/sign-out";
-import { classesWithout } from "@/server/classes/leaving";
+import { classesWithout, sharedNotesWithout } from "@/server/classes/leaving";
 import { db } from "@/server/db";
 import { blockedPeople } from "@/server/messages/service";
 import { isFresh, requireActiveUser } from "@/server/session";
@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Privacy and data" };
 export default async function PrivacySettingsPage() {
   const session = await requireActiveUser();
   const { user } = session;
-  const [consents, blocked, approval, account, classes] = await Promise.all([
+  const [consents, blocked, approval, account, classes, shared] = await Promise.all([
     db().policyAcceptance.findMany({
       where: { userId: user.id },
       orderBy: { acceptedAt: "desc" },
@@ -32,6 +32,7 @@ export default async function PrivacySettingsPage() {
     }),
     db().user.findUnique({ where: { id: user.id }, select: { birthDate: true } }),
     classesWithout(user.id),
+    sharedNotesWithout(user.id),
   ]);
   const ending = classes.filter((c) => !c.next);
   const passing = classes.filter((c) => c.next);
@@ -195,6 +196,12 @@ export default async function PrivacySettingsPage() {
             {passing.length > 0 ? (
               <p className="text-text-2">
                 {passing.map((c) => `${c.name} passes to ${c.next}.`).join(" ")}
+              </p>
+            ) : null}
+            {shared > 0 ? (
+              <p className="text-text-2">
+                Your meetings go too. In {shared === 1 ? "one of them" : `${shared} of them`} other
+                people wrote notes or to-dos, which are deleted with it.
               </p>
             ) : null}
             <DeleteAccountForm />
