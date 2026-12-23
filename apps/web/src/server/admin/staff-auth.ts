@@ -13,6 +13,12 @@ import { clientIp, truncateIp } from "../ip";
 import { sendEmail, staffCodeEmail } from "../mail";
 import { canStaff, type StaffAction } from "../policy/staff";
 import { errorText, log } from "../ops/log";
+import {
+  KNOWN_DEVICE_DAYS,
+  KNOWN_STAFF_DEVICE_COOKIE,
+  newDeviceMark,
+  readDeviceMark,
+} from "../known-device";
 import { clearRate, consume, networkKey } from "../rate";
 import { unseal } from "../seal";
 import { verifyTotp } from "../totp";
@@ -67,21 +73,33 @@ export async function requestStaffCode(email: string): Promise<void> {
   const h = await headers();
   const browser = await browserKey(true);
   const network = networkKey(clientIp(h));
+  const mark = (await cookies()).get(KNOWN_STAFF_DEVICE_COOKIE)?.value;
   after(async () => {
     try {
-      await sendStaffCode(normaliseEmail(email), sha256(browser!), network);
+      await sendStaffCode(normaliseEmail(email), sha256(browser!), network, mark);
     } catch (error) {
       log("error", "staff_code_failed", { error: errorText(error) });
     }
   });
 }
 
-async function sendStaffCode(email: string, browserHash: string, network: string) {
+async function sendStaffCode(
+  email: string,
+  browserHash: string,
+  network: string,
+  mark: string | undefined,
+) {
   if (!(await consume(`staff-code:net:${network}`, 20, 3600))) return;
   const staff = await db().staffMember.findUnique({ where: { email } });
   if (!staff || staff.removedAt) return;
-  if (!(await consume(`staff-code:${staff.id}:${network}`, STAFF_CODES_PER_HOUR, 3600))) return;
-  if (!(await consume(`staff-code:${staff.id}:all`, STAFF_CODES_PER_HOUR_TOTAL, 3600))) return;
+  // A browser the owner has used before has its own allowance: strangers asking from many networks
+  // can use up the total, and must not be able to lock the owner out with it.
+  const device = readDeviceMark(mark, staff.id);
+  const own = `staff-code:${staff.id}:${device ?? network}`;
+  if (!(await consume(own, STAFF_CODES_PER_HOUR, 3600))) return;
+  if (!device && !(await consume(`staff-code:${staff.id}:all`, STAFF_CODES_PER_HOUR_TOTAL, 3600))) {
+    return;
+  }
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   await db().staffLoginCode.create({
     data: {
@@ -217,6 +235,13 @@ export async function startStaffSession(staffId: string): Promise<void> {
     secure: accountsEnv().APP_URL.startsWith("https://"),
     path: "/admin",
     expires: expiresAt,
+  });
+  (await cookies()).set(KNOWN_STAFF_DEVICE_COOKIE, newDeviceMark(staffId), {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: accountsEnv().APP_URL.startsWith("https://"),
+    path: "/admin",
+    maxAge: KNOWN_DEVICE_DAYS * 86_400,
   });
 }
 

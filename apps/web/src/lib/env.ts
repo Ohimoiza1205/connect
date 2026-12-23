@@ -39,7 +39,7 @@ const serverEnvSchema = z
      * that many places from the right of X-Forwarded-For; everything further left can be made up
      * by the visitor. Read by src/server/ip.ts.
      */
-    TRUSTED_PROXY_COUNT: optional(z.coerce.number().int().min(0).max(5)),
+    TRUSTED_PROXY_COUNT: optional(z.coerce.number().int().min(1).max(5)),
 
     // Video calls (Phase 08): a LiveKit server. Locally `livekit-server --dev` uses
     // ws://localhost:7880 with key "devkey" and secret "secret". Set all three or none.

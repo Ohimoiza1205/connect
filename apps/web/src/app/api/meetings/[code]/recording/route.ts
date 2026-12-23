@@ -5,6 +5,7 @@ import { admittedAttendee, meetingByCode, moderatorRole } from "@/server/calls/a
 import { readJson } from "@/server/body";
 import { json, sameOrigin } from "@/server/calls/http";
 import { startRecording, stopRecording } from "@/server/calls/recording";
+import { meetingIsOpen } from "@/server/calls/rules";
 import { isMeetingCode } from "@/server/meetings/code";
 import { getActiveSession } from "@/server/session";
 
@@ -21,7 +22,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   const session = await getActiveSession();
   if (!session || !isMeetingCode(code)) return json({ error: "forbidden" }, 403);
   const meeting = await meetingByCode(code);
-  if (!meeting || meeting.status !== "scheduled") return json({ error: "forbidden" }, 403);
+  if (!meeting || !meetingIsOpen(meeting)) return json({ error: "forbidden" }, 403);
   const role = await moderatorRole(meeting, session.user.id);
   const me = role ? await admittedAttendee(meeting, session.user) : null;
   if (!me) return json({ error: "forbidden" }, 403);

@@ -20,10 +20,11 @@ export const cookiePolicy: LegalDoc = {
       id: "signed-in",
       heading: "When you sign in: strictly necessary cookies only",
       blocks: [
-        "Signing in uses these cookies. They are secure, cannot be read by scripts on the page, and are sent only to Connect. On the live site their names start with __Secure-.",
+        "Signing in uses these cookies. They are secure, cannot be read by scripts on the page, and are sent only to Connect. On the live site the names of the better-auth cookies start with __Secure-.",
         {
           list: [
             "better-auth.session_token: keeps you signed in. Lasts up to 30 days, or until you sign out.",
+            "connect_known: remembers that you have signed in on this browser before, so that strangers asking for codes in your name cannot keep you out. It does not sign you in, and is sent only to the sign-in service. Lasts 180 days.",
             "better-auth.state and related short-lived cookies: protect the Continue with Google step from forgery. Removed within minutes.",
           ],
         },

@@ -13,6 +13,7 @@ export const USER_LIST_FIELDS = {
   createdAt: true,
   onboardedAt: true,
   deletionRequestedAt: true,
+  deletionByStaff: true,
 } as const satisfies Prisma.UserSelect;
 
 export const USER_DETAIL_FIELDS = {

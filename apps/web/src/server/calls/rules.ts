@@ -27,6 +27,20 @@ export function effectiveRole(
   return a.role === "cohost" ? "cohost" : "participant";
 }
 
+/**
+ * Whether anyone may be in this meeting now: it is not over, its class is not archived, and its
+ * host is not paused (a class meeting belongs to the class, so a paused teacher does not close it).
+ * Used for joining, for whiteboards and for the check of live connections, so they cannot differ.
+ */
+export function meetingIsOpen(m: {
+  status: string;
+  classroom?: { archivedAt: Date | null } | null;
+  host?: { status: string };
+}): boolean {
+  if (m.status !== "scheduled") return false;
+  return m.classroom ? m.classroom.archivedAt === null : m.host?.status !== "suspended";
+}
+
 export type MeetingPermissions = {
   screenShare: string;
   chatAllowed: boolean;

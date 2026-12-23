@@ -70,15 +70,17 @@ export async function runReminders(now = new Date()) {
           })
         : [];
       const people = new Set([
-        m.hostId,
         ...m.invites.flatMap((i) => (i.userId ? [i.userId] : [])),
         ...joined.map((u) => u.id),
       ]);
-      await notify([...people], {
-        type: "meeting_reminder",
+      const reminder = {
+        type: "meeting_reminder" as const,
         title: `${m.title} starts ${untilText(start.getTime() - now.getTime())}`,
         href: `/m/${m.code}`,
-      });
+      };
+      // Named as coming from the host, so people who blocked them are left alone.
+      await notify([...people], { ...reminder, actorId: m.hostId });
+      await notify([m.hostId], reminder);
       meetings++;
     }
   }

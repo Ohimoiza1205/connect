@@ -261,7 +261,8 @@ const reasonSchema = z
   .min(5, "Please give a reason (at least a few words).")
   .max(500, "Please keep the reason under 500 characters.");
 
-type AccountAction = "suspend" | "reactivate" | "sign_out" | "mark_for_deletion";
+type AccountAction =
+  "suspend" | "reactivate" | "sign_out" | "mark_for_deletion" | "cancel_deletion";
 
 const ACCOUNT_ACTIONS: Record<
   AccountAction,
@@ -290,6 +291,12 @@ const ACCOUNT_ACTIONS: Record<
     audit: "admin_marked_for_deletion",
     reauth: true,
     done: "Marked for deletion. The 30-day grace period has started and they were signed out.",
+  },
+  cancel_deletion: {
+    permission: "mark_for_deletion",
+    audit: "admin_cancelled_deletion",
+    reauth: false,
+    done: "The deletion was stopped. The account will be kept.",
   },
 };
 
@@ -329,6 +336,14 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
       await prisma.session.deleteMany({ where: { userId } });
       await cutConnections(userId);
       break;
+    case "cancel_deletion": {
+      const kept = await prisma.user.updateMany({
+        where: { id: userId, deletionRequestedAt: { not: null }, deletionByStaff: true },
+        data: { deletionRequestedAt: null, deletionByStaff: false },
+      });
+      if (kept.count !== 1) return { error: "No deletion started by staff is waiting here." };
+      break;
+    }
     case "mark_for_deletion":
       await prisma.$transaction([
         // Asking twice must not start the 30 days again.

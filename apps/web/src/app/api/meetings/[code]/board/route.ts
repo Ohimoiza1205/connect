@@ -6,6 +6,7 @@ import { meetingBoard, meetingBoardRole, setAttendeesCanDraw } from "@/server/bo
 import { admittedAttendee, meetingByCode } from "@/server/calls/attendees";
 import { readJson } from "@/server/body";
 import { guestCookieName, json, sameOrigin } from "@/server/calls/http";
+import { meetingIsOpen } from "@/server/calls/rules";
 import { isMeetingCode } from "@/server/meetings/code";
 import { canOnBoard } from "@/server/policy";
 import { destinationFor, getSession } from "@/server/session";
@@ -18,8 +19,7 @@ async function load(req: Request, code: string) {
     return { error: json({ error: "account_not_ready" }, 403) };
   }
   const meeting = await meetingByCode(code);
-  if (!meeting || meeting.status !== "scheduled")
-    return { error: json({ error: "not_found" }, 404) };
+  if (!meeting || !meetingIsOpen(meeting)) return { error: json({ error: "not_found" }, 404) };
   const jar = await cookies();
   const attendee = await admittedAttendee(
     meeting,

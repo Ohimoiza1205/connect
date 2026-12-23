@@ -52,14 +52,14 @@ Work done without the owner present, one section per track. Each entry says what
 | Send a `next-router-prefetch` header and skip the proxy, and with it the security headers and the Admin address allowlist | The proxy runs for every page request |
 | A paused person could finish onboarding again and become active | Onboarding refuses anyone who is not waiting for it, checked in the same database statement that writes |
 | Guess sign-in and Admin codes without limit by asking for new ones, or race the counter with parallel requests | Tries are counted before they are checked, in one database statement, for each address and network |
-| Lock someone out of sign-in by requesting codes for their address, or replace the code they were about to type | Limits count the network asking, and asking again sends the same code while it lasts |
+| Lock someone out of sign-in by requesting codes for their address, or replace the code they were about to type | Limits count the network asking, a browser used before has its own allowance, and asking again sends the same code while it lasts |
 | Fake `X-Forwarded-For` to get a fresh allowance on every request | The address is read from the right, past our own proxy only (`TRUSTED_PROXY_COUNT`) |
 | Call sign-in endpoints we never use, for example to rename an account without our checks | Only the endpoints Connect uses exist |
 | Learn who is staff, who has an account or who is under 18 from different error messages | One answer for every refusal |
 | Keep co-host powers after losing the teacher role, and stay in the class call after being removed | Roles are worked out from the class on every request. Removal deletes the place, ends the call connection and closes the boards |
 | Keep a whiteboard or call open after being paused | Both are closed at once, and checked again every minute |
 | Un-pausing a 12-year-old counted as a parent's approval | They go back to waiting for the parent |
-| Cancel a deletion that staff had started | Only staff can |
+| Cancel a deletion that staff had started | Only staff can stop it |
 | Change homework on a whiteboard after handing it in | Read-only until the work is taken back |
 | Send any amount of data to a JSON route, or thousands of invitation emails | Bodies are cut off while reading. Invitations are counted by recipient |
 | A database restart stopped the whiteboard server | Lost connections are logged and replaced |
@@ -78,9 +78,23 @@ Work done without the owner present, one section per track. Each entry says what
 
 **Checked.** New unit tests for roles, account states, addresses, body limits and the whiteboard server. `e2e/hardening.spec.ts` replays the attacks against the running app, including a real call where only the database says someone was removed.
 
+**A fresh reviewer then attacked the result** and found eleven more problems, reproducing most of them. Three claims in the first version of this log were wrong because of them, and are true only now.
+
+| Finding | Now |
+| --- | --- |
+| The minute check looked only at a person's place in the call, so people stayed in calls of archived classes, and a deleted class's call carried on where nobody could reach it | One rule for "is this meeting open" is used for joining, boards and the check. Deleted meetings are remembered for an hour and their rooms closed |
+| Joining and being removed at the same moment could leave the removed person in | The place is checked again after it is taken (0 of 60 rounds, was 3 of 60) |
+| Strangers on several networks could still use up all of someone's sign-in codes for the hour | A browser that has signed in as that person before has its own allowance. The same for Admin. An IPv6 connection counts as one network |
+| Nobody, staff included, could stop a deletion that staff had started | "Keep the account" in Admin, with a reason, in the audit log |
+| A friend with the link could change handed-in homework, and a student who left the class lost control of their own board | Locked for everyone while it is handed in, free again when it can no longer be taken back |
+| A teacher who handed over a class kept its meeting whiteboard | It moves to the new owner |
+| Fixing the time of a 200-person meeting twice in a day hit the invitation limit | Only new people count; one meeting can be changed 20 times a day |
+| Two tabs could tell someone they had been removed when they had not | The answer comes from what the database says |
+| One failing job stopped the ones after it, the access check included | Each job runs on its own |
+
 **Left open on purpose**
 
-- Someone can still use up the five tries on a code for an address they know, so that person has to ask for a new one. Tying codes to the browser would stop it, and would stop people reading the code on their phone and typing it on another device from a fresh page. To be weighed again with passkeys.
+- Someone can still use up the five tries on a code for an address they know, so that person has to ask for a new one. Someone new to Connect, or on a new device, can still be kept waiting up to an hour by a determined stranger on many networks. Tying codes to the browser would stop it, and would stop people reading the code on their phone and typing it on another device from a fresh page. To be weighed again with passkeys.
 - For the owner: may adults send meeting invitations by email to people under 18 they share no class with? Today they can, as in every calendar. Messages and calls between them are blocked.
 
 **Next.** Round 2: email that survives a crash, jobs that cannot block each other, backups that notice when they fail. Round 3: a new Admin.

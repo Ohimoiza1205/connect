@@ -63,6 +63,7 @@ export function MeetingForm({
     <form
       className="space-y-6"
       noValidate
+      action={action}
       onSubmit={(e) => {
         // Sent by hand so that a problem does not empty what was typed.
         e.preventDefault();

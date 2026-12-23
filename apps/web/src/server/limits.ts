@@ -5,6 +5,8 @@
 
 /** People one account may invite by email in a day, to meetings and classes together. */
 export const INVITES_PER_DAY = 400;
+/** Times one meeting may be changed in a day: every change emails everyone invited. */
+export const CHANGES_PER_DAY = 20;
 /** New boards, classes, or meetings (each counted apart) in an hour. */
 export const NEW_ITEMS_PER_HOUR = 60;
 

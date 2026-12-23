@@ -1,6 +1,7 @@
 import "server-only";
 import { DELETION_GRACE_DAYS } from "../account";
 import { audit } from "../audit";
+import { deletingMeetings, disconnectPerson } from "../calls/live";
 import { transferOwnership } from "../classes/service";
 import { db } from "../db";
 
@@ -69,16 +70,19 @@ export async function eraseAccount(userId: string, reason: "requested" | "unappr
   if (!user) return;
   // Rows that name the person without a link the database could follow (PRIV-04). Other people's
   // meetings keep their history, only without this person's name and address.
-  await prisma.$transaction([
-    prisma.meetingAttendee.deleteMany({ where: { userId } }),
-    prisma.meetingInvite.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } }),
-    prisma.classInvite.deleteMany({ where: { email: user.email } }),
-    prisma.meetingRecording.updateMany({
-      where: { userId },
-      data: { userId: null, name: "Deleted account" },
-    }),
-    prisma.user.delete({ where: { id: userId } }),
-  ]);
+  await disconnectPerson(userId);
+  await deletingMeetings({ hostId: userId }, () =>
+    prisma.$transaction([
+      prisma.meetingAttendee.deleteMany({ where: { userId } }),
+      prisma.meetingInvite.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } }),
+      prisma.classInvite.deleteMany({ where: { email: user.email } }),
+      prisma.meetingRecording.updateMany({
+        where: { userId },
+        data: { userId: null, name: "Deleted account" },
+      }),
+      prisma.user.delete({ where: { id: userId } }),
+    ]),
+  );
   // The audit entry keeps only the id, which no longer points to anyone.
   await audit("account_erased", { actorKind: "system", targetId: userId, meta: { reason } });
 }

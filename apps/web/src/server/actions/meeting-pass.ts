@@ -7,6 +7,7 @@ import { clientIp } from "@/server/ip";
 import { isMeetingCode } from "@/server/meetings/code";
 import { passCookieName, passProof } from "@/server/meetings/pass";
 import { checkPasscode } from "@/server/meetings/service";
+import { getActiveSession } from "@/server/session";
 import { clearRate, consume, networkKey } from "@/server/rate";
 
 export type PassState = { error?: string };
@@ -27,11 +28,14 @@ export async function enterPasscode(_prev: PassState, formData: FormData): Promi
   if (!meeting?.passcodeHash) redirect(`/m/${code}`);
   const h = await headers();
   // Counted before the check, so a burst of parallel tries cannot slip past the limit. The second
-  // limit covers one meeting being tried from many networks.
-  const mine = `passcode:${meeting.id}:${networkKey(clientIp(h))}`;
+  // limit covers one meeting being tried from many networks; people with an account have their own
+  // tries, so a stranger who uses it up does not stop them.
+  const session = await getActiveSession();
+  const mine = `passcode:${meeting.id}:${session?.user.id ?? networkKey(clientIp(h))}`;
   const allowed =
     (await consume(mine, MAX_TRIES, WINDOW_SECONDS)) &&
-    (await consume(`passcode:${meeting.id}`, MAX_TRIES_PER_MEETING, WINDOW_SECONDS));
+    (session !== null ||
+      (await consume(`passcode:${meeting.id}`, MAX_TRIES_PER_MEETING, WINDOW_SECONDS)));
   if (!allowed) {
     return {
       error: "Too many wrong tries. Please wait 15 minutes, or ask the host for the link again.",

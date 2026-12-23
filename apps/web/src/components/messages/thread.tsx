@@ -65,7 +65,7 @@ export function Thread({
   const [shown, addShown] = useOptimistic(messages, (now, m: ThreadMessage) => [...now, m]);
   const scroller = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
-  const count = shown.length;
+  const newest = shown.at(-1)?.id;
 
   // Read means seen: wait until the page is in front of the person.
   const reading = useRef<string | null>(null);
@@ -74,7 +74,11 @@ export function Thread({
       if (!unreadId || reading.current === unreadId || document.visibilityState !== "visible")
         return;
       reading.current = unreadId;
-      startTransition(() => markRead().catch(() => undefined));
+      startTransition(() =>
+        markRead().catch(() => {
+          reading.current = null; // Tried again with the next refresh.
+        }),
+      );
     };
     seen();
     document.addEventListener("visibilitychange", seen);
@@ -85,7 +89,7 @@ export function Thread({
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && atEnd.current) el.scrollTop = el.scrollHeight;
-  }, [count]);
+  }, [newest]);
 
   return (
     <div className="flex h-[calc(100dvh-8.5rem-env(safe-area-inset-bottom))] flex-col max-lg:-mb-28 lg:h-full">
@@ -116,7 +120,7 @@ export function Thread({
         aria-label="Messages"
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 pr-1 -outline-offset-2"
       >
-        {count === 0 ? (
+        {shown.length === 0 ? (
           <p className="text-text-2">No messages yet. Say hello.</p>
         ) : (
           <ol className="flex min-h-full flex-col justify-end">

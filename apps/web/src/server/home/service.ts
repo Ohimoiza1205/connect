@@ -4,6 +4,7 @@ import { db } from "../db";
 import { upcomingFor } from "../meetings/service";
 import { utcToZoned, zonedToUtc } from "../meetings/time";
 import { mayTurnIn } from "../assignments/rules";
+import { waitingForGrade } from "../classes/service";
 import { peopleFor, type Person } from "./people";
 
 const DAY = 86_400_000;
@@ -41,6 +42,8 @@ export type Need = {
 
 export type HomeData = {
   next: NextUp | null;
+  /** When this answer stops being true: the next meeting ended or the day did. */
+  staleAt: string;
   today: DayItem[];
   tomorrow: DayItem[];
   needs: Need[];
@@ -87,24 +90,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
       orderBy: { dueAt: "asc" },
       take: 20,
     }),
-    // Work waiting for this teacher, counted per assignment.
-    prisma.assignment.findMany({
-      where: {
-        classroom: {
-          archivedAt: null,
-          members: { some: { userId: me.id, state: "active", role: { not: "student" } } },
-        },
-        submissions: { some: { state: "turned_in" } },
-      },
-      select: {
-        id: true,
-        title: true,
-        classroom: { select: { id: true, name: true } },
-        _count: { select: { submissions: { where: { state: "turned_in" } } } },
-      },
-      orderBy: { dueAt: "asc" },
-      take: 20,
-    }),
+    waitingForGrade(me.id, 20),
     prisma.$queryRaw<{ id: string; name: string }[]>`
       SELECT c.id, u.name
       FROM "conversation_member" me
@@ -180,8 +166,8 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
       at: null,
     })),
     ...grading.map((a) => ({
-      ...need("grade", a, a.classroom.name, null),
-      title: `${a._count.submissions} to grade: ${a.title}`,
+      ...need("grade", { ...a, classroom: { id: a.classId } }, a.className, null),
+      title: `${a.count} to grade: ${a.title}`,
     })),
     ...open
       .filter((a) => a.dueAt! >= now)
@@ -190,6 +176,10 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
 
   return {
     next,
+    staleAt: (next && new Date(next.end) < tomorrowStart
+      ? new Date(next.end)
+      : tomorrowStart
+    ).toISOString(),
     today: todayItems,
     tomorrow: day(tomorrowStart, dayAfter),
     needs,
@@ -208,7 +198,7 @@ async function classmatesAmong(meId: string, ids: string[]): Promise<Set<string>
     where: {
       userId: { in: ids },
       state: "active",
-      classroom: { members: { some: { userId: meId, state: "active" } } },
+      classroom: { archivedAt: null, members: { some: { userId: meId, state: "active" } } },
     },
     select: { userId: true },
   });
