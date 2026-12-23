@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   ...linkPreview({
     title: "A practice call for you",
     description,
-    picture: "drawing",
-    alt: "A hand-drawn smiling face.",
+    picture: "practice",
+    alt: "Hand-drawn: a smile on a call, and you in the corner.",
   }),
 };
 

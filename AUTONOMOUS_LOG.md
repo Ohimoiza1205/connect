@@ -374,6 +374,8 @@ Two reviewers who had not seen the site before. One attacked the drawing parts o
 - **Sceptical critic:** "Skip to content" broke the page, Back threw the drawing away, a second link carried on from the first, a full stop after the link made it "not whole", and his own picture covered her drawing. All fixed (`src/lib/link-code.ts`), also on `/draw`, which had the same faults.
 - **Not claimed:** nobody is waiting, and the page says so on every step.
 - Tried in Safari's engine and Firefox, together with rounds 24 to 27 (folding, Sam's answers, marking): no differences.
+- A practice link sent in a chat has its own picture: "A practice call for you", with a drawn smile on a screen and you in the corner. Before, it promised only a drawing.
+- What the app learned today is now on the website: single dates of repeating calls, who is not here yet, call alerts, one search, the page for parents. Help was wrong about one thing: a call also rings where somebody turned on call alerts, not only where Connect is open.
 - GitHub stopped running checks at 15:37 UTC because of the account's billing. All suites were run here instead.
 
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)

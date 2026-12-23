@@ -59,7 +59,7 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
       {
         id: "no-answer",
         q: "They didn't answer. What now?",
-        a: "Leave a note, such as \u201cCall me after dinner\u201d. It waits for them in Connect with your missed call. A call rings for a minute, and only where they have Connect open, so a message first can help.",
+        a: "Leave a note, such as \u201cCall me after dinner\u201d. It waits for them in Connect with your missed call. A call rings for a minute, where they have Connect open or turned on call alerts. A message first can help.",
       },
       {
         id: "missed-call",
