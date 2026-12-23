@@ -174,6 +174,16 @@ A link is judged in the chat it arrives in, before anyone sees a page. A shared 
 
 **Checks:** 476 unit tests, 181 website and meeting tests.
 
+### Round 12 (2026-12-23): Safari's engine
+
+Every test so far used Chrome's engine. People on an iPad use Safari's. WebKit 2.52 now runs in the build container (WebKitGTK with its own driver, not a project dependency).
+
+- **Opened:** every website page, plus sign-in and sign-up, at computer and phone width. No page was wider than its screen and no script failed.
+- **Played:** shading, the pen, "Leave", sending a drawing, the replay, passing it back, breakout rooms, the to-do line and joining the practice call.
+- **Found:** `upgrade-insecure-requests` makes WebKit ask for `https://localhost`, so a production build tested at `http://localhost` has no styles or scripts there. The live site is not affected. Passed to the security track, which owns that file.
+- **Not covered:** a real iPhone or iPad, touch in WebKit, the file made by "Save drawing", Firefox, and the signed-in app.
+- On phones, the empty stretch under "The board stays" is shorter.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23

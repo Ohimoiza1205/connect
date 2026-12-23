@@ -587,7 +587,7 @@ button.site-link {
     color: var(--c-success);
   }
   .lesson-stop + .lesson-stop {
-    min-height: 60svh;
+    min-height: 50svh;
     margin-top: 0;
     padding-top: 1.5rem;
     scroll-margin-top: calc(var(--pin) + var(--pinned));
