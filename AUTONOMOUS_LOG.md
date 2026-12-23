@@ -242,3 +242,24 @@ Search, invites by name (addresses stay hidden both ways), private drafts and bo
 | A report from a child | Waited until the owner opened Admin | Emailed within about 5 minutes, without names or content |
 
 **Debate: how to tell the owner about reports.** Three ways were weighed. An alert for each report could be used to flood the owner. An alert on the Today page would show the same thing twice, because reports are already there. Chosen: an email only, at most one an hour for reports to read first and one a day for the rest. A report that had to wait is sent when its turn comes.
+
+**Fresh review.** A reviewer who had not seen the work traced both branches and reported nine points. The most serious are in the app track and were sent there: the yearly clean-up would delete a weekly meeting that is still used, and someone taken off the guest list could still read its notes. In our own code: a file whose second saving step failed stayed invisible and used up space for good. The hourly clean-up now removes files that belong to nothing after a day. The zero character is also dropped when a request is read, so text that is compared later matches what was stored.
+
+### Round 5: a school's worth of people
+
+**How.** A copy of both branches with 20,000 people, 500 classes of 200, 800,000 pieces of work, 1 million messages and 100,000 meetings. Every main page was opened five times as a teacher, a student and the owner, and the database wrote down each slow question.
+
+| Finding | Before | Now |
+| --- | --- | --- |
+| Home and Meetings counted the invitations of every meeting in the database, because Prisma turns `_count` on a relation into a count of the whole table | 0.7 seconds, growing with every meeting anyone makes | 0.04 to 0.13 seconds |
+| A class page sent 100 posts with all their comments, and older posts could not be reached at all | 1.6 MB | 0.4 MB, 25 posts at a time |
+| Under a post with more than 200 comments, new ones did not show | Newest hidden | Newest shown |
+| The list of handed-in work loaded every student's whole answer | All answers | Only what the list shows |
+| Admin, Reports: one page with every case | 36,000 pixels tall with 40 people reported | Ten people on a page, three reports for each and the rest folded, a child's report never folded |
+| Drawing a small picture of a very big whiteboard stops the server | 0.36 seconds for everyone, each time | Sent to the app track |
+
+The first four are in files of the app track and were handed over as a tested patch. **Rule for later:** no `_count` on relations in lists. Ask `groupBy` about the rows on the page.
+
+**Many people at once.** An open tab asks for news about every 4 seconds, so 500 active people are about 125 requests a second. At 200 a second this machine (4 cores, shared with the database and the test itself) answered in 13 milliseconds in the middle and under 0.26 for nearly all, with none failing. Memory rose to 1.9 GB under a mix of heavy pages and stayed there; the server has 3 GB. The free Oracle server has half the cores, so expect fewer: measure there before inviting a whole school. Video goes through LiveKit and was not part of this test.
+
+**Checked and left alone.** Admin counts over whole tables take 0.1 to 0.8 seconds with this much data. Only the owner opens those pages. The gradebook of 200 students and 40 assignments is 3.5 MB and opens in 0.16 seconds here.

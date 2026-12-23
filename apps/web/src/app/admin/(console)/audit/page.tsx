@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ACTION_LABEL, Pages, PageTitle, Table, When } from "@/components/admin/ui";
+import { ACTION_LABEL, count, Pages, PageTitle, Table, When } from "@/components/admin/ui";
 import { Select } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
 import { accountIds, listAudit, namesFor } from "@/server/admin/queries";
@@ -85,7 +85,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
         ) : null}
       </form>
       <p className="mb-3 text-sm text-text-2">
-        {total} {total === 1 ? "entry" : "entries"}
+        {count(total)} {total === 1 ? "entry" : "entries"}
         {target ? ` about or by ${names.get(target) || target}` : ""}, newest first.{" "}
         {query ? (
           <Link href="/admin/audit" className="text-accent underline">
