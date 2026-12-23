@@ -33,6 +33,14 @@ async function lastVisit(staffId: string, now: Date) {
     : { at: new Date(now.getTime() - 7 * 86_400_000), first: true };
 }
 
+/** The downloads an alert is about: the hour that it looked at, up to when it was last seen. */
+const downloadsOf = (a: { firstAt: Date; lastAt: Date }) =>
+  `/admin/audit?${new URLSearchParams({
+    action: "data_exported",
+    from: new Date(a.firstAt.getTime() - 3_600_000).toISOString(),
+    to: new Date(a.lastAt.getTime() + 60_000).toISOString(),
+  })}`;
+
 /** Everything on the first Admin page (D-050): what needs the owner, then how the day went. */
 export async function today(staff: { id: string; role: string }, now = new Date()) {
   const can = (a: Parameters<typeof canStaff>[1]) => canStaff(staff.role, a).allowed;
@@ -71,7 +79,11 @@ export async function today(staff: { id: string; role: string }, now = new Date(
       key: "reports",
       urgent: reports.first > 0,
       title:
-        reports.cases === 1 ? "1 person was reported" : `${reports.cases} people were reported`,
+        reports.first > 0 && reports.first < reports.cases
+          ? `${reports.cases} people were reported, ${reports.first} of them urgent`
+          : reports.cases === 1
+            ? "1 person was reported"
+            : `${reports.cases} people were reported`,
       advice:
         reports.first > 0
           ? "A child sent one of the reports, or someone's safety is at stake. Read those first."
@@ -88,7 +100,10 @@ export async function today(staff: { id: string; role: string }, now = new Date(
       title: a.message.replace(/\.$/, ""),
       advice: known?.advice ?? "Look at the service page.",
       since: a.firstAt,
-      link: known?.link ?? { href: "/admin/operations", label: "Open Operations" },
+      link:
+        a.kind === "mass_export"
+          ? { href: downloadsOf(a), label: "See who" }
+          : (known?.link ?? { href: "/admin/operations", label: "Open Operations" }),
       alertId: can("resolve_alerts") && !clearsItself(a.key) ? a.id : undefined,
     });
   }
@@ -114,7 +129,7 @@ export type Today = Awaited<ReturnType<typeof today>>;
 
 /** Small numbers beside the menu items, so what waits is visible from every page. */
 export async function menuCounts(role: string) {
-  const [alerts, reports] = await Promise.all([
+  const [alerts, reports, staff, invites] = await Promise.all([
     canStaff(role, "view_operations").allowed
       ? db().opsAlert.count({ where: { resolvedAt: null } })
       : 0,
@@ -123,6 +138,11 @@ export async function menuCounts(role: string) {
           .userReport.groupBy({ by: ["targetId"], where: { status: "open" } })
           .then((people) => people.length)
       : 0,
+    db().staffMember.count({ where: { removedAt: null } }),
+    db().staffInvite.count({
+      where: { acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+    }),
   ]);
-  return { alerts, reports };
+  // Who else can open Admin, or could: the page about staff is of no use while there is one owner.
+  return { alerts, reports, team: staff + invites };
 }

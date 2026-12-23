@@ -59,24 +59,34 @@ export default async function StaffPage() {
               {s.email}, {STAFF_ROLE_NAMES[s.role as StaffRole] ?? s.role}, joined{" "}
               <When date={s.createdAt} />
             </p>
-            <details>
-              <summary className="cursor-pointer text-sm text-accent underline">
-                Change role or remove
-              </summary>
-              <div className="mt-4 grid gap-8 lg:grid-cols-2">
-                <ActionForm action={changeStaffRole} submitLabel="Change role" variant="secondary">
-                  <input type="hidden" name="id" value={s.id} />
-                  <Field label="Role" htmlFor={`role-${s.id}`}>
-                    <RoleSelect id={`role-${s.id}`} value={s.role} />
-                  </Field>
-                  <TotpField id={`totp-role-${s.id}`} />
-                </ActionForm>
-                <ActionForm action={removeStaff} submitLabel="Remove from team" variant="danger">
-                  <input type="hidden" name="id" value={s.id} />
-                  <TotpField id={`totp-remove-${s.id}`} />
-                </ActionForm>
-              </div>
-            </details>
+            {team.filter((o) => o.role === "owner").length === 1 && s.role === "owner" ? (
+              <p className="max-w-prose text-sm text-text-2">
+                The only owner, so this role cannot be changed or removed here.
+              </p>
+            ) : (
+              <details>
+                <summary className="cursor-pointer text-sm text-accent underline">
+                  Change role or remove
+                </summary>
+                <div className="mt-4 grid gap-8 lg:grid-cols-2">
+                  <ActionForm
+                    action={changeStaffRole}
+                    submitLabel="Change role"
+                    variant="secondary"
+                  >
+                    <input type="hidden" name="id" value={s.id} />
+                    <Field label="Role" htmlFor={`role-${s.id}`}>
+                      <RoleSelect id={`role-${s.id}`} value={s.role} />
+                    </Field>
+                    <TotpField id={`totp-role-${s.id}`} />
+                  </ActionForm>
+                  <ActionForm action={removeStaff} submitLabel="Remove from team" variant="danger">
+                    <input type="hidden" name="id" value={s.id} />
+                    <TotpField id={`totp-remove-${s.id}`} />
+                  </ActionForm>
+                </div>
+              </details>
+            )}
           </section>
         ))}
       </div>

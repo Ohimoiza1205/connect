@@ -14,7 +14,8 @@ export const ALERT_ADVICE: Record<
     link: { href: "/admin/security", label: "Check devices" },
   },
   mass_export: {
-    advice: "Each download needed a fresh sign-in. Look for one account doing it again and again.",
+    advice:
+      "Each download needed a fresh sign-in. The list says when one account did it more than once.",
     link: { href: "/admin/audit?action=data_exported", label: "See the downloads" },
   },
   signup_spike: {

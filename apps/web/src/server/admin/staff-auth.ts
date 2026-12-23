@@ -162,7 +162,7 @@ export async function confirmWithTotp(staff: Staff, code: string): Promise<strin
 }
 
 export type SignInResult = { ok: true } | { ok: false; error: string };
-const GENERIC = "Those codes did not work. Check both and try again, or ask for a new email code.";
+const GENERIC = "Those codes did not work. Check both and try again, or send a new code.";
 
 /** Step 2: the emailed code and the authenticator code together. Starts an 8-hour session. */
 export async function finishStaffSignIn(

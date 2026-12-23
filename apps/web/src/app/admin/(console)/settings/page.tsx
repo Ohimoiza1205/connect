@@ -46,7 +46,7 @@ export default async function StaffSettingsPage() {
             ))}
           </fieldset>
           <p className="text-sm text-muted">
-            The daily summary covers the previous day in UTC and is sent by the background jobs.
+            The daily summary covers the day before, from midnight to midnight UTC.
           </p>
         </ActionForm>
       ) : (

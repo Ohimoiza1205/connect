@@ -106,16 +106,6 @@ export async function signupAnalytics(now = new Date(), days = 30) {
   return { perDay, total, verified, onboarded, google, email: total - google, firstUse };
 }
 
-export type AuditFilter = { action?: string; actorKind?: string; target?: string };
-
-export function auditWhere(f: AuditFilter): Prisma.AuditEventWhereInput {
-  return {
-    ...(f.action ? { action: f.action } : {}),
-    ...(f.actorKind ? { actorKind: f.actorKind } : {}),
-    ...(f.target ? { OR: [{ targetId: f.target }, { actorId: f.target }] } : {}),
-  };
-}
-
 export const AUDIT_FIELDS = {
   id: true,
   action: true,
@@ -126,21 +116,6 @@ export const AUDIT_FIELDS = {
   ipPrefix: true,
   createdAt: true,
 } as const satisfies Prisma.AuditEventSelect;
-
-export async function listAudit(f: AuditFilter, page = 1, take = 100) {
-  const where = auditWhere(f);
-  const total = await db().auditEvent.count({ where });
-  const pages = Math.max(1, Math.ceil(total / take));
-  const at = Math.min(Math.max(1, Math.trunc(page) || 1), pages);
-  const rows = await db().auditEvent.findMany({
-    where,
-    select: AUDIT_FIELDS,
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take,
-    skip: (at - 1) * take,
-  });
-  return { rows, total, page: at, pages };
-}
 
 /** Staff security events (ADM 3.10). */
 export async function securitySummary(now = new Date()) {
