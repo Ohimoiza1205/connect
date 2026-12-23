@@ -1,5 +1,14 @@
 import { expect, test, type Browser } from "@playwright/test";
-import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import {
+  callMenu,
+  databaseUrl,
+  finishWelcome,
+  meetingControls,
+  openPeople,
+  randomIp,
+  signIn,
+  testEmail,
+} from "./helpers";
 
 // Phase 14: participant permissions, Allow to talk, breakout rooms and co-hosts, through a
 // real local LiveKit server with fake devices.
@@ -32,15 +41,16 @@ test("host limits participants, runs breakout rooms and makes a co-host", async 
   await finishWelcome(user, "Pia Person", 6, 1990);
   await user.goto(link);
   await user.getByRole("button", { name: "Ask to join" }).click();
-  await expect(host.getByText("1 person is waiting in the lobby")).toBeVisible({ timeout: 30_000 });
-  await host.getByRole("button", { name: "Admit all" }).click();
+  await expect(host.getByText(/ wants to join$/)).toBeVisible({ timeout: 30_000 });
+  await host.getByRole("button", { name: "Admit", exact: true }).click();
   await expect(user.getByRole("toolbar", { name: "Call controls" })).toBeVisible({
     timeout: 15_000,
   });
   await expect(user.getByText("Hana Host", { exact: true })).toBeVisible({ timeout: 20_000 });
 
   // Chat off: the participant cannot write any more.
-  await host.getByRole("button", { name: /^People/ }).click();
+  await openPeople(host);
+  await meetingControls(host);
   await host.getByLabel("Send chat messages").uncheck();
   await user.getByRole("button", { name: "Chat" }).click();
   await expect(user.getByText("The host has turned off chat for participants.")).toBeVisible({
@@ -72,7 +82,7 @@ test("host limits participants, runs breakout rooms and makes a co-host", async 
   await host.getByRole("button", { name: "Close panel" }).click();
 
   // Breakout rooms: one room, everyone assigned automatically.
-  await host.getByRole("button", { name: "Rooms" }).click();
+  await callMenu(host, "Breakout rooms");
   await host.getByLabel("Number of rooms").fill("1");
   await host.getByRole("button", { name: "Open rooms" }).click();
   await expect(user.getByText("You are in Room 1.")).toBeVisible({ timeout: 20_000 });
@@ -93,7 +103,7 @@ test("host limits participants, runs breakout rooms and makes a co-host", async 
   await host.getByRole("button", { name: "Join Room 1" }).click();
   await expect(host.getByText("You are in Room 1.")).toBeVisible({ timeout: 20_000 });
   await expect(host.getByText("Pia Person", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await host.getByRole("button", { name: "Rooms" }).click();
+  await callMenu(host, "Breakout rooms");
   await host.getByRole("button", { name: "Close all rooms" }).click();
   await expect(
     user.getByText("Breakout rooms have closed. You are back in the main room."),
@@ -104,7 +114,7 @@ test("host limits participants, runs breakout rooms and makes a co-host", async 
   await expect(host.getByRole("toolbar", { name: "Call controls" })).toBeVisible({
     timeout: 20_000,
   });
-  await host.getByRole("button", { name: /^People/ }).click();
+  await openPeople(host);
   await host.getByRole("button", { name: "More options for Pia Person" }).click({
     timeout: 20_000,
   });
@@ -112,8 +122,8 @@ test("host limits participants, runs breakout rooms and makes a co-host", async 
   await expect(user.getByText("You are now a co-host. You can use host controls.")).toBeVisible({
     timeout: 15_000,
   });
-  await expect(user.getByRole("button", { name: "Rooms" })).toBeVisible();
-  await user.getByRole("button", { name: /^People/ }).click();
+  await openPeople(user);
+  await meetingControls(user);
   await expect(user.getByRole("button", { name: "Lock meeting" })).toBeVisible();
   await expect(user.getByRole("button", { name: "End meeting for everyone" })).toHaveCount(0);
   // A co-host can chat even though chat is off for participants.

@@ -1,6 +1,6 @@
 import { statSync } from "node:fs";
 import { expect, test, type Browser } from "@playwright/test";
-import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { callMenu, databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
 
 // Phase 15: recording on the host's device with notices for everyone (REC-01, REC-03),
 // through a real local LiveKit server.
@@ -33,8 +33,8 @@ test("recording is announced to everyone and saved on the host's computer", asyn
   await guest.goto(link);
   await guest.getByLabel("Your name").fill("Gil Guest");
   await guest.getByRole("button", { name: "Ask to join" }).click();
-  await expect(host.getByText("1 person is waiting in the lobby")).toBeVisible({ timeout: 30_000 });
-  await host.getByRole("button", { name: "Admit all" }).click();
+  await expect(host.getByText(/ wants to join$/)).toBeVisible({ timeout: 30_000 });
+  await host.getByRole("button", { name: "Admit", exact: true }).click();
   await expect(guest.getByRole("toolbar", { name: "Call controls" })).toBeVisible({
     timeout: 15_000,
   });
@@ -42,7 +42,7 @@ test("recording is announced to everyone and saved on the host's computer", asyn
   await expect(guest.getByRole("button", { name: "Record" })).toHaveCount(0);
 
   // The host records: the guest is told and can leave.
-  await host.getByRole("button", { name: "Record" }).click();
+  await callMenu(host, "Record");
   await expect(host.getByRole("button", { name: "Stop recording" })).toBeVisible({
     timeout: 15_000,
   });

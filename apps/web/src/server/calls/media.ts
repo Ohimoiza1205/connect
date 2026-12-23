@@ -2,6 +2,7 @@ import "server-only";
 import { AccessToken, DataPacket_Kind, RoomServiceClient, TrackSource } from "livekit-server-sdk";
 import type { CallRole, Sources } from "./rules";
 import { mediaEnv } from "@/lib/env";
+import { pairFor } from "@/lib/person-colour";
 
 /** The LiveKit HTTP API address for a ws:// or wss:// signalling URL. */
 export function apiUrl(url: string): string {
@@ -19,6 +20,8 @@ export async function mediaToken(opts: {
   attendeeId: string;
   name: string;
   role: CallRole;
+  /** Whose colour to show: the account, so it matches the rest of the app. Only a number is sent. */
+  colourOf: string;
   sources: Sources;
 }): Promise<{ url: string; token: string } | null> {
   const env = mediaEnv();
@@ -28,7 +31,7 @@ export async function mediaToken(opts: {
     name: opts.name,
     ttl: "10m",
     metadata: JSON.stringify({ role: opts.role }),
-    attributes: { role: opts.role },
+    attributes: { role: opts.role, tone: String(pairFor(opts.colourOf)) },
   });
   at.addGrant({
     room: opts.room,

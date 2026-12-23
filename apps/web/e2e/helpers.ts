@@ -93,3 +93,27 @@ export async function signOut(page: Page) {
   await ((await more.isVisible()) ? more : page.getByRole("button", { name: /account/i })).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
 }
+
+/** Something from the "More" menu of the call's toolbar. */
+export async function callMenu(page: Page, name: string | RegExp) {
+  const bar = page.getByRole("toolbar", { name: "Call controls" });
+  await bar.getByRole("button", { name: "More", exact: false }).click();
+  await bar.getByRole("button", { name }).last().click();
+}
+
+/** Opens People, also on a phone, where it is inside "More". */
+export async function openPeople(page: Page) {
+  const direct = page.getByRole("button", { name: /^People/ });
+  if (await direct.isVisible()) await direct.click();
+  else await callMenu(page, /^People/);
+}
+
+/** The host's settings for everyone, folded away in People. */
+export async function meetingControls(page: Page) {
+  await page.getByText("Meeting controls").click();
+}
+
+export async function endForEveryone(page: Page) {
+  await page.getByRole("button", { name: "Leave", exact: true }).click();
+  await page.getByRole("button", { name: "End meeting for everyone" }).click();
+}

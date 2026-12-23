@@ -120,7 +120,7 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
   await meetingRow.getByRole("button", { name: "End for everyone" }).click();
   // The page refreshes and the meeting is gone from the list.
   await expect(meetingRow).toHaveCount(0, { timeout: 15_000 });
-  await expect(host.getByText("The meeting was ended for everyone.")).toBeVisible({
+  await expect(host.getByText("The meeting has ended for everyone")).toBeVisible({
     timeout: 15_000,
   });
   const ended = await sql(

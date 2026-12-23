@@ -7,29 +7,28 @@ import {
   Track,
   type LocalAudioTrack,
   type Participant,
-  type RemoteParticipant,
 } from "livekit-client";
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
 import { dismissTip } from "@/server/actions/meetings";
+import { AlonePanel } from "./alone-panel";
+import { ChatPanel, type ChatLine } from "./chat-panel";
+import { applyEffect, effectsSupported, saveEffect, savedEffect, type EffectId } from "./effects";
+import { EffectsPanel } from "./effects-panel";
+import { Gallery, ROOM_FOR } from "./gallery";
+import { CallIcon } from "./icons";
 import {
-  EFFECTS,
-  applyEffect,
-  effectsSupported,
-  saveEffect,
-  savedEffect,
-  type EffectId,
-} from "./effects";
-import { CallIcon, type IconName } from "./icons";
-import {
-  MAX_TILES,
   encodeCallMessage,
-  gridColumns,
-  initials,
   parseCallMessage,
   parseServerMessage,
   timeLeft,
   type CallMessage,
 } from "./layout";
+import { PeoplePanel } from "./people-panel";
+import { isModRole, type Permissions, type Waiting } from "./roles";
+import { BreakoutPanel } from "./rooms-panel";
+import { bringIntoView, keepOrder } from "./stage-layout";
+import { Tile } from "./tile";
+import { MenuItem, ToolButton, ToolMenu } from "./toolbar";
 import { BoardStage } from "./board-stage";
 import {
   captionSupport,
@@ -61,17 +60,10 @@ const PANEL_TITLES = {
   none: "",
   chat: "Meeting chat",
   people: "People",
-  effects: "Backgrounds and effects",
+  effects: "Background and sound",
   rooms: "Breakout rooms",
 } as const;
 type PanelId = keyof typeof PANEL_TITLES;
-
-export type Permissions = {
-  chat: boolean;
-  unmute: boolean;
-  camera: boolean;
-  share: "everyone" | "host";
-};
 
 /** What /enter returns once someone is let in (one media room: the main call or a breakout). */
 export type Admitted = {
@@ -85,7 +77,6 @@ export type Admitted = {
   recording: { by: string } | null;
 };
 
-const isModRole = (role: string | undefined) => role === "host" || role === "cohost";
 const NOISE_KEY = "connect.noiseSuppression";
 function savedNoise(): boolean {
   try {
@@ -99,8 +90,8 @@ function sendMessage(room: Room, m: CallMessage) {
   return room.localParticipant.publishData(encodeCallMessage(m), { reliable: true });
 }
 
-type ChatLine = { id: string; from: string; text: string; at: Date; mine: boolean };
-type Waiting = { id: string; displayName: string; role: string };
+/** Above this many people nobody asks "can you hear me?", and the answers would be a crowd. */
+const MOST_TO_ANSWER = 12;
 
 export type LeaveReason = "left" | "removed" | "ended" | "error";
 
@@ -116,6 +107,10 @@ export function InCall(props: {
   /** Shown once on arrival, for example after breakout rooms close. */
   arrival?: string | null;
   tip?: { id: string; title: string; body: string } | null;
+  /** A call to one person: they are being rung, so there is no link to send. */
+  direct: boolean;
+  /** How many people the host invited. */
+  invited: number;
   onLeave: (reason: LeaveReason) => void;
   /** Reconnect to another room of this meeting (breakout rooms, HOST-06). */
   onMove: (choices: JoinChoices, arrival: string | null) => void;
@@ -182,6 +177,14 @@ export function InCall(props: {
   // When each person started sharing, so the newest share takes the stage.
   const [shareStarted, setShareStarted] = useState<ReadonlyMap<string, number>>(new Map());
   const [lastSpeaker, setLastSpeaker] = useState<string | null>(null);
+  // Places in the gallery: they change only when someone out of view starts to talk.
+  const [order, setOrder] = useState<string[]>([]);
+  const spokeAt = useRef(new Map<string, number>());
+  const [hadCompany, setHadCompany] = useState(false);
+  // "Can you hear me?", answered: who played the first thing this person said.
+  const [heardBy, setHeardBy] = useState<string[] | null>(null);
+  const heardDone = useRef(false);
+  const acknowledged = useRef(new Set<string>());
   const markShare = (identity: string) =>
     setShareStarted((m) => new Map(m).set(identity, Date.now()));
   const boardRef = useRef(false);
@@ -205,6 +208,7 @@ export function InCall(props: {
     room
       .on(RoomEvent.ParticipantConnected, (p) => {
         update();
+        setHadCompany(true);
         setAnnounce(`${p.name ?? "Someone"} joined`);
         // Tell newcomers that our hand is up (hands are not stored anywhere).
         if (handRef.current) void sendMessage(room, { t: "hand", up: true });
@@ -282,6 +286,21 @@ export function InCall(props: {
       .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
         const remote = speakers.find((sp) => !sp.isLocal);
         if (remote) setLastSpeaker(remote.identity);
+        for (const sp of speakers) {
+          if (sp.isLocal) continue;
+          spokeAt.current.set(sp.identity, Date.now());
+          acknowledge(sp);
+        }
+        const talking = speakers.filter((sp) => !sp.isLocal).map((sp) => sp.identity);
+        if (talking.length > 0) {
+          const inView = (window.innerWidth < 640 ? ROOM_FOR.narrow : ROOM_FOR.wide) - 1;
+          setOrder((o) =>
+            talking.reduce(
+              (list, id) => bringIntoView(list, id, inView, spokeAt.current),
+              keepOrder(o, [...room.remoteParticipants.keys()]),
+            ),
+          );
+        }
         update();
       })
       .on(RoomEvent.ConnectionQualityChanged, (q, p) => {
@@ -358,6 +377,14 @@ export function InCall(props: {
           });
         } else if (msg.t === "cap") {
           addCaption(participant.name ?? "Someone", msg.id, msg.text, msg.final);
+        } else if (msg.t === "heard") {
+          if (heardDone.current) return;
+          const who = participant.name ?? "Someone";
+          if (!msg.ok) {
+            setNotice(`${who} cannot hear yet: their browser has paused the sound.`);
+            return;
+          }
+          setHeardBy((h) => (h?.includes(who) ? h : [...(h ?? []), who]));
         } else if (msg.t === "chat") {
           // With chat turned off, only hosts and co-hosts can be read (others' apps hide the
           // box; this ignores anyone who sends anyway).
@@ -384,9 +411,27 @@ export function InCall(props: {
         else onLeave("error");
       });
 
+    /** Tell someone, once, that their voice is playing here (or that the browser holds it back). */
+    function acknowledge(sp: Participant) {
+      if (room.remoteParticipants.size > MOST_TO_ANSWER) return;
+      const mic = sp.getTrackPublication(Track.Source.Microphone);
+      if (!mic?.isSubscribed) return;
+      const ok = room.canPlaybackAudio;
+      const key = `${sp.identity}:${ok}`;
+      if (acknowledged.current.has(key)) return;
+      acknowledged.current.add(key);
+      void room.localParticipant
+        .publishData(encodeCallMessage({ t: "heard", ok }), {
+          reliable: true,
+          destinationIdentities: [sp.identity],
+        })
+        .catch(() => undefined);
+    }
+
     async function start() {
       try {
         await room.connect(props.admitted.url, props.admitted.token);
+        if (room.remoteParticipants.size > 0) setHadCompany(true);
         // Start with only what this person may send (HOST-05).
         const lp = room.localParticipant;
         await Promise.all([
@@ -458,6 +503,17 @@ export function InCall(props: {
     return () => clearInterval(timer);
   }, [props.tip, room]);
 
+  // The answer to "can you hear me?" stays for a moment, once per call.
+  const answered = heardBy !== null;
+  useEffect(() => {
+    if (!answered) return;
+    const timer = setTimeout(() => {
+      heardDone.current = true;
+      setHeardBy(null);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [answered]);
+
   // Short notices (share stopped, not allowed) fade after a few seconds.
   useEffect(() => {
     if (!notice) return;
@@ -502,9 +558,10 @@ export function InCall(props: {
   const everyone: Participant[] = [local, ...Array.from(room.remoteParticipants.values())];
   const micOn = local.isMicrophoneEnabled;
   const camOn = local.isCameraEnabled;
-  const narrow = typeof window !== "undefined" && window.innerWidth < 640;
-  const shown = everyone.slice(0, MAX_TILES);
-  const cols = gridColumns(shown.length, narrow);
+  const remotes = keepOrder(order, [...room.remoteParticipants.keys()]).flatMap(
+    (id) => room.remoteParticipants.get(id) ?? [],
+  );
+  const shown: Participant[] = [...remotes, local];
   const sharing = everyone
     .filter((p) => p.getTrackPublication(Track.Source.ScreenShare))
     .map((p) => p.identity);
@@ -727,6 +784,32 @@ export function InCall(props: {
     if (isMod) void sendMessage(room, { t: "board", open });
   }
 
+  function openChat() {
+    setPanel((p) => (p === "chat" ? "none" : "chat"));
+    setUnread(0);
+  }
+  const handUp = hands.has(local.identity);
+  // On a phone People is inside More, so the button shows that someone is waiting.
+  const narrowBadge =
+    isMod && typeof window !== "undefined" && window.innerWidth < 768 ? waiting.length : 0;
+
+  // The two shortcuts people know from Meet, and Escape to close a panel.
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === "Escape" && panel !== "none" && !document.querySelector("[data-menu]")) {
+      setPanel("none");
+      return;
+    }
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.repeat) return;
+    const key = e.key.toLowerCase();
+    if (key !== "d" && key !== "e") return;
+    e.preventDefault();
+    void (key === "d" ? toggleMic() : toggleCam());
+  });
+  useEffect(() => {
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <div className="flex h-dvh flex-col bg-[#1b1c1f] text-[#e8eaed]">
       <p role="status" aria-live="polite" className="sr-only">
@@ -771,6 +854,15 @@ export function InCall(props: {
               <span aria-hidden="true" className="size-2.5 rounded-full bg-[#ea4335]" />
               Recording
               <span className="sr-only">: {recording.by} is recording this meeting</span>
+              {recordingMine ? (
+                <button
+                  type="button"
+                  onClick={() => void finishRecording(false)}
+                  className="-mr-2 h-9 rounded-md px-2 text-[#8ab4f8] hover:bg-white/10"
+                >
+                  Stop recording
+                </button>
+              ) : null}
             </p>
           ) : null}
           {recordNotice ? (
@@ -824,37 +916,53 @@ export function InCall(props: {
             </div>
           ) : null}
           {isMod && waiting.length > 0 && panel !== "people" ? (
-            <div className="absolute top-2 right-2 z-10 flex items-center gap-3 rounded-lg border border-[#44474c] bg-[#2d2f33] px-4 py-3 shadow-lg">
-              <div className="text-sm">
-                <p className="font-semibold">
-                  {waiting.length === 1 ? "1 person is" : `${waiting.length} people are`} waiting in
-                  the lobby
-                </p>
-                <p className="text-[#bdc1c6]">
-                  {waiting
-                    .slice(0, 3)
-                    .map((w) => w.displayName)
-                    .join(", ")}
-                </p>
+            <div className="absolute top-2 right-2 z-10 w-80 max-w-[calc(100%-1rem)] rounded-lg border border-[#44474c] bg-[#2d2f33] p-4 shadow-lg">
+              <p className="font-semibold wrap-anywhere">
+                {waiting.length === 1
+                  ? `${waiting[0]!.displayName} wants to join`
+                  : `${waiting.length} people want to join`}
+              </p>
+              <div className="mt-3 flex gap-2">
+                {waiting.length === 1 ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void decide(waiting[0]!.id, true)}
+                      className="h-11 flex-1 rounded-md bg-accent font-medium text-on-accent"
+                    >
+                      Admit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void decide(waiting[0]!.id, false)}
+                      className="h-11 flex-1 rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
+                    >
+                      Deny
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void decide("all", true)}
+                      className="h-11 flex-1 rounded-md bg-accent font-medium text-on-accent"
+                    >
+                      Admit all
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPanel("people")}
+                      className="h-11 flex-1 rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
+                    >
+                      See who
+                    </button>
+                  </>
+                )}
               </div>
-              <button
-                type="button"
-                onClick={() => setPanel("people")}
-                className="text-sm font-medium text-[#8ab4f8]"
-              >
-                View lobby
-              </button>
-              <button
-                type="button"
-                onClick={() => void decide("all", true)}
-                className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white"
-              >
-                Admit all
-              </button>
             </div>
           ) : null}
           {presenter || boardOpen || speaker ? (
-            <div className="flex min-h-0 flex-1 gap-2">
+            <div className="flex min-h-0 flex-1 gap-2 max-lg:flex-col-reverse">
               {presenter ? (
                 <ShareStage
                   key={shareSid ?? presenter.identity}
@@ -881,9 +989,9 @@ export function InCall(props: {
                   <Tile participant={speaker} hand={hands.has(speaker.identity)} />
                 </section>
               ) : null}
-              {/* Other video moves to a narrow strip beside the stage. */}
+              {/* Other video moves to a strip beside the stage, or above it on small screens. */}
               <section
-                className="hidden w-48 shrink-0 flex-col gap-2 overflow-y-auto lg:flex"
+                className="flex shrink-0 gap-2 max-lg:h-20 max-lg:overflow-x-auto lg:w-48 lg:flex-col lg:overflow-y-auto [@media(max-height:480px)]:hidden"
                 aria-label="Other video"
               >
                 {shown
@@ -891,22 +999,29 @@ export function InCall(props: {
                   .slice(0, 6)
                   .map((p) => (
                     <div key={p.identity} className="aspect-video shrink-0">
-                      <Tile participant={p} hand={hands.has(p.identity)} />
+                      <Tile participant={p} hand={hands.has(p.identity)} small />
                     </div>
                   ))}
               </section>
             </div>
           ) : (
-            <div
-              className="grid min-h-0 flex-1 gap-2"
-              style={{
-                gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-                gridAutoRows: "1fr",
-              }}
-            >
-              {shown.map((p) => (
-                <Tile key={p.identity} participant={p} hand={hands.has(p.identity)} />
-              ))}
+            <div className="flex min-h-0 flex-1 gap-3 max-md:flex-col">
+              <Gallery
+                remotes={remotes}
+                local={local}
+                hands={hands}
+                onMore={() => setPanel("people")}
+              />
+              {remotes.length === 0 && panel === "none" && !props.direct && !inBreakout ? (
+                <div className="shrink-0 self-center max-md:w-full md:w-80">
+                  <AlonePanel
+                    title={props.title}
+                    isHost={isHost}
+                    othersLeft={hadCompany}
+                    invited={props.invited}
+                  />
+                </div>
+              ) : null}
             </div>
           )}
           {ccOn && captions.length > 0 ? (
@@ -923,15 +1038,10 @@ export function InCall(props: {
               ))}
             </div>
           ) : null}
-          {everyone.length > MAX_TILES ? (
-            <p className="pt-2 text-center text-sm text-[#bdc1c6]">
-              +{everyone.length - MAX_TILES} more in the call
-            </p>
-          ) : null}
         </main>
         {panel !== "none" ? (
           <aside
-            className="flex w-full max-w-[22rem] flex-col rounded-lg bg-[#25272b] max-sm:fixed max-sm:inset-0 max-sm:z-20 max-sm:max-w-none max-sm:rounded-none"
+            className="flex w-full max-w-[22rem] flex-col rounded-lg bg-[#25272b] max-md:fixed max-md:inset-0 max-md:z-20 max-md:max-w-none max-md:rounded-none"
             aria-label={PANEL_TITLES[panel]}
           >
             <div className="flex items-center justify-between px-4 pt-3 pb-2">
@@ -942,9 +1052,9 @@ export function InCall(props: {
                 type="button"
                 onClick={() => setPanel("none")}
                 aria-label="Close panel"
-                className="grid size-9 place-items-center rounded-md text-[#bdc1c6] hover:bg-white/10"
+                className="grid size-11 place-items-center rounded-md text-[#bdc1c6] hover:bg-white/10"
               >
-                <CallIcon name="x" size={18} />
+                <CallIcon name="x" size={22} />
               </button>
             </div>
             {panel === "chat" ? (
@@ -1000,6 +1110,13 @@ export function InCall(props: {
           </aside>
         ) : null}
       </div>
+      {heardBy ? (
+        <p role="status" className="mx-auto mb-1 px-4 py-2 text-[15px] font-medium text-[#c6dafc]">
+          {remotes.length > 1
+            ? `Your sound is reaching ${Math.min(heardBy.length, remotes.length)} of ${remotes.length} people`
+            : `Your sound is reaching ${heardBy[0]}`}
+        </p>
+      ) : null}
       {notice ? (
         <p
           role="alert"
@@ -1039,117 +1156,166 @@ export function InCall(props: {
         </aside>
       ) : null}
       <div
-        className="flex h-20 shrink-0 items-center gap-1 px-2 sm:gap-2 sm:px-3"
+        className="flex shrink-0 items-center justify-center gap-1 px-2 pt-1 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:px-3"
         role="toolbar"
         aria-label="Call controls"
       >
-        <p className="hidden w-56 shrink-0 truncate text-sm 2xl:block">{props.title}</p>
-        <div className="flex min-w-0 flex-1 items-center sm:justify-center">
-          <div className="flex min-w-0 items-center gap-1 overflow-x-auto sm:gap-1.5">
+        <p className="hidden min-w-0 flex-1 truncate pl-2 text-[15px] font-medium xl:block">
+          {props.title}
+        </p>
+        <div className="flex items-center gap-1 max-md:w-full max-md:max-w-md max-md:justify-between">
+          <ToolButton
+            icon={micOn ? "mic" : "micOff"}
+            label={micOn ? "Mute" : "Unmute"}
+            warn={!micOn}
+            pressed={!micOn}
+            keys="Control+D"
+            onClick={() => void toggleMic()}
+          />
+          <ToolButton
+            icon={camOn ? "cam" : "camOff"}
+            label={camOn ? "Stop video" : "Start video"}
+            warn={!camOn}
+            pressed={!camOn}
+            keys="Control+E"
+            onClick={() => void toggleCam()}
+          />
+          {canShareHere ? (
             <ToolButton
-              icon={micOn ? "mic" : "micOff"}
-              label={micOn ? "Mute" : "Unmute"}
-              warn={!micOn}
-              pressed={!micOn}
-              onClick={() => void toggleMic()}
+              icon="share"
+              label={sharingNow ? "Stop sharing" : "Share screen"}
+              pressed={sharingNow}
+              onClick={() => void toggleShare()}
+              className="max-md:hidden"
             />
+          ) : null}
+          {/* The meeting whiteboard belongs to the main room. */}
+          {!inBreakout ? (
             <ToolButton
-              icon={camOn ? "cam" : "camOff"}
-              label={camOn ? "Stop video" : "Start video"}
-              warn={!camOn}
-              pressed={!camOn}
-              onClick={() => void toggleCam()}
+              icon="board"
+              label="Whiteboard"
+              pressed={boardOpen}
+              onClick={toggleBoard}
+              className="max-md:hidden"
             />
-            <ToolButton
+          ) : null}
+          <ToolButton
+            icon="hand"
+            label={handUp ? "Lower hand" : "Raise hand"}
+            pressed={handUp}
+            onClick={() => void toggleHand()}
+            className="max-md:hidden"
+          />
+          <ToolButton
+            icon="chat"
+            label="Chat"
+            pressed={panel === "chat"}
+            badge={unread}
+            onClick={openChat}
+            className="md:hidden"
+          />
+          <ToolMenu icon="more" label="More" badge={narrowBadge}>
+            <MenuItem
+              icon="people"
+              label="People"
+              badge={isMod ? waiting.length : 0}
+              onClick={() => setPanel("people")}
+              className="md:hidden"
+            />
+            <MenuItem
               icon="hand"
-              label={hands.has(local.identity) ? "Lower hand" : "Raise hand"}
-              pressed={hands.has(local.identity)}
+              label={handUp ? "Lower hand" : "Raise hand"}
+              pressed={handUp}
               onClick={() => void toggleHand()}
+              className="md:hidden"
             />
-            <ToolButton
+            {!inBreakout ? (
+              <MenuItem
+                icon="board"
+                label="Whiteboard"
+                pressed={boardOpen}
+                onClick={toggleBoard}
+                className="md:hidden"
+              />
+            ) : null}
+            {canShareHere ? (
+              <MenuItem
+                icon="share"
+                label={sharingNow ? "Stop sharing" : "Share screen"}
+                pressed={sharingNow}
+                onClick={() => void toggleShare()}
+                className="md:hidden"
+              />
+            ) : null}
+            <MenuItem
               icon="cc"
               label="Captions"
               pressed={ccOn}
               onClick={() => void toggleCaptions()}
             />
-            {isMod && typeof window !== "undefined" && recordingSupported(navigator) ? (
-              <ToolButton
-                icon="rec"
-                label={recordingMine ? "Stop recording" : "Record"}
-                pressed={recordingMine}
-                warn={recordingMine}
-                onClick={() => void (recordingMine ? finishRecording(false) : startRecording())}
-              />
-            ) : null}
-            {canShareHere ? (
-              <ToolButton
-                icon="share"
-                label={sharingNow ? "Stop sharing" : "Share screen"}
-                pressed={sharingNow}
-                onClick={() => void toggleShare()}
-              />
-            ) : null}
-            <ToolButton
+            <MenuItem
               icon="effects"
-              label="Effects"
-              pressed={panel === "effects"}
+              label="Background and sound"
               onClick={() => setPanel((p) => (p === "effects" ? "none" : "effects"))}
             />
-            {/* The meeting whiteboard belongs to the main room. */}
-            {!inBreakout ? (
-              <ToolButton
-                icon="board"
-                label="Whiteboard"
-                pressed={boardOpen}
-                onClick={toggleBoard}
-              />
-            ) : null}
-            {isMod ? (
-              <ToolButton
-                icon="rooms"
-                label="Rooms"
-                pressed={panel === "rooms"}
-                onClick={() => setPanel((p) => (p === "rooms" ? "none" : "rooms"))}
-              />
-            ) : null}
-          </div>
-          {/* Leave stays in view even when the other controls scroll on small phones. */}
-          <button
-            type="button"
-            onClick={() => {
-              void room.disconnect();
-            }}
-            className="ml-1 flex min-w-14 shrink-0 flex-col items-center gap-0.5 rounded-md bg-[#d93025] px-3 py-1.5 text-xs text-white hover:bg-[#b3261e]"
-          >
-            <CallIcon name="end" />
-            <span className="max-sm:sr-only">Leave</span>
-          </button>
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="max-sm:hidden">
-            <ToolButton
+            <MenuItem
               icon="speaker"
               label="Speaker view"
-              plain
               pressed={layout === "speaker"}
               onClick={() => setLayout((l) => (l === "speaker" ? "gallery" : "speaker"))}
             />
-          </span>
+            {isMod && recordingSupported(navigator) && !recording ? (
+              <MenuItem
+                icon="rec"
+                label="Record"
+                detail="Saved on your computer. Everyone is told."
+                onClick={() => void startRecording()}
+              />
+            ) : null}
+            {isMod ? (
+              <MenuItem
+                icon="rooms"
+                label="Breakout rooms"
+                onClick={() => setPanel((p) => (p === "rooms" ? "none" : "rooms"))}
+              />
+            ) : null}
+          </ToolMenu>
+          {/* The host decides what leaving means while other people are still here. */}
+          {isHost && remotes.length > 0 ? (
+            <ToolMenu icon="end" label="Leave" className={LEAVE} align="end">
+              <MenuItem
+                icon="end"
+                label="Leave the meeting"
+                detail="The others can carry on without you."
+                onClick={() => void room.disconnect()}
+              />
+              <MenuItem
+                icon="x"
+                label="End meeting for everyone"
+                danger
+                onClick={() => void post("moderate", { action: "end" })}
+              />
+            </ToolMenu>
+          ) : (
+            <ToolButton
+              icon="end"
+              label="Leave"
+              onClick={() => void room.disconnect()}
+              className={LEAVE}
+            />
+          )}
+        </div>
+        <div className="flex flex-1 items-center justify-end gap-1 max-md:hidden">
           <ToolButton
             icon="chat"
             label="Chat"
-            plain
             pressed={panel === "chat"}
             badge={unread}
-            onClick={() => {
-              setPanel((p) => (p === "chat" ? "none" : "chat"));
-              setUnread(0);
-            }}
+            onClick={openChat}
           />
           <ToolButton
             icon="people"
             label="People"
-            plain
             pressed={panel === "people"}
             badge={isMod ? waiting.length : 0}
             onClick={() => setPanel((p) => (p === "people" ? "none" : "people"))}
@@ -1160,98 +1326,7 @@ export function InCall(props: {
   );
 }
 
-function ToolButton(props: {
-  icon: IconName;
-  label: string;
-  onClick: () => void;
-  pressed?: boolean;
-  warn?: boolean;
-  plain?: boolean;
-  badge?: number;
-}) {
-  const base = props.plain ? "" : "bg-[#2d2f33]";
-  const state = props.warn
-    ? "!bg-[#5c2b29] text-[#f28b82]"
-    : props.pressed
-      ? "!bg-[#33415c] text-[#aecbfa]"
-      : "";
-  return (
-    <button
-      type="button"
-      aria-pressed={props.pressed}
-      onClick={props.onClick}
-      className={`relative flex min-w-10 shrink-0 flex-col items-center gap-0.5 rounded-md whitespace-nowrap px-1.5 py-1.5 text-xs sm:min-w-16 sm:px-2 hover:bg-white/10 ${base} ${state}`}
-    >
-      <CallIcon name={props.icon} />
-      <span className="max-sm:sr-only">{props.label}</span>
-      {props.badge ? (
-        <span className="absolute top-0.5 right-2 rounded-full bg-accent px-1.5 text-[10px] font-semibold text-white">
-          {props.badge}
-          <span className="sr-only"> new</span>
-        </span>
-      ) : null}
-    </button>
-  );
-}
-
-function Tile({ participant, hand }: { participant: Participant; hand: boolean }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const pub = participant.getTrackPublication(Track.Source.Camera);
-  const track = pub?.track && !pub.isMuted ? pub.track : null;
-  const micPub = participant.getTrackPublication(Track.Source.Microphone);
-  const muted = !micPub || micPub.isMuted;
-  const name = participant.isLocal ? "You" : (participant.name ?? "Guest");
-  const poor = participant.connectionQuality === ConnectionQuality.Poor;
-
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!track || !el) return;
-    track.attach(el);
-    return () => {
-      track.detach(el);
-    };
-  }, [track]);
-
-  return (
-    <div
-      className={`relative size-full min-h-0 overflow-hidden rounded-lg bg-[#3c4043] ${participant.isSpeaking ? "ring-3 ring-accent ring-inset" : ""}`}
-    >
-      {track ? (
-        <video
-          ref={videoRef}
-          className={`size-full object-cover ${participant.isLocal ? "-scale-x-100" : ""}`}
-          muted
-          playsInline
-        />
-      ) : (
-        <div className="grid size-full place-items-center">
-          <span
-            aria-hidden="true"
-            className="grid size-16 place-items-center rounded-full bg-[#5f6368] text-2xl font-semibold text-white"
-          >
-            {initials(participant.name ?? "?")}
-          </span>
-        </div>
-      )}
-      {hand ? (
-        <span className="absolute top-2 left-2 grid place-items-center rounded bg-[#fbbc04] p-1 text-[#202124]">
-          <CallIcon name="hand" size={16} />
-          <span className="sr-only">Hand raised</span>
-        </span>
-      ) : null}
-      <span className="absolute bottom-2 left-2 flex max-w-[90%] items-center gap-1 truncate rounded bg-black/55 px-2 py-0.5 text-xs font-medium text-white">
-        {muted ? (
-          <span className="text-[#f28b82]">
-            <CallIcon name="micOff" size={14} />
-            <span className="sr-only">Muted</span>
-          </span>
-        ) : null}
-        {name}
-        {poor ? <span className="text-[#fdd663]"> (weak connection)</span> : null}
-      </span>
-    </div>
-  );
-}
+const LEAVE = "!bg-[#d93025] text-white hover:!bg-[#b3261e] md:ml-3";
 
 /** Plays everyone else's microphone. Hidden: sound has no visual. */
 function AudioRenderer({ room }: { room: Room }) {
@@ -1274,633 +1349,3 @@ function AudioRenderer({ room }: { room: Room }) {
   }, [room]);
   return <div ref={ref} hidden />;
 }
-
-function ChatPanel({
-  lines,
-  onSend,
-  canSend,
-}: {
-  lines: ChatLine[];
-  onSend: (text: string) => Promise<void>;
-  canSend: boolean;
-}) {
-  const [text, setText] = useState("");
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [lines.length]);
-  const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-  return (
-    <>
-      <div
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4"
-        tabIndex={0}
-        role="log"
-        aria-label="Messages"
-      >
-        <p className="text-xs text-[#9aa0a6]">
-          Messages are only seen by people in the call and are not saved after it ends.
-        </p>
-        {lines.map((l) => (
-          <div key={l.id}>
-            <p className="text-xs">
-              <span className="font-semibold">{l.from}</span>{" "}
-              <span className="text-[#9aa0a6]">{time.format(l.at)}</span>
-            </p>
-            <p className="text-sm break-words whitespace-pre-wrap text-[#dadce0]">{l.text}</p>
-          </div>
-        ))}
-        <div ref={end} />
-      </div>
-      {!canSend ? (
-        <p className="p-3 text-sm text-[#bdc1c6]">The host has turned off chat for participants.</p>
-      ) : null}
-      <form
-        hidden={!canSend}
-        className="flex gap-2 p-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void onSend(text);
-          setText("");
-        }}
-      >
-        <label htmlFor="chat-input" className="sr-only">
-          Message everyone
-        </label>
-        <input
-          id="chat-input"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          maxLength={2000}
-          placeholder="Send a message to everyone"
-          className="h-10 min-w-0 flex-1 rounded-md border border-[#44474c] bg-[#1b1c1f] px-3 text-sm text-white placeholder:text-[#9aa0a6]"
-        />
-        <button
-          type="submit"
-          aria-label="Send"
-          className="grid size-10 place-items-center rounded-md text-[#bdc1c6] hover:bg-white/10"
-        >
-          <CallIcon name="send" size={18} />
-        </button>
-      </form>
-    </>
-  );
-}
-
-type ModerateBody = { action: string; identity?: string; trackSid?: string };
-
-const PERMISSION_BOXES = [
-  { key: "chat", label: "Send chat messages", on: "chat_on", off: "chat_off" },
-  { key: "unmute", label: "Unmute themselves", on: "unmute_on", off: "unmute_off" },
-  { key: "camera", label: "Turn on their video", on: "camera_on", off: "camera_off" },
-  { key: "share", label: "Share their screen", on: "share_everyone", off: "share_host" },
-] as const;
-
-function PeoplePanel(props: {
-  everyone: Participant[];
-  localId: string;
-  hands: Set<string>;
-  isHost: boolean;
-  isMod: boolean;
-  waiting: Waiting[];
-  locked: boolean;
-  perms: Permissions;
-  onDecide: (id: string, admit: boolean) => void;
-  onModerate: (body: ModerateBody) => Promise<void>;
-}) {
-  const [open, setOpen] = useState<string | null>(null);
-  const roleOf = (p: Participant) => p.attributes.role;
-  const allowed = (key: (typeof PERMISSION_BOXES)[number]["key"]) =>
-    key === "share" ? props.perms.share === "everyone" : props.perms[key];
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 text-sm">
-      {props.isMod ? (
-        <div className="mb-2 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              for (const p of props.everyone) {
-                const mic = p.getTrackPublication(Track.Source.Microphone);
-                if (!p.isLocal && mic && !mic.isMuted && !isModRole(roleOf(p)))
-                  void props.onModerate({
-                    action: "mute",
-                    identity: p.identity,
-                    trackSid: mic.trackSid,
-                  });
-              }
-            }}
-            className="rounded-md border border-[#44474c] bg-[#2d2f33] px-3 py-1.5"
-          >
-            Mute all
-          </button>
-          <button
-            type="button"
-            onClick={() => void props.onModerate({ action: props.locked ? "unlock" : "lock" })}
-            className="rounded-md border border-[#44474c] bg-[#2d2f33] px-3 py-1.5"
-            aria-pressed={props.locked}
-          >
-            {props.locked ? "Unlock meeting" : "Lock meeting"}
-          </button>
-          {props.isHost ? (
-            <button
-              type="button"
-              onClick={() => void props.onModerate({ action: "end" })}
-              className="rounded-md border border-[#5c2b29] bg-[#2d2f33] px-3 py-1.5 text-[#f28b82]"
-            >
-              End meeting for everyone
-            </button>
-          ) : null}
-          <fieldset className="mt-2 w-full">
-            <legend className="mb-1 text-xs font-semibold tracking-wide text-[#9aa0a6] uppercase">
-              Let participants
-            </legend>
-            {PERMISSION_BOXES.map((box) => (
-              <label key={box.key} className="flex items-center gap-2 py-0.5">
-                <input
-                  type="checkbox"
-                  checked={allowed(box.key)}
-                  onChange={(e) =>
-                    void props.onModerate({ action: e.target.checked ? box.on : box.off })
-                  }
-                  className="size-4"
-                />
-                {box.label}
-              </label>
-            ))}
-          </fieldset>
-        </div>
-      ) : null}
-      {props.isMod ? (
-        <>
-          <h3 className="mt-3 mb-1 text-xs font-semibold tracking-wide text-[#9aa0a6] uppercase">
-            Waiting in lobby ({props.waiting.length})
-          </h3>
-          {props.waiting.length === 0 ? <p className="text-[#9aa0a6]">Nobody is waiting.</p> : null}
-          <ul>
-            {props.waiting.map((w) => (
-              <li key={w.id} className="flex items-center gap-2 py-1.5">
-                <span className="min-w-0 flex-1 truncate">
-                  {w.displayName}
-                  <span className="block text-xs text-[#9aa0a6]">
-                    {w.role === "guest" ? "Guest" : "Signed in, not invited"}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => props.onDecide(w.id, false)}
-                  className="px-2 py-1 text-[#8ab4f8]"
-                >
-                  Deny<span className="sr-only"> {w.displayName}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => props.onDecide(w.id, true)}
-                  className="rounded-md bg-accent px-3 py-1 font-medium text-white"
-                >
-                  Admit<span className="sr-only"> {w.displayName}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      <h3 className="mt-4 mb-1 text-xs font-semibold tracking-wide text-[#9aa0a6] uppercase">
-        In this call ({props.everyone.length})
-      </h3>
-      <ul>
-        {props.everyone.map((p) => {
-          const mic = p.getTrackPublication(Track.Source.Microphone);
-          const cam = p.getTrackPublication(Track.Source.Camera);
-          const isMuted = !mic || mic.isMuted;
-          const r = roleOf(p);
-          const canManage = props.isMod && !p.isLocal && r !== "host";
-          const mayTalk = permissionAllows(p.permissions, "microphone");
-          const act = (action: string, trackSid?: string) => {
-            setOpen(null);
-            void props.onModerate({ action, identity: p.identity, trackSid });
-          };
-          return (
-            <li key={p.identity} className="py-1.5">
-              <div className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="grid size-8 shrink-0 place-items-center rounded-full bg-[#5f6368] text-xs font-semibold"
-                >
-                  {initials(p.name ?? "?")}
-                </span>
-                <span className="min-w-0 flex-1 truncate">
-                  {p.isLocal ? `${p.name} (You)` : p.name}
-                  <span className="block text-xs text-[#9aa0a6]">
-                    {[
-                      r === "host"
-                        ? "Host"
-                        : r === "cohost"
-                          ? "Co-host"
-                          : r === "guest"
-                            ? "Guest"
-                            : "",
-                      props.hands.has(p.identity) ? "Hand raised" : "",
-                      isMuted ? "Muted" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </span>
-                </span>
-                {canManage ? (
-                  <button
-                    type="button"
-                    aria-expanded={open === p.identity}
-                    onClick={() => setOpen((o) => (o === p.identity ? null : p.identity))}
-                    className="grid size-8 place-items-center rounded-md text-[#bdc1c6] hover:bg-white/10"
-                  >
-                    <CallIcon name="more" size={18} />
-                    <span className="sr-only">More options for {p.name}</span>
-                  </button>
-                ) : null}
-              </div>
-              {canManage && open === p.identity ? (
-                <div className="mt-1 ml-10 flex flex-wrap gap-x-3 gap-y-1">
-                  {mic && !mic.isMuted ? (
-                    <button
-                      type="button"
-                      onClick={() => act("mute", mic.trackSid)}
-                      className="py-1 text-[#8ab4f8]"
-                    >
-                      Mute
-                    </button>
-                  ) : null}
-                  {cam && !cam.isMuted ? (
-                    <button
-                      type="button"
-                      onClick={() => act("stop_video", cam.trackSid)}
-                      className="py-1 text-[#8ab4f8]"
-                    >
-                      Stop video
-                    </button>
-                  ) : null}
-                  {!props.perms.unmute && r !== "cohost" ? (
-                    <button
-                      type="button"
-                      onClick={() => act(mayTalk ? "revoke_talk" : "allow_talk")}
-                      className="py-1 text-[#8ab4f8]"
-                    >
-                      {mayTalk ? "Stop letting talk" : "Allow to talk"}
-                    </button>
-                  ) : null}
-                  {props.isHost && r !== "guest" ? (
-                    <button
-                      type="button"
-                      onClick={() => act(r === "cohost" ? "uncohost" : "cohost")}
-                      className="py-1 text-[#8ab4f8]"
-                    >
-                      {r === "cohost" ? "Remove co-host" : "Make co-host"}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => act("remove")}
-                    className="py-1 text-[#f28b82]"
-                  >
-                    Remove from meeting
-                  </button>
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-type BreakoutStatus = {
-  count: number;
-  endsAt: string | null;
-  people: { id: string; name: string; role: string; room: number | null }[];
-};
-
-/** Breakout rooms for hosts and co-hosts (HOST-06): open, move people, message, close. */
-function BreakoutPanel(props: {
-  code: string;
-  myRoom: number | null;
-  onAction: (body: object) => Promise<void>;
-}) {
-  const [status, setStatus] = useState<BreakoutStatus | null>(null);
-  const [count, setCount] = useState(2);
-  const [assign, setAssign] = useState<"auto" | "manual">("auto");
-  const [timed, setTimed] = useState(false);
-  const [minutes, setMinutes] = useState(10);
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
-  const [tick, bump] = useReducer((n: number) => n + 1, 0);
-
-  useEffect(() => {
-    let stop = false;
-    async function poll() {
-      const res = await fetch(`/api/meetings/${props.code}/breakouts`, {
-        cache: "no-store",
-      }).catch(() => null);
-      if (res?.ok && !stop) setStatus((await res.json()) as BreakoutStatus);
-      setNow(Date.now());
-    }
-    void poll();
-    const timer = setInterval(poll, 3000);
-    return () => {
-      stop = true;
-      clearInterval(timer);
-    };
-  }, [props.code, tick]);
-
-  async function run(body: object) {
-    setBusy(true);
-    await props.onAction(body);
-    setBusy(false);
-    bump();
-  }
-
-  if (!status) return <p className="px-4 text-sm text-[#bdc1c6]">Loading...</p>;
-  const participants = status.people.filter((p) => !isModRole(p.role));
-  const field = "h-9 rounded-md border border-[#44474c] bg-[#1b1c1f] px-2 text-sm text-white";
-
-  if (status.count === 0) {
-    return (
-      <form
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4 text-sm"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run({ action: "open", count, assign, minutes: timed ? minutes : null });
-        }}
-      >
-        <p className="text-[#bdc1c6]">
-          Split the call into smaller rooms. Each room has its own video, sound and chat. The
-          whiteboard stays in the main room.
-        </p>
-        <label className="flex items-center gap-2">
-          Number of rooms
-          <input
-            type="number"
-            min={1}
-            max={50}
-            value={count}
-            onChange={(e) => setCount(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
-            className={`${field} w-20`}
-          />
-        </label>
-        <p className="text-xs text-[#9aa0a6]">
-          {participants.length} {participants.length === 1 ? "participant" : "participants"}, about{" "}
-          {Math.ceil(participants.length / count)} per room.
-        </p>
-        <fieldset>
-          <legend className="mb-1 font-medium">Who goes where</legend>
-          <label className="flex items-center gap-2 py-0.5">
-            <input
-              type="radio"
-              name="assign"
-              checked={assign === "auto"}
-              onChange={() => setAssign("auto")}
-              className="size-4"
-            />
-            Assign everyone automatically
-          </label>
-          <label className="flex items-center gap-2 py-0.5">
-            <input
-              type="radio"
-              name="assign"
-              checked={assign === "manual"}
-              onChange={() => setAssign("manual")}
-              className="size-4"
-            />
-            I will move people myself
-          </label>
-        </fieldset>
-        <div className="flex items-center gap-2">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={timed}
-              onChange={(e) => setTimed(e.target.checked)}
-              className="size-4"
-            />
-            Close rooms after
-          </label>
-          <label className="sr-only" htmlFor="breakout-minutes">
-            Minutes
-          </label>
-          <input
-            id="breakout-minutes"
-            type="number"
-            min={1}
-            max={240}
-            value={minutes}
-            disabled={!timed}
-            onChange={(e) => setMinutes(Math.max(1, Math.min(240, Number(e.target.value) || 1)))}
-            className={`${field} w-20 disabled:opacity-50`}
-          />
-          minutes
-        </div>
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-md bg-accent px-4 py-2 font-medium text-white disabled:opacity-60"
-        >
-          Open rooms
-        </button>
-      </form>
-    );
-  }
-
-  const rooms = [null, ...Array.from({ length: status.count }, (_, i) => i + 1)];
-  const left = timeLeft(status.endsAt, now);
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 text-sm">
-      <p className="text-[#bdc1c6]">
-        {status.count} {status.count === 1 ? "room is" : "rooms are"} open
-        {left ? `, closing in ${left}` : ""}.
-      </p>
-      <form
-        className="mt-3 flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!message.trim()) return;
-          void run({ action: "broadcast", text: message.trim() });
-          setMessage("");
-        }}
-      >
-        <label htmlFor="breakout-message" className="sr-only">
-          Message to all rooms
-        </label>
-        <input
-          id="breakout-message"
-          value={message}
-          maxLength={300}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="Message to all rooms"
-          className={`${field} min-w-0 flex-1`}
-        />
-        <button type="submit" className="rounded-md border border-[#44474c] bg-[#2d2f33] px-3">
-          Send
-        </button>
-      </form>
-      {rooms.map((n) => {
-        const here = status.people.filter((p) => p.room === n);
-        const label = n ? `Room ${n}` : "Main room";
-        return (
-          <section key={n ?? 0} className="mt-4" aria-label={label}>
-            <div className="flex items-center gap-2">
-              <h3 className="flex-1 text-xs font-semibold tracking-wide text-[#9aa0a6] uppercase">
-                {label} ({here.length})
-              </h3>
-              {props.myRoom === n ? (
-                <span className="text-xs text-[#9aa0a6]">You are here</span>
-              ) : (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void run({ action: "join", to: n })}
-                  className="text-[#8ab4f8]"
-                >
-                  Join<span className="sr-only"> {label}</span>
-                </button>
-              )}
-            </div>
-            {here.length === 0 ? <p className="py-1 text-[#9aa0a6]">Nobody yet.</p> : null}
-            <ul>
-              {here.map((p) => (
-                <li key={p.id} className="flex items-center gap-2 py-1">
-                  <span className="min-w-0 flex-1 truncate">
-                    {p.name}
-                    {isModRole(p.role) ? (
-                      <span className="text-xs text-[#9aa0a6]">
-                        {" "}
-                        ({p.role === "host" ? "Host" : "Co-host"})
-                      </span>
-                    ) : null}
-                  </span>
-                  {!isModRole(p.role) ? (
-                    <>
-                      <label className="sr-only" htmlFor={`move-${p.id}`}>
-                        Move {p.name} to
-                      </label>
-                      <select
-                        id={`move-${p.id}`}
-                        value={p.room ?? 0}
-                        disabled={busy}
-                        onChange={(e) => {
-                          const to = Number(e.target.value);
-                          void run({ action: "move", identity: p.id, to: to || null });
-                        }}
-                        className={field}
-                      >
-                        {rooms.map((r) => (
-                          <option key={r ?? 0} value={r ?? 0}>
-                            {r ? `Room ${r}` : "Main room"}
-                          </option>
-                        ))}
-                      </select>
-                    </>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void run({ action: "close" })}
-        className="mt-5 rounded-md border border-[#5c2b29] bg-[#2d2f33] px-3 py-1.5 text-[#f28b82]"
-      >
-        Close all rooms
-      </button>
-    </div>
-  );
-}
-
-function EffectsPanel(props: {
-  effect: EffectId;
-  remember: boolean;
-  error: string | null;
-  cameraOn: boolean;
-  noise: boolean;
-  onNoise: (on: boolean) => void;
-  onChoose: (id: EffectId) => void;
-  onRemember: (on: boolean) => void;
-}) {
-  const noiseBox = (
-    <label className="mb-4 flex items-start gap-2">
-      <input
-        type="checkbox"
-        checked={props.noise}
-        onChange={(ev) => props.onNoise(ev.target.checked)}
-        className="mt-0.5 size-4"
-      />
-      <span>
-        Reduce background noise
-        <span className="block text-xs text-[#9aa0a6]">
-          Uses your browser&apos;s noise suppression. Turn it off for music.
-        </span>
-      </span>
-    </label>
-  );
-  if (!effectsSupported()) {
-    return (
-      <div className="px-4 text-sm text-[#bdc1c6]">
-        {noiseBox}
-        <p>This browser cannot run background effects. Chrome, Edge and recent Safari can.</p>
-      </div>
-    );
-  }
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 text-sm">
-      {noiseBox}
-      {!props.cameraOn ? (
-        <p className="mb-3 text-[#bdc1c6]">Turn on your camera to see the effect.</p>
-      ) : null}
-      {props.error ? (
-        <p role="alert" className="mb-3 text-[#fdd663]">
-          {props.error}
-        </p>
-      ) : null}
-      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Background">
-        {EFFECTS.map((e) => (
-          <button
-            key={e.id}
-            type="button"
-            aria-pressed={props.effect === e.id}
-            onClick={() => props.onChoose(e.id)}
-            className={`flex flex-col gap-1 rounded-md p-1 text-xs ${props.effect === e.id ? "text-[#8ab4f8] ring-2 ring-[#8ab4f8]" : "text-[#bdc1c6] hover:bg-white/10"}`}
-          >
-            <span
-              aria-hidden="true"
-              className="block h-12 w-full rounded bg-[#3c4043] bg-cover bg-center"
-              style={"image" in e ? { backgroundImage: `url(${e.image})` } : undefined}
-            >
-              {"image" in e ? null : (
-                <span className="grid h-full place-items-center">
-                  {e.id === "none" ? "Off" : "Blur"}
-                </span>
-              )}
-            </span>
-            {e.label}
-          </button>
-        ))}
-      </div>
-      <p className="mt-4 text-xs text-[#9aa0a6]">
-        Effects run on your device. Your camera image is not sent anywhere extra.
-      </p>
-      <label className="mt-4 flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={props.remember}
-          onChange={(ev) => props.onRemember(ev.target.checked)}
-          className="size-4"
-        />
-        Use this background in every call on this device
-      </label>
-    </div>
-  );
-}
-
-export type { RemoteParticipant };
