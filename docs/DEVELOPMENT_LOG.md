@@ -278,6 +278,7 @@ The owner chose to see a hosting plan before anything goes live.
 - Whiteboard page: one row of controls, and a drawing opens fitted to the screen.
 - Fixed 13 defects found by fresh reviewers.
 - Tests: `e2e/notebook.spec.ts`, `e2e/search.spec.ts`, and unit tests for autosave, planning lines, to-do lines, note days and search ranking.
+
 ## 2026-12-23: Admin, round 3 (D-050)
 
 - New first page "Today", reports as cases, "Pause features", Live calls, Usage, one menu for computer and phone, tables that stack on a phone, times in the reader's own time zone.

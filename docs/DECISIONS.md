@@ -558,7 +558,7 @@ Architecture and product decision records. Newest decisions take precedence over
   4. The service worker only shows alerts. It has no fetch handler and keeps nothing.
   5. Calls are part of a conversation: `Conversation.lastCallAt`, read together with the messages.
   6. Text size is a cookie on the device, like light and dark.
-- **Consequences:** the draft privacy policy (0.15) names the push services, and everyone is asked to agree again. Counsel has to say whether they are sub-processors. Under-18s stay out until the DPIA covers it.
+- **Consequences:** the draft privacy policy (0.16) names the push services, and everyone is asked to agree again. Counsel has to say whether they are sub-processors. Under-18s stay out until the DPIA covers it.
 - **Dependencies:** none added.
 
 ### D-056 What a host decides counts for one session of a meeting

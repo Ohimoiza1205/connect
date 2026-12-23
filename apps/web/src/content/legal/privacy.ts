@@ -4,8 +4,8 @@ export const privacyPolicy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
   summary: "What we collect, why, how long we keep it, and your rights.",
-  version: "0.15 (draft)",
-  reacceptFrom: "0.15",
+  version: "0.16 (draft)",
+  reacceptFrom: "0.16",
   changes: [
     "You can choose to be alerted on a device when someone calls you and Connect is closed. The alert travels through the company that makes your browser (Google, Apple, Mozilla or Microsoft). It is off until you turn it on.",
     "Meetings can now keep notes: the host's plan, what people wrote and to-dos. They are kept for 12 months and only people who belong to the meeting can read them.",
