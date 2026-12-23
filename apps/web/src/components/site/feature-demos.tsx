@@ -59,10 +59,10 @@ export function CaptionsDemo() {
     <figure ref={ref} className="demo">
       <div className="demo-stage aspect-[16/11] sm:aspect-video">
         <AutoVideo clip={clips.teacher} eager />
-        {on ? (
+        {on && line ? (
           <p className="demo-caption" aria-hidden="true">
             <span className="block text-xs font-medium opacity-80">{clips.teacher.name}</span>
-            {line || "\u00a0"}
+            {line}
           </p>
         ) : null}
       </div>
@@ -251,7 +251,10 @@ export function PadDemo() {
   function up(e: PointerEvent) {
     if (pointer.current !== e.pointerId) return;
     pointer.current = null;
-    if (live) add(live);
+    // From what the hand did, not from what is on the screen: a quick line is ahead of it.
+    const end = e.type === "pointerup" ? at(e) : null;
+    const line = end ? [...points.current, end] : points.current;
+    add({ d: penPath(line), colour: colour.value, width: width.current, points: line });
     points.current = [];
     setLive(null);
   }
@@ -357,7 +360,7 @@ export function PadDemo() {
         </p>
       </div>
       <div className="demo-bar">
-        <div role="group" aria-label="Pen colour" className="flex gap-1.5">
+        <div role="group" aria-label="Pen colour" className="flex flex-wrap gap-1.5">
           {COLOURS.map((c) => (
             <button
               key={c.name}
@@ -379,6 +382,7 @@ export function PadDemo() {
             onClick={() => {
               // What Sam added to a line goes with it.
               window.clearTimeout(timer.current);
+              if (sam || lines.at(-1)?.sam) answers.current--;
               setSam(null);
               setSaid("");
               setLines((l) =>
@@ -459,7 +463,9 @@ export function MarkingDemo() {
 
   /** Changing anything means it has to be returned again, as in Connect. */
   function mark(change: (now: (readonly Point[])[]) => (readonly Point[])[]) {
-    setMarks((m) => m.map((v, i) => (i === open ? change(v) : v)));
+    const next = change(marks[open]!);
+    if (next === marks[open]) return;
+    setMarks((m) => m.map((v, i) => (i === open ? next : v)));
     setReturned((r) => r.map((v, i) => (i === open ? false : v)));
   }
 

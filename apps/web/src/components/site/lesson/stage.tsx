@@ -223,7 +223,7 @@ export function Stage({
       {renders(0) ? (
         <Part on={inCall} className="stage-bar">
           <BoardTools />
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             <PauseButton />
             <button type="button" className="stage-leave" onClick={() => goTo(1, Boolean(wide))}>
               <CallIcon name="end" size={18} />
@@ -234,7 +234,7 @@ export function Stage({
       ) : null}
       {renders(1) ? (
         <Part on={stop === 1} className="stage-bar">
-          <div role="group" aria-label="Saved versions" className="flex gap-1">
+          <div role="group" aria-label="Saved versions" className="flex flex-wrap gap-1">
             {versions.map((v) => (
               <ToolButton
                 key={v.id}
@@ -294,9 +294,8 @@ export function Stage({
       ) : null}
       {renders(3) ? (
         <Part on={stop === 3} className="stage-side" data-of="3">
-          <p className="font-semibold">Your work</p>
-          <p className="mt-1 text-success">Returned</p>
-          <p className="mt-2 text-[1.125rem] leading-relaxed">
+          <p className="font-semibold text-success">Returned</p>
+          <p className="stage-comment mt-2">
             {teacherNote(finished.slices, finished.strokes.length)}
           </p>
         </Part>

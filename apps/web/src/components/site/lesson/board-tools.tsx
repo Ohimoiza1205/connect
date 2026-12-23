@@ -24,7 +24,7 @@ export function BoardTools({ first = "shade" }: { first?: Tool }) {
   const { tool: chosen, setTool, clear } = useLesson();
   const tool = chosen ?? first;
   return (
-    <div role="group" aria-label="Board tools" className="flex gap-1">
+    <div role="group" aria-label="Board tools" className="flex flex-wrap gap-1">
       <ToolButton pressed={tool === "shade"} onClick={() => setTool("shade")}>
         Shade
       </ToolButton>

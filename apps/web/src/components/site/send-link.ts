@@ -2,12 +2,25 @@ import { encodePass, type PassPoint, type PassQuarter, type Passed } from "@/lib
 
 export type Sent = { how: "copied" | "shared" | "closed" | "big" } | { how: "show"; link: string };
 
+/** The share sheet takes a moment to open, and a second press must not go around it. */
+let handing = false;
+
 /** Makes the link and hands it over: the share sheet on a phone, the clipboard elsewhere. */
 export async function sendLink(drawing: {
   scene: Passed["scene"];
   slices: readonly PassQuarter[];
   strokes: readonly { points: readonly PassPoint[] }[];
 }): Promise<Sent> {
+  if (handing) return { how: "closed" };
+  handing = true;
+  try {
+    return await hand(drawing);
+  } finally {
+    handing = false;
+  }
+}
+
+async function hand(drawing: Parameters<typeof sendLink>[0]): Promise<Sent> {
   const code = encodePass(drawing);
   if (!code) return { how: "big" };
   const link = `${window.location.origin}/draw#${code}`;

@@ -34,6 +34,19 @@ describe("passing a drawing in a link", () => {
     expect(decodePass(encodePass({ ...folded, slices })!)).toBeNull();
   });
 
+  it("sends one long scribble in pieces that join up", () => {
+    const points = Array.from({ length: 320 }, (_, i) => ({
+      x: 40 + i * 1.4,
+      y: i % 2 ? 100 : 160,
+    }));
+    const none = [null, null, null, null];
+    const got = decodePass(encodePass({ scene: "blank", slices: none, strokes: [{ points }] })!)!;
+    expect(got.strokes.length).toBeGreaterThan(1);
+    got.strokes.slice(1).forEach((s, i) => {
+      expect(s.points[0]).toEqual(got.strokes[i]!.points.at(-1));
+    });
+  });
+
   it("keeps the tip of a line that doubles back", () => {
     const points = [100, 300, 500, 300, 110].map((x) => ({ x, y: 100 }));
     const got = decodePass(encodePass({ scene: "family", slices, strokes: [{ points }] })!)!;

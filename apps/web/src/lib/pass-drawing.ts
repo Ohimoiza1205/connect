@@ -28,18 +28,17 @@ export function encodePass(d: {
   slices: readonly PassQuarter[];
   strokes: readonly { points: readonly PassPoint[] }[];
 }): string | null {
-  if (d.strokes.length > MAX_STROKES) return null;
   // Keep as much of the hand as fits: first almost everything, then fewer points per line.
   for (let slack = 0.7; slack < 9; slack *= 1.5) {
+    const lines = d.strokes.flatMap((s) => pieces(reachable(simplify(s.points.map(whole), slack))));
+    if (lines.length > MAX_STROKES) continue;
     const bytes = [
       VERSION,
       SCENES.indexOf(d.scene),
       d.slices.reduce<number>((n, s, i) => n | (QUARTERS.indexOf(s) << (i * 2)), 0),
-      d.strokes.length,
+      lines.length,
     ];
-    const fits = d.strokes.every((s) => {
-      const points = reachable(simplify(s.points.map(whole), slack));
-      if (points.length > MAX_POINTS) return false;
+    const fits = lines.every((points) => {
       bytes.push(points.length);
       points.forEach((p, i) => {
         const q = points[i - 1];
@@ -135,6 +134,14 @@ function simplify(points: PassPoint[], slack: number): PassPoint[] {
     }
   }
   return points.filter((_, i) => keep.has(i));
+}
+
+/** A line with too many turns goes as several, each starting where the last one ended. */
+function pieces(points: PassPoint[]): PassPoint[][] {
+  const out: PassPoint[][] = [];
+  for (let i = 0; i === 0 || i < points.length - 1; i += MAX_POINTS - 1)
+    out.push(points.slice(i, i + MAX_POINTS));
+  return out;
 }
 
 /** Each step between points has to fit in one byte, so long straight lines get a stop on the way. */

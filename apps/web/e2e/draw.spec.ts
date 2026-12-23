@@ -175,3 +175,31 @@ test("a folded page stays covered until the friend has drawn the rest", async ({
   await expect(title).toHaveText("Your turn. Add something.");
   await expect(page.locator(".pen-guest")).toHaveCount(2);
 });
+
+test("opening a folded page twice over does not send it", async ({ page }) => {
+  await catchLinks(page);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/draw");
+  await page.getByRole("button", { name: "Fold it: they finish it" }).click();
+  await drawLine(page, page.locator(".keepsake"), 0.3);
+  await page.getByRole("button", { name: "Send it to someone" }).click();
+  // The pen works again at once, also under the flap that is only shown.
+  await expect(page.locator(".fold-flap")).toHaveAttribute("data-on", "true");
+  await drawLine(page, page.locator(".keepsake"), 0.2);
+  await expect(page.locator(".keepsake-board .pen-ink path")).toHaveCount(2);
+  const link = await sentLink(page);
+
+  // In the same tab, only the part after the # changes. Back still brings the drawing.
+  await page.evaluate((l) => void (window.location.href = l), link);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Finish this drawing.");
+  await page.getByRole("link", { name: "See Connect" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Meet, draw/);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Finish this drawing.");
+
+  await drawLine(page, page.locator(".keepsake"), 0.8);
+  await page.getByRole("button", { name: "Unfold it", exact: true }).dblclick();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Look what you two made.");
+  await page.waitForTimeout(300);
+  await expect(page.getByText(/Link copied\.|Sent\./)).toHaveCount(0);
+});

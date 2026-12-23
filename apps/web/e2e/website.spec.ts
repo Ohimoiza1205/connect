@@ -387,3 +387,34 @@ test("somebody draws back on the pad, and leaves with the line they answered", a
   await page.waitForTimeout(900);
   await expect(pad.locator("path.pen-guest")).toHaveCount(0);
 });
+
+test("a quick line on the pad keeps its end", async ({ page }) => {
+  await page.goto("/features");
+  const pad = page.locator(".pad");
+  await pad.scrollIntoViewIfNeeded();
+  // Press, move and release within one frame, as a flick does on a slow phone.
+  const width = await pad.evaluate((svg) => {
+    const b = svg.getBoundingClientRect();
+    svg.setPointerCapture = () => {};
+    const send = (type: string, x: number) =>
+      svg.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          isPrimary: true,
+          pointerId: 1,
+          button: type === "pointermove" ? -1 : 0,
+          buttons: type === "pointerup" ? 0 : 1,
+          clientX: b.left + b.width * x,
+          clientY: b.top + b.height / 2,
+        }),
+      );
+    send("pointerdown", 0.2);
+    for (const x of [0.3, 0.4, 0.5, 0.6]) send("pointermove", x);
+    send("pointerup", 0.7);
+    return b.width;
+  });
+  const line = pad.locator("path").first();
+  await expect
+    .poll(async () => ((await line.boundingBox())?.width ?? 0) / width)
+    .toBeGreaterThan(0.45);
+});

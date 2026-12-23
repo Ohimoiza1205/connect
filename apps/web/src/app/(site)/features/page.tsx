@@ -55,8 +55,8 @@ export default function FeaturesPage() {
               <div className="mt-10">{demos[area.id]}</div>
               {area.id === "classroom" ? (
                 <p className="mt-6 text-[1.0625rem] text-text-2">
-                  Students need an account, from age 12. Teaching children, at a school or on your
-                  own? Please{" "}
+                  Teaching adults? This is for you, once Connect opens. Teaching children, at a
+                  school or on your own? Please{" "}
                   <Link href="/security#schools" className="site-link">
                     wait until this is done
                   </Link>

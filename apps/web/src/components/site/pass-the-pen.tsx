@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { decodePass, type Passed, type PassStroke } from "@/lib/pass-drawing";
 import { cn } from "@/lib/cn";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
@@ -29,6 +29,12 @@ const MAX_LINES = 300;
 /** How long a finished picture stays before the page goes on. */
 const HOLD_MS = 900;
 const FOLDED_MS = 3000;
+/** As long as the flap takes in site.css. */
+const UNFOLD_MS = 800;
+/** Holding Enter presses a button again and again. */
+const once = (e: KeyboardEvent) => {
+  if (e.repeat) e.preventDefault();
+};
 
 const arc = (cx: number, cy: number, r: number, from: number, to: number, steps: number) =>
   Array.from({ length: steps + 1 }, (_, i) => {
@@ -64,11 +70,16 @@ export function PassThePen() {
   /** Something of our own is playing: the smile, or your drawing the way they will see it. */
   const [demo, setDemo] = useState<"smile" | "preview" | null>(null);
   const replay = useRef(0);
+  const opened = useRef(0);
   /** Goes up with every change, so a note about an older drawing is not shown. */
   const version = useRef(0);
 
   useEffect(() => {
+    const router: unknown = window.history.state;
     const read = () => {
+      // A link opened in this tab changes only the hash, and the browser makes that entry itself.
+      // Without the router's note in it, Back would later show the address but not the page.
+      if (!window.history.state) window.history.replaceState(router, "", window.location.href);
       const code = window.location.hash.slice(1);
       const passed = code ? decodePass(code) : null;
       setGot(passed ?? (code ? "broken" : "none"));
@@ -224,7 +235,11 @@ export function PassThePen() {
                 "site-button site-button-lg max-sm:w-full",
                 !added && "site-button-quiet",
               )}
-              onClick={() => setCovered(false)}
+              onKeyDown={once}
+              onClick={() => {
+                opened.current = Date.now();
+                setCovered(false);
+              }}
             >
               {added ? "Unfold it" : "Just unfold it"}
             </button>
@@ -232,7 +247,10 @@ export function PassThePen() {
             <button
               type="button"
               className="site-button site-button-lg max-sm:w-full"
+              onKeyDown={once}
               onClick={() => {
+                // The second half of a double press on "Unfold it" is not a wish to send.
+                if (Date.now() - opened.current < UNFOLD_MS) return;
                 const of = version.current;
                 sendLink({ scene: fold ? "folded" : scene, slices, strokes }).then((s) => {
                   if (of !== version.current) return;
@@ -240,6 +258,7 @@ export function PassThePen() {
                   if (reduced || (s.how !== "copied" && s.how !== "shared")) return;
                   setShown(fold ? Infinity : 0);
                   setDemo("preview");
+                  setRun((n) => n + 1);
                 });
               }}
             >
@@ -293,8 +312,8 @@ export function PassThePen() {
       <div className="keepsake-frame">
         <div
           className="keepsake-board"
-          onPointerDownCapture={watching ? stop : undefined}
-          onKeyDownCapture={watching ? stop : undefined}
+          onPointerDownCapture={watching || demo ? stop : undefined}
+          onKeyDownCapture={watching || demo ? stop : undefined}
         >
           {got === undefined ? null : (
             <Drawing
@@ -327,7 +346,12 @@ export function PassThePen() {
             </span>
           ) : null}
           {fold || folded ? (
-            <span aria-hidden="true" className="fold-flap" data-on={covered || showsFold} />
+            <span
+              aria-hidden="true"
+              className="fold-flap"
+              data-on={covered || showsFold}
+              data-mine={fold || undefined}
+            />
           ) : null}
         </div>
         <div role="group" aria-label="Board tools" className="mt-2 flex gap-1">

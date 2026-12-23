@@ -442,6 +442,16 @@ button.site-link {
 .stage-class {
   padding: 0.5rem 0.375rem 0.25rem;
 }
+.stage-comment {
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+@media (min-width: 60rem) and (max-width: 74.9375rem) {
+  .stage-comment {
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+}
 .stage-side {
   padding: 0.25rem 0.375rem 0.5rem;
 }
@@ -552,11 +562,18 @@ button.site-link {
   width: 62%;
   height: min(var(--homework), calc(var(--stage-h) - 9.625rem));
 }
+/* High enough for the longest comment beside it. */
+.stage[data-wide][data-stop="3"] {
+  height: min(
+    var(--stage-h),
+    max(calc(var(--homework) + 9.625rem), calc(var(--returned) + 21.5rem))
+  );
+}
 .stage[data-wide] .stage-teacher {
   top: 7.875rem;
   left: 1.75rem;
   width: 62%;
-  height: min(var(--homework), calc(var(--stage-h) - 9.625rem));
+  height: calc(100% - 9.625rem);
   aspect-ratio: auto;
 }
 .stage[data-wide][data-stop="3"] .stage-board {
@@ -675,7 +692,8 @@ button.site-link {
   }
 }
 /* Tablets: the work and what the teacher says about it stay side by side. */
-@media (min-width: 40rem) and (max-width: 59.9375rem) {
+@media (min-width: 40rem) and (max-width: 59.9375rem),
+  (min-width: 60rem) and (max-height: 37.4375rem) {
   .stage:not([data-wide]):is([data-stop="2"], [data-stop="3"]) {
     display: grid;
     grid-template-columns: 3fr 2fr;
@@ -694,7 +712,8 @@ button.site-link {
     align-self: start;
   }
 }
-@media (min-width: 40rem) and (max-width: 59.9375rem) {
+@media (min-width: 40rem) and (max-width: 59.9375rem),
+  (min-width: 60rem) and (max-height: 37.4375rem) {
   .stage:not([data-wide])[data-stop="3"] {
     grid-template-rows: auto auto 1fr;
   }
@@ -702,6 +721,16 @@ button.site-link {
     grid-row: 2 / span 2;
     height: 100%;
     aspect-ratio: auto;
+  }
+}
+/* A low window, such as a laptop that is zoomed in: as wide as still fits its height. */
+@media (min-width: 40rem) and (max-height: 37.4375rem) {
+  .stage:not([data-wide]) {
+    max-width: max(34rem, 140svh);
+  }
+  .stage:not([data-wide]) .stage-teacher {
+    height: auto;
+    max-height: calc(100svh - 6rem);
   }
 }
 /* A phone on its side: the whole board has to fit on the screen. */
@@ -1580,6 +1609,10 @@ button.site-link {
   transition:
     transform 760ms cubic-bezier(0.5, 0, 0.2, 1),
     visibility 0s 760ms;
+}
+/* Only shown to the person who folded it: their pen goes on underneath. */
+.fold-flap[data-mine] {
+  pointer-events: none;
 }
 .fold-flap[data-on="true"] {
   transform: none;
