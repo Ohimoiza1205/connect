@@ -21,8 +21,8 @@ describe("email rules", () => {
   });
 
   it("gives up only on addresses that cannot work", () => {
-    const at = (code: string, responseCode?: number, response?: string) =>
-      classifyFailure(Object.assign(new Error("x"), { code, responseCode, response }));
+    const at = (code: string, responseCode?: number, response?: string, command = "RCPT TO") =>
+      classifyFailure(Object.assign(new Error("x"), { code, responseCode, response, command }));
     expect(at("EENVELOPE", 550, "550 5.1.1 <someone@example.com> no such user")).toEqual({
       kind: "address",
       reason: "EENVELOPE 550 5.1.1",
@@ -36,5 +36,30 @@ describe("email rules", () => {
       kind: "server",
       reason: "UNKNOWN",
     });
+  });
+
+  it("keeps every email when it is our own sender that is refused", () => {
+    const error = Object.assign(new Error("x"), {
+      code: "EENVELOPE",
+      responseCode: 550,
+      command: "MAIL FROM",
+    });
+    expect(classifyFailure(error, 50).kind).toBe("server");
+  });
+
+  it("stops repeating an email that may have arrived, or that is refused again and again", () => {
+    const quiet = Object.assign(new Error("Timeout"), { code: "ETIMEDOUT", command: "CONN" });
+    expect([1, 2, 3].map((n) => classifyFailure(quiet, n).kind)).toEqual([
+      "later",
+      "later",
+      "give_up",
+    ]);
+    const spam = Object.assign(new Error("x"), {
+      code: "EMESSAGE",
+      responseCode: 554,
+      command: "DATA",
+    });
+    expect(classifyFailure(spam, 1).kind).toBe("later");
+    expect(classifyFailure(spam, 6).kind).toBe("give_up");
   });
 });

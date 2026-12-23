@@ -62,6 +62,8 @@ const serverEnvSchema = z
     // Background jobs (Phase 13): reminders and clean-up run when something calls
     // POST /api/jobs/tick with this secret (the `npm run worker` loop, or a scheduler).
     JOBS_SECRET: optional(z.string().min(32)),
+    /** Set by deploy/compose.yml, which makes backups: Admin raises an alert when there are none. */
+    BACKUPS_EXPECTED: optional(z.literal("1")),
   })
   .superRefine((env, ctx) => {
     // The outbox is allowed for local production builds (end-to-end tests), never on a real host.

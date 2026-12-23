@@ -86,7 +86,7 @@ describe("alert rules", () => {
     const late = { ...quiet, backupAgeHours: 49.6, restoreFailed: true };
     expect(evaluateRules(late).map((a) => a.message)).toEqual([
       "The last good backup is 50 hours old.",
-      "The newest backup could not be restored in the weekly test.",
+      "The weekly test restore of the backup is not working.",
     ]);
     expect(autoResolvable("backup_late", late)).toBe(false);
     expect(autoResolvable("backup_late", quiet)).toBe(true);

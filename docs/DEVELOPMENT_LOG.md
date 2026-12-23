@@ -270,7 +270,7 @@ The owner chose to see a hosting plan before anything goes live.
 - Error pages (`app/error.tsx`, `app/global-error.tsx`, Admin's own) and error counts (`error_count`, `src/instrumentation.ts`). Wrong settings stop the server at start.
 - New alerts: email not going out, failed pages, late backups, failed test restore.
 - `deploy/`: backups that check themselves and are restored weekly, memory and log limits, health checks for every service, internal addresses closed to the internet. Built and started in Docker.
-- Migrations: `20261223100000_email_outbox`, `20261223110000_error_count`.
+- Migrations: `20261223100000_email_outbox`, `20261223110000_error_count`, `20261223120000_email_topic`.
 
 ## 2026-12-23: App, round 2 (D-047)
 

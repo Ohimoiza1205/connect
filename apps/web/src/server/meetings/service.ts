@@ -218,6 +218,7 @@ export async function saveScheduledMeeting(
       .filter((e) => !silent.has(e))
       .map((to) => ({
         kind: "meeting_invite" as const,
+        about: `meeting:${meeting.id}`,
         email: meetingInviteEmail(to, {
           title: meeting.title,
           host: host.name,
@@ -244,6 +245,7 @@ export async function saveScheduledMeeting(
       .filter((e) => !silent.has(e))
       .map((to) => ({
         kind: "meeting_cancelled" as const,
+        about: `meeting:${meeting.id}`,
         email: meetingCancelledEmail(to, {
           title: meeting.title,
           host: host.name,
@@ -278,6 +280,7 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
         .filter((i) => !silent.has(i.email))
         .map(({ email: to, byName }) => ({
           kind: "meeting_cancelled" as const,
+          about: `meeting:${meeting.id}`,
           email: meetingCancelledEmail(to, {
             title: meeting.title,
             host: host.name,
