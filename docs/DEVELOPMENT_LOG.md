@@ -450,3 +450,12 @@ The owner chose to see a hosting plan before anything goes live.
 - Privacy policy 0.17 and terms 0.2 (drafts).
 - Tests: `e2e/parent.spec.ts`, more in `accounts`, `restore`, `a11y`.
 - Open: D-OPEN-21.
+
+## 2026-12-23: Security and reliability, rounds 13 and 14 (D-068)
+
+- Round 13: the app's round 8 read as an attacker. One person's meetings can send 600 emails a day in all, and people who were sent away are not called back.
+- Round 14: class work outlives its teacher, unsaved whiteboards are kept and retried, whiteboard versions thin out with age, returned grades leave a trace, disk space and free video minutes are watched, old backups make room.
+- New alerts: disk, unsaved whiteboards, video minutes, each with advice in Admin and in `docs/RUNBOOKS.md`.
+- `docs/GO_LIVE.md`: the server keeps using its deploy key, so `deploy/update.sh` can fetch.
+- Migration `20261223260000_nothing_silent` (`returned_grade`, `call_minutes`). New optional setting `LIVEKIT_MONTHLY_MINUTES`.
+- Tests: `e2e/kept-work.spec.ts`, `apps/collab/src/server.test.ts`, `src/lib/backup-script.test.ts`, more in `src/server/ops/rules.test.ts`.

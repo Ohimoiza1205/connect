@@ -419,7 +419,7 @@ model MeetingInvite {
   @@map("meeting_invite")
 }
 
-/// Someone who was invited said "I can't come" (D-067). There is no "yes" and no "maybe": saying
+/// Someone who was invited said "I can't come" (D-068). There is no "yes" and no "maybe": saying
 /// nothing means that nothing was said. Only the host sees it.
 model MeetingAbsence {
   inviteId  String
@@ -888,7 +888,7 @@ model Submission {
 }
 
 /// Each grade and feedback a student was given back, so that a new one never replaces the last
-/// without a trace (D-067). Only added to. `byId` is null when the teacher's account is gone.
+/// without a trace (D-068). Only added to. `byId` is null when the teacher's account is gone.
 model ReturnedGrade {
   id           String     @id
   submissionId String
@@ -1169,7 +1169,7 @@ model JobRun {
   @@map("job_run")
 }
 
-/// Minutes of video calls a day, everybody's together: never whose (D-067).
+/// Minutes of video calls a day, everybody's together: never whose (D-068).
 model CallMinutes {
   day     DateTime @id @db.Date
   minutes Int      @default(0)

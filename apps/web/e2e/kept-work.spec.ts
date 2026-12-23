@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Browser } from "@playwright/test";
 import { finishWelcome, randomIp, signIn, sql, testEmail } from "./helpers";
 
-// Nothing people made disappears without a word (D-067).
+// Nothing people made disappears without a word (D-068).
 
 test.beforeEach(({}, info) => {
   test.skip(info.project.name === "phone", "the same on every screen");
@@ -116,6 +116,31 @@ test("a class keeps its work and grades when one of its teachers deletes their a
   await student.page.goto(`/classes/${classes[0]}/classwork`);
   await student.page.getByRole("link", { name: /Leaves/ }).click();
   await expect(student.page.getByText("out of 10")).toBeVisible();
+});
+
+test("before a class goes, its teacher and its students are told", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const [owner, second, student] = await Promise.all([
+    person(browser, "goowner", "Gina Going"),
+    person(browser, "gosecond", "Cora Coteacher"),
+    person(browser, "gostudent", "Sam Student"),
+  ]);
+  const alone = await classWith(owner.id, null, student.id);
+  const kept = await classWith(owner.id, second.id, student.id);
+  await sql(`UPDATE classroom SET name = 'Chemistry' WHERE id = $1`, [kept]);
+  await owner.page.goto("/settings/privacy");
+  await expect(owner.page.getByText("Biology, 1 student")).toBeVisible();
+  await expect(owner.page.getByText("Chemistry passes to Cora Coteacher.")).toBeVisible();
+  await owner.page.getByRole("link", { name: "Add a teacher to Biology" }).click();
+  await expect(owner.page).toHaveURL(new RegExp(`/classes/${alone}/people$`));
+
+  await student.page.goto(`/classes/${alone}`);
+  await expect(student.page.getByText(/will be deleted on/)).toHaveCount(0);
+  await sql(`UPDATE "user" SET "deletionRequestedAt" = now() WHERE id = $1`, [owner.id]);
+  await student.page.reload();
+  await expect(student.page.getByText(/This class .* will be deleted on/)).toBeVisible();
+  await student.page.goto(`/classes/${kept}`);
+  await expect(student.page.getByText(/will be deleted on/)).toHaveCount(0);
 });
 
 test("two teachers cannot replace each other's grade without seeing it", async ({ browser }) => {

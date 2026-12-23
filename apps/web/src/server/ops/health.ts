@@ -160,7 +160,7 @@ export async function checkEmail(now = new Date()): Promise<Check> {
   }
 }
 
-/** Free space on the server's disk in percent, written down by the backup program (D-067). */
+/** Free space on the server's disk in percent, written down by the backup program (D-068). */
 export async function diskFree(): Promise<number | null> {
   const last = await db().jobRun.findFirst({
     where: { name: "disk", startedAt: { gte: new Date(Date.now() - 3 * 3_600_000) } },

@@ -1,5 +1,5 @@
 BEGIN;
--- "I can't come" (D-067): said by someone who was invited, about one date or every date.
+-- "I can't come" (D-068): said by someone who was invited, about one date or every date.
 CREATE TABLE "meeting_absence" (
     "inviteId" TEXT NOT NULL,
     "day" TEXT NOT NULL,

@@ -6,7 +6,9 @@ import { ClassCode } from "@/components/classes/class-code";
 import { RefreshOnLive } from "@/components/classes/live";
 import { ClassTabs } from "@/components/classes/class-tabs";
 import { buttonVariants } from "@/components/ui/button";
+import { longDate } from "@/lib/relative-time";
 import { startClassMeetingAction } from "@/server/actions/classes";
+import { classEndsOn } from "@/server/classes/leaving";
 import { classForMember, classLink, inMeetingNow } from "@/server/classes/service";
 import { db } from "@/server/db";
 import { requireActiveUser } from "@/server/session";
@@ -25,7 +27,7 @@ export default async function ClassLayout({
   if (!view) notFound();
   const { classroom: c, role } = view;
   const teacher = role !== "student";
-  const [owner, live, meeting, student] = await Promise.all([
+  const [owner, live, meeting, student, ends] = await Promise.all([
     db().user.findUnique({ where: { id: c.ownerId }, select: { name: true } }),
     inMeetingNow(c.meetingId),
     c.meetingId
@@ -44,6 +46,7 @@ export default async function ClassLayout({
       where: { classId: c.id, role: "student", state: "active" },
       select: { id: true },
     }),
+    classEndsOn(c.id),
   ]);
   const archived = Boolean(c.archivedAt);
   const action = archived ? null : teacher ? (
@@ -70,6 +73,17 @@ export default async function ClassLayout({
         live={live > 0}
         notices={
           <>
+            {ends ? (
+              <p role="status" className="rounded-md bg-warning-subtle px-3 py-2 text-sm">
+                This class and everything in it will be deleted on{" "}
+                {longDate(ends, user.timeZone ?? "UTC")}, because nobody will be teaching it any
+                more. To keep your own work and grades,{" "}
+                <Link href="/settings/privacy" className="font-medium underline">
+                  download your data
+                </Link>{" "}
+                before then.
+              </p>
+            ) : null}
             {archived ? (
               <p role="status" className="rounded-md bg-warning-subtle px-3 py-2 text-sm">
                 This class is archived. You can look at everything, but nothing can be added or

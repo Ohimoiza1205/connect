@@ -10,7 +10,7 @@ import { nextOf, occurrencesOf, type Occurrence } from "./series";
 import type { Recurrence } from "./time";
 
 /**
- * "I can't come" (D-067). The only answer there is: silence is not a "no", and there is no "yes"
+ * "I can't come" (D-068). The only answer there is: silence is not a "no", and there is no "yes"
  * that someone would have to be asked for. Only the host sees it.
  */
 

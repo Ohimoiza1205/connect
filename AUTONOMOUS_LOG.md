@@ -909,3 +909,22 @@ The app thread asked for four things to be attacked: "who is missing" emails, bu
 - Someone the host had sent away, or refused at the door, was "missing" and got the friendly email to come back. Accounts that are paused or waiting for a parent did too.
 
 **Turned down.** Refusing a change before counting whether it sends any email: fixing a spelling mistake in a big meeting would use up the day. The count is taken afterwards, so the last change may go over.
+
+### Round 14: what can people lose here without being told?
+
+**Question.** A fresh engineer got the code and one question: how would someone's work disappear, or the server stop, with everything looking fine?
+
+**Found, each proved on a running copy (7).**
+- A co-teacher deletes their account, and the class loses every assignment they set, with what students handed in and their grades. The database did what it was told: assignments belonged to a person.
+- The whiteboard says "saved" when the sync server has it. If the database refuses at that moment, nobody tries again until the next stroke, and when the last person leaves the board is dropped from memory.
+- 30 full copies of a big whiteboard and 14 full backups on the same disk. When it is full, the health check still says "ok", because reading works.
+- Two teachers with the same page open: the second "Return" replaces the first grade, and nothing remembers that there was one.
+- The free video plan is used up by four lessons of 25 people. Nobody would know until calls stop.
+- A school whose calls all fail sits behind one address, and one address was never enough for an alert.
+- The update command on the server would have asked GitHub without its key.
+
+**Argued with myself on three points.** Whose is an assignment? The student's grade hangs on it, so it is the class's, and an erased person's name must not stay on it: it goes to the owner of the class. Their announcements are their own words, so those go. Should a full disk be found by writing something at every check? The jobs write every minute already: if they stop, that is the sign, and only a monitor outside can still call the owner. Is a stopped job enough to call the site "down"? On the real server yes, and the update script now looks at the database alone, or it would undo a good update.
+
+**Better than before, not only safer.** Whiteboard versions used to reach back five hours of drawing. Now the same 30 reach back months.
+
+**What a test forced.** Every kind of alert must have advice in Admin. The test for that failed until the three new ones had it.

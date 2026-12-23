@@ -1,6 +1,6 @@
 BEGIN;
 
--- Every grade that was given back stays readable for the teachers, also after a new one (D-067).
+-- Every grade that was given back stays readable for the teachers, also after a new one (D-068).
 CREATE TABLE "returned_grade" (
     "id" TEXT NOT NULL,
     "submissionId" TEXT NOT NULL,
