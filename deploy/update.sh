@@ -67,8 +67,12 @@ works() {
 # "Online" above means that the app runs. Whether others can reach it shows in the certificates:
 # those are only given out when ports 80 and 443 are open from outside.
 reachable() {
+  command -v curl >/dev/null || {
+    say "curl is not installed here, so open both addresses yourself to see that they work."
+    return 0
+  }
   for name in APP_DOMAIN COLLAB_DOMAIN; do
-    host=$(sed -n "s/^$name=//p" deploy/.env | tail -n 1 | tr -d "\"' \r")
+    host=$(sed -n "s/^$name=//p" deploy/.env | sed "s/[[:space:]]#.*//" | tail -n 1 | tr -d "\"' \r")
     path=/api/health
     [ "$name" = APP_DOMAIN ] || path=/health
     tries=0
@@ -118,7 +122,7 @@ case "${1:-}" in
   settings)
     [ -n "$old" ] || stop "Connect is not installed yet: sh deploy/update.sh"
     dc run --rm --no-deps web npm run preflight -w @connect/web || stop "nothing was changed."
-    dc up -d --no-build --no-deps web collab worker caddy
+    dc up -d --no-build --no-deps web collab worker caddy backup
     works "$old" || stop "Connect does not answer. See docs/RUNBOOKS.md, section 1."
     say "the settings are in use."
     reachable

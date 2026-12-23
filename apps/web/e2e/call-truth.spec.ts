@@ -223,6 +223,8 @@ test("the host sees who is still missing, and tells them once", async ({ browser
   await host.goto(`/meetings/${m!.id}/edit`);
   await host.getByLabel("Title").fill("Budget hour, again");
   await host.getByRole("button", { name: /^Save/ }).click();
-  await expect(host.getByText(/had a lot of emails from you today/)).toBeVisible();
+  // The change is made all the same, and the host is told who did not hear of it.
+  await expect(host.getByRole("heading", { name: "Budget hour, again" })).toBeVisible();
+  await expect(host.getByText(/people? got no email/)).toBeVisible();
   for (const p of [host, ines]) await p.context().close();
 });

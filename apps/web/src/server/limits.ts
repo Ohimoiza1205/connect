@@ -11,6 +11,8 @@ export const CHANGES_PER_DAY = 20;
 export const INVITES_PER_ADDRESS = 20;
 /** New guests from one network in one meeting in an hour: a full classroom behind one connection. */
 export const GUESTS_PER_NETWORK = 40;
+/** Times a parent may give permission back in a day. Taking it back is always possible. */
+export const RESTORES_PER_DAY = 5;
 /** New boards, classes, or meetings (each counted apart) in an hour. */
 export const NEW_ITEMS_PER_HOUR = 60;
 

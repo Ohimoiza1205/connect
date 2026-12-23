@@ -173,7 +173,8 @@ export type EnterResponse =
       /** Who is recording right now (REC-03), or null. */
       recording: { by: string } | null;
     }
-  | { kind: "full" }
+  /** The lobby is full, or many guests came from this network in the last hour. */
+  | { kind: "full"; network?: true }
   | { kind: "not_configured" };
 
 /**
@@ -242,9 +243,11 @@ export async function enterMeeting(opts: {
     }
     if (
       !viewer &&
-      (!(await consume(`guests-net:${m.id}:${opts.network}`, GUESTS_PER_NETWORK, 3600)) ||
-        !(await consume(`guests:${m.id}`, MAX_NEW_GUESTS_PER_HOUR, 3600)))
+      !(await consume(`guests-net:${m.id}:${opts.network}`, GUESTS_PER_NETWORK, 3600))
     ) {
+      return { response: { kind: "full", network: true } };
+    }
+    if (!viewer && !(await consume(`guests:${m.id}`, MAX_NEW_GUESTS_PER_HOUR, 3600))) {
       return { response: { kind: "full" } };
     }
     newGuestKey = viewer ? undefined : randomToken();

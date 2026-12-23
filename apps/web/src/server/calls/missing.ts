@@ -88,7 +88,7 @@ export async function remindMissing(
   host: { id: string; name: string },
 ): Promise<number | null> {
   const { missing } = await missingFrom(m);
-  if (!(await takeMail(host.id, missing.length))) return null;
+  if (!(await takeMail("meeting", host.id, missing.length))) return null;
   // An account that is paused, or whose parent took back permission, cannot come.
   const closed = new Set(
     (

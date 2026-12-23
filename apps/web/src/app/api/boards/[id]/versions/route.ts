@@ -49,5 +49,5 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (kind === "before_restore") {
     await audit("board_version_restored", { actorId: session.user.id, targetId: id });
   }
-  return json({ id: version.id, createdAt: version.createdAt });
+  return json({ id: version.id, createdAt: version.createdAt, dropped: version.dropped });
 }

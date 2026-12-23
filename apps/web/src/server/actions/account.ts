@@ -3,12 +3,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { cutConnections } from "@/server/account-state";
+import { classesHear, cutConnections } from "@/server/account-state";
 import { audit } from "@/server/audit";
 import { auth, cleanName } from "@/server/auth";
 import { dropSignedOut } from "@/server/calls/live";
-import { tellClassesOf } from "../classes/leaving";
-import { errorText, log } from "../ops/log";
 import { db } from "@/server/db";
 import { safeNext } from "@/lib/safe-next";
 import { destinationFor, getSession, isFresh, requireActiveUser } from "@/server/session";
@@ -96,9 +94,7 @@ export async function requestDeletion(
   await cutConnections(session.user.id);
   // Last, when this sign-in can no longer be used to ask and cancel in turns. Their classes hear it,
   // but a fault there must not keep anyone from leaving.
-  await tellClassesOf(session.user.id).catch((e: unknown) =>
-    log("error", "class_end_not_told", { error: errorText(e) }),
-  );
+  await classesHear(session.user.id);
   redirect("/goodbye");
 }
 
@@ -116,7 +112,7 @@ export async function cancelDeletion() {
     data: { deletionRequestedAt: null },
   });
   if (kept.count === 1) {
-    await tellClassesOf(session.user.id);
+    await classesHear(session.user.id);
     await audit("deletion_cancelled", { actorId: session.user.id, headers: await headers() });
   }
   revalidatePath("/", "layout");

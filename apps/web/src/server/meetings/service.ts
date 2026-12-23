@@ -12,6 +12,7 @@ import { notFromBlocked } from "./access";
 import { closeMeeting, revokeMeetingAccess } from "../calls/live";
 import { MAX_PICTURE_BYTES } from "../boards/service";
 import { db } from "../db";
+import { takeUpTo } from "../email/allowance";
 import { queueEmails } from "../email/outbox";
 import { meetingCancelledEmail, meetingInviteEmail } from "../mail";
 import { cantComeLink, isAway } from "./absence";
@@ -106,7 +107,13 @@ export interface ScheduleInput {
 type WithChanges = Meeting & { changes?: DateChange[] };
 
 /** Who heard about a change by email, for the page to say so. */
-export type Told = { invited: number; changed: number; removed: number };
+export type Told = {
+  invited: number;
+  changed: number;
+  removed: number;
+  /** Did not get an email, because this person has caused so much of it today. */
+  unsent: number;
+};
 
 export type Host = { id: string; name: string; email: string };
 
@@ -330,8 +337,12 @@ export async function saveScheduledMeeting(
   // A new lobby rule is nothing to write to forty people about. A new time or name is.
   const stayed =
     retimed || previous?.title !== meeting.title ? invitees.filter((e) => before.includes(e)) : [];
+  const [changedMail, removedMail] = [
+    await takeUpTo("meeting", host.id, stayed.length),
+    await takeUpTo("cancel", host.id, removed.length),
+  ];
   await queueEmails(
-    [...added, ...stayed]
+    [...added, ...stayed.slice(0, changedMail)]
       .filter((e) => !silent.has(e))
       .map((to) => ({
         kind: "meeting_invite" as const,
@@ -383,6 +394,7 @@ export async function saveScheduledMeeting(
   const theirs = { ...(previous ?? meeting), icsSequence: meeting.icsSequence };
   await queueEmails(
     removed
+      .slice(0, removedMail)
       .filter((e) => !silent.has(e))
       .map((to) => ({
         kind: "meeting_cancelled" as const,
@@ -399,7 +411,12 @@ export async function saveScheduledMeeting(
   return {
     meeting,
     // People who blocked the host are counted, so that the count never tells on them.
-    told: { invited: added.length, changed: stayed.length, removed: removed.length },
+    told: {
+      invited: added.length,
+      changed: changedMail,
+      removed: removedMail,
+      unsent: stayed.length - changedMail + (removed.length - removedMail),
+    },
   };
 }
 
@@ -412,7 +429,9 @@ export async function changeOneDate(
   id: string,
   day: string,
   to: { startsAt: Date; durationMin: number } | null,
-): Promise<{ ok: true; told: number } | { ok: false; why: "not_found" | "past" | "same" }> {
+): Promise<
+  { ok: true; told: number; unsent: number } | { ok: false; why: "not_found" | "past" | "same" }
+> {
   const prisma = db();
   const m = await prisma.meeting.findFirst({
     where: {
@@ -472,8 +491,10 @@ export async function changeOneDate(
   const said = (o: { start: Date; durationMin: number }, email: string) =>
     describeWhen(o.start, o.durationMin, clocks.get(email) ?? m.timeZone);
   const old = was ?? { start: plain, durationMin: m.durationMin };
+  const mail = await takeUpTo(to ? "meeting" : "cancel", host.id, m.invites.length);
   await queueEmails(
     m.invites
+      .slice(0, mail)
       .filter((i) => !silent.has(i.email))
       .map(({ id: inviteId, email, byName }) => {
         const ics = buildIcs(icsFor(after, host, [email], byName, only), to ? "REQUEST" : "CANCEL");
@@ -525,16 +546,16 @@ export async function changeOneDate(
     href: `/m/${m.code}`,
     actorId: host.id,
   });
-  return { ok: true, told: m.invites.length };
+  return { ok: true, told: mail, unsent: m.invites.length - mail };
 }
 
-export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
+export async function cancelMeeting(host: Host, id: string): Promise<{ unsent: number } | null> {
   const prisma = db();
   const meeting = await prisma.meeting.findFirst({
     where: { id, hostId: host.id, status: "scheduled" },
     include: { invites: true, changes: true },
   });
-  if (!meeting) return false;
+  if (!meeting) return null;
   const updated = await prisma.meeting.update({
     where: { id },
     // A link that was used is a meeting that is over, with its notes and board to look back at.
@@ -544,6 +565,7 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
     },
   });
   await closeMeeting(updated);
+  let unsent = 0;
   if (meeting.kind === "scheduled") {
     const silent = await blockersOf(
       host.id,
@@ -562,8 +584,11 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
       href: `/m/${meeting.code}`,
       actorId: host.id,
     });
+    const mail = await takeUpTo("cancel", host.id, meeting.invites.length);
+    unsent = meeting.invites.length - mail;
     await queueEmails(
       meeting.invites
+        .slice(0, mail)
         .filter((i) => !silent.has(i.email))
         .map(({ email: to, byName }) => ({
           kind: "meeting_cancelled" as const,
@@ -577,7 +602,7 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
         })),
     );
   }
-  return true;
+  return { unsent };
 }
 
 async function wasUsed(meetingId: string, hostId: string): Promise<boolean> {

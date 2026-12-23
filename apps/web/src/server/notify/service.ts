@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { accountsEnv, serverEnv } from "@/lib/env";
 import { db } from "../db";
-import { takeMail } from "../email/allowance";
+import { takeUpTo } from "../email/allowance";
 import { queueEmails } from "../email/outbox";
 import { notificationEmail } from "../mail";
 import { log } from "../ops/log";
@@ -59,13 +59,13 @@ async function classGoesOn(ids: string[], actorId: string): Promise<Set<string>>
  * that time, so a busy conversation does not fill their inbox. With `noEmail`, the caller writes
  * to them itself. With `replace`, news about the same page that was not read yet makes way for this.
  *
- * The emails come out of the actor's share of the day (D-070). When that is used up, the news still
+ * The emails come out of the share of the actor, or of `chargeTo` (D-070). When that is used up, the news still
  * arrives in the app.
  */
 export async function notify(
   recipientIds: string[],
   n: NewNotification,
-  opts: { quietMinutes?: number; noEmail?: boolean; replace?: boolean } = {},
+  opts: { quietMinutes?: number; noEmail?: boolean; replace?: boolean; chargeTo?: string } = {},
 ): Promise<void> {
   const ids = [...new Set(recipientIds)].filter((id) => id !== n.actorId);
   if (ids.length === 0) return;
@@ -142,14 +142,16 @@ export async function notify(
     (p) => emailOn(n.type, p.notificationPrefs) && !recentlyTold.has(p.id),
   );
   if (emailTo.length === 0 || opts.noEmail) return;
-  if (n.actorId && !(await takeMail(n.actorId, emailTo.length))) {
-    log("warn", "person_mail_limit", { type: n.type, held: emailTo.length });
-    return;
+  const payer = opts.chargeTo ?? n.actorId;
+  const some = payer ? await takeUpTo("news", payer, emailTo.length) : emailTo.length;
+  if (some < emailTo.length) {
+    log("warn", "person_mail_limit", { type: n.type, held: emailTo.length - some });
   }
+  if (some === 0) return;
   const link = new URL(n.href, serverEnv().APP_URL).toString();
   const kind = n.type === "meeting_reminder" ? "meeting_reminder" : "notification";
   await queueEmails(
-    emailTo.map((p) => ({
+    emailTo.slice(0, some).map((p) => ({
       kind,
       email: notificationEmail(p.email, {
         title,

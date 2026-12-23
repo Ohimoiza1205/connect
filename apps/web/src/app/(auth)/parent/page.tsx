@@ -23,7 +23,8 @@ type Child = Awaited<ReturnType<typeof childrenOf>>[number];
  * For a parent who said yes to a 12-year-old (D-066). It controls the permission and does not
  * watch: no messages, meetings, grades, contacts or times, and the child can read the same list.
  */
-export default async function ParentPage() {
+export default async function ParentPage({ searchParams }: PageProps<"/parent">) {
+  const { often } = await searchParams;
   const email = await parentEmail();
   if (!email) {
     return (
@@ -54,6 +55,12 @@ export default async function ParentPage() {
           ? "There is no child here now. Permission is needed until a child turns 13, and an account that was deleted is gone for good."
           : null}
       </StepHeading>
+      {often ? (
+        <p role="alert" className="border-l-2 border-danger pl-3">
+          You changed this very often today. Your permission is still taken back. You can give it
+          again tomorrow.
+        </p>
+      ) : null}
       {children.map((c) => (
         <ChildSection key={c.id} child={c} alone={children.length === 1} />
       ))}

@@ -43,7 +43,7 @@ export function isName(text: string): boolean {
   const plain = text.normalize("NFKC").toLowerCase();
   if (plain.replace(/[^\p{L}]/gu, "").includes("connect")) return false;
   const words = plain.split(/[^\p{L}\p{M}]+/u).filter(Boolean);
-  return words.length <= 5 && !words.some((w) => NOT_A_NAME.test(w));
+  return words.length <= 7 && !words.some((w) => NOT_A_NAME.test(w));
 }
 
 export function encodePractice(p: {

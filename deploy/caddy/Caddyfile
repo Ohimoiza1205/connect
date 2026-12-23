@@ -26,7 +26,7 @@
 	# A saved whiteboard holds its pictures: up to 50 MB, as in the app.
 	@boards path /api/boards/*/versions
 	request_body @boards {
-		max_size 51MB
+		max_size 53MB
 	}
 	reverse_proxy web:3000 {
 		# While the app restarts for an update, wait for it instead of showing an error.

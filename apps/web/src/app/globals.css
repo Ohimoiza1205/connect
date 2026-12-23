@@ -144,7 +144,12 @@
 @custom-variant flat (@media (max-height: 480px));
 
 /* No room for a row of labelled buttons: a small screen, or a phone on its side. */
-@custom-variant cramped (@media (width < 48rem), (max-height: 480px));
+/* Written out: the short form splits at the comma, and phones lying down got nothing. */
+@custom-variant cramped {
+  @media (width < 48rem), (max-height: 480px) {
+    @slot;
+  }
+}
 
 @theme inline {
   --color-bg: var(--c-bg);

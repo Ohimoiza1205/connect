@@ -115,7 +115,9 @@ test("someone removed from a class can only ask to come back", async ({ browser 
   expect((await student.page.goto(url))!.status()).toBe(404);
   await teacher.page.goto(`${url}/people`);
   await teacher.page.getByRole("button", { name: `Approve ${student.name}` }).click();
-  await expect(teacher.page.getByRole("button", { name: `Options for ${student.name}` })).toBeVisible();
+  await expect(
+    teacher.page.getByRole("button", { name: `Options for ${student.name}` }),
+  ).toBeVisible();
   expect((await student.page.goto(url))!.status()).toBe(200);
 });
 

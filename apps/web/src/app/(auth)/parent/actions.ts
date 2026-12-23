@@ -49,7 +49,8 @@ const KINDS = ["withdraw", "restore", "not_mine", "mine_after_all"] as const;
 export async function changePermissionAction(kind: (typeof KINDS)[number], requestId: string) {
   const email = await parentEmail();
   if (email && KINDS.includes(kind)) {
-    await changePermission(kind, email, String(requestId), await headers());
+    const done = await changePermission(kind, email, String(requestId), await headers());
+    if (done === "often") redirect("/parent?often=1");
   }
   redirect("/parent");
 }

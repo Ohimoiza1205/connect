@@ -88,7 +88,9 @@ export function BoardPage(props: BoardPageProps) {
       headers: { "Content-Type": "application/octet-stream" },
       body: new Blob([h.encodeState() as Uint8Array<ArrayBuffer>]),
     });
-    return res.ok ? "saved" : res.status === 409 ? "full" : null;
+    if (!res.ok) return res.status === 409 ? "full" : null;
+    const { dropped = 0 } = (await res.json()) as { dropped?: number };
+    return { dropped };
   }
 
   async function onSaveVersion() {
@@ -96,8 +98,10 @@ export function BoardPage(props: BoardPageProps) {
     const done = await saveVersion("manual");
     setBusy(false);
     setNotice(
-      done === "saved"
-        ? "Version saved."
+      done && done !== "full"
+        ? done.dropped > 0
+          ? `Version saved. ${done.dropped} older ${done.dropped === 1 ? "one" : "ones"} made room for it.`
+          : "Version saved."
         : done === "full"
           ? "The saved versions of its owner's whiteboards take up all their space. Delete a whiteboard that is not needed any more, then try again."
           : "The version could not be saved. Try again.",
@@ -115,7 +119,7 @@ export function BoardPage(props: BoardPageProps) {
     }
     setBusy(true);
     const res = await fetch(`/api/boards/${props.boardId}/versions/${versionId}`);
-    if (!res.ok || !(await saveVersion("before_restore"))) {
+    if (!res.ok || typeof (await saveVersion("before_restore")) !== "object") {
       setBusy(false);
       setNotice("The version could not be restored. Try again.");
       return;

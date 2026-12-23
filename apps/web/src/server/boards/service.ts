@@ -28,8 +28,18 @@ export const MAX_BOARD_BYTES = 50 * 1024 * 1024;
 export const MAX_MANUAL_VERSIONS = 50;
 /** Together, for the owner's and for everyone else's: photos make a version tens of megabytes. */
 export const MAX_MANUAL_BYTES = 100 * 1024 * 1024;
-/** All versions of all of one person's whiteboards. */
+/** All versions that were saved by hand or before a restore, of all of one person's whiteboards. */
 export const MAX_VERSIONS_PER_OWNER = 1024 * 1024 * 1024;
+
+const keptBy = (ownerId: string) => ({ board: { ownerId }, kind: { not: "auto" } });
+
+async function versionBytes(ownerId: string): Promise<number> {
+  const all = await db().boardVersion.aggregate({
+    where: keptBy(ownerId),
+    _sum: { sizeBytes: true },
+  });
+  return all._sum.sizeBytes ?? 0;
+}
 
 /** Whether the owner of this board has kept so many versions that no more fit. */
 export async function versionsFull(boardId: string): Promise<boolean> {
@@ -37,11 +47,7 @@ export async function versionsFull(boardId: string): Promise<boolean> {
     where: { id: boardId },
     select: { ownerId: true },
   });
-  const all = await db().boardVersion.aggregate({
-    where: { board: { ownerId } },
-    _sum: { sizeBytes: true },
-  });
-  return (all._sum.sizeBytes ?? 0) >= MAX_VERSIONS_PER_OWNER;
+  return (await versionBytes(ownerId)) >= MAX_VERSIONS_PER_OWNER;
 }
 
 export function cleanTitle(raw: string): string {
@@ -630,15 +636,36 @@ export async function saveVersion(opts: {
     orderBy: { createdAt: "desc" },
     select: { id: true, sizeBytes: true },
   });
-  let bytes = 0;
+  let [count, bytes] = [0, 0];
   const old = kept.filter((v, i) => {
+    // A small one behind a big one that has to go still fits.
+    const fits = count < MAX_MANUAL_VERSIONS && bytes + v.sizeBytes <= MAX_MANUAL_BYTES;
+    if (i > 0 && !fits) return true;
+    count++;
     bytes += v.sizeBytes;
-    return i > 0 && (i >= MAX_MANUAL_VERSIONS || bytes > MAX_MANUAL_BYTES);
+    return false;
   });
   if (old.length > 0) {
     await prisma.boardVersion.deleteMany({ where: { id: { in: old.map((v) => v.id) } } });
   }
-  return version;
+  // The copy before a restore is always made. Over the owner's total, their oldest such copies go.
+  if (opts.kind === "before_restore") {
+    let over = (await versionBytes(ownerId)) - MAX_VERSIONS_PER_OWNER;
+    if (over > 0) {
+      const copies = await prisma.boardVersion.findMany({
+        where: { ...keptBy(ownerId), kind: "before_restore", id: { not: version.id } },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, sizeBytes: true },
+      });
+      const go = copies.filter((c) => {
+        if (over <= 0) return false;
+        over -= c.sizeBytes;
+        return true;
+      });
+      await prisma.boardVersion.deleteMany({ where: { id: { in: go.map((c) => c.id) } } });
+    }
+  }
+  return { ...version, dropped: old.length };
 }
 
 export async function listVersions(boardId: string) {
