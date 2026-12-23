@@ -1,3 +1,5 @@
+import { LeftOff } from "@/components/board/left-off";
+import { dayWord } from "@/lib/relative-time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,7 +13,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogButton } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { cancelMeetingAction, keepBoardAction } from "@/server/actions/meetings";
-import { copyableBoards } from "@/server/boards/service";
+import { copyableBoards, keptBoard } from "@/server/boards/service";
 import { db } from "@/server/db";
 import { meetingForViewer } from "@/server/meetings/access";
 import { describeWhen } from "@/server/meetings/format";
@@ -50,7 +52,7 @@ export default async function MeetingPage({
       : null;
   const cancelled = m.status === "cancelled";
   const over = cancelled || m.status === "ended" || (m.kind === "scheduled" && m.startsAt && !next);
-  const [names, boards, notebook] = await Promise.all([
+  const [names, boards, notebook, kept] = await Promise.all([
     isHost
       ? db().user.findMany({
           where: {
@@ -67,6 +69,7 @@ export default async function MeetingPage({
       : [],
     m.board?.editedAt && !isHost ? copyableBoards(user.id) : [],
     notebookAccess(m.code, user).then((a) => (a ? readNotebook(a) : null)),
+    isHost ? keptBoard(m.id) : null,
   ]);
   const nameOf = new Map(names.map((n) => [n.id, n.name]));
   const mayKeep = boards.some((b) => b.id === m.board?.id);
@@ -140,13 +143,21 @@ export default async function MeetingPage({
               Whiteboard
             </h2>
             {isHost ? (
-              <Link
-                href={`/boards/${m.board.id}`}
-                className={buttonVariants({ variant: "secondary", className: "mt-3 h-11" })}
-              >
-                <AppIcon name="boards" />
-                Open the whiteboard
-              </Link>
+              kept ? (
+                <LeftOff
+                  board={kept}
+                  when={dayWord(new Date(kept.editedAt), new Date(), viewerZone)}
+                  className="mt-3 max-w-72"
+                />
+              ) : (
+                <Link
+                  href={`/boards/${m.board.id}`}
+                  className={buttonVariants({ variant: "secondary", className: "mt-3 h-11" })}
+                >
+                  <AppIcon name="boards" />
+                  Open the whiteboard
+                </Link>
+              )
             ) : (
               <form action={keepBoardAction.bind(null, m.board.id)} className="mt-1 space-y-3">
                 <p className="text-text-2">

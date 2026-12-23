@@ -32,6 +32,8 @@ export type ThreadMessage = {
   sending?: boolean;
 };
 
+const MAX_LETTERS = 4000;
+
 type Send = (prev: FormResult, fd: FormData) => Promise<FormResult>;
 
 /** One conversation (COM-03, COM-04): messages, and a box to write in that is always in reach. */
@@ -309,6 +311,9 @@ function Composer({
   const [problem, setProblem] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
 
+  /** How many letters too many. A long text pasted in is never cut without a word. */
+  const over = text.trim().length - MAX_LETTERS;
+
   // The box grows with the message, up to about six lines.
   useEffect(() => {
     const el = box.current;
@@ -320,6 +325,7 @@ function Composer({
   function submit() {
     const body = text.trim();
     if (!body) return;
+    if (over > 0) return;
     setText("");
     setProblem(null);
     startTransition(async () => {
@@ -387,6 +393,12 @@ function Composer({
           {problem}
         </p>
       ) : null}
+      {over > 0 ? (
+        <p role="alert" className="mb-2 text-sm text-danger">
+          This is {over} {over === 1 ? "letter" : "letters"} too long for one message. Send it in
+          parts, or as a file.
+        </p>
+      ) : null}
       <p role="status" className="mb-2 truncate text-sm text-text-2 empty:hidden">
         {uploading ? `Sending ${uploading}` : ""}
       </p>
@@ -415,7 +427,6 @@ function Composer({
           ref={box}
           id="dm-body"
           rows={1}
-          maxLength={4000}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={`Write to ${firstName(name)}`}

@@ -47,7 +47,7 @@ test("pausing guests and new accounts takes effect at once and can be undone", a
     await guest.goto(link);
     await guest.getByLabel("Your name").fill("Gus Guest");
     await guest.getByRole("button", { name: "Ask to join" }).click();
-    await host.getByRole("button", { name: "Admit all" }).click({ timeout: 30_000 });
+    await host.getByRole("button", { name: /^Admit( all)?$/ }).click({ timeout: 30_000 });
     await expect(guest.getByRole("toolbar", controls)).toBeVisible();
     // This one has the name screen open before guests are paused.
     await late.goto(link);

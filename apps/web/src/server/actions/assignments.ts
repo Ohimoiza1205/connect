@@ -17,6 +17,7 @@ import {
   deleteAssignment,
   removeAttachment,
   removeWorkItem,
+  highestGrade,
   saveGrade,
   nextToGrade,
   saveWorkText,
@@ -119,6 +120,12 @@ export async function updateAssignmentAction(
   const { user } = await authorise(classId, assignmentId, "create_assignment");
   const input = readAssignment(fd, zoneOf(user.timeZone));
   if ("error" in input) return input;
+  const best = await highestGrade(assignmentId);
+  if (best !== null && (input.points ?? 0) < best) {
+    return {
+      error: `Someone already has a grade of ${best}, so the points cannot be lower than that.`,
+    };
+  }
   await updateAssignment(assignmentId, input);
   refresh(classId, assignmentId);
   redirect(pathOf(classId, assignmentId));
@@ -347,7 +354,21 @@ export async function gradeAction(
   if ("error" in g) return g;
   const intent = fd.get("intent");
   const returnIt = intent === "return" || intent === "return_next";
-  await saveGrade(assignmentId, studentId, g.grade, clip(text(fd, "feedback"), 10_000), returnIt);
+  const outcome = await saveGrade(
+    assignmentId,
+    studentId,
+    g.grade,
+    clip(text(fd, "feedback"), 10_000),
+    returnIt,
+    fd.get("seen") === "work",
+  );
+  if (outcome === "taken_back") {
+    refresh(classId, assignmentId);
+    return {
+      error:
+        "The student took this back to change it. Your grade is kept, and you can return it when the work is turned in again.",
+    };
+  }
   if (returnIt) {
     await notify([studentId], {
       type: "work_returned",

@@ -191,13 +191,15 @@ test("students hand in work and teachers grade and return it", async ({ browser 
   await u.page.goto(`${classUrl}/classwork`);
   await expect(u.page.getByText("Missing", { exact: true })).toBeVisible();
   await u.page.getByRole("link", { name: "Closed quiz" }).click();
-  await expect(u.page.getByRole("button", { name: "Mark as done" })).toBeDisabled();
+  await expect(u.page.getByRole("button", { name: /^Mark as done/ })).toBeDisabled();
   await expect(u.page.getByText(/does not take late work/)).toBeVisible();
 
   // The teacher reminds everyone whose work is missing, once a day.
   await t.page.reload();
   await t.page.getByRole("button", { name: "Remind them" }).click();
   await expect(t.page.getByText("Reminded 2 students.")).toBeVisible();
+  // A second press within a blink counts as a double click and is ignored.
+  await t.page.waitForTimeout(800);
   await t.page.getByRole("button", { name: "Remind them" }).click();
   await expect(t.page.getByText(/They were reminded in the last day/)).toBeVisible();
   await u.page.goto("/notifications");
@@ -220,7 +222,7 @@ test("assignments work on a phone and pass accessibility checks", async ({ brows
   const aUrl = await createAssignment(t.page, classUrl, { title: "Reading", points: "" });
   await s.page.goto(aUrl);
   await expect(s.page.getByRole("heading", { name: "Your work", exact: true })).toBeVisible();
-  await s.page.getByRole("button", { name: "Mark as done" }).click();
+  await s.page.getByRole("button", { name: /^Mark as done/ }).click();
   await expect(s.page.getByRole("button", { name: "Take back to change" })).toBeVisible();
   const { default: AxeBuilder } = await import("@axe-core/playwright");
   for (const page of [s.page, t.page]) {

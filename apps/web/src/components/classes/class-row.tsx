@@ -17,24 +17,28 @@ export type ClassItem = {
   students: number;
 };
 
+export type ClassLine = { rank: number; text: string; work?: string };
+
 /** The one thing worth knowing about a class now, and how much it matters (0 is most). */
 export function newsOf(
   c: ClassItem,
   n: ClassNews | undefined,
   now: Date,
   timeZone: string,
-): { rank: number; text: string } {
+): ClassLine {
   if (n?.live) return { rank: 0, text: "Meeting now" };
   if (n?.toGrade) return { rank: 1, text: `${n.toGrade} to grade` };
   if (n?.returned)
     return {
       rank: 1,
       text: `${n.returned.title}: ${gradeText(n.returned.grade, n.returned.points) || "returned"}`,
+      work: n.returned.id,
     };
   if (n?.due)
     return {
       rank: 2,
       text: `Due ${dayWord(n.due.at, now, timeZone)}, ${clock(n.due.at, timeZone)}: ${n.due.title}`,
+      work: n.due.id,
     };
   return {
     rank: 3,
@@ -64,7 +68,7 @@ export function ClassRow({
   small = false,
 }: {
   c: ClassItem;
-  news: { rank: number; text: string };
+  news: ClassLine;
   live?: string;
   small?: boolean;
 }) {
@@ -73,7 +77,8 @@ export function ClassRow({
   return (
     <li className="flex items-center gap-3">
       <Link
-        href={`/classes/${c.id}`}
+        // On Home the line about one piece of work opens that work.
+        href={small && news.work ? `/classes/${c.id}/assignments/${news.work}` : `/classes/${c.id}`}
         className={cn(
           "-mx-3 flex min-w-0 flex-1 items-center gap-4 rounded-lg px-3 hover:bg-surface",
           small ? "min-h-16 py-2" : "min-h-20 py-3",

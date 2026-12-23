@@ -9,6 +9,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/app/avatar";
 import { CopyButton } from "@/components/meetings/copy-button";
+import { problemText } from "./device-problem";
 import { CallIcon } from "./icons";
 
 export interface JoinChoices {
@@ -48,11 +49,19 @@ export function PreJoin(props: {
   const [devices, setDevices] = useState<Devices>({ mics: [], cams: [] });
   const [micId, setMicId] = useState<string>();
   const [camId, setCamId] = useState<string>();
-  const [problem, setProblem] = useState<string | null>(null);
-  const [camBlocked, setCamBlocked] = useState(false);
+  /** Why a device did not start. Its switch then shows "off", because nobody would hear or see. */
+  const [failed, setFailed] = useState<{ mic?: string; cam?: string }>({});
+  const problem = problemText(failed);
   /** Goes up by one for "Try again", which starts both devices afresh. */
   const [attempt, setAttempt] = useState(0);
   const [name, setName] = useState(props.defaultName);
+  // A guest who comes back after a reload does not have to say who they are again.
+  const isGuest = props.isGuest;
+  useEffect(() => {
+    if (!isGuest) return;
+    const kept = keptName();
+    if (kept) setName((now) => now || kept);
+  }, [isGuest]);
   const [level, setLevel] = useState(0);
   const [quiet, setQuiet] = useState(false);
   const waiting = props.waiting ?? null;
@@ -74,11 +83,11 @@ export function PreJoin(props: {
         if (cancelled) return track.stop();
         videoTrack.current = track;
         if (videoRef.current) track.attach(videoRef.current);
-        setCamBlocked(false);
+        setFailed((f) => ({ ...f, cam: undefined }));
       } catch (error) {
         if (cancelled) return;
-        setCamBlocked(true);
-        setProblem(explain(error, "camera"));
+        setFailed((f) => ({ ...f, cam: explain(error, "camera") }));
+        setCamOn(false);
       }
     }
     void start();
@@ -105,6 +114,7 @@ export function PreJoin(props: {
         });
         if (cancelled) return track.stop();
         audioTrack.current = track;
+        setFailed((f) => ({ ...f, mic: undefined }));
         ctx = new AudioContext();
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 256;
@@ -119,7 +129,9 @@ export function PreJoin(props: {
           setLevel(Math.min(1, avg / 40));
         }, 150);
       } catch (error) {
-        if (!cancelled) setProblem(explain(error, "microphone"));
+        if (cancelled) return;
+        setFailed((f) => ({ ...f, mic: explain(error, "microphone") }));
+        setMicOn(false);
       }
     }
     void start();
@@ -143,11 +155,12 @@ export function PreJoin(props: {
     void load();
     navigator.mediaDevices?.addEventListener?.("devicechange", load);
     return () => navigator.mediaDevices?.removeEventListener?.("devicechange", load);
-  }, [problem, camOn, micOn]);
+  }, [failed, camOn, micOn]);
 
   const nameOk = !props.isGuest || name.trim().length > 0;
 
   const join = () => {
+    if (props.isGuest) keepName(name.trim());
     if (!props.busy && nameOk) props.onJoin({ micOn, camOn, micId, camId, name: name.trim() });
   };
   return (
@@ -161,7 +174,7 @@ export function PreJoin(props: {
       </div>
       <div className="md:col-start-1 md:row-span-2 md:row-start-1 md:self-center">
         <div className="grid aspect-video place-items-center overflow-hidden rounded-xl bg-surface">
-          {camOn && !camBlocked ? (
+          {camOn ? (
             <video
               ref={videoRef}
               className="size-full -scale-x-100 object-cover"
@@ -223,7 +236,7 @@ export function PreJoin(props: {
             className="rounded-lg border border-warning/40 bg-warning-subtle px-4 py-3"
           >
             <p>{problem}</p>
-            {unsupported() ? (
+            {unsupported() || noCalls() ? (
               <CopyButton
                 text={typeof window === "undefined" ? "" : window.location.href}
                 className="mt-3 h-11"
@@ -232,7 +245,9 @@ export function PreJoin(props: {
               <button
                 type="button"
                 onClick={() => {
-                  setProblem(null);
+                  if (failed.mic) setMicOn(true);
+                  if (failed.cam) setCamOn(true);
+                  setFailed({});
                   setAttempt((n) => n + 1);
                 }}
                 className="mt-1 h-11 font-medium text-accent underline"
@@ -289,7 +304,7 @@ export function PreJoin(props: {
             <div className="space-y-2 max-md:sticky max-md:bottom-0 max-md:-mx-5 max-md:bg-bg max-md:px-5 max-md:pt-2 max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
               <button
                 type="submit"
-                disabled={props.busy}
+                disabled={props.busy || (problem !== null && noCalls())}
                 className="h-13 w-full rounded-lg bg-accent text-lg font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
               >
                 {props.busy ? "Joining..." : props.buttonLabel}
@@ -306,6 +321,11 @@ export function PreJoin(props: {
 /** Some apps open links in a browser of their own that cannot use a camera or microphone. */
 function unsupported(): boolean {
   return typeof navigator !== "undefined" && !navigator.mediaDevices?.getUserMedia;
+}
+
+/** Without WebRTC there is no call at all, so joining would only end in "disconnected". */
+function noCalls(): boolean {
+  return typeof window !== "undefined" && typeof window.RTCPeerConnection === "undefined";
 }
 
 /** Three bars that move with the voice: proof that the microphone works. */
@@ -331,6 +351,8 @@ function Level({ value }: { value: number }) {
 }
 
 function explain(error: unknown, what: "camera" | "microphone"): string {
+  if (noCalls())
+    return "This browser cannot make video calls. Copy the link and open it in Chrome, Edge, Firefox or Safari.";
   if (unsupported())
     return "This app cannot use your camera or microphone. Copy the link and open it in Chrome or Safari.";
   const name = error instanceof Error ? error.name : "";
@@ -398,4 +420,20 @@ function DeviceSelect(props: {
       </select>
     </div>
   );
+}
+
+const NAME_KEY = "connect.guest-name";
+function keptName(): string | null {
+  try {
+    return sessionStorage.getItem(NAME_KEY);
+  } catch {
+    return null;
+  }
+}
+function keepName(name: string) {
+  try {
+    sessionStorage.setItem(NAME_KEY, name);
+  } catch {
+    // Storage is switched off: they type it again.
+  }
 }

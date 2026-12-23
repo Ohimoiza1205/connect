@@ -24,7 +24,7 @@ export function ToolButton(props: Tool & { className?: string }) {
       aria-keyshortcuts={props.keys}
       title={props.keys ? `${props.label} (${props.keys.replace("Control", "Ctrl")})` : undefined}
       onClick={props.onClick}
-      className={`${toolClass} w-16 md:w-[4.75rem] ${
+      className={`${toolClass} min-w-12 flex-1 md:w-[4.75rem] md:flex-none ${
         props.warn
           ? "bg-[#5c2b29] text-[#f6aea9] hover:bg-[#6d3532]"
           : props.pressed
@@ -98,13 +98,13 @@ export function ToolMenu({
     };
   }, [open]);
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="relative flex min-w-12 max-md:flex-1">
       <button
         ref={button}
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`${toolClass} w-16 md:w-[4.75rem] ${className ?? ""} ${open && !className ? "bg-white/10" : ""}`}
+        className={`${toolClass} min-w-12 flex-1 md:w-[4.75rem] md:flex-none ${className ?? ""} ${open && !className ? "bg-white/10" : ""}`}
       >
         <CallIcon name={icon} size={24} />
         <span>{label}</span>

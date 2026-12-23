@@ -2,6 +2,7 @@
 import { firstName } from "@/lib/names";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/app/avatar";
+import { LeaveNote } from "./leave-note";
 import { startRinging } from "@/lib/ring";
 
 export type Other = { id: string; name: string };
@@ -67,6 +68,9 @@ export function Calling({
           {text}
         </p>
       </div>
+      {caller && !left && (ring === "declined" || ring === "missed") ? (
+        <LeaveNote meetingId={meetingId} name={other.name} />
+      ) : null}
       <div className="absolute right-0 bottom-0 h-32 w-24 sm:h-[8.5rem] sm:w-60">{children}</div>
     </div>
   );

@@ -307,3 +307,14 @@
 .dialog[open] {
   animation: row-open 180ms var(--ease-out);
 }
+
+/* One long word (a compound noun, an address) wraps instead of widening the page. */
+main {
+  overflow-wrap: break-word;
+}
+main :is(h1, h2, h3) {
+  overflow-wrap: anywhere;
+}
+form[aria-busy="true"] button[type="submit"] {
+  opacity: 0.6;
+}

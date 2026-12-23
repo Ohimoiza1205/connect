@@ -47,7 +47,9 @@ export async function requireActiveUser(): Promise<Session> {
 /** Sign-in, with the page they asked for as "next" so they come back to it (F2). */
 async function signInPath(): Promise<string> {
   const asked = safeNext((await headers()).get("x-connect-path"), "/home");
-  return asked === "/home" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(asked)}`;
+  // A pupil with a class link has no account yet, most of the time. Both screens take either.
+  const screen = /^\/classes\/(join|invite)\//.test(asked) ? "/sign-up" : "/sign-in";
+  return asked === "/home" ? screen : `${screen}?next=${encodeURIComponent(asked)}`;
 }
 
 /** Policies to accept again, looked up once per request. */

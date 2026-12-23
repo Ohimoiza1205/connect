@@ -1,4 +1,5 @@
 "use client";
+import { steady } from "@/lib/steady";
 import type { Zone } from "@/lib/zones";
 import { startTransition, useActionState, useState } from "react";
 import { Field, Select, TextInput } from "@/components/auth/parts";
@@ -44,7 +45,10 @@ export function MeetingForm({
   /** People this person can invite by name. */
   people: Pickable[];
 }) {
-  const [state, action, pending] = useActionState<MeetingFormState, FormData>(saveMeeting, {});
+  const [state, action, pending] = useActionState<MeetingFormState, FormData>(
+    steady(saveMeeting),
+    {},
+  );
   const [passcodeMode, setPasscodeMode] = useState(values.hasPasscode ? "keep" : "off");
   const [lobby, setLobby] = useState(values.lobby);
   const invalid = (name: string) => (state.field === name ? true : undefined);
@@ -68,6 +72,7 @@ export function MeetingForm({
       onSubmit={(e) => {
         // Sent by hand so that a problem does not empty what was typed.
         e.preventDefault();
+        if (pending) return;
         const data = new FormData(e.currentTarget);
         startTransition(() => action(data));
       }}

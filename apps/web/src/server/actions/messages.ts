@@ -25,7 +25,7 @@ import { requireActiveUser } from "@/server/session";
 const USER_ID = /^[\w-]{10,64}$/;
 
 const UNREACHABLE =
-  "You cannot message anyone at that address. They may not have an account, or you may need to share a class first.";
+  "We can't reach anyone on Connect at that address. Check it, or press New meeting on Home and send them the link: that works without an account.";
 
 const text = (fd: FormData, key: string) => {
   const v = fd.get(key);

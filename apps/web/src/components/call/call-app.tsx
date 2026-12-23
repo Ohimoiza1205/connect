@@ -235,7 +235,23 @@ export function CallApp(props: {
             )}
           </div>
           {props.isGuest ? (
-            <p className="mt-6 text-text-2">You can close this page.</p>
+            <div className="mt-8 border-t border-border-subtle pt-6">
+              <p className="text-text-2">
+                You can close this page. To call{" "}
+                {props.hostName ? firstName(props.hostName) : "people"} yourself next time, make a
+                free account. You only need your email address.
+              </p>
+              <Link
+                href="/sign-up"
+                className={buttonVariants({
+                  variant: "secondary",
+                  size: "lg",
+                  className: "mt-4",
+                })}
+              >
+                Create an account
+              </Link>
+            </div>
           ) : phase.inside ? (
             <Link
               href={`/meetings/${props.meetingId}`}

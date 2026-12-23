@@ -1,0 +1,61 @@
+"use client";
+import { useEffect, useState } from "react";
+import { firstName } from "@/lib/names";
+import type { PulseState } from "@/server/home/pulse";
+
+/** Someone rings while this person is already in a call: a quiet notice, no ringing in their ear. */
+export function OtherCall() {
+  const [call, setCall] = useState<PulseState["call"]>(null);
+  const [done, setDone] = useState<string | null>(null);
+  useEffect(() => {
+    let stop = false;
+    const look = async () => {
+      const res = await fetch("/api/me/pulse", { cache: "no-store" }).catch(() => null);
+      const pulse = res?.ok ? ((await res.json().catch(() => null)) as PulseState | null) : null;
+      if (!stop && pulse) setCall(pulse.call);
+    };
+    const t = setInterval(look, 5000);
+    return () => {
+      stop = true;
+      clearInterval(t);
+    };
+  }, []);
+  if (!call || call.id === done) return null;
+  async function answer(accept: boolean) {
+    if (!call) return;
+    setDone(call.id);
+    const res = await fetch(`/api/calls/${call.id}/answer`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ accept }),
+    }).catch(() => null);
+    const body = (await res?.json().catch(() => null)) as { code?: string | null } | null;
+    // A whole new page: this call ends for them, as it does when they close the window.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- on purpose
+    if (accept && body?.code) window.location.assign(`/m/${body.code}`);
+  }
+  return (
+    <div
+      role="alert"
+      className="absolute top-3 left-1/2 z-30 w-[min(26rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-lg border border-[#44474c] bg-[#2d2f33] px-4 py-3 shadow-lg"
+    >
+      <p className="font-medium wrap-anywhere">{call.callerName} is calling you</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => void answer(false)}
+          className="h-11 flex-1 rounded-md bg-accent px-3 font-medium text-on-accent hover:bg-accent-hover"
+        >
+          Not now
+        </button>
+        <button
+          type="button"
+          onClick={() => void answer(true)}
+          className="h-11 flex-1 rounded-md border border-[#5f6368] px-3 font-medium whitespace-nowrap hover:bg-white/10"
+        >
+          Leave and talk to {firstName(call.callerName)}
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,11 +1,20 @@
 "use client";
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  type ReactNode,
+} from "react";
+import { steady } from "@/lib/steady";
 
 export type FormResult = { error?: string; ok?: string; at?: number };
 
 /**
  * A form for a server action that answers with an error or a short confirmation. The message
- * is announced to screen readers, and the form clears after a success.
+ * is announced to screen readers, and the form clears after a success, and only then: a mistake
+ * or a lost connection keeps everything that was typed. Pressing twice sends once.
  */
 export function ActionForm({
   action,
@@ -13,20 +22,43 @@ export function ActionForm({
   className,
   id,
   resetOnSuccess = true,
+  onDone,
 }: {
   action: (prev: FormResult, data: FormData) => Promise<FormResult>;
   children: ReactNode;
   className?: string;
   id?: string;
   resetOnSuccess?: boolean;
+  /** After a success, for forms that keep their words themselves. */
+  onDone?: () => void;
 }) {
-  const [state, run] = useActionState(action, {});
+  const [state, run, pending] = useActionState(steady<FormResult, FormData>(action), {});
+  const sent = useRef(0);
   const ref = useRef<HTMLFormElement>(null);
+  const done = useEffectEvent(() => {
+    if (resetOnSuccess) ref.current?.reset();
+    onDone?.();
+  });
   useEffect(() => {
-    if (state.ok && resetOnSuccess) ref.current?.reset();
-  }, [state, resetOnSuccess]);
+    if (state.ok) done();
+  }, [state]);
   return (
-    <form ref={ref} id={id} action={run} className={className}>
+    <form
+      ref={ref}
+      id={id}
+      action={run}
+      aria-busy={pending || undefined}
+      className={className}
+      onSubmit={(e) => {
+        // Sent by hand: React empties a form after its action, also when the answer is an error.
+        e.preventDefault();
+        if (pending || Date.now() - sent.current < 700) return;
+        sent.current = Date.now();
+        const button = (e.nativeEvent as SubmitEvent).submitter;
+        const data = new FormData(e.currentTarget, button);
+        startTransition(() => run(data));
+      }}
+    >
       {children}
       {state.error ? (
         <p role="alert" className="text-sm text-danger">

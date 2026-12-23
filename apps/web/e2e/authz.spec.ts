@@ -135,6 +135,10 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(x.page, "POST", "/api/calls/hang-up", {
     meeting: meetingPath.split("/").at(-1)!,
   });
+  await apiRefused(x.page, "POST", "/api/calls/note", {
+    meeting: meetingPath.split("/").at(-1)!,
+    text: "let me in",
+  });
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/moderate`, { action: "end" });
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/recording`, { action: "start" });
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/lobby`);

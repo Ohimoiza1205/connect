@@ -80,7 +80,22 @@ export async function searchFor(
       where: {
         body: has,
         deletedAt: null,
-        conversation: { members: { some: { userId: me.id } } },
+        conversation: {
+          members: { some: { userId: me.id } },
+          // Not the words of someone they blocked, or who blocked them.
+          NOT: {
+            members: {
+              some: {
+                user: {
+                  OR: [
+                    { blocking: { some: { blockedId: me.id } } },
+                    { blockedBy: { some: { blockerId: me.id } } },
+                  ],
+                },
+              },
+            },
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
       take: 5,

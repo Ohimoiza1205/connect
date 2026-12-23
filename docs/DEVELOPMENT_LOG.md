@@ -315,6 +315,13 @@ The owner chose to see a hosting plan before anything goes live.
 - Migration: `20261223150000_meeting_visit`.
 - Tests: `e2e/drafts.spec.ts`, `e2e/direct-call.spec.ts`, `e2e/class-live.spec.ts`, and unit tests for drafts, call endings, board pictures and time zone names.
 
+## 2026-12-23: App, round 4 (D-051)
+
+- Fifteen defects from a tester fixed: lost connections, double presses, crossed calls, work taken back during grading.
+- Missed calls on Home with a note, "Where you left off" for hosts, emails for changed meeting times, class invitations for 150 people, assignments in the class stream, shorter class pages on phones.
+- No migration.
+- Tests: `e2e/awkward.spec.ts`, and `/api/calls/note` in the access suite.
+
 ## 2026-12-23: Restoring, round 6 (D-054)
 
 - `deploy/restore.sh` brings a backup back, keeps decisions made since, and can be undone. Mounted in the backup container.

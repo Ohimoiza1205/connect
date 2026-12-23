@@ -1,14 +1,12 @@
 import { yjsToElements, type YElement } from "@connect/whiteboard-sync";
 import * as Y from "yjs";
 import { boardPicture, type DrawnElement } from "@/server/boards/picture";
-import { boardAccessNow } from "@/server/boards/service";
+import { boardAccessNow, MAX_PICTURE_BYTES } from "@/server/boards/service";
 import { json } from "@/server/calls/http";
 import { db } from "@/server/db";
 import { consume } from "@/server/rate";
 import { getActiveSession } from "@/server/session";
 
-/** Bigger boards (many photos or PDF pages) show without a picture. */
-const MAX_BYTES = 1.5 * 1024 * 1024;
 const EMPTY = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"/>';
 
 /** Drawing keeps the whole server busy while it lasts, so one is drawn at a time. */
@@ -44,7 +42,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const allowed = await consume(`picture:${session.user.id}`, 200, 600);
   const board = allowed
     ? await db().board.findFirst({
-        where: { id, sizeBytes: { lte: MAX_BYTES } },
+        where: { id, sizeBytes: { lte: MAX_PICTURE_BYTES } },
         select: { state: true },
       })
     : null;

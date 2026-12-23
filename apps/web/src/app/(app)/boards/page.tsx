@@ -1,3 +1,4 @@
+import { FreshPictures } from "@/components/board/fresh-pictures";
 import type { Metadata } from "next";
 import { BoardTile } from "@/components/board/board-tile";
 import { AppIcon } from "@/components/app/icons";
@@ -38,6 +39,7 @@ export default async function BoardsPage({ searchParams }: PageProps<"/boards">)
   return (
     <div className="space-y-10">
       <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">Whiteboards</h1>
+      <FreshPictures />
       {slow ? <p role="alert">{SLOW_DOWN}</p> : null}
       <section aria-labelledby="mine-h">
         <h2

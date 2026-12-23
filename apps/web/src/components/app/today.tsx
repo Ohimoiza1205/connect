@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { clock, startsText } from "@/lib/relative-time";
+import { LeftOff } from "@/components/board/left-off";
+import { clock, dayWord, startsText } from "@/lib/relative-time";
 import type { DayItem, NextUp } from "@/server/home/service";
 import { useNow } from "./use-now";
 
@@ -22,31 +23,45 @@ export function NextUpPanel({
   const end = new Date(next.end);
   // Ten minutes before the start the button takes the accent: it is time to go.
   const soon = start.getTime() - now.getTime() <= 10 * 60_000;
+  // Nobody joins a meeting that is days away. They look at it, plan it or change it.
+  const far = start.getTime() - now.getTime() > 12 * 3_600_000;
   return (
-    <section aria-labelledby="next-h" className="min-w-0">
-      <p className={cn("text-base font-semibold", soon ? "text-accent" : "text-text-2")}>
-        {next.instant
-          ? `Started at ${clock(start, timeZone)}`
-          : startsText(start, end, now, timeZone)}
-      </p>
-      <h2 id="next-h" className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight">
-        <Link href={next.href} className="hover:underline">
-          {next.title}
+    <section
+      aria-labelledby="next-h"
+      className="flex min-w-0 flex-wrap items-start justify-between gap-x-8 gap-y-6"
+    >
+      <div className="min-w-0 flex-1 basis-72">
+        <p className={cn("text-base font-semibold", soon ? "text-accent" : "text-text-2")}>
+          {next.instant
+            ? `Started at ${clock(start, timeZone)}`
+            : startsText(start, end, now, timeZone)}
+        </p>
+        <h2 id="next-h" className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight">
+          <Link href={next.href} className="hover:underline">
+            {next.title}
+          </Link>
+        </h2>
+        <p className="mt-1 text-text-2">
+          {next.isHost ? "You are the host" : `With ${next.hostName}`}
+        </p>
+        <Link
+          href={far ? next.href : `/m/${next.code}`}
+          className={cn(
+            buttonVariants({ variant: soon ? "primary" : "secondary", size: "lg" }),
+            "mt-5 w-full sm:w-auto sm:min-w-36",
+          )}
+        >
+          {far ? "See details" : next.isHost && !next.instant ? "Start" : "Join"}
+          <span className="sr-only"> {next.title}</span>
         </Link>
-      </h2>
-      <p className="mt-1 text-text-2">
-        {next.isHost ? "You are the host" : `With ${next.hostName}`}
-      </p>
-      <Link
-        href={`/m/${next.code}`}
-        className={cn(
-          buttonVariants({ variant: soon ? "primary" : "secondary", size: "lg" }),
-          "mt-5 w-full sm:w-auto sm:min-w-36",
-        )}
-      >
-        {next.isHost && !next.instant ? "Start" : "Join"}
-        <span className="sr-only"> {next.title}</span>
-      </Link>
+      </div>
+      {next.board ? (
+        <LeftOff
+          board={next.board}
+          when={dayWord(new Date(next.board.editedAt), now, timeZone)}
+          className="w-full max-w-52 max-sm:hidden"
+        />
+      ) : null}
     </section>
   );
 }

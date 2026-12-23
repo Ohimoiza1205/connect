@@ -37,11 +37,20 @@ export async function createAssignment(classId: string, authorId: string, input:
   return db().assignment.create({ data: { id: randomUUID(), classId, authorId, ...input } });
 }
 
+/** The highest grade anyone has for this work, returned or still a draft. */
+export async function highestGrade(assignmentId: string): Promise<number | null> {
+  const r = await db().submission.aggregate({
+    where: { assignmentId },
+    _max: { grade: true, returnedGrade: true },
+  });
+  const all = [r._max.grade, r._max.returnedGrade].flatMap((g) => (g === null ? [] : [Number(g)]));
+  return all.length > 0 ? Math.max(...all) : null;
+}
+
 export async function updateAssignment(id: string, input: AssignmentInput) {
   const prisma = db();
   const a = await prisma.assignment.update({ where: { id }, data: input });
-  // Grades above new, lower points are kept but flagged by the gradebook; late flags follow the
-  // new due time for work handed in before this change.
+  // Late flags follow the new due time for work handed in before this change.
   const subs = await prisma.submission.findMany({
     where: { assignmentId: id, turnedInAt: { not: null } },
     select: { id: true, turnedInAt: true, late: true },
@@ -288,24 +297,36 @@ export async function saveGrade(
   grade: number | null,
   feedback: string | null,
   returnIt: boolean,
-) {
+  /** The teacher had the work in front of them, so it has to be there still. */
+  sawWork = false,
+): Promise<"saved" | "returned" | "taken_back"> {
   const s = await ensureSubmission(assignmentId, studentId);
-  await db().submission.update({
-    where: { id: s.id },
-    data: {
-      grade,
-      feedback,
-      ...(returnIt
-        ? {
-            state: "returned",
-            returnedGrade: grade,
-            returnedFeedback: feedback,
-            returnedAt: new Date(),
-          }
-        : {}),
-    },
+  await db().submission.update({ where: { id: s.id }, data: { grade, feedback } });
+  if (!returnIt) return "saved";
+  const back = {
+    state: "returned",
+    returnedGrade: grade,
+    returnedFeedback: feedback,
+    returnedAt: new Date(),
+  };
+  const done = await db().submission.updateMany({
+    where: { id: s.id, state: { not: "draft" } },
+    data: back,
   });
+  if (done.count === 1) return "returned";
+  if (sawWork) return "taken_back";
+  // Work on paper, or a grade for nothing: what the student is still writing stays private, so
+  // it does not count as turned in (see mayTeacherSee).
+  await db().submission.updateMany({
+    where: { id: s.id, state: "draft" },
+    data: { ...back, turnedInAt: null },
+  });
+  return "returned";
 }
+
+/** Teachers see work that was turned in and not taken back. */
+export const mayTeacherSee = (s: { state: string; turnedInAt: Date | null }) =>
+  s.state !== "draft" && s.turnedInAt !== null;
 
 export type GradeDraft = { grade: string; feedback: string };
 export const gradeDraft = (
@@ -355,7 +376,7 @@ export async function addPrivateComment(
  */
 export async function workForTeacher(assignmentId: string, studentId: string) {
   const s = await submissionFor(assignmentId, studentId);
-  return s && s.state === "draft" ? { ...s, text: null, items: [] } : s;
+  return s && !mayTeacherSee(s) ? { ...s, text: null, items: [] } : s;
 }
 
 /** Students whose work is missing: past the due time and not turned in. */

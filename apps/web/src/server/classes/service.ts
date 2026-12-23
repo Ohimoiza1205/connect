@@ -20,7 +20,7 @@ import { roomService } from "../calls/media";
 import { newClassCode } from "./code";
 import { USER_QUOTA_BYTES } from "./files";
 
-export const MAX_INVITES_PER_SEND = 50;
+export const MAX_INVITES_PER_SEND = 150;
 const INVITE_DAYS = 14;
 
 export type ClassView = { classroom: Classroom; member: ClassMember; role: ClassRole };
@@ -97,10 +97,10 @@ export async function waitingForGrade(teacherId: string, take = 300) {
 }
 
 export type ClassNews = {
-  due?: { title: string; at: Date };
+  due?: { id: string; title: string; at: Date };
   toGrade: number;
   /** Work that came back in the last three days. */
-  returned?: { title: string; grade: number | null; points: number | null; at: Date };
+  returned?: { id: string; title: string; grade: number | null; points: number | null; at: Date };
   /** The code of the class meeting, while people are in it. */
   live?: string;
 };
@@ -120,7 +120,7 @@ export async function classNews(userId: string, now = new Date()) {
       },
       orderBy: { dueAt: "asc" },
       take: 300,
-      select: { classId: true, title: true, dueAt: true },
+      select: { id: true, classId: true, title: true, dueAt: true },
     }),
     waitingForGrade(userId),
     prisma.submission.findMany({
@@ -137,7 +137,7 @@ export async function classNews(userId: string, now = new Date()) {
       select: {
         returnedAt: true,
         returnedGrade: true,
-        assignment: { select: { classId: true, title: true, points: true } },
+        assignment: { select: { id: true, classId: true, title: true, points: true } },
       },
     }),
     liveClassesFor(userId, now),
@@ -147,10 +147,11 @@ export async function classNews(userId: string, now = new Date()) {
     if (!news.has(id)) news.set(id, { toGrade: 0 });
     return news.get(id)!;
   };
-  for (const a of due) of(a.classId).due ??= { title: a.title, at: a.dueAt! };
+  for (const a of due) of(a.classId).due ??= { id: a.id, title: a.title, at: a.dueAt! };
   for (const a of toGrade) of(a.classId).toGrade += a.count;
   for (const s of returned) {
     of(s.assignment.classId).returned ??= {
+      id: s.assignment.id,
       title: s.assignment.title,
       grade: s.returnedGrade,
       points: s.assignment.points,
@@ -502,9 +503,25 @@ export async function stream(classId: string, before?: string) {
       },
     },
   });
+  const page = rows.slice(0, POSTS);
+  const more = rows.length > POSTS;
+  // Work that was set in the same days, so the stream tells everything that happened.
+  const work = await prisma.assignment.findMany({
+    where: {
+      classId,
+      createdAt: {
+        ...(last ? { lt: last.createdAt } : {}),
+        ...(more ? { gte: page.at(-1)!.createdAt } : {}),
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: POSTS,
+    select: { id: true, title: true, dueAt: true, createdAt: true },
+  });
   return {
-    posts: rows.slice(0, POSTS).map((p) => ({ ...p, comments: p.comments.toReversed() })),
-    older: rows.length > POSTS ? rows[POSTS - 1]!.id : null,
+    work,
+    posts: page.map((p) => ({ ...p, comments: p.comments.toReversed() })),
+    older: more ? page.at(-1)!.id : null,
     first: !last,
   };
 }
@@ -648,7 +665,12 @@ export async function fileForMember(fileId: string, userId: string) {
       submissionItem: {
         select: {
           submission: {
-            select: { studentId: true, state: true, assignment: { select: { classId: true } } },
+            select: {
+              studentId: true,
+              state: true,
+              turnedInAt: true,
+              assignment: { select: { classId: true } },
+            },
           },
         },
       },
@@ -671,9 +693,10 @@ export async function fileForMember(fileId: string, userId: string) {
   const view = await classForMember(classId, userId);
   if (!view) return null;
   if (file.submissionItem) {
-    const { studentId, state } = file.submissionItem.submission;
+    const { studentId, state, turnedInAt } = file.submissionItem.submission;
     // Teachers see work once it is turned in, never while the student is still on it.
-    if (studentId !== userId && (view.role === "student" || state === "draft")) return null;
+    if (studentId !== userId && (view.role === "student" || state === "draft" || !turnedInAt))
+      return null;
   }
   return file;
 }

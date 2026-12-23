@@ -259,7 +259,7 @@ A fresh reviewer, who had not seen the site or its code, played four first-time 
 | The call shows who is speaking with moving rings | The owner called an earlier call screen too playful | No motion. Two people fill the screen, more share it evenly, and people without a camera get their colour |
 | Tell people that others can hear them | Tester: that is the first question in every call | A quiet line, sent by the other person's own browser, so it is only said when it is true |
 | Save schoolwork while the student types | Security: then the teacher watches a child think | It saves by itself, and teachers see nothing at all until it is turned in |
-| Search over messages too | Security: private text ends up in logs, and results from someone who blocked you hurt | Names, titles and settings only. Sent in the body of the request, never logged |
+| Search over messages too                                          | Security: private text ends up in logs, and results from someone who blocked you hurt   | A person's own things and their own conversations, except with someone who blocked them or whom they blocked. Sent in the body of the request, never logged |
 | Understand "Algebra tomorrow 4pm with Maya" with a language model | Everything has to be free, and private | Plain rules that run on the person's own device |
 | Meeting summaries made by AI from the sound | Costs money, stores speech, and records children | Not built. People write down what matters, in one line |
 | Notes for everyone in the call | Security: guests come and go; a child must not get tasks from an adult they do not know | Accounts only. Only hosts give to-dos to others, only to someone they could also write to, and that person can say no |
@@ -269,10 +269,10 @@ A fresh reviewer, who had not seen the site or its code, played four first-time 
 
 **Decisions made while building.**
 
-- *A test caught lost words.* Leaving the plan box called the function that throws away unsaved text (made for buttons that send the same words themselves). There is now a separate one that saves first.
-- *A plain signal instead of the note itself* goes to the others in the call, and they read it from the server. So nobody can fake a note in someone else's name.
-- *Calling someone rings at once.* A reviewer wanted "are you sure?" first. Kept as it is: every phone works this way, and hanging up is one press.
-- *One page heading.* The page before a call had its title twice, once for each screen size. The accessibility test counts them, and it is now one heading that moves.
+- _A test caught lost words._ Leaving the plan box called the function that throws away unsaved text (made for buttons that send the same words themselves). There is now a separate one that saves first.
+- _A plain signal instead of the note itself_ goes to the others in the call, and they read it from the server. So nobody can fake a note in someone else's name.
+- _Calling someone rings at once._ A reviewer wanted "are you sure?" first. Kept as it is: every phone works this way, and hanging up is one press.
+- _One page heading._ The page before a call had its title twice, once for each screen size. The accessibility test counts them, and it is now one heading that moves.
 
 ### Round 3, 2026-12-23: the parts people come back to
 
@@ -292,6 +292,31 @@ A fresh reviewer, who had not seen the site or its code, played four first-time 
 **Measured with a busy school.** The security track filled a copy with 20,000 people, 500 classes and a million messages. The list of coming meetings on Home went from 700 ms to 37 ms. A long class stream comes in pages. Whiteboard pictures are drawn one at a time, with a size limit, because drawing a big one held up the whole server.
 
 **Simpler screens.** Messages opens the newest conversation on a computer and only the list on a phone. A pupil's grades are a list with the grade in large type, and the teacher's words stay in view while the work is improved. One meeting has the plan and notes on the left, the link and the people on the right. Time zones are called "Chicago, Central Time".
+
+### Round 4, 2026-12-23: when things go wrong, and the first visit
+
+**Critique.** Four reviewers without the history: a designer, a tester who tried to break it, a first-time teacher and pupil, and later a sceptic with a security engineer. The tester found 15 defects, most of them in moments nobody plans for: a lost connection, a double press, two people calling each other at once, a pupil taking work back while the teacher grades an old page.
+
+**What was weighed.**
+
+| Idea | Against it | Built |
+| --- | --- | --- |
+| A handwritten note for someone who does not answer a call | Nobody can check a drawing for abuse without staff looking at private pictures, and children use Connect | A typed note, sent as an ordinary message that can be reported and blocked like any other |
+| Show on Home where the whiteboard was left at the last meeting | Someone invited today would see a drawing from before they came | Only the host sees the picture |
+| Show a missed call from anyone | A pupil would be asked to call an adult back, with the adult's words on the page | "Call back" is not offered to anyone under 18, and the words are hidden there |
+
+**What changed.**
+
+- A failed press says so and keeps every word. A double press sends once.
+- Two people who call each other at the same moment land in the same call.
+- Work a pupil took back cannot be returned from an old page, and its words stay hidden from the teacher.
+- A class link opens the sign-up screen, 150 pupils can be invited at once, and a new assignment shows among the class posts.
+- On a phone the class code sits under People once the class has pupils, so posts start higher. Home says "See details" for a meeting that is days away, not "Join".
+- A changed meeting time is emailed and notified.
+
+**Caught by the tests.** With new accounts paused, someone whose code was right stayed on the code screen, where that code could never work again. They now go back to the start. A Turn in bar that stays on screen on phones covered the last way to add work, so it only stays once there is something to turn in.
+
+**Left out, on purpose.** A photo of your own on a profile needs its own debate about children and moderation.
 
 ## Security and admin
 

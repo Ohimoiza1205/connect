@@ -223,17 +223,31 @@ export function reportWaitingEmail(to: string, first: boolean, link: string): Em
 
 export function meetingInviteEmail(
   to: string,
-  m: { title: string; host: string; when: string; link: string; code: string; ics: string },
+  m: {
+    title: string;
+    host: string;
+    when: string;
+    /** The meeting moved: the time this person was told before. */
+    oldWhen?: string | null;
+    link: string;
+    code: string;
+    ics: string;
+  },
 ): Email {
+  const what = m.oldWhen
+    ? `${m.host} moved this meeting to a new time.`
+    : `${m.host} invited you to a Connect meeting.`;
+  const was = m.oldWhen ? [`It was ${m.oldWhen}`] : [];
   return {
     to,
-    subject: `Invitation: ${m.title} (${m.when})`,
-    text: `${m.host} invited you to a Connect meeting.\n\n${m.title}\n${m.when}\n\nJoin: ${m.link}\nMeeting code: ${m.code}\n\nIt opens in your browser. No download needed.`,
+    subject: `${m.oldWhen ? "New time" : "Invitation"}: ${m.title} (${m.when})`,
+    text: `${what}\n\n${[m.title, m.when, ...was].join("\n")}\n\nJoin: ${m.link}\nMeeting code: ${m.code}\n\nIt opens in your browser. No download needed.`,
     html: withLink(
       layout([
-        `${m.host} invited you to a Connect meeting.`,
+        what,
         m.title,
         m.when,
+        ...was,
         `Meeting code: ${m.code}. It opens in your browser, no download needed.`,
       ]),
       m.link,
