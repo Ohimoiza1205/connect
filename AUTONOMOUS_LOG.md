@@ -60,4 +60,21 @@ Work done without the owner present, one section per track. Each entry says what
 - Someone can still use up the five tries on a code for an address they know, so that person has to ask for a new one. Someone new to Connect, or on a new device, can still be kept waiting up to an hour by a determined stranger on many networks. Tying codes to the browser would stop it, and would stop people reading the code on their phone and typing it on another device from a fresh page. To be weighed again with passkeys.
 - For the owner: may adults send meeting invitations by email to people under 18 they share no class with? Today they can, as in every calendar. Messages and calls between them are blocked.
 
-**Next.** Round 2: email that survives a crash, jobs that cannot block each other, backups that notice when they fail. Round 3: a new Admin.
+### Round 2: keep working when something breaks
+
+**What we found first.** Every email was sent inside the request that caused it, and forgotten if the mail server did not answer: a 200-person invitation could take minutes, and a restart in the middle lost the rest. Alerts were marked as told before they were sent. A failed `pg_dump` was compressed and kept as a good backup. There was no error page at all, only the framework's blank one, and nobody would have known that people saw it. A database password with a "/" in it, which our own instructions could produce, stopped the app from starting.
+
+**Debate**
+
+| Question | For and against | Decision |
+| --- | --- | --- |
+| A queue service (Redis, or a hosted one) for email | Architect: another service to run, back up and pay for, for a few hundred emails a day | One Postgres table |
+| Put sign-in codes in the queue as well | Skeptic: someone is looking at the screen. Security: it would store codes | Sent directly, only the outcome is recorded |
+| What to do at Gmail's 500 emails a day | Skeptic: one big school invitation would lock everyone out of sign-in until tomorrow | Other email stops at 80 percent of the day |
+| Keep the sent emails, to answer "did it arrive?" | Security: a copy of everything people wrote to each other | Kind and time only, for 7 days |
+| Trust that the backup works | Skeptic: a backup nobody has restored is a hope | A test restore every week, with an alert |
+| Send error details to an outside service | Security: messages can hold names and links, and it is one more company to name in the policy | Our own count, by route and class |
+
+**Checked.** `e2e/email.spec.ts` starts its own copy of the app with a mail server that refuses, stalls and runs out of quota. The backup script ran against a real Postgres with a wrong password and with a damaged schema. The whole production setup was built and started in Docker, which showed one more mistake: the first backup ran before the tables existed, so a new server would have had an empty copy for its first day. It now waits.
+
+**Next.** A fresh reviewer for this round. Then round 3: a new Admin.

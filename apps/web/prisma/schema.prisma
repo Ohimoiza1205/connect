@@ -938,3 +938,55 @@ model OpsAlert {
   @@index([resolvedAt, lastAt])
   @@map("ops_alert")
 }
+
+/// Email waiting to go out, and a short record of what went out (D-048). The email itself is
+/// encrypted and is erased the moment it is sent or given up on: what stays is the kind and time.
+model EmailJob {
+  id         String    @id @default(cuid())
+  /// "sign_in_code", "meeting_invite", "notification" and so on. See src/server/email/rules.ts.
+  kind       String
+  /// "queued", "sent" or "failed"
+  state      String    @default("queued")
+  /// Sealed JSON of the email. Null once it is sent or given up on, and for sign-in codes.
+  payload    String?
+  /// Keyed hash of the address, so waiting email can be dropped when an account is erased.
+  toHash     String
+  /// Makes queueing safe to repeat: the same key is never queued twice.
+  dedupeKey  String?   @unique
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now())
+  /// Not before this time. Also the lease while a worker is sending it.
+  nextAt     DateTime  @default(now())
+  /// Too late to be useful after this: a reminder for a meeting that is over is not sent.
+  expiresAt  DateTime
+  finishedAt DateTime?
+  /// Short reason for the last failure. Never the address or the text of the email.
+  error      String?
+
+  @@index([state, nextAt])
+  @@index([toHash])
+  @@index([finishedAt])
+  @@map("email_job")
+}
+
+/// Unexpected server errors, counted per hour and place (D-048), so Admin can show that something
+/// is broken. Never the message: it can hold what someone typed.
+model ErrorCount {
+  id         String   @id @default(cuid())
+  /// Start of the hour.
+  hour       DateTime
+  /// The route file, such as /classes/[id], never the address that was opened.
+  route      String
+  /// "render", "route", "action" or "proxy"
+  kind       String
+  /// Error class, such as TypeError, with a database error code when there is one.
+  name       String
+  count      Int      @default(1)
+  /// The code people see on the error page, from the newest one. The full error is in the logs.
+  digest     String?
+  lastAt     DateTime @default(now())
+
+  @@unique([hour, route, kind, name])
+  @@index([lastAt])
+  @@map("error_count")
+}

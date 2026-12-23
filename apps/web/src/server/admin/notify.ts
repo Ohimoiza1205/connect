@@ -1,7 +1,8 @@
 import "server-only";
 import { accountsEnv } from "@/lib/env";
 import { db } from "../db";
-import { newSignupEmail, sendEmail } from "../mail";
+import { queueEmails } from "../email/outbox";
+import { newSignupEmail } from "../mail";
 import { canStaff } from "../policy/staff";
 
 /**
@@ -15,10 +16,13 @@ export async function notifyNewSignup(user: { id: string; name: string; email: s
       select: { email: true, role: true },
     });
     const link = `${accountsEnv().APP_URL}/admin/users/${encodeURIComponent(user.id)}`;
-    await Promise.all(
+    await queueEmails(
       staff
         .filter((s) => canStaff(s.role, "view_user_detail").allowed)
-        .map((s) => sendEmail(newSignupEmail(s.email, user.name, user.email, link))),
+        .map((s) => ({
+          kind: "signup" as const,
+          email: newSignupEmail(s.email, user.name, user.email, link),
+        })),
     );
   } catch (error) {
     console.error("sign-up notification failed", error);

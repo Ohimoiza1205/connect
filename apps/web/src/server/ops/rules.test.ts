@@ -8,6 +8,10 @@ const quiet: Signals = {
   signups1h: 0,
   newNetworkSignIns: [],
   servicesDown: [],
+  email: { behindMin: 0, failing: false, waiting: 0 },
+  errors1h: 0,
+  backupAgeHours: null,
+  restoreFailed: false,
 };
 
 describe("alert rules", () => {
@@ -63,5 +67,29 @@ describe("alert rules", () => {
     expect(autoResolvable("service_down:media", down)).toBe(false);
     expect(autoResolvable("service_down:media", quiet)).toBe(true);
     expect(autoResolvable("mass_export", quiet)).toBe(false);
+  });
+
+  it("says when email is stuck, and clears by itself when it flows again", () => {
+    const failing = { ...quiet, email: { behindMin: 2, failing: true, waiting: 3 } };
+    const behind = {
+      ...quiet,
+      email: { behindMin: ALERT_RULES.emailBehindMin, failing: false, waiting: 40 },
+    };
+    expect(evaluateRules(failing).map((a) => a.key)).toEqual(["email_failing"]);
+    expect(evaluateRules(behind)[0]?.message).toContain("40 emails are waiting");
+    expect(autoResolvable("email_failing", behind)).toBe(false);
+    expect(autoResolvable("email_failing", quiet)).toBe(true);
+  });
+
+  it("watches backups only where there are any", () => {
+    expect(evaluateRules({ ...quiet, backupAgeHours: 20 })).toEqual([]);
+    const late = { ...quiet, backupAgeHours: 49.6, restoreFailed: true };
+    expect(evaluateRules(late).map((a) => a.message)).toEqual([
+      "The last good backup is 50 hours old.",
+      "The newest backup could not be restored in the weekly test.",
+    ]);
+    expect(autoResolvable("backup_late", late)).toBe(false);
+    expect(autoResolvable("backup_late", quiet)).toBe(true);
+    expect(autoResolvable("restore_failed", quiet)).toBe(true);
   });
 });

@@ -9,6 +9,7 @@ const good = {
   JOBS_SECRET: "c".repeat(43),
   EMAIL_TRANSPORT: "smtp",
   SMTP_URL: "smtps://user:pass@smtp.gmail.com:465",
+  EMAIL_DAILY_LIMIT: "450",
   LIVEKIT_URL: "wss://example.livekit.cloud",
   LIVEKIT_API_KEY: "APIabc123",
   LIVEKIT_API_SECRET: "s".repeat(40),
@@ -56,5 +57,22 @@ describe("productionProblems", () => {
     expect(productionProblems({ ...good, GOOGLE_CLIENT_ID: "id" })).toContain(
       "set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET together, or neither",
     );
+  });
+
+  it("catches a password that breaks the database address, without printing it", () => {
+    const p = productionProblems({
+      ...good,
+      DATABASE_URL: "postgresql://connect:abc/def+secret=@postgres:5432/connect",
+    });
+    expect(p).toHaveLength(1);
+    expect(p[0]).toContain("DATABASE_URL is not a valid address");
+    expect(p[0]).not.toContain("secret");
+  });
+
+  it("asks for a daily limit with Gmail, and a real mail server", () => {
+    expect(productionProblems({ ...good, EMAIL_DAILY_LIMIT: undefined })[0]).toContain("Gmail");
+    expect(productionProblems({ ...good, SMTP_URL: "smtp://localhost:1025" })).toEqual([
+      "SMTP_URL points at this computer, not a mail server",
+    ]);
   });
 });

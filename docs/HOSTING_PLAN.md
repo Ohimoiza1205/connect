@@ -72,7 +72,7 @@ Set a budget alert of $1 in the Oracle console so any accidental paid resource i
 | `.dockerignore` | Keeps `.env` files, tests, design files and local data out of the image |
 | `deploy/compose.yml` | Postgres, one-off migrations, web, whiteboard sync, worker, Caddy (HTTPS) and daily database backups (14 kept) |
 | `deploy/Caddyfile` | HTTPS and reverse proxy for the app and the sync server |
-| `deploy/backup.sh` | The daily `pg_dump` used by the backup service |
+| `deploy/backup.sh` | The daily `pg_dump` and weekly test restore used by the backup service |
 | `deploy/production.env.example` | Every production setting with instructions; copied to `deploy/.env` on the server only |
 | `apps/web/scripts/preflight.mjs` | `npm run preflight -w @connect/web` refuses unsafe settings (http addresses, development keys, short or repeated secrets, no email) |
 

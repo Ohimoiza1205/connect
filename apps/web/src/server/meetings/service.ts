@@ -7,7 +7,8 @@ import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail } from "../crypto";
 import { closeMeeting, revokeMeetingAccess } from "../calls/live";
 import { db } from "../db";
-import { meetingCancelledEmail, meetingInviteEmail, sendEmail } from "../mail";
+import { queueEmails } from "../email/outbox";
+import { meetingCancelledEmail, meetingInviteEmail } from "../mail";
 import { newMeetingCode } from "./code";
 import { describeWhen } from "./format";
 import { buildIcs } from "./ics";
@@ -112,15 +113,6 @@ async function linkAccounts(emails: string[]): Promise<Map<string, string>> {
   return new Map(users.map((u) => [normaliseEmail(u.email), u.id]));
 }
 
-/** Email failures are logged, never thrown: the meeting is saved either way. */
-async function deliver(email: Parameters<typeof sendEmail>[0]) {
-  try {
-    await sendEmail(email);
-  } catch (error) {
-    console.error("meeting email could not be sent", error);
-  }
-}
-
 /**
  * Create or update a scheduled meeting, then send calendar invitations: new and existing
  * invitees get the updated invite, removed invitees get a cancellation.
@@ -203,9 +195,10 @@ export async function saveScheduledMeeting(
 
   const when = whenOf(meeting);
   const invite = buildIcs(icsFor(meeting, host, invitees), "REQUEST");
-  for (const to of invitees.filter(reachable)) {
-    await deliver(
-      meetingInviteEmail(to, {
+  await queueEmails(
+    invitees.filter(reachable).map((to) => ({
+      kind: "meeting_invite" as const,
+      email: meetingInviteEmail(to, {
         title: meeting.title,
         host: host.name,
         when,
@@ -213,8 +206,8 @@ export async function saveScheduledMeeting(
         code: meeting.code,
         ics: invite,
       }),
-    );
-  }
+    })),
+  );
   // In-app notice for people with accounts who were newly invited (they also get the email).
   const added = invitees.filter((e) => !before.includes(e));
   const addedIds = added.map((e) => accounts.get(e)).filter((x): x is string => Boolean(x));
@@ -227,11 +220,17 @@ export async function saveScheduledMeeting(
   });
   if (removed.length > 0) {
     const cancel = buildIcs(icsFor(meeting, host, removed), "CANCEL");
-    for (const to of removed) {
-      await deliver(
-        meetingCancelledEmail(to, { title: meeting.title, host: host.name, when, ics: cancel }),
-      );
-    }
+    await queueEmails(
+      removed.map((to) => ({
+        kind: "meeting_cancelled" as const,
+        email: meetingCancelledEmail(to, {
+          title: meeting.title,
+          host: host.name,
+          when,
+          ics: cancel,
+        }),
+      })),
+    );
   }
   return meeting;
 }
@@ -252,11 +251,12 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
     const emails = meeting.invites.map((i) => i.email);
     const when = whenOf(meeting);
     const ics = buildIcs(icsFor(updated, host, emails), "CANCEL");
-    for (const to of emails) {
-      await deliver(
-        meetingCancelledEmail(to, { title: meeting.title, host: host.name, when, ics }),
-      );
-    }
+    await queueEmails(
+      emails.map((to) => ({
+        kind: "meeting_cancelled" as const,
+        email: meetingCancelledEmail(to, { title: meeting.title, host: host.name, when, ics }),
+      })),
+    );
   }
   return true;
 }

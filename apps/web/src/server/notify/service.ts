@@ -2,7 +2,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { accountsEnv, serverEnv } from "@/lib/env";
 import { db } from "../db";
-import { notificationEmail, sendEmail } from "../mail";
+import { queueEmails } from "../email/outbox";
+import { notificationEmail } from "../mail";
 import { NOTIFICATION_TYPES, emailOn, type NotificationType } from "./types";
 import { unsubscribeSignature } from "./unsubscribe";
 
@@ -96,24 +97,20 @@ export async function notify(
   );
   if (emailTo.length === 0) return;
   const link = new URL(n.href, serverEnv().APP_URL).toString();
-  // Emails go out after the response; a failed email never breaks the action that caused it.
-  void Promise.allSettled(
-    emailTo.map((p) =>
-      sendEmail(
-        notificationEmail(p.email, {
-          title,
-          body,
-          link,
-          typeLabel: NOTIFICATION_TYPES[n.type].label,
-          unsubscribe: unsubscribeLink(p.id, n.type),
-          oneClick: unsubscribeLink(p.id, n.type, "/api/unsubscribe"),
-        }),
-      ),
-    ),
-  ).then((results) => {
-    const failed = results.filter((r) => r.status === "rejected").length;
-    if (failed) console.error(`notify: ${failed} of ${results.length} emails failed`);
-  });
+  const kind = n.type === "meeting_reminder" ? "meeting_reminder" : "notification";
+  await queueEmails(
+    emailTo.map((p) => ({
+      kind,
+      email: notificationEmail(p.email, {
+        title,
+        body,
+        link,
+        typeLabel: NOTIFICATION_TYPES[n.type].label,
+        unsubscribe: unsubscribeLink(p.id, n.type),
+        oneClick: unsubscribeLink(p.id, n.type, "/api/unsubscribe"),
+      }),
+    })),
+  );
 }
 
 export async function unreadCount(userId: string): Promise<number> {

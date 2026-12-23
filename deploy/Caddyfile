@@ -1,11 +1,40 @@
 # HTTPS for Connect (Phase 19 prep). Caddy gets and renews certificates by itself.
 # Caddy does not trust X-Forwarded-For sent by browsers, so the app sees the real address.
+{
+	servers {
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+		max_header_size 32KB
+	}
+}
 
 {$APP_DOMAIN} {
 	encode zstd gzip
-	reverse_proxy web:3000
+	header -Server
+
+	# Only the other containers call these, and they do not come through here.
+	@internal path /api/internal/* /api/jobs/*
+	respond @internal 404
+
+	# The app has its own smaller limits. This one stops the rest before it reaches the app.
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy web:3000 {
+		# While the app restarts for an update, wait for it instead of showing an error.
+		lb_try_duration 20s
+		lb_try_interval 500ms
+	}
 }
 
 {$COLLAB_DOMAIN} {
-	reverse_proxy collab:1234
+	header -Server
+	@internal path /internal/*
+	respond @internal 404
+	reverse_proxy collab:1234 {
+		lb_try_duration 20s
+		lb_try_interval 500ms
+	}
 }

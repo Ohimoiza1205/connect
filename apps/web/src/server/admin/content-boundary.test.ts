@@ -65,6 +65,10 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   // Phase 17: job runs and alerts hold counts and rule messages only.
   JobRun: "metadata",
   OpsAlert: "metadata",
+  // D-048: an error's place and class. The email outbox holds sealed messages, so only
+  // src/server/email may read it; Admin gets counts from there.
+  ErrorCount: "metadata",
+  EmailJob: "content",
 };
 
 /**
@@ -73,6 +77,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
  */
 const AGGREGATES = new Set(["count", "aggregate", "groupBy"]);
 const OPS_EXCEPTIONS: Record<string, string> = {
+  "errors.ts: errorCount.upsert": "writes the error counts",
   // Live meetings: id, code, kind, host and whether recording, selected explicitly; no title.
   "operations.ts: meeting.findMany": "live meeting list selects ids and flags only",
   // Emergency end loads the meeting to run the host's own "end".
