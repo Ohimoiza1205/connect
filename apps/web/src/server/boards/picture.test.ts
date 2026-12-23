@@ -79,3 +79,16 @@ test("a cropped photo shows only the part that was kept", () => {
   );
   expect(svg).toContain('<image width="400" height="300"');
 });
+
+test("on a wide board the small picture shows what was drawn last", () => {
+  const far = { ...box, type: "rectangle", x: 9000, y: 40 };
+  const elements = [{ ...box, type: "rectangle" }, far, { ...far, x: 9200 }];
+  const [x, , width] = /viewBox="([^"]+)"/
+    .exec(boardPicture(elements)!)![1]!
+    .split(" ")
+    .map(Number);
+  expect(width).toBeLessThan(1700);
+  expect(x).toBeGreaterThan(8000);
+  const whole = /viewBox="([^"]+)"/.exec(boardPicture(elements, {}, true)!)![1]!.split(" ");
+  expect(Number(whole[2])).toBeGreaterThan(9000);
+});

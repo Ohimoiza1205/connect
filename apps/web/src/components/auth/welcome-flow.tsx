@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { startTransition, useEffect, useRef, useState } from "react";
 import { completeOnboarding } from "@/app/(auth)/welcome/actions";
-import { LogoLoader } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { takeGuestName } from "@/lib/guest-name";
 import { GuardianForm } from "./guardian-form";
@@ -36,7 +35,7 @@ export function WelcomeFlow({ defaultName, next }: { defaultName: string; next: 
   }, []);
   const [month, setMonth] = useState("");
   const [year, setYear] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ at: "name" | "born" | ""; text: string } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: 110 }, (_, i) => String(thisYear - i));
@@ -44,8 +43,18 @@ export function WelcomeFlow({ defaultName, next }: { defaultName: string; next: 
   useEffect(() => heading.current?.focus(), [step]);
 
   async function submit() {
-    if (!name.trim()) return setError("Please enter your name.");
-    if (!month || !year) return setError("Please choose the month and year you were born.");
+    // To the field that needs something, with the words beside it.
+    const missing = (at: "name" | "born", id: string, text: string) => {
+      setError({ at, text });
+      document.getElementById(id)?.focus();
+    };
+    if (!name.trim()) return missing("name", "name", "Please enter your name.");
+    if (!month || !year)
+      return missing(
+        "born",
+        month ? "born-year" : "born-month",
+        "Please choose the month and year you were born.",
+      );
     setStep("saving");
     setError(null);
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -54,13 +63,13 @@ export function WelcomeFlow({ defaultName, next }: { defaultName: string; next: 
     if (!result) return;
     if (!result.ok) {
       setStep("about");
-      setError(result.error);
+      setError({ at: "", text: result.error });
       return;
     }
     if (result.next === "home") {
       setStep("setting_up");
       // A full page load on purpose: the server reads the new session cookie and redirects.
-      setTimeout(() => window.location.assign(next), 700);
+      setTimeout(() => window.location.assign(next), 200);
     } else {
       setStep(result.next);
     }
@@ -69,10 +78,9 @@ export function WelcomeFlow({ defaultName, next }: { defaultName: string; next: 
   if (step === "saving" || step === "setting_up") {
     return (
       <div className="connect-step flex min-h-64 items-center">
-        <LogoLoader
-          label={step === "saving" ? "Saving" : "Setting up your space"}
-          className="items-start"
-        />
+        <p role="status" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
+          {step === "saving" ? "Saving" : "Setting up your space"}
+        </p>
       </div>
     );
   }
@@ -108,15 +116,26 @@ export function WelcomeFlow({ defaultName, next }: { defaultName: string; next: 
           required
           maxLength={80}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (error?.at === "name") setError(null);
+          }}
           placeholder="First and last name"
+          aria-invalid={error?.at === "name" || undefined}
+          aria-describedby="name-error"
         />
+        <p id="name-error" role="alert" className="text-danger empty:hidden">
+          {error?.at === "name" ? error.text : null}
+        </p>
       </Field>
       <fieldset className="space-y-1.5">
         <legend className="mb-1.5 text-sm font-medium">Date of birth</legend>
         <div className="grid grid-cols-2 gap-2">
           <Select
+            id="born-month"
             aria-label="Month"
+            aria-invalid={(error?.at === "born" && !month) || undefined}
+            aria-describedby="born-error"
             required
             value={month}
             onChange={(e) => setMonth(e.target.value)}
@@ -128,7 +147,15 @@ export function WelcomeFlow({ defaultName, next }: { defaultName: string; next: 
               </option>
             ))}
           </Select>
-          <Select aria-label="Year" required value={year} onChange={(e) => setYear(e.target.value)}>
+          <Select
+            id="born-year"
+            aria-label="Year"
+            aria-invalid={(error?.at === "born" && !year) || undefined}
+            aria-describedby="born-error"
+            required
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+          >
             <option value="">Year</option>
             {years.map((y) => (
               <option key={y} value={y}>
@@ -137,10 +164,13 @@ export function WelcomeFlow({ defaultName, next }: { defaultName: string; next: 
             ))}
           </Select>
         </div>
+        <p id="born-error" role="alert" className="text-danger empty:hidden">
+          {error?.at === "born" ? error.text : null}
+        </p>
         <p className="text-sm text-muted">Connect is for people 12 and older.</p>
       </fieldset>
       <p role="alert" className="text-danger empty:hidden">
-        {error}
+        {error?.at === "" ? error.text : null}
       </p>
       <Button type="submit" size="lg" className="w-full">
         Continue

@@ -82,7 +82,7 @@ export default async function EditMeetingPage({
         </nav>
       ) : null}
       {one ? (
-        <OneDateForm id={m.id} dates={dates} />
+        <OneDateForm id={m.id} dates={dates} timeZone={m.timeZone} />
       ) : (
         <MeetingForm
           people={people}

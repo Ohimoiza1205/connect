@@ -108,6 +108,26 @@ function photo(data: string, w: number, h: number, crop: DrawnElement["crop"]): 
   );
 }
 
+/** The latest things on a board that fit in one look together, or everything when it all does. */
+function newestPart(all: [number, number, number, number][]) {
+  const [w, h] = [1500, 1125];
+  let box = all.at(-1)!;
+  let from = all.length;
+  while (from > 0) {
+    const b = all[from - 1]!;
+    const next: typeof box = [
+      Math.min(box[0], b[0]),
+      Math.min(box[1], b[1]),
+      Math.max(box[2], b[2]),
+      Math.max(box[3], b[3]),
+    ];
+    if (from < all.length && (next[2] - next[0] > w || next[3] - next[1] > h)) break;
+    box = next;
+    from--;
+  }
+  return all.slice(from);
+}
+
 export function boardPicture(
   elements: readonly DrawnElement[],
   files: Record<string, { dataURL?: string }> = {},
@@ -116,7 +136,10 @@ export function boardPicture(
 ): string | null {
   const drawn = elements.filter((e) => !e.isDeleted).slice(full ? 0 : -MAX_ELEMENTS);
   if (drawn.length === 0) return null;
-  const all = drawn.map(boundsOf);
+  const every = drawn.map(boundsOf);
+  // On a board that has grown wide, everything at once would be specks: a small picture shows
+  // the part that was drawn last.
+  const all = full ? every : newestPart(every);
   let [x0, y0] = [least(all.map((b) => b[0])), least(all.map((b) => b[1]))];
   const [x1, y1] = [most(all.map((b) => b[2])), most(all.map((b) => b[3]))];
   if (![x0, y0, x1, y1].every(Number.isFinite)) return null;
