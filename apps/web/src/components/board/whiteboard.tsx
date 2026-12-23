@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { setOwnAssetPath } from "./asset-path";
-import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
+import { SignedOut, type SyncStatus, type Ticket, type WhiteboardHandle } from "./types";
 
 const Canvas = dynamic(
   () => {
@@ -15,10 +15,14 @@ const Canvas = dynamic(
   },
 );
 
-function Loading({ again = false }: { again?: boolean }) {
+function Loading({ again = false }: { again?: false | "offline" | "signed_out" }) {
   return (
     <div className="grid h-full place-items-center text-sm text-text-2" role="status">
-      {again ? "No connection. Trying again…" : "Opening the board…"}
+      {again === "signed_out"
+        ? "You are signed out. Sign in again in another tab, and the board opens here."
+        : again
+          ? "No connection. Trying again…"
+          : "Opening the board…"}
     </div>
   );
 }
@@ -31,6 +35,8 @@ export async function fetchTicket(endpoint: string, boardId?: string): Promise<T
   });
   // The server is restarting or overloaded: ask again, like after a lost connection.
   if (res.status >= 500 || res.status === 429) throw new Error("unavailable");
+  // The board stays open: signing in again in another tab is enough.
+  if (res.status === 401) throw new SignedOut();
   if (!res.ok) return { kind: "gone" };
   const body = (await res.json()) as
     | (Omit<Extract<Ticket, { kind: "ok" }>, "boardId"> & { boardId?: string })
@@ -59,7 +65,7 @@ export function Whiteboard(props: WhiteboardProps) {
   const { ticketEndpoint, boardId, onTicket } = props;
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [generation, setGeneration] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<false | "offline" | "signed_out">(false);
 
   const getTicket = useCallback(
     () => fetchTicket(ticketEndpoint, boardId),
@@ -77,10 +83,10 @@ export function Whiteboard(props: WhiteboardProps) {
           setTicket(t);
           onTicket?.(t);
         },
-        () => {
+        (e: unknown) => {
           // No answer is not a refusal: the connection comes back, and so does the board.
           if (!live) return;
-          setFailed(true);
+          setFailed(e instanceof SignedOut ? "signed_out" : "offline");
           timer = setTimeout(ask, 2500);
         },
       );

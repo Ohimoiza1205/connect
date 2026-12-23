@@ -10,7 +10,6 @@ import {
   type Participant,
 } from "livekit-client";
 import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
-import { dismissTip } from "@/server/actions/meetings";
 import { AlonePanel } from "./alone-panel";
 import { Calling, type Other } from "./calling";
 import { ChatPanel, type ChatLine } from "./chat-panel";
@@ -554,9 +553,15 @@ export function InCall(props: {
     const handDown = () => {
       if (inBreakout && handRef.current) void roomHand({ up: false });
     };
+    // The recording is only in this page until it is stopped, so closing the page asks first.
+    const onLeaving = (e: BeforeUnloadEvent) => {
+      if (recorderRef.current) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onLeaving);
     window.addEventListener("pagehide", onHide);
     return () => {
       alive = false;
+      window.removeEventListener("beforeunload", onLeaving);
       window.removeEventListener("pagehide", onHide);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onOnline);
@@ -694,16 +699,30 @@ export function InCall(props: {
         null)
       : null;
 
-  async function post(path: "lobby" | "moderate" | "breakouts", body: object) {
-    await fetch(`/api/meetings/${props.code}/${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+  /** False when it was not done. The person is told, and what the screen showed goes back. */
+  async function post(path: "lobby" | "moderate" | "breakouts", body: object): Promise<boolean> {
+    const send = () =>
+      fetch(`/api/meetings/${props.code}/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }).catch(() => null);
+    let res = await send();
+    if (!res || res.status >= 502) {
+      // A moment without connection, or Connect restarting.
+      await new Promise((again) => setTimeout(again, 1500));
+      res = await send();
+    }
+    if (res?.ok) return true;
+    setNotice("That did not work. Check your connection and try again.");
+    return false;
   }
   async function decide(attendeeId: string, admit: boolean) {
+    const before = waiting;
     setWaiting((w) => (attendeeId === "all" ? [] : w.filter((x) => x.id !== attendeeId)));
-    await post("lobby", { attendeeId, admit });
+    if (!(await post("lobby", { attendeeId, admit }))) {
+      setWaiting((w) => [...before.filter((b) => !w.some((x) => x.id === b.id)), ...w]);
+    }
   }
   async function toggleHand() {
     const up = !hands.has(local.identity);
@@ -1290,7 +1309,7 @@ export function InCall(props: {
                 code={props.code}
                 myRoom={breakout.room}
                 onAction={async (body) => {
-                  await post("breakouts", body);
+                  if (!(await post("breakouts", body))) return;
                   const { action } = body as { action?: string };
                   if (action === "open") setRoomsOpen(true);
                   else if (action === "close") setRoomsOpen(false);
@@ -1326,6 +1345,7 @@ export function InCall(props: {
                 perms={perms}
                 onDecide={decide}
                 onModerate={async (body) => {
+                  const before = { locked, perms };
                   if (body.action === "lock" || body.action === "unlock")
                     setLocked(body.action === "lock");
                   // Show the new setting at once; the server confirms it to everyone.
@@ -1333,7 +1353,10 @@ export function InCall(props: {
                   if (key === "share") setPerms((p) => ({ ...p, share: value as "host" }));
                   else if ((key === "chat" || key === "unmute" || key === "camera") && value)
                     setPerms((p) => ({ ...p, [key]: value === "on" }));
-                  await post("moderate", body);
+                  if (!(await post("moderate", body))) {
+                    setLocked(before.locked);
+                    setPerms(before.perms);
+                  }
                   refresh();
                 }}
               />
@@ -1391,13 +1414,19 @@ export function InCall(props: {
           </p>
           <p className="mt-1 text-sm text-[#dadce0]">{props.tip.body}</p>
           <form
-            action={async (formData) => {
+            onSubmit={(e) => {
+              e.preventDefault();
+              const never = new FormData(e.currentTarget).get("never") === "on";
               setShowTip(false);
-              await dismissTip(formData);
+              // Not a server action: its answer can load the page again, which ends the call.
+              void fetch("/api/me/tips", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ tipId: props.tip?.id, never }),
+              }).catch(() => undefined);
             }}
             className="mt-3 flex items-center gap-3"
           >
-            <input type="hidden" name="tipId" value={props.tip.id} />
             <label className="mr-auto flex items-center gap-2 text-sm text-[#bdc1c6]">
               <input type="checkbox" name="never" className="size-4" />
               Don&apos;t show tips again

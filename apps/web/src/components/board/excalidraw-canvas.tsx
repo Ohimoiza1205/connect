@@ -4,6 +4,7 @@
  * D-029). Loaded only on board pages and when a board is opened in a call, because Excalidraw is
  * large. Fonts load from our own site (/vendor/excalidraw), never a CDN.
  */
+import { SignedOut } from "./types";
 import { CaptureUpdateAction, Excalidraw, MainMenu } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawImperativeAPI, BinaryFileData } from "@excalidraw/excalidraw/types";
@@ -53,19 +54,36 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     let status: WebSocketStatus = WebSocketStatus.Connecting;
     let synced = false;
     let fitted = false;
+    let closed = false;
+    let signedOut = false;
+    /** Drawn since everything was last known to be saved. */
+    let unsent = false;
+    /** Counts the times a ticket was needed again, so that only the newest one is used. */
+    let asking = 0;
     const report = () => {
       const s: SyncStatus =
-        status === WebSocketStatus.Disconnected
-          ? "offline"
-          : !synced
-            ? "connecting"
-            : readOnly
-              ? "view_only"
-              : unsynced > 0
-                ? "saving"
-                : "saved";
+        signedOut && !synced
+          ? "signed_out"
+          : status === WebSocketStatus.Disconnected || (!synced && fitted)
+            ? "offline"
+            : !synced
+              ? "connecting"
+              : readOnly
+                ? "view_only"
+                : unsynced > 0
+                  ? "saving"
+                  : "saved";
+      if (s === "saved") unsent = false;
       latest.current.onStatus(s);
     };
+    doc.on("update", (_: Uint8Array, __: unknown, ___: Y.Doc, tr: Y.Transaction) => {
+      if (tr.local) unsent = true;
+    });
+    // What is not saved yet exists only in this page.
+    const onLeaving = (e: BeforeUnloadEvent) => {
+      if (unsent && !readOnly) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onLeaving);
 
     const provider = new HocuspocusProvider({
       url: firstTicket.url,
@@ -76,8 +94,24 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           first = false;
           return firstTicket.token;
         }
-        const t = await latest.current.getTicket().catch(() => null);
-        if (!t || t.kind !== "ok" || t.readOnly !== readOnly) {
+        // No answer is not a refusal: the app may be restarting. Opening the board anew would throw
+        // away what was drawn meanwhile, so ask until there is one.
+        const mine = ++asking;
+        const ask = () =>
+          latest.current.getTicket().catch((e: unknown) => {
+            signedOut = e instanceof SignedOut;
+            report();
+            return null;
+          });
+        let t = await ask();
+        while (!t && !closed && mine === asking) {
+          await new Promise((again) => setTimeout(again, 1500));
+          if (!closed && mine === asking) t = await ask();
+        }
+        // The connection was lost meanwhile and another one asks for itself, or the board is closed.
+        if (!t || closed || mine !== asking) return new Promise<string>(() => undefined);
+        signedOut = false;
+        if (t.kind !== "ok" || t.readOnly !== readOnly) {
           latest.current.onAccessChanged();
           return "";
         }
@@ -158,6 +192,8 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     });
 
     return () => {
+      closed = true;
+      window.removeEventListener("beforeunload", onLeaving);
       clearTimeout(follow);
       yElements.unobserveDeep(onRemote);
       box.removeEventListener("pointerdown", takeOver, true);

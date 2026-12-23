@@ -1,12 +1,12 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { useQuietRefresh } from "@/lib/unfinished";
 
 const QUIET_MS = 10 * 60_000;
 
 /** Keeps a page current while someone looks at it, and at once when they come back to the tab. */
 export function LiveRefresh({ seconds }: { seconds: number }) {
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   useEffect(() => {
     let last = Date.now();
     let used = Date.now();
@@ -16,7 +16,7 @@ export function LiveRefresh({ seconds }: { seconds: number }) {
       if (document.visibilityState !== "visible" || Date.now() - last < seconds * 1000 - 500)
         return;
       last = Date.now();
-      router.refresh();
+      refresh();
     };
     const timer = setInterval(look, seconds * 1000);
     const back = () => {
@@ -29,6 +29,6 @@ export function LiveRefresh({ seconds }: { seconds: number }) {
       clearInterval(timer);
       events.forEach((e) => document.removeEventListener(e, back));
     };
-  }, [router, seconds]);
+  }, [refresh, seconds]);
   return null;
 }

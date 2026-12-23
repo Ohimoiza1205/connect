@@ -388,3 +388,11 @@ The owner chose to see a hosting plan before anything goes live.
 - Help: calls, missed calls, codes that never come, text size. Answers with an `id` can be linked to.
 - `/check` tried in Firefox: silence is only judged when the browser could measure it.
 - No migration, no new dependency.
+
+## 2026-12-23: Updates that people do not notice, round 9 (D-060)
+
+- `deploy/update.sh` (put out, go back, change settings), `scripts/keep-static.mjs`, required `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, Caddy settings in `deploy/caddy/`.
+- Whiteboards keep what was drawn while there was no connection, also when the app is back later than the whiteboard server.
+- Closing a tip in a call goes through `/api/me/tips`. Leaving the page while recording asks first.
+- Rules for migrations, checked by `src/lib/migrations.test.ts`. No migration.
+- Tests: `e2e/update.spec.ts`, `src/lib/keep-static.test.ts`.

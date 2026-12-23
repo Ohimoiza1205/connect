@@ -94,6 +94,8 @@ Open the printed link, scan the QR code with an authenticator app (Google Authen
 
 After pulling changes that add a migration, run `npm run db:migrate -w @connect/web` again.
 
+**Writing a migration:** put `BEGIN;` on the first line and `COMMIT;` on the last, because Prisma otherwise leaves the first half behind when the second fails. And only add. The version before still runs on the new database for a moment, and is what the server goes back to when an update fails. To remove or rename something, first put out a version that does not use it, then remove it in a later one. A new required column needs a default. A unit test checks both (D-060).
+
 ## Everyday commands (run from the repo folder)
 
 | Command | What it does |

@@ -230,3 +230,32 @@ test("the host opens the meeting whiteboard for everyone and can stop others dra
   await hostCtx.close();
   await guestCtx.close();
 });
+
+test("signed out while drawing: the board says so, and sends the drawing after signing in again", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name === "phone", "it does not depend on the screen");
+  const { ctx, page } = await person(browser, "sam", "Sam Signedout");
+  const lines: { close: () => Promise<void> }[] = [];
+  await page.routeWebSocket(/:1234/, (ws) => {
+    ws.connectToServer();
+    lines.push(ws);
+  });
+  await page.goto("/boards");
+  await page.getByRole("button", { name: "New whiteboard" }).click();
+  await drawRectangle(page, 300, 150);
+  await expect(page.getByText("All changes saved")).toBeVisible();
+
+  const cookies = await ctx.cookies();
+  await ctx.clearCookies();
+  await lines.at(-1)!.close();
+  await expect(page.getByText(/^Signed out\. Sign in again/)).toBeVisible({ timeout: 20_000 });
+  await drawRectangle(page, 300, 300);
+  await expect.poll(() => count(page)).toBe("2");
+
+  await ctx.addCookies(cookies);
+  await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 20_000 });
+  const again = await ctx.newPage();
+  await again.goto(page.url());
+  await expect(canvas(again)).toHaveAttribute("data-elements", "2");
+});

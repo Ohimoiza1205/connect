@@ -75,6 +75,7 @@ export function PostForm({ action, unsentKey }: { action: Action; unsentKey: str
         Share something with your class
       </label>
       <textarea
+        data-kept
         id="post-body"
         name="body"
         rows={open ? 3 : 1}

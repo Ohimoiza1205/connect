@@ -59,6 +59,7 @@ export function AnswerForm({
             </span>
           </div>
           <textarea
+            data-kept
             id="work-text"
             name="text"
             rows={6}
