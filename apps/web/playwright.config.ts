@@ -12,7 +12,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
-    trace: "retain-on-failure",
+    // Recording every test costs about a third of the time, so CI records the retry of a failure.
+    trace: process.env.CI ? "on-first-retry" : "retain-on-failure",
     // Fake camera and microphone, so calls can be tested without devices (Phase 08).
     launchOptions: {
       executablePath,

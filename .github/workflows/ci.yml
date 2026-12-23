@@ -14,9 +14,15 @@ concurrency:
 
 jobs:
   checks:
-    name: Lint, types, unit tests, build, end-to-end
+    # The browser tests take longer than one job may, so each part runs half of them.
+    # Everything that needs doing once is done in part 1.
+    name: Lint, types, unit tests, build, end-to-end (part ${{ matrix.part }} of 2)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     services:
       postgres:
         image: postgres:17-alpine
@@ -61,15 +67,19 @@ jobs:
           echo "JOBS_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
 
       - name: Check formatting
+        if: matrix.part == 1
         run: npm run format:check
 
       - name: Lint
+        if: matrix.part == 1
         run: npm run lint
 
       - name: Type check
+        if: matrix.part == 1
         run: npm run typecheck
 
       - name: Unit tests
+        if: matrix.part == 1
         run: npm test
 
       - name: Apply database migrations
@@ -86,13 +96,13 @@ jobs:
         working-directory: apps/web
 
       - name: End-to-end and accessibility tests
-        run: npm run test:e2e
+        run: npm run test:e2e -w @connect/web -- --shard=${{ matrix.part }}/2
 
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: apps/web/playwright-report
           retention-days: 7
 
