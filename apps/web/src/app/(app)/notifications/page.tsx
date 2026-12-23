@@ -20,6 +20,7 @@ const ICON: Record<NotificationType, AppIconName> = {
   class_live: "meetings",
   class_post: "classes",
   class_request: "person",
+  class_place: "classes",
   assignment_new: "work",
   deadline_reminder: "calendar",
   work_returned: "check",

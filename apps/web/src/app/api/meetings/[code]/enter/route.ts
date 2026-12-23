@@ -36,8 +36,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     jar.set(guestCookieName(meeting.id), newGuestKey, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      path: "/api/meetings",
+      // "lax": also when the link is opened again from an email or a chat.
+      sameSite: "lax",
+      // The page of the link reads it too: a guest who reloads is still in the meeting.
+      path: "/",
       maxAge: 12 * 3600,
     });
   }

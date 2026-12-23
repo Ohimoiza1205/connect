@@ -104,5 +104,6 @@ export function csvCell(value: string | number | null): string {
 }
 
 export function csv(rows: (string | number | null)[][]): string {
-  return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  // The mark at the start tells Excel that names are UTF-8, or "Ünal" turns into other letters.
+  return "\ufeff" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

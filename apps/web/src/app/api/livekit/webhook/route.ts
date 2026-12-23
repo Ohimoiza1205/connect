@@ -3,6 +3,8 @@ import { mediaEnv } from "@/lib/env";
 import { readBytes } from "@/server/body";
 import { json } from "@/server/calls/http";
 import { reconcileRoom } from "@/server/calls/live";
+import { meetingIdOfRoom } from "@/server/calls/rules";
+import { sawLive } from "@/server/calls/session";
 import { errorText, log } from "@/server/ops/log";
 
 /**
@@ -31,6 +33,9 @@ export async function POST(req: Request) {
       // Answer 200 anyway: the jobs tick checks again within a minute.
       log("warn", "livekit_webhook_failed", { error: errorText(error) });
     }
+  }
+  if (event.event === "participant_left" && event.room?.name) {
+    await sawLive(meetingIdOfRoom(event.room.name)).catch(() => undefined);
   }
   return json({ ok: true });
 }

@@ -31,7 +31,16 @@ export async function searchFor(
         title: has,
         kind: { in: ["scheduled", "instant"] },
         status: { not: "cancelled" },
-        attendees: { none: { userId: me.id, state: { in: ["removed", "denied"] } } },
+        // The same people as isKeptOut.
+        attendees: {
+          none: {
+            userId: me.id,
+            OR: [
+              { state: { in: ["removed", "denied"] } },
+              { askFirst: true, state: { not: "admitted" } },
+            ],
+          },
+        },
         OR: [
           { hostId: me.id },
           {

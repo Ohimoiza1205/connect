@@ -25,6 +25,7 @@ import {
   type CallRole,
   type PublicPermissions,
 } from "./rules";
+import { closeSession, sawLive, startSessionIfOver } from "./session";
 import { MAX_WAITING, enterStep, type AttendeeState, type EnterResult } from "./steps";
 
 export type Viewer = { id: string; name: string; email: string } | null;
@@ -95,6 +96,58 @@ export function routeFor(m: MeetingWithInvites, viewer: Viewer, passCookie?: str
   });
 }
 
+/** This browser's or account's place in the meeting, whatever its state. */
+function placeOf(meetingId: string, viewer: Viewer, guestKey?: string) {
+  if (viewer) {
+    return db().meetingAttendee.findUnique({
+      where: { meetingId_userId: { meetingId, userId: viewer.id } },
+    });
+  }
+  if (!guestKey) return null;
+  return db().meetingAttendee.findFirst({ where: { meetingId, keyHash: sha256(guestKey) } });
+}
+
+/**
+ * The join rules, for someone who may already be in this session. A lock keeps new people out, not
+ * someone the host let in. A passcode or guest setting that changed during the call, and the
+ * owner's brake on guests, do not stop a person who is in the call at this moment: they come
+ * through here again each time they change rooms.
+ */
+export async function routeNow(
+  m: MeetingWithInvites,
+  viewer: Viewer,
+  passCookie: string | undefined,
+  place: { id: string; state: string } | null,
+): Promise<JoinRoute> {
+  const route = routeFor(m, viewer, passCookie);
+  if (place?.state !== "admitted") return route;
+  if (route !== "locked" && route !== "sign_in" && route !== "passcode") return route;
+  const again = routeFor({ ...m, locked: false }, viewer, passCookie);
+  if (again !== "sign_in" && again !== "passcode") return again;
+  if (!(await isConnected(m, place.id))) return again;
+  return routeFor(
+    { ...m, locked: false, allowGuests: true, passcodeHash: null },
+    viewer,
+    passCookie,
+  );
+}
+
+/** For the page of a meeting link: the same answer that entering would give (guests included). */
+export async function routeForPage(
+  m: MeetingWithInvites,
+  viewer: Viewer,
+  passCookie: string | undefined,
+  guestKey: string | undefined,
+): Promise<{ meeting: MeetingWithInvites; route: JoinRoute }> {
+  const current = (await startSessionIfOver(m)) ? ((await meetingByCode(m.code)) ?? m) : m;
+  const place = await placeOf(m.id, viewer, guestKey);
+  const route = await routeNow(current, viewer, passCookie, place);
+  return {
+    meeting: current,
+    route: route === "join" && place?.askFirst && viewer?.id !== m.hostId ? "lobby" : route,
+  };
+}
+
 export type EnterResponse =
   | (EnterResult & { kind: "refused" })
   /** hostHere: someone who can open the door is in the call and sees the request now. */
@@ -128,31 +181,24 @@ export async function enterMeeting(opts: {
   guestName: string | null;
   passCookie: string | undefined;
 }): Promise<{ response: EnterResponse; newGuestKey?: string }> {
-  const { meeting: m, viewer } = opts;
+  const { viewer } = opts;
   const prisma = db();
-  let route = routeFor(m, viewer, opts.passCookie);
+  const m = (await startSessionIfOver(opts.meeting))
+    ? ((await meetingByCode(opts.meeting.code)) ?? opts.meeting)
+    : opts.meeting;
   const isHost = viewer?.id === m.hostId;
-  const existing = viewer
-    ? await prisma.meetingAttendee.findUnique({
-        where: { meetingId_userId: { meetingId: m.id, userId: viewer.id } },
-      })
-    : opts.guestKey
-      ? await prisma.meetingAttendee.findFirst({
-          where: { meetingId: m.id, keyHash: sha256(opts.guestKey) },
-        })
-      : null;
-
-  // The brake keeps guests out. Only one who is in the call at this moment may change rooms.
-  if (
-    m.guestsPaused &&
-    !viewer &&
-    existing?.state === "admitted" &&
-    (await isConnected(m, existing.id))
-  ) {
-    route = routeFor({ ...m, allowGuests: true }, viewer, opts.passCookie);
-  }
-
-  const step = enterStep(route, (existing?.state as AttendeeState | undefined) ?? null);
+  const existing = await placeOf(m.id, viewer, opts.guestKey);
+  const route = await routeNow(m, viewer, opts.passCookie, existing);
+  const step = enterStep(
+    route,
+    (existing?.state as AttendeeState | undefined) ?? null,
+    existing
+      ? {
+          sinceMs: Date.now() - existing.updatedAt.getTime(),
+          askFirst: existing.askFirst && !isHost,
+        }
+      : {},
+  );
   if (step.kind === "refused") {
     const paused = m.guestsPaused && step.reason === "sign_in";
     return { response: paused ? { kind: "refused", reason: "guests_paused" } : step };
@@ -200,7 +246,7 @@ export async function enterMeeting(opts: {
       state: wanted,
       ...(viewer ? { displayName: viewer.name } : {}),
       // A new session starts with the ordinary role: co-hosts are chosen each time.
-      ...(attendee.state === "ended" ? { role: "participant" } : {}),
+      ...(attendee.state === "ended" || attendee.state === "ask" ? { role: "participant" } : {}),
     };
     const moved = await prisma.meetingAttendee.updateMany({
       where: { id: attendee.id, state: attendee.state },
@@ -233,6 +279,7 @@ export async function enterMeeting(opts: {
       return { response: { kind: "waiting", hostHere: true } };
     }
   }
+  await sawLive(m.id);
   // Coming back to a link that never ended: "last used" moves on, for what is kept and shown.
   if (existing && Date.now() - existing.updatedAt.getTime() > 10 * 60_000) {
     await prisma.meetingAttendee.updateMany({
@@ -314,7 +361,7 @@ export async function lobbyList(meetingId: string) {
 export async function decideLobby(meetingId: string, attendeeId: string | "all", admit: boolean) {
   await db().meetingAttendee.updateMany({
     where: { meetingId, state: "waiting", ...(attendeeId === "all" ? {} : { id: attendeeId }) },
-    data: { state: admit ? "admitted" : "denied" },
+    data: admit ? { state: "admitted", askFirst: false } : { state: "denied" },
   });
 }
 
@@ -417,44 +464,16 @@ export async function endMeeting(meeting: Meeting) {
   const prisma = db();
   // Everyone leaves every room. Instant meetings and direct calls end for good; scheduled
   // ones can start again next time.
-  // People with an account keep a record that they were there; everyone else is forgotten.
-  const earlier = await prisma.meetingVisit.findMany({
-    where: { meetingId: meeting.id },
-    distinct: ["userId"],
-    select: { userId: true },
-  });
-  await prisma.$transaction([
-    prisma.meetingAttendee.updateMany({
-      where: { meetingId: meeting.id, state: "admitted", userId: { not: null } },
-      data: { state: "ended", breakout: null, talkAllowed: false },
-    }),
-    // Someone waiting to come back in keeps the days they were here before.
-    prisma.meetingAttendee.updateMany({
-      where: {
-        meetingId: meeting.id,
-        state: "waiting",
-        userId: { in: earlier.map((v) => v.userId) },
+  await prisma.$transaction(async (tx) => {
+    await closeSession(tx, meeting.id, new Date());
+    // The next person to come in opens a new session.
+    await tx.meeting.update({
+      where: { id: meeting.id },
+      data: {
+        seenLiveAt: new Date(),
+        ...(meeting.kind === "instant" || meeting.kind === "call" ? { status: "ended" } : {}),
       },
-      data: { state: "ended", breakout: null, talkAllowed: false },
-    }),
-    prisma.meetingAttendee.deleteMany({
-      where: { meetingId: meeting.id, state: { in: ["waiting", "admitted"] } },
-    }),
-  ]);
-  await prisma.meetingRecording.updateMany({
-    where: { meetingId: meeting.id, endedAt: null },
-    data: { endedAt: new Date() },
-  });
-  await prisma.meeting.update({
-    where: { id: meeting.id },
-    data: {
-      locked: false,
-      breakoutCount: 0,
-      breakoutEndsAt: null,
-      recordingSince: null,
-      recordingBy: null,
-      ...(meeting.kind === "instant" || meeting.kind === "call" ? { status: "ended" } : {}),
-    },
+    });
   });
   // After the database says it is over, so nobody can slip back in between.
   await closeMeeting(meeting);
@@ -550,15 +569,6 @@ export async function admittedAttendee(
   viewer: Viewer,
   guestKey?: string,
 ) {
-  const prisma = db();
-  const a = viewer
-    ? await prisma.meetingAttendee.findUnique({
-        where: { meetingId_userId: { meetingId: meeting.id, userId: viewer.id } },
-      })
-    : guestKey
-      ? await prisma.meetingAttendee.findFirst({
-          where: { meetingId: meeting.id, keyHash: sha256(guestKey) },
-        })
-      : null;
+  const a = await placeOf(meeting.id, viewer, guestKey);
   return a && a.state === "admitted" ? { ...a, role: effectiveRole(meeting, a) } : null;
 }

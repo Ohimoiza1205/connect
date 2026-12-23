@@ -245,6 +245,13 @@ export async function transferAction(
   const ok = await transferOwnership(classroom, to);
   if (!ok) return { error: "Choose a co-teacher to hand the class to." };
   await audit("class_ownership_transferred", { actorId: user.id, targetId: classId });
+  await notify([to], {
+    type: "class_place",
+    title: `${user.name} handed ${classroom.name} to you`,
+    body: "You are the owner of this class now.",
+    href: `/classes/${classId}`,
+    actorId: user.id,
+  });
   refresh(classId);
   redirect(`/classes/${classId}`);
 }

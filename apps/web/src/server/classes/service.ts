@@ -4,6 +4,7 @@ import type { Classroom, ClassMember, Prisma } from "@/generated/prisma/client";
 import { serverEnv } from "@/lib/env";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { db } from "../db";
+import { notify } from "../notify/service";
 import { liveClassesFor } from "./live";
 import { queueEmails } from "../email/outbox";
 import { classInviteEmail } from "../mail";
@@ -378,14 +379,20 @@ export async function people(classId: string) {
 
 export async function approveMember(classId: string, userId: string, approve: boolean) {
   const prisma = db();
-  if (approve) {
-    await prisma.classMember.updateMany({
-      where: { classId, userId, state: "pending" },
-      data: { state: "active" },
-    });
-  } else {
-    await prisma.classMember.deleteMany({ where: { classId, userId, state: "pending" } });
-  }
+  const where = { classId, userId, state: "pending" };
+  const answered = approve
+    ? await prisma.classMember.updateMany({ where, data: { state: "active" } })
+    : await prisma.classMember.deleteMany({ where });
+  // Pressed twice, or by two teachers: the student hears it once.
+  if (answered.count === 0) return;
+  const c = await prisma.classroom.findUnique({ where: { id: classId }, select: { name: true } });
+  if (!c) return;
+  await notify([userId], {
+    type: "class_place",
+    title: approve ? `You are now in ${c.name}` : `You were not added to ${c.name}`,
+    body: approve ? undefined : "If you think this is a mistake, ask your teacher.",
+    href: approve ? `/classes/${classId}` : "/classes",
+  });
 }
 
 /** Remove a member (or let them leave). Their posts stay; they lose access to the class. */

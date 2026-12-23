@@ -237,6 +237,9 @@ test("deleting an account signs out and can be undone by signing in", async ({ p
 
   await context.clearCookies();
   await signIn(page, email);
+  await expect(page).toHaveURL(/\/home$/);
+  // They may come back through a link and never see Home.
+  await page.goto("/messages");
   await expect(page.getByText("Your account is scheduled for deletion")).toBeVisible();
   await page.getByRole("button", { name: "Keep my account" }).click();
   await expect(page.getByText("Your account is scheduled for deletion")).toHaveCount(0);

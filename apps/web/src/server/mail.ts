@@ -229,6 +229,7 @@ export function meetingInviteEmail(
     when: string;
     /** The meeting moved: the time this person was told before. */
     oldWhen?: string | null;
+    passcode: boolean;
     link: string;
     code: string;
     ics: string;
@@ -238,16 +239,24 @@ export function meetingInviteEmail(
     ? `${m.host} moved this meeting to a new time.`
     : `${m.host} invited you to a Connect meeting.`;
   const was = m.oldWhen ? [`It was ${m.oldWhen}`] : [];
+  const ask = m.passcode ? [`You will be asked for a passcode. ${m.host} can give it to you.`] : [];
   return {
     to,
     subject: `${m.oldWhen ? "New time" : "Invitation"}: ${m.title} (${m.when})`,
-    text: `${what}\n\n${[m.title, m.when, ...was].join("\n")}\n\nJoin: ${m.link}\nMeeting code: ${m.code}\n\nIt opens in your browser. No download needed.`,
+    text: [
+      what,
+      [m.title, m.when, ...was].join("\n"),
+      `Join: ${m.link}\nMeeting code: ${m.code}`,
+      ...ask,
+      "It opens in your browser. No download needed.",
+    ].join("\n\n"),
     html: withLink(
       layout([
         what,
         m.title,
         m.when,
         ...was,
+        ...ask,
         `Meeting code: ${m.code}. It opens in your browser, no download needed.`,
       ]),
       m.link,

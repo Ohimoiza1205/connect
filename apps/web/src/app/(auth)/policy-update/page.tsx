@@ -5,6 +5,7 @@ import { SignOutButton } from "@/components/auth/sign-out-button";
 import { StepHeading } from "@/components/auth/parts";
 import { DeleteAccountForm } from "@/components/app/delete-account-form";
 import { Button } from "@/components/ui/button";
+import { safeNext } from "@/lib/safe-next";
 import { getLegalDoc } from "@/content/legal";
 import { acceptUpdatedPolicies } from "@/server/actions/account";
 import { policiesToAccept } from "@/server/consent";
@@ -13,13 +14,15 @@ import { destinationFor, getSession } from "@/server/session";
 export const metadata: Metadata = { title: "We updated our policies" };
 
 /** Shown once after a material policy change, before anything else (PRIV-02, LEG-02). */
-export default async function PolicyUpdatePage() {
+export default async function PolicyUpdatePage({ searchParams }: PageProps<"/policy-update">) {
   const session = await getSession();
   if (!session) redirect("/sign-in");
   const elsewhere = destinationFor(session.user);
   if (elsewhere) redirect(elsewhere);
+  const asked = (await searchParams).next;
+  const next = safeNext(typeof asked === "string" ? asked : null);
   const pending = await policiesToAccept(session.user.id);
-  if (pending.length === 0) redirect("/home");
+  if (pending.length === 0) redirect(next);
   const docs = pending.map((slug) => getLegalDoc(slug)!);
   return (
     <div className="connect-step space-y-6">
@@ -44,7 +47,7 @@ export default async function PolicyUpdatePage() {
           </Link>
         </section>
       ))}
-      <form action={acceptUpdatedPolicies}>
+      <form action={acceptUpdatedPolicies.bind(null, next)}>
         <Button type="submit" className="w-full">
           Agree and continue
         </Button>

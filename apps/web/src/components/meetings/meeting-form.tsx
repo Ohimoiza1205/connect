@@ -200,7 +200,11 @@ export function MeetingForm({
             />
             <span>
               <span className="font-medium">Allow guests without an account</span>
-              <span className="block text-muted">They always wait in the lobby.</span>
+              <span className="block text-muted">
+                {lobby === "nobody"
+                  ? "Anyone with the link comes straight in."
+                  : "They wait in the lobby until you let them in."}
+              </span>
             </span>
           </label>
           <label className="flex items-start gap-2 text-sm">

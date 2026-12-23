@@ -4,6 +4,7 @@ import { closeBoardConnections, closeSubjectConnections } from "../boards/collab
 import { db } from "../db";
 import { log } from "../ops/log";
 import { roomService } from "./media";
+import { sawLive } from "./session";
 import { allRooms, meetingIdOfRoom, meetingIsOpen } from "./rules";
 
 /**
@@ -65,7 +66,12 @@ export async function revokeMeetingAccess(meetingId: string, userIds: string[]) 
     where: { meetingId, userId: { in: userIds, not: meeting.hostId } },
     select: { id: true, userId: true, state: true },
   });
-  // "removed" and "denied" stay: a host's decision outlives an invitation.
+  // "removed", "denied" and "ask" stay: a host's decision outlives an invitation. So does having
+  // to ask first, or leaving a class and joining again would be a way around it.
+  await prisma.meetingAttendee.updateMany({
+    where: { id: { in: gone.map((a) => a.id) }, askFirst: true, state: { not: "removed" } },
+    data: { state: "ask" },
+  });
   await prisma.meetingAttendee.deleteMany({
     where: {
       id: { in: gone.map((a) => a.id) },
@@ -208,6 +214,7 @@ export async function reconcileRoom(room: string): Promise<number> {
     log("warn", "media_room_reconciled", { meeting: meetingId, removed: people.length });
     return people.length;
   }
+  await sawLive(meetingId);
   const allowed = meetingIsOpen(meeting)
     ? await prisma.meetingAttendee.findMany({
         where: { meetingId, id: { in: people.map((p) => p.identity) }, state: "admitted" },

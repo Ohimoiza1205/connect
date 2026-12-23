@@ -112,6 +112,8 @@ test("scheduling sends calendar invites and the lobby rules apply (D-025)", asyn
   await host.page.getByRole("button", { name: "Cancel meeting", exact: true }).click();
   await expect(host.page.getByText("Cancelled", { exact: true })).toBeVisible();
   await latestEmail(invitee.email, /^Cancelled: Planning review/, before);
+  await invitee.page.goto("/notifications");
+  await expect(invitee.page.getByText("Planning review was cancelled").first()).toBeVisible();
   await guestPage.goto(`/m/${code}`);
   await expect(guestPage.getByText(/The host cancelled this meeting/)).toBeVisible();
 
@@ -149,7 +151,7 @@ test("a passcode is asked before the lobby, and wrong ones are refused", async (
   await stranger.close();
   await page.getByLabel("Your name").fill("Gail Guest");
   await page.getByRole("button", { name: "Ask to join" }).click();
-  await host.page.getByRole("button", { name: "Admit all" }).click();
+  await host.page.getByRole("button", { name: "Admit", exact: true }).click();
   await expect(page.getByRole("button", { name: "Raise hand" })).toBeVisible({ timeout: 20_000 });
   await guest.close();
   await host.context.close();

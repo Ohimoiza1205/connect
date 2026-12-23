@@ -10,17 +10,13 @@ import { TodoRow } from "@/components/app/todo-row";
 import { DayLine, NextUpPanel } from "@/components/app/today";
 import { JoinBox } from "@/components/meetings/join-box";
 import { TipCard } from "@/components/meetings/tip-card";
-import { Notice } from "@/components/site/page";
 import { buttonVariants } from "@/components/ui/button";
 import { ClassRow, byNews } from "@/components/classes/class-row";
 import { RefreshOnLive } from "@/components/classes/live";
 import { firstName } from "@/lib/names";
 import { cn } from "@/lib/cn";
 import { dayWord, dueWords } from "@/lib/relative-time";
-import { DELETION_GRACE_DAYS } from "@/server/account";
-import { cancelDeletion } from "@/server/actions/account";
 import { startInstantMeeting } from "@/server/actions/meetings";
-import { serverEnv } from "@/lib/env";
 import { db } from "@/server/db";
 import { homeFor, type HomeData, type Need } from "@/server/home/service";
 import { requireActiveUser } from "@/server/session";
@@ -36,7 +32,7 @@ export default async function HomePage() {
     homeFor(user, now),
     db().user.findUnique({
       where: { id: user.id },
-      select: { deletionByStaff: true, tipsOff: true, tipDismissals: { select: { tipId: true } } },
+      select: { tipsOff: true, tipDismissals: { select: { tipId: true } } },
     }),
   ]);
   const tip = pickTip(
@@ -44,9 +40,6 @@ export default async function HomePage() {
     new Set(me?.tipDismissals.map((d) => d.tipId) ?? []),
     me?.tipsOff ?? false,
   );
-  const deletionDate = user.deletionRequestedAt
-    ? new Date(new Date(user.deletionRequestedAt).getTime() + DELETION_GRACE_DAYS * 86_400_000)
-    : null;
   const date = new Intl.DateTimeFormat("en-US", {
     timeZone,
     weekday: "long",
@@ -58,30 +51,6 @@ export default async function HomePage() {
   const live = home.classes.filter((c) => home.news.get(c.id)?.live);
   return (
     <div className="space-y-8">
-      {deletionDate ? (
-        <Notice tone="danger" title="Your account is scheduled for deletion">
-          <p>
-            It will be deleted on{" "}
-            <time dateTime={deletionDate.toISOString()}>{deletionDate.toDateString()}</time>.
-          </p>
-          {me?.deletionByStaff ? (
-            <p className="mt-2">
-              The Connect team started this deletion. If you think it is a mistake, write to{" "}
-              <a href={`mailto:${serverEnv().CONTACT_EMAIL}`} className="text-accent underline">
-                {serverEnv().CONTACT_EMAIL}
-              </a>
-              .
-            </p>
-          ) : (
-            <form action={cancelDeletion} className="mt-2">
-              <button type="submit" className="font-medium text-accent underline">
-                Keep my account
-              </button>
-            </form>
-          )}
-        </Notice>
-      ) : null}
-
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_1fr]">
         <div>
           <KeepFresh until={home.staleAt} />

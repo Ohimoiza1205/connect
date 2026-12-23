@@ -27,7 +27,7 @@ type EnterReply =
   | { error: string };
 
 const REFUSED: Record<string, string> = {
-  denied: "The host did not let you in.",
+  denied: "The host did not let you in. You can ask again in a few minutes.",
   removed: "The host removed you from this meeting.",
   locked: "The host has locked this meeting, so nobody new can join right now.",
   cancelled: "The host cancelled this meeting.",

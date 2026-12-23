@@ -7,6 +7,7 @@ import { cutConnections } from "@/server/account-state";
 import { audit } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
+import { safeNext } from "@/lib/safe-next";
 import { destinationFor, getSession, isFresh, requireActiveUser } from "@/server/session";
 import { policiesToAccept, recordAcceptance } from "@/server/consent";
 
@@ -96,11 +97,11 @@ export async function cancelDeletion() {
   });
   if (kept.count === 1)
     await audit("deletion_cancelled", { actorId: session.user.id, headers: await headers() });
-  revalidatePath("/home");
+  revalidatePath("/", "layout");
 }
 
 /** Accept the policies that changed (PRIV-02), then carry on where the person was going. */
-export async function acceptUpdatedPolicies() {
+export async function acceptUpdatedPolicies(next: string) {
   const session = await getSession();
   if (!session) redirect("/sign-in");
   const elsewhere = destinationFor(session.user);
@@ -114,5 +115,5 @@ export async function acceptUpdatedPolicies() {
       meta: { policies: pending },
     });
   }
-  redirect("/home");
+  redirect(safeNext(next, "/home"));
 }
