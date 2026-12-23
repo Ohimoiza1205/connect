@@ -198,6 +198,7 @@ export async function saveScheduledMeeting(
   await queueEmails(
     invitees.filter(reachable).map((to) => ({
       kind: "meeting_invite" as const,
+      about: `meeting:${meeting.id}`,
       email: meetingInviteEmail(to, {
         title: meeting.title,
         host: host.name,
@@ -223,6 +224,7 @@ export async function saveScheduledMeeting(
     await queueEmails(
       removed.map((to) => ({
         kind: "meeting_cancelled" as const,
+        about: `meeting:${meeting.id}`,
         email: meetingCancelledEmail(to, {
           title: meeting.title,
           host: host.name,
@@ -254,6 +256,7 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
     await queueEmails(
       emails.map((to) => ({
         kind: "meeting_cancelled" as const,
+        about: `meeting:${meeting.id}`,
         email: meetingCancelledEmail(to, { title: meeting.title, host: host.name, when, ics }),
       })),
     );

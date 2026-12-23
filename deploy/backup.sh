@@ -26,6 +26,8 @@ SQL
 
 backup() {
   started=$(date +%s)
+  # Left behind when the container was stopped in the middle of a copy.
+  rm -f /backups/connect-*.part
   file="/backups/connect-$(date -u +%Y-%m-%dT%H%M%S).dump"
   # The custom format is compressed and checks itself. No pipe: a pipe would hide a failed dump.
   if ! pg_dump -d "$DB" --no-owner --format=custom --file="$file.part"; then
@@ -40,6 +42,8 @@ backup() {
     record backup false "$started" "" "The copy could not be read back."
     return 1
   fi
+  # Readable for the person who copies it off the server, and nobody else.
+  chown "${BACKUP_UID:-1000}" "$file.part"
   sync
   mv "$file.part" "$file"
   bytes=$(wc -c < "$file" | tr -d ' ')
@@ -47,6 +51,8 @@ backup() {
   ls -1t /backups/connect-*.dump 2>/dev/null | tail -n "+$((KEEP + 1))" | xargs -r rm -f
   echo "backup: wrote $file ($bytes bytes)"
   record backup true "$started" "{\"bytes\": $bytes}" ""
+  # Results older than three months. Admin keeps the last ones as long as it takes.
+  psql -d "$DB" -qAt -c "DELETE FROM job_run WHERE name IN ('backup', 'restore_check') AND \"startedAt\" < now() AT TIME ZONE 'UTC' - interval '90 days'" >/dev/null 2>&1 || true
 }
 
 # Restores the newest copy into a scratch database and looks inside.
@@ -54,8 +60,11 @@ restore_check() {
   started=$(date +%s)
   scratch="connect_restore_check"
   newest=$(ls -1t /backups/connect-*.dump 2>/dev/null | head -n 1)
-  [ -n "$newest" ] || return 1
-  dropdb --if-exists --force "$scratch" && createdb "$scratch" || return 1
+  if [ -z "$newest" ] || ! dropdb --if-exists --force "$scratch" || ! createdb "$scratch"; then
+    echo "backup: the test restore could not start" >&2
+    record restore_check false "$started" "" "The test restore could not start."
+    return 1
+  fi
   tables=0
   # --exit-on-error: a restore with errors is not a working backup.
   if pg_restore -d "$scratch" --no-owner --exit-on-error "$newest"; then

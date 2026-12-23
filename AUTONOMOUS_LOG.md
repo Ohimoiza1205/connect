@@ -77,4 +77,19 @@ Work done without the owner present, one section per track. Each entry says what
 
 **Checked.** `e2e/email.spec.ts` starts its own copy of the app with a mail server that refuses, stalls and runs out of quota. The backup script ran against a real Postgres with a wrong password and with a damaged schema. The whole production setup was built and started in Docker, which showed one more mistake: the first backup ran before the tables existed, so a new server would have had an empty copy for its first day. It now waits.
 
-**Next.** A fresh reviewer for this round. Then round 3: a new Admin.
+**A fresh reviewer then attacked the result** and proved ten problems. We replayed the reviewer's scripts after fixing them.
+
+| Finding | Now |
+| --- | --- |
+| Failed tries used up the daily email limit: after a two-hour outage nothing went out for most of a day | The limit counts what was really sent |
+| The limit started afresh at a fixed time, so twice as much could go out around it | Any 24 hours, as mail providers count |
+| Backups could not be copied off the server by the person our own steps name | They belong to that user, and nobody else can read them |
+| The "backups are late" alert closed itself after 14 days, and never opened when backups had never worked | The last good result is kept, and a server that should have backups says so when it has none |
+| Two mistyped addresses raised "Email is not going out" | A bad address says nothing about email |
+| When the provider refuses our own sender, every waiting email was thrown away | It is kept until the setting is right |
+| A mail server that confirms slowly got the same email every hour for three days | Two minutes of patience, the same message number on each try, three tries at most |
+| "Cancelled" could arrive before the invitation it cancels | A newer email about a meeting replaces the waiting one |
+| A test restore that could not start told nobody | It is recorded as failed, and a missing one is noticed |
+| A stopped copy stayed on the disk for good, and the restore steps would send old email again | Removed at the next run; the runbook says what to do |
+
+**Next.** Round 3: a new Admin.

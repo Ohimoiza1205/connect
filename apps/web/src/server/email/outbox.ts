@@ -6,15 +6,15 @@ import { normaliseEmail } from "../crypto";
 import { db } from "../db";
 import { sendEmail, type Email } from "../mail";
 import { errorText, log } from "../ops/log";
-import { consume, reserve } from "../rate";
 import { seal, unseal } from "../seal";
 import { classifyFailure, expiryOf, queueLimit, retryAt, type EmailKind } from "./rules";
 
 const PURPOSE = "email-outbox";
 const DAY = 86_400;
 /** Someone sending holds an email this long. If they die, another picks it up afterwards. */
-const LEASE_MS = 3 * 60_000;
-const BATCH = 8;
+const LEASE_MS = 5 * 60_000;
+/** As many as mail.ts keeps connections for, so none of them waits in line and outlives its lease. */
+const BATCH = 3;
 /** One run stops here and the next carries on, so runs never pile up. */
 const RUN_MS = 45_000;
 
@@ -30,7 +30,19 @@ export type Queued = {
   email: Email;
   /** The same key is only ever queued once, so the code that queues can safely run twice. */
   dedupeKey?: string;
+  /** What it is about, such as a meeting: replaces an older email on it that is still waiting. */
+  about?: string;
 };
+
+/**
+ * How many emails went out in the last 24 hours, codes included. Counted from what was really sent,
+ * so an outage uses nothing up, and over the last 24 hours, as mail providers do.
+ */
+async function sentToday(): Promise<number> {
+  return db().emailJob.count({
+    where: { state: "sent", finishedAt: { gte: new Date(Date.now() - DAY * 1000) } },
+  });
+}
 
 /**
  * Hand email over to be sent. It is saved first, so it survives a restart and a mail server that is
@@ -39,12 +51,18 @@ export type Queued = {
 export async function queueEmails(items: Queued[]): Promise<void> {
   if (items.length === 0) return;
   const now = new Date();
+  const topicOf = (i: Queued) => (i.about ? `${i.about}:${addressHash(i.email.to)}` : null);
+  const topics = items.map(topicOf).filter((t): t is string => t !== null);
+  if (topics.length > 0) {
+    await db().emailJob.deleteMany({ where: { state: "queued", topic: { in: topics } } });
+  }
   await db().emailJob.createMany({
     data: items.map((i) => ({
       kind: i.kind,
       payload: seal(JSON.stringify(i.email), secret(), PURPOSE),
       toHash: addressHash(i.email.to),
       dedupeKey: i.dedupeKey ?? null,
+      topic: topicOf(i),
       createdAt: now,
       nextAt: now,
       expiresAt: expiryOf(i.kind, now),
@@ -59,18 +77,17 @@ export async function queueEmails(items: Queued[]): Promise<void> {
  * never stored here. What is kept is that one was sent, or that it failed.
  */
 export async function sendNow(kind: "sign_in_code" | "staff_code", email: Email): Promise<void> {
-  const daily = serverEnv().EMAIL_DAILY_LIMIT;
-  // Counted against the day like everything else, but never held back.
-  if (daily) await consume("email:day", daily, DAY);
   const now = new Date();
   const record = { kind, toHash: addressHash(email.to), expiresAt: now, attempts: 1 };
   try {
     await sendEmail(email);
   } catch (error) {
-    const { reason } = classifyFailure(error);
+    const f = classifyFailure(error);
+    const { reason } = f;
+    const state = f.kind === "address" ? "refused" : "failed";
     await db()
       .emailJob.create({
-        data: { ...record, state: "failed", finishedAt: new Date(), error: reason },
+        data: { ...record, state, finishedAt: new Date(), error: reason },
       })
       .catch(() => undefined);
     log("error", "email_failed", { kind, reason });
@@ -112,27 +129,28 @@ export async function drainEmails(): Promise<{ sent: number; failed: number; wai
   let failed = 0;
   let blocked = false;
 
-  const finish = (id: string, state: "sent" | "failed", error: string | null) =>
+  const finish = (id: string, state: "sent" | "refused" | "failed", error: string | null) =>
     prisma.emailJob.updateMany({
       where: { id, state: "queued" },
       data: { state, payload: null, finishedAt: new Date(), error },
     });
 
   while (!blocked && Date.now() < stopAt) {
+    // Checked before taking any: at the limit, email waits untouched and without using up a try.
+    if (daily && (await sentToday()) + BATCH > queueLimit(daily)) {
+      const held = await prisma.emailJob.count({ where: { state: "queued" } });
+      if (held > 0) log("warn", "email_daily_limit", { waiting: held });
+      break;
+    }
     const batch = await claim();
     if (batch.length === 0) break;
     await Promise.all(
       batch.map(async (job) => {
-        const later = (reason: string, at = retryAt(job.attempts, new Date())) =>
+        const later = (reason: string) =>
           prisma.emailJob.updateMany({
             where: { id: job.id, state: "queued" },
-            data: { nextAt: at, error: reason },
+            data: { nextAt: retryAt(job.attempts, new Date()), error: reason },
           });
-        if (daily && !(await reserve("email:day", queueLimit(daily), DAY, 1))) {
-          blocked = true;
-          await later("daily limit reached", new Date(Date.now() + 30 * 60_000));
-          return;
-        }
         let email: Email;
         try {
           email = JSON.parse(unseal(job.payload ?? "", secret(), PURPOSE)) as Email;
@@ -143,13 +161,13 @@ export async function drainEmails(): Promise<{ sent: number; failed: number; wai
           return;
         }
         try {
-          await sendEmail(email);
+          await sendEmail(email, { id: job.id });
         } catch (error) {
-          const f = classifyFailure(error);
+          const f = classifyFailure(error, job.attempts);
           log("warn", "email_failed", { kind: job.kind, reason: f.reason, attempts: job.attempts });
-          if (f.kind === "address") {
+          if (f.kind === "address" || f.kind === "give_up") {
             failed++;
-            await finish(job.id, "failed", f.reason);
+            await finish(job.id, f.kind === "address" ? "refused" : "failed", f.reason);
           } else {
             if (f.kind === "server") blocked = true;
             await later(f.reason);
@@ -224,7 +242,8 @@ export async function emailState(now = new Date()): Promise<EmailState> {
     prisma.emailJob.findMany({
       where: {
         finishedAt: { gte: new Date(now.getTime() - 3_600_000) },
-        error: { not: "too late" },
+        // A mistyped address or a late reminder says nothing about whether email works.
+        OR: [{ state: "sent" }, { state: "failed", NOT: { error: "too late" } }],
       },
       orderBy: { finishedAt: "desc" },
       take: 3,
@@ -238,7 +257,7 @@ export async function emailState(now = new Date()): Promise<EmailState> {
   return {
     waiting,
     behindMin: oldest ? Math.floor((now.getTime() - oldest.createdAt.getTime()) / 60_000) : 0,
-    failed24h: of("failed"),
+    failed24h: of("failed") + of("refused"),
     sent24h: of("sent"),
     failing:
       (recent.length >= 2 && recent.every((r) => r.state === "failed")) ||

@@ -58,7 +58,11 @@ export async function POST(req: Request) {
   await runOnce(`retention:${iso.slice(0, 13)}`, "retention", async () => {
     const removed = await runRetention(now);
     const jobRuns = await db().jobRun.deleteMany({
-      where: { startedAt: { lt: new Date(now.getTime() - JOB_HISTORY_DAYS * 86_400_000) } },
+      where: {
+        startedAt: { lt: new Date(now.getTime() - JOB_HISTORY_DAYS * 86_400_000) },
+        // The last good backup is the one that matters when there has been none for weeks.
+        name: { notIn: ["backup", "restore_check"] },
+      },
     });
     return { ...removed, jobRuns: jobRuns.count };
   });

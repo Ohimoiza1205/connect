@@ -449,7 +449,7 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
 - **Decision:**
   1. All email except sign-in codes goes through a table (`email_job`, `src/server/email`): saved first, sent a moment later, retried after 1, 3, 10, 30 and then every 60 minutes until it is too late to be useful. Payloads are encrypted and erased when sent. No queue service: Postgres with `SKIP LOCKED` does it on one server.
-  2. Sign-in codes are sent directly, because someone is waiting. With `EMAIL_DAILY_LIMIT` set (450 for Gmail), a fifth of the day is kept for them.
+  2. Sign-in codes are sent directly, because someone is waiting. With `EMAIL_DAILY_LIMIT` set (450 for Gmail), a fifth of any 24 hours is kept for them, counted from what was really sent.
   3. Every background job runs and is recorded on its own. A failed hourly, daily or reminder job gives its turn back and is tried again.
   4. Backups use the custom `pg_dump` format without a pipe (a failed dump used to look like a good one), keep the last 14 good copies, and once a week the newest is restored into an empty database. Results are written to `job_run`; late or broken backups raise a critical alert.
   5. Unexpected server errors are logged with the route file and a code, counted per hour in `error_count`, and shown to people as a page with "Try again" and that code. Never the address or the message, which can hold private text.
