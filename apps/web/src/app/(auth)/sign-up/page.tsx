@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignInFlow } from "@/components/auth/sign-in-flow";
 import { serverEnv } from "@/lib/env";
@@ -21,6 +22,12 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
           New accounts are paused for now. If you already have an account, you can sign in below.
         </p>
       ) : null}
+      <p className="mb-6 text-sm text-text-2">
+        Connect is still in testing and not open to the public yet.{" "}
+        <Link href="/about" className="font-medium text-accent underline underline-offset-3">
+          Where we are
+        </Link>
+      </p>
       <SignInFlow
         mode="sign-up"
         googleEnabled={Boolean(env.GOOGLE_CLIENT_ID)}

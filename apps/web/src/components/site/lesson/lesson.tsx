@@ -6,6 +6,7 @@ import { useMediaQuery } from "@/lib/use-media-query";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { JoinForm } from "../join-form";
 import { Stage, type Stop } from "./stage";
+import { useLesson } from "./state";
 
 /** Upright phones: the call's board stays pinned while the steps scroll under it. Same as in site.css. */
 const PINNED = "(max-width: 639px) and (max-aspect-ratio: 3/4) and (min-height: 30em)";
@@ -26,12 +27,16 @@ const stops: { title: string; text: string; note?: string }[] = [
   },
 ];
 
+/** A team has no homework: its story goes from the saved board straight to the last one. */
+const teamStops = stops.slice(0, 1);
+
 /**
  * The top of the home page and its story in one (D-044). Text scrolls on the left; on wide
  * screens the stage on the right stays and changes with it. Without JavaScript, and on narrow
  * screens, every step has its own picture below its text instead.
  */
 export function Lesson() {
+  const story = useLesson().scene.id === "team" ? teamStops : stops;
   const [stop, setStop] = useState<Stop>(0);
   const pinned = useMediaQuery(PINNED);
   const reduced = usePrefersReducedMotion();
@@ -47,10 +52,15 @@ export function Lesson() {
       frame = 0;
       const slot = pinned ? steps.current[0]?.querySelector(".stage-slot") : null;
       // On a phone a step starts when its heading is about to touch the pinned board.
-      const line = slot ? slot.getBoundingClientRect().height + 92 : window.innerHeight / 2;
+      // The board is full size until the first step, and as small as in site.css after it.
+      const small = Math.min(240, Math.max(184, window.innerHeight * 0.285));
+      const line = (i: number) =>
+        !slot
+          ? window.innerHeight / 2
+          : (i === 1 ? slot.getBoundingClientRect().height : small) + 92;
       let next: Stop = 0;
       steps.current.forEach((el, i) => {
-        if (el && el.getBoundingClientRect().top <= line) next = i as Stop;
+        if (el && el.getBoundingClientRect().top <= line(i)) next = i as Stop;
       });
       setStop((now) => {
         if (now === next) return now;
@@ -72,11 +82,17 @@ export function Lesson() {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
-  }, [pinned]);
+  }, [pinned, story]);
 
   const goTo = useCallback(
-    (to: Stop, wide: boolean) => {
+    (to: Stop | "end", wide: boolean) => {
       const behavior = reduced ? "auto" : "smooth";
+      if (to === "end") {
+        const end = document.querySelector<HTMLElement>(".keepsake");
+        end?.scrollIntoView({ behavior, block: wide ? "center" : "start" });
+        end?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+        return;
+      }
       steps.current[to]?.scrollIntoView({ behavior, block: wide ? "center" : "start" });
       headings.current[to]?.focus({ preventScroll: true });
     },
@@ -113,6 +129,12 @@ export function Lesson() {
             </Link>
             <div className="mt-7">
               <JoinForm />
+              <p className="mt-2 text-[15px] text-text-2">
+                Sent a link? Just tap it.{" "}
+                <Link href="/help#practice" className="site-link">
+                  Practise first
+                </Link>
+              </p>
             </div>
           </div>
           <div className="lesson-own">
@@ -122,7 +144,7 @@ export function Lesson() {
             The call on this page is a sample. Your drawing stays with you.
           </p>
         </div>
-        {stops.map((s, i) => {
+        {story.map((s, i) => {
           const at = (i + 1) as Stop;
           return (
             <div

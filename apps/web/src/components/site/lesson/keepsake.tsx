@@ -33,7 +33,7 @@ export function Keepsake() {
   return (
     <div className="keepsake">
       <div className="keepsake-text">
-        <h2 id="closing-title" className="site-h2">
+        <h2 id="closing-title" tabIndex={-1} className="site-h2 outline-none">
           {made ? "You made this." : "Your turn to draw."}
         </h2>
         <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">

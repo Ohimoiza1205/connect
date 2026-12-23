@@ -34,7 +34,9 @@ test.describe("home page (D-044)", () => {
     await box.fill("hello");
     await page.getByRole("button", { name: "Join", exact: true }).click();
     await expect(
-      page.getByText("Enter a meeting link, or a code like abc-defg-hij."),
+      page.getByText(
+        "That is not a meeting link or code. If someone sent you a link, tap it in their message.",
+      ),
     ).toBeVisible();
     await box.fill("https://example.test/m/ABC-DEFG-HIJ");
     await page.getByRole("button", { name: "Join", exact: true }).click();
@@ -145,18 +147,35 @@ test.describe("home page (D-044)", () => {
     await expect(call.locator('[data-cue="true"]')).toHaveCount(1);
   });
 
-  test("the family gets more room for a moment, once", async ({ page }) => {
+  test("the board keeps its size and has no lines of its own while someone draws", async ({
+    page,
+  }) => {
     test.skip(!isWide(page), "one shared stage on wide screens only");
     await page.goto("/");
     const call = stage(page, 0);
-    await call.getByRole("button", { name: "Bottom right quarter, shade" }).press("Enter");
-    await expect(call).toHaveAttribute("data-cheer", "true", { timeout: 8000 });
-    await expect(call).not.toHaveAttribute("data-cheer", "true", { timeout: 6000 });
-    const quarter = call.getByRole("button", { name: "Bottom right quarter, shade" });
-    await quarter.press("Enter");
-    await quarter.press("Enter");
-    await page.waitForTimeout(600);
-    await expect(call).not.toHaveAttribute("data-cheer", "true");
+    const board = call.locator("svg.drawing");
+    const before = (await board.boundingBox())!;
+    await call.getByRole("button", { name: "Bottom right quarter, shade" }).click();
+    await expect(call.locator('[data-cue="true"]')).toHaveCount(1);
+    await call.getByRole("button", { name: "Pen" }).click();
+    await page.mouse.move(before.x + before.width * 0.75, before.y + before.height * 0.8);
+    await page.mouse.down();
+    await page.mouse.move(before.x + before.width * 0.85, before.y + before.height * 0.8);
+    await page.mouse.up();
+    await page.waitForTimeout(800);
+    expect(await board.boundingBox()).toEqual(before);
+    // Browsers outline a clicked SVG shape unless told not to.
+    await expect(call.locator(".pen-surface")).toHaveCSS("outline-style", "none");
+  });
+
+  test("a team skips the homework and goes on to the last board", async ({ page }) => {
+    await page.goto("/");
+    await stage(page, 0).getByRole("button", { name: "Team" }).click();
+    await expect(page.getByRole("heading", { name: "Hand it in without leaving." })).toHaveCount(0);
+    await stage(page, 0).getByRole("button", { name: "Leave" }).click();
+    await stage(page, 1).getByRole("button", { name: "Draw on it" }).click();
+    await expect(page.locator("#closing-title")).toBeInViewport();
+    await expect(page.locator("#closing-title")).toBeFocused();
   });
 
   test("keyboard focus is never hidden behind the header or the pinned board", async ({ page }) => {

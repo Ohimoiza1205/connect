@@ -13,6 +13,10 @@ export async function joinFromWebsite(
   formData: FormData,
 ): Promise<WebsiteJoinState> {
   const code = parseJoinInput(String(formData.get("code") ?? ""));
-  if (!code) return { error: "Enter a meeting link, or a code like abc-defg-hij." };
+  if (!code)
+    return {
+      error:
+        "That is not a meeting link or code. If someone sent you a link, tap it in their message.",
+    };
   redirect(`/m/${code}`);
 }

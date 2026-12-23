@@ -192,6 +192,25 @@ The page had fallen behind the product, and round 10 had claimed too much.
 - **Round 10 said "every board on the site". The pad on Features was not one of them.** It has its own code, and nobody had tried it. Both now share `use-pen-keys.ts`, and a test covers the pad.
 - The page now names the gap that is left: freehand drawing on the real whiteboard needs a mouse, finger or stylus.
 
+### Round 14 (2026-12-23): strangers try the website
+
+A fresh reviewer, who had not seen the site or its code, played four first-time visitors on the running site: Joseph (74, was sent a link), Amara (maths teacher), Daniel (IT lead, 400 staff) and a senior product designer.
+
+**Taken**
+
+- Drawing with a mouse put two black lines across the board. This was a bug from round 10: browsers outline a clicked SVG shape. Fixed, with a test.
+- Joseph typed "Connect" in the join box and got nowhere. The box now says "Sent a link? Just tap it. Practise first", and its error says the same. Help answers "Is it safe to open the link?".
+- Sign-up did not say that Connect is still in testing. It does now, before the email field.
+- The board shrank and Ana was cropped while Grandma reacted. She still laughs, and nothing changes size.
+- "Where shall we eat?" turned into fractions homework. A team now goes from the saved board to the last one.
+- On phones the board said "Returned" while "Turn in" was still waiting. The step was measured against the board's full height, not its pinned height. Text also slides under the pinned board softly.
+- "Private, and built to stay that way" promised more than the page. It is now "What we can see, and what we cannot." "Our staff console cannot look in" is now "Our staff tools cannot open your calls". The home page says how many people a call was tested with.
+
+**Left for the owner**
+
+- "Start free" and "Start a meeting" stay, although Connect is not open yet. The reviewer would replace them with "Try the sample call" until it opens.
+- Nobody is named on About. A name would answer Daniel's first question.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23

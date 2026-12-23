@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { CallIcon } from "@/components/call/icons";
 import { cn } from "@/lib/cn";
-import { useSitePaused } from "@/lib/site-motion";
-import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { AutoVideo } from "../auto-video";
 import { clips } from "../media";
 import { PauseButton } from "../pause-button";
@@ -29,33 +27,6 @@ const versions: { id: Version; label: string; detail: string }[] = [
   { id: "guest", label: "10:10", detail: "Half shaded" },
   { id: "now", label: "Now", detail: "As the call ended" },
 ];
-
-/**
- * The first time the visitor finishes the drawing, the people in the call get more room for a
- * moment, so their reaction is seen. Once per visit, and never when moving pictures are off.
- */
-function useCheer(done: boolean): boolean {
-  const paused = useSitePaused();
-  const reduced = usePrefersReducedMotion();
-  const [on, setOn] = useState(false);
-  const seen = useRef(false);
-  const go = done && !paused && !reduced;
-  useEffect(() => {
-    if (!go || seen.current) return;
-    const timers = [
-      window.setTimeout(() => {
-        seen.current = true;
-        setOn(true);
-      }, 300),
-      window.setTimeout(() => setOn(false), 3800),
-    ];
-    return () => {
-      timers.forEach((t) => window.clearTimeout(t));
-      setOn(false);
-    };
-  }, [go]);
-  return on;
-}
 
 function Part({
   on,
@@ -86,7 +57,8 @@ export function Stage({
   wide?: boolean;
   /** On phones the board of the call stays pinned and shows the step being read. */
   boardStop?: Stop;
-  goTo: (stop: Stop, wide: boolean) => void;
+  /** "end" is the last board of the page. */
+  goTo: (to: Stop | "end", wide: boolean) => void;
 }) {
   const lesson = useLesson();
   const finished = useFinishedDrawing();
@@ -94,12 +66,10 @@ export function Stage({
   const side = useRef<HTMLDivElement>(null);
   const { version } = lesson;
   const tool = lesson.tool ?? "shade";
-  const cheer = useCheer(Boolean(wide) && lesson.done && Boolean(lesson.scene.reaction));
 
   const inCall = stop === 0;
   const live = boardStop === 0;
-  // Classwork is always the maths homework, whatever the visitor was looking at before.
-  const scene = boardStop >= 2 && lesson.scene.id === "team" ? scenes.family : lesson.scene;
+  const { scene } = lesson;
   const shown = live
     ? lesson
     : boardStop === 1 && version === "blank"
@@ -116,12 +86,7 @@ export function Stage({
   }
 
   return (
-    <div
-      className="stage"
-      data-stop={stop}
-      data-wide={wide || undefined}
-      data-cheer={(inCall && cheer) || undefined}
-    >
+    <div className="stage" data-stop={stop} data-wide={wide || undefined}>
       {renders(0) ? (
         <Part on={inCall} className="stage-title">
           <p className="truncate font-semibold">{lesson.scene.call}</p>
@@ -263,10 +228,10 @@ export function Stage({
             className="site-button site-button-small"
             onClick={() => {
               lesson.setVersion("now");
-              goTo(2, Boolean(wide));
+              goTo(lesson.scene.id === "team" ? "end" : 2, Boolean(wide));
             }}
           >
-            Use it as homework
+            {lesson.scene.id === "team" ? "Draw on it" : "Use it as homework"}
           </button>
         </Part>
       ) : null}

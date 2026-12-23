@@ -43,7 +43,7 @@ export default function SecurityPage() {
   return (
     <>
       <PageIntro
-        title="Private, and built to stay that way."
+        title="What we can see, and what we cannot."
         lead="Here is one call, seen from two places."
       />
       <Section className="pt-0 pb-6">
@@ -52,7 +52,7 @@ export default function SecurityPage() {
           <p>
             <strong className="font-semibold text-text">What this does not promise.</strong> Calls
             are encrypted on their way to and from our server, not end to end. Whoever runs our
-            servers could technically reach what is on them. Our staff console cannot.
+            servers could technically reach what is on them. Our staff tools cannot.
           </p>
           <details className="views-more">
             <summary>What can staff see about my account?</summary>

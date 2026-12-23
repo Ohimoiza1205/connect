@@ -56,11 +56,13 @@ const print: { term: string; detail: string; link?: { href: string; label: strin
     term: "No ads, no selling data.",
     detail: "We do not train AI on what you say or share, either.",
   },
-  { term: "No time limit.", detail: "A call ends when you end it." },
   {
-    term: "Our staff console cannot look in.",
-    detail:
-      "It has no way to open your calls, messages, boards or files. If you report something, we see what you include.",
+    term: "No time limit.",
+    detail: "A call ends when you end it. Tested with 10 people on video so far.",
+  },
+  {
+    term: "Our staff tools cannot open your calls.",
+    detail: "Nor your messages, boards or files. If you report something, we see what you include.",
     link: { href: "/security", label: "How we protect your data" },
   },
   {

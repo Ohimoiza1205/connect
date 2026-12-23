@@ -20,6 +20,10 @@ const groups: { name: string; faqs: { q: string; a: ReactNode }[] }[] = [
         a: "Open it. Check your camera, type your name and choose Ask to join. Someone in the call lets you in. Some calls also ask for a passcode, or for an account, if the host chose that.",
       },
       {
+        q: "Is it safe to open the link?",
+        a: "If you know who sent it, yes. It opens a page and installs nothing. Nobody can see or hear you until you choose Allow and join. Not sure? Call that person and ask.",
+      },
+      {
         q: "Do I need to install anything?",
         a: "No. Connect runs in the web browser on a computer, tablet or phone.",
       },

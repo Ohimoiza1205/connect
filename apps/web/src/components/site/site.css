@@ -468,19 +468,7 @@ button.site-link {
 .stage[data-wide] .stage-faces[data-on="true"] {
   transition:
     opacity 200ms 80ms,
-    width 420ms var(--stage-ease),
-    grid-template-rows 420ms var(--stage-ease),
     visibility 0s;
-}
-.stage[data-cheer] .stage-faces[data-on="true"] {
-  width: 42%;
-  grid-template-rows: minmax(0, 2.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
-}
-.stage[data-cheer] .stage-face :is(video, img) {
-  object-position: 50% 18%;
-}
-.stage[data-wide][data-cheer] .stage-board {
-  width: calc(58% - 34px);
 }
 .stage[data-wide] .stage-faces[data-on="false"] .stage-face {
   transform: translateX(24px);
@@ -585,6 +573,16 @@ button.site-link {
     font-size: 13px;
     font-weight: 550;
     color: var(--c-success);
+  }
+  /* Text goes under the pinned board softly, not cut through the middle of a line. */
+  .lesson .lesson-hero .stage-slot:not([data-at="0"])::after {
+    content: "";
+    position: absolute;
+    top: calc(var(--pinned) + 9px);
+    right: -20px;
+    left: -20px;
+    height: 20px;
+    background: linear-gradient(#fff, rgb(255 255 255 / 0));
   }
   .lesson-stop + .lesson-stop {
     min-height: 50svh;
@@ -738,7 +736,8 @@ button.site-link {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.pen-surface:focus-visible {
+/* Browsers outline a clicked SVG shape too, which drew two lines across the board. */
+.pen-surface:focus {
   outline: none;
 }
 :is(.drawing, .pad):has(.pen-surface:focus-visible) {
@@ -1384,6 +1383,7 @@ button.site-link {
 
 /* The drawing to keep */
 .keepsake {
+  scroll-margin-top: 5.5rem;
   display: grid;
   align-items: center;
   gap: 2.5rem;

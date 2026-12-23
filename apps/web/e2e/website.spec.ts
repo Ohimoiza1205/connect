@@ -11,7 +11,7 @@ const pages: { path: string; h1: string | RegExp }[] = [
   { path: "/help", h1: "How can we help?" },
   { path: "/draw", h1: "Draw something for someone." },
   { path: "/status", h1: "System status" },
-  { path: "/security", h1: "Private, and built to stay that way." },
+  { path: "/security", h1: "What we can see, and what we cannot." },
   { path: "/accessibility", h1: "Accessibility statement" },
   { path: "/legal/privacy", h1: "Privacy Policy" },
   { path: "/legal/terms", h1: "Terms of Service" },
