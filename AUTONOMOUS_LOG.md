@@ -381,7 +381,7 @@ The first four are in files of the app track and were handed over as a tested pa
 
 **Question.** Security fixes only help when the owner dares to put them online. What do people in a lesson go through when that happens?
 
-**Traced in the code of Next.js, then argued with a skeptic.** The first plan kept old script files in a folder that Caddy serves, and had a page saying "Connect was updated". The skeptic read the code behind it and found worse: closing a tip in a call loaded the page again (call and recording gone), a failed database change blocked every later update, and an edited Caddyfile was never read because one file was mounted instead of its folder. Two parts of the plan were dropped, eight were added. The decision is D-059.
+**Traced in the code of Next.js, then argued with a skeptic.** The first plan kept old script files in a folder that Caddy serves, and had a page saying "Connect was updated". The skeptic read the code behind it and found worse: closing a tip in a call loaded the page again (call and recording gone), a failed database change blocked every later update, and an edited Caddyfile was never read because one file was mounted instead of its folder. Two parts of the plan were dropped, eight were added. The decision is D-060.
 
 **Rehearsed twice.** In a browser: a call, a half-filled form, a whiteboard and an unposted text, with everything restarted under them (`e2e/update.spec.ts`). On a complete local copy of the server in Docker: an update that works, going back, a database change that fails, and a version that does not start.
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Puts a new version of Connect online, and goes back by itself when it does not work (D-059).
+# Puts a new version of Connect online, and goes back by itself when it does not work (D-060).
 # People stay in their calls. Pages wait a few seconds while the app restarts.
 #
 #   git pull && sh deploy/update.sh    puts out the version in this folder

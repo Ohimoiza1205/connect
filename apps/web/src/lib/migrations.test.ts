@@ -9,7 +9,7 @@ const EXCEPTION = /^-- breaks the version before: .{20,}/im;
 
 /**
  * What the version before cannot live with. While an update goes out it still answers people on the
- * new database, and it is what the server goes back to when the new version does not work (D-059).
+ * new database, and it is what the server goes back to when the new version does not work (D-060).
  */
 function breaks(sql: string): string[] {
   const found: string[] = [];

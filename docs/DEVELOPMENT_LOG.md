@@ -335,7 +335,7 @@ The owner chose to see a hosting plan before anything goes live.
 - `src/server/email/account-notice.ts` and `history.ts`. New email kind `account_notice`. No migration.
 - Test: `e2e/admin-answers.spec.ts`.
 
-## 2026-12-23: Updates that people do not notice, round 9 (D-059)
+## 2026-12-23: Updates that people do not notice, round 9 (D-060)
 
 - `deploy/update.sh` (put out, go back, change settings), `scripts/keep-static.mjs`, required `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, Caddy settings in `deploy/caddy/`.
 - Whiteboards keep what was drawn while there was no connection, also when the app is back later than the whiteboard server.

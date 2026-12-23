@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
 import { withOwnApp } from "./own-app";
 
-// D-059: what people have open when a new version goes online keeps working.
+// D-060: what people have open when a new version goes online keeps working.
 databaseUrl(); // loads .env.local
 test.skip(!process.env.LIVEKIT_URL, "needs a LiveKit server (LIVEKIT_URL)");
 test.describe.configure({ timeout: 100_000 });

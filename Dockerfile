@@ -15,7 +15,7 @@ COPY packages/whiteboard-sync/package.json packages/whiteboard-sync/
 RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY . .
 # Without its own key each build would rename every action, and forms that people have open during
-# an update would fail (D-059).
+# an update would fail (D-060).
 RUN --mount=type=secret,id=actions_key \
     NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$(cat /run/secrets/actions_key 2>/dev/null)" \
  && if [ -z "$NEXT_SERVER_ACTIONS_ENCRYPTION_KEY" ]; then \

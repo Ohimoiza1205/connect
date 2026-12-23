@@ -1,4 +1,4 @@
-// Runs before the web app starts on the server (D-059). A page that was open before an update still
+// Runs before the web app starts on the server (D-060). A page that was open before an update still
 // asks for scripts of the version it came from, for example when someone opens a whiteboard. This
 // keeps the files of the last versions in a folder that outlives the container, and puts them next
 // to the new ones. File names hold a hash of their content, so versions never overwrite each other.
