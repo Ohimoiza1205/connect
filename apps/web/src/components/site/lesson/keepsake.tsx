@@ -15,6 +15,9 @@ const NO_PICTURE = "Your browser could not make the picture. A screenshot works 
 export function Keepsake() {
   const lesson = useLesson();
   const { slices, strokes, touched } = useFinishedDrawing();
+  // Only clearing the board leaves nothing to keep.
+  const made = strokes.length > 0 || slices.includes("you");
+  const tool = lesson.tool ?? "pen";
   const router = useRouter();
   const [problem, setProblem] = useState("");
 
@@ -28,15 +31,15 @@ export function Keepsake() {
     <div className="keepsake">
       <div className="keepsake-text">
         <h2 id="closing-title" className="site-h2">
-          {touched ? "You made this." : "Your turn to draw."}
+          {made ? "You made this." : "Your turn to draw."}
         </h2>
         <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
-          {touched
+          {made
             ? "Make it your first whiteboard, or save it as a picture."
             : "The board is still open. Pick up the pen."}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          {touched ? (
+          {made ? (
             <>
               <button
                 type="button"
@@ -64,7 +67,7 @@ export function Keepsake() {
           )}
         </div>
         <p role="status" className="mt-3 min-h-5 text-sm text-danger">
-          {problem}
+          {made ? problem : ""}
         </p>
       </div>
       <div className="keepsake-frame">
@@ -73,15 +76,16 @@ export function Keepsake() {
             scene={lesson.scene}
             slices={slices}
             strokes={strokes}
+            drawHere={!touched}
             interactive={{
-              tool: lesson.tool,
+              tool,
               onSlice: (i) => lesson.shade(i, slices),
               onStroke: (points) => lesson.draw(points, slices),
             }}
           />
         </div>
         <div className="mt-2">
-          <BoardTools />
+          <BoardTools first="pen" />
         </div>
       </div>
     </div>

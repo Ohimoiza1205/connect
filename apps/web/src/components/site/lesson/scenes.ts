@@ -50,7 +50,7 @@ export const scenes: Record<SceneId, Scene> = {
     people: [clips.teacher, clips.leo, clips.sam],
     guest: "Leo",
     board: "1/2 + 1/4 = ?",
-    note: ["Half first,", "then a quarter"],
+    note: ["Half first,", "then 1/4"],
   },
 };
 

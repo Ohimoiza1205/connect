@@ -20,7 +20,7 @@ export function PageIntro({
         <div className="min-w-0">
           <h1 className="site-h1 max-w-3xl">{title}</h1>
           {lead ? (
-            <p className="mt-5 max-w-2xl text-[1.0625rem] leading-relaxed text-text-2 text-pretty sm:text-[1.1875rem]">
+            <p className="mt-5 max-w-2xl text-[1.0625rem] leading-relaxed text-text-2 text-balance sm:text-[1.1875rem]">
               {lead}
             </p>
           ) : null}

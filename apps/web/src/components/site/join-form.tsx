@@ -40,7 +40,7 @@ export function JoinForm({ className }: { className?: string }) {
           Join
         </button>
       </div>
-      <p id={`${id}-error`} role="status" className="mt-1.5 min-h-5 text-sm text-danger">
+      <p id={`${id}-error`} role="status" className="mt-1.5 text-sm text-danger empty:mt-0">
         {state.error}
       </p>
     </form>

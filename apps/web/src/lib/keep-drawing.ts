@@ -9,6 +9,22 @@ export const MAX_KEPT_STROKES = 300;
 export const MAX_POINTS = 500;
 export const MAX_POINTS_IN_ALL = 20_000;
 
+/**
+ * What this tab kept, for the home page when someone comes back to it. The drawing only goes back
+ * on the page it came from; the full check happens in readDrawing and on the server.
+ */
+export function keptHere(now = Date.now()): KeptDrawing | null {
+  try {
+    const raw = sessionStorage.getItem(KEY);
+    if (!raw) return null;
+    const { at, drawing } = JSON.parse(raw) as { at: number; drawing: KeptDrawing };
+    if (now - at < 60 * 60 * 1000 && drawing.v === 1) return drawing;
+  } catch {
+    // Unreadable: start with a new drawing.
+  }
+  return null;
+}
+
 /** Thins a line to a number of points, always keeping both ends. */
 export function thin<T>(points: readonly T[], max: number): T[] {
   if (points.length <= max) return [...points];

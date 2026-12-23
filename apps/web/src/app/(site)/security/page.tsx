@@ -108,8 +108,9 @@ export default function SecurityPage() {
           to end.
         </p>
       </Section>
-      <Section id="report" title="Report a weakness" className="scroll-mt-16 pt-16 pb-28">
-        <div className="rounded-2xl border border-border-subtle bg-surface p-6 sm:p-9">
+      <Section id="report" className="scroll-mt-16 pt-16 pb-28">
+        <div className="page-split border-t border-border pt-10">
+          <h2 className="site-h2-stop">Report a weakness</h2>
           <Prose>
             <p>
               Please tell us privately first: <ContactAddress kind="security" />. Include what you

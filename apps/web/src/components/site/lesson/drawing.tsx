@@ -37,6 +37,7 @@ export function Drawing({
   interactive,
   cursor,
   prompt,
+  drawHere,
   compact,
 }: {
   scene: Scene;
@@ -45,6 +46,8 @@ export function Drawing({
   interactive?: Interactive;
   cursor?: { at: Point; name: string };
   prompt?: boolean;
+  /** Invites the pen into the empty corner. */
+  drawHere?: boolean;
   compact?: boolean;
 }) {
   const id = useId();
@@ -55,12 +58,16 @@ export function Drawing({
   const [live, setLive] = useState("");
   const pen = interactive?.tool === "pen";
   // On narrow boards the resting pointer would cover the prompt, so it waits higher up.
-  const at = cursor && compact && prompt ? { x: 268, y: 100 } : cursor?.at;
+  const at = cursor && compact && cursor.at.y > 340 ? { x: 268, y: 100 } : cursor?.at;
 
   function toBoard(e: PointerEvent): Point | null {
     const m = svg.current?.getScreenCTM();
     if (!m) return null;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    // Lines stop at the edge of the board, so nothing is drawn that nobody can see.
+    const box = svg.current!.getBoundingClientRect();
+    const x = Math.min(box.right - 2, Math.max(box.left + 2, e.clientX));
+    const y = Math.min(box.bottom - 2, Math.max(box.top + 2, e.clientY));
+    const p = new DOMPoint(x, y).matrixTransform(m.inverse());
     return { x: p.x, y: p.y };
   }
   function down(e: PointerEvent<SVGRectElement>) {
@@ -203,6 +210,15 @@ export function Drawing({
               <path d="M376 304C356 312 336 312 312 304M322 296L310 303L320 313" />
             </>
           )}
+        </g>
+      ) : null}
+
+      {drawHere ? (
+        <g aria-hidden="true" className="drawing-prompt">
+          <text x={392} y={318} className="drawing-hand" fontSize={24}>
+            Draw here
+          </text>
+          <path d="M392 332C420 326 462 334 498 327" />
         </g>
       ) : null}
 

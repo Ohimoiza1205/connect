@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useLesson } from "./state";
+import { useLesson, type Tool } from "./state";
 
 export function ToolButton({
   pressed,
@@ -20,8 +20,9 @@ export function ToolButton({
 }
 
 /** Shade, Pen and Clear for the page's drawing. The choice is shared by every live board. */
-export function BoardTools() {
-  const { tool, setTool, clear } = useLesson();
+export function BoardTools({ first = "shade" }: { first?: Tool }) {
+  const { tool: chosen, setTool, clear } = useLesson();
+  const tool = chosen ?? first;
   return (
     <div role="group" aria-label="Board tools" className="flex gap-1">
       <ToolButton pressed={tool === "shade"} onClick={() => setTool("shade")}>

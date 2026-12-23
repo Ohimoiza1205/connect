@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Drawing } from "@/components/site/lesson/drawing";
 import { penPath } from "@/components/site/lesson/drawing-model";
 import { scenes } from "@/components/site/lesson/scenes";
@@ -29,6 +29,10 @@ export function KeepDrawing() {
     () => undefined,
   );
   const [gone, setGone] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (gone) heading.current?.focus();
+  }, [gone]);
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
   if (stored === undefined) return null;
@@ -37,7 +41,11 @@ export function KeepDrawing() {
   if (!drawing) {
     return (
       <div className="max-w-xl space-y-5">
-        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="text-[1.75rem] leading-tight font-semibold tracking-tight outline-none"
+        >
           No drawing is waiting here
         </h1>
         <p className="text-text-2">
@@ -82,14 +90,15 @@ export function KeepDrawing() {
         />
       </div>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Button size="lg" disabled={busy} onClick={save}>
+        <Button size="lg" aria-disabled={busy} onClick={busy ? undefined : save}>
           {busy ? "Saving" : "Save to my whiteboards"}
         </Button>
         <Button
           size="lg"
           variant="secondary"
-          disabled={busy}
+          aria-disabled={busy}
           onClick={() => {
+            if (busy) return;
             forgetDrawing();
             setGone(true);
           }}

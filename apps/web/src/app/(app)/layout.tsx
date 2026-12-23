@@ -3,16 +3,16 @@ import { AccountMenu, Bell, MenuSubmit, Sidebar, TabBar } from "@/components/app
 import { Search } from "@/components/app/search";
 import { PulseProvider } from "@/components/app/pulse";
 import { Logo, LogoMark } from "@/components/brand/logo";
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import { IncomingCall } from "@/components/call/incoming-call";
-import { signOut } from "@/server/actions/sign-out";
 import { pulseFor } from "@/server/home/pulse";
 import { requireActiveUser } from "@/server/session";
 
 function SignOut() {
   return (
-    <form action={signOut}>
+    <SignOutForm>
       <MenuSubmit label="Sign out" icon="signOut" />
-    </form>
+    </SignOutForm>
   );
 }
 

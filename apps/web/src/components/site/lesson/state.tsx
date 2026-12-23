@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { forgetDrawing } from "@/lib/keep-drawing";
+import { forgetDrawing, keptHere } from "@/lib/keep-drawing";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import {
   BLANK,
@@ -48,7 +48,8 @@ type Lesson = {
   shade: (i: number, from?: Slices) => void;
   draw: (points: readonly Point[], from?: Slices) => void;
   clear: () => void;
-  tool: Tool;
+  /** Null until the visitor picks one: the call starts with Shade, the last board with Pen. */
+  tool: Tool | null;
   setTool: (t: Tool) => void;
   version: Version;
   setVersion: (v: Version) => void;
@@ -76,7 +77,7 @@ export function LessonProvider({ children }: { children: ReactNode }) {
   const [board, setBoard] = useState<{ base: Slices | null; edits: Edits }>(UNTOUCHED);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [turnedIn, setTurnedIn] = useState(false);
-  const [tool, setTool] = useState<Tool>("shade");
+  const [tool, setTool] = useState<Tool | null>(null);
   const [version, setVersion] = useState<Version>("now");
   // The other person's part: they arrive, shade a second quarter, then wait for the visitor.
   const [beat, setBeat] = useState(0);
@@ -89,8 +90,22 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [reduced]);
 
-  // Coming back to this page, for example after signing out, starts a new drawing.
-  useEffect(forgetDrawing, []);
+  // Someone who chose to keep their drawing and came back finds it here again. Any change makes
+  // the kept copy out of date, so it is forgotten and can be kept again.
+  useEffect(() => {
+    const kept = keptHere();
+    if (!kept || !(kept.scene in scenes)) return;
+    // Runs once after the first paint: storage cannot be read while rendering on the server.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setScene(kept.scene);
+    setBoard({ base: kept.slices, edits: {} });
+    setStrokes(
+      kept.strokes.map((s, i) => {
+        const points = s.map(([x, y]) => ({ x, y }));
+        return { id: i + 1, points, d: penPath(points) };
+      }),
+    );
+  }, []);
 
   const guestPart = beat >= 2 ? GUEST_HALF : GUEST_START;
   const slices = applyEdits(board.base ?? guestPart, board.edits);
@@ -99,6 +114,7 @@ export function LessonProvider({ children }: { children: ReactNode }) {
 
   const shade = useCallback(
     (i: number, from?: Slices) => {
+      forgetDrawing();
       setBoard((b) => {
         const base = b === UNTOUCHED && from ? from : b.base;
         const shaded = applyEdits(base ?? guestPart, b.edits)[i];
@@ -109,6 +125,7 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     [guestPart],
   );
   const draw = useCallback((points: readonly Point[], from?: Slices) => {
+    forgetDrawing();
     setStrokes((s) => [
       ...s.slice(-MAX_STROKES + 1),
       { id: (s[s.length - 1]?.id ?? 0) + 1, d: penPath(points), points },
@@ -117,6 +134,7 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     setTurnedIn(false);
   }, []);
   const clear = useCallback(() => {
+    forgetDrawing();
     setVersion("now");
     setBoard({ base: BLANK, edits: {} });
     setStrokes([]);

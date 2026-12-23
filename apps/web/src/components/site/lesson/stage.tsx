@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CallIcon } from "@/components/call/icons";
 import { cn } from "@/lib/cn";
+import { useSitePaused } from "@/lib/site-motion";
+import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { AutoVideo } from "../auto-video";
 import { clips } from "../media";
 import { PauseButton } from "../pause-button";
@@ -27,6 +29,33 @@ const versions: { id: Version; label: string; detail: string }[] = [
   { id: "guest", label: "10:10", detail: "Half shaded" },
   { id: "now", label: "Now", detail: "As the call ended" },
 ];
+
+/**
+ * The first time the visitor finishes the drawing, the people in the call get more room for a
+ * moment, so their reaction is seen. Once per visit, and never when moving pictures are off.
+ */
+function useCheer(done: boolean): boolean {
+  const paused = useSitePaused();
+  const reduced = usePrefersReducedMotion();
+  const [on, setOn] = useState(false);
+  const seen = useRef(false);
+  const go = done && !paused && !reduced;
+  useEffect(() => {
+    if (!go || seen.current) return;
+    const timers = [
+      window.setTimeout(() => {
+        seen.current = true;
+        setOn(true);
+      }, 300),
+      window.setTimeout(() => setOn(false), 3800),
+    ];
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      setOn(false);
+    };
+  }, [go]);
+  return on;
+}
 
 function Part({
   on,
@@ -63,7 +92,9 @@ export function Stage({
   const finished = useFinishedDrawing();
   const [drawing, setDrawing] = useState(false);
   const side = useRef<HTMLDivElement>(null);
-  const { tool, version } = lesson;
+  const { version } = lesson;
+  const tool = lesson.tool ?? "shade";
+  const cheer = useCheer(Boolean(wide) && lesson.done && Boolean(lesson.scene.reaction));
 
   const inCall = stop === 0;
   const live = boardStop === 0;
@@ -85,7 +116,12 @@ export function Stage({
   }
 
   return (
-    <div className="stage" data-stop={stop} data-wide={wide || undefined}>
+    <div
+      className="stage"
+      data-stop={stop}
+      data-wide={wide || undefined}
+      data-cheer={(inCall && cheer) || undefined}
+    >
       {renders(0) ? (
         <Part on={inCall} className="stage-title">
           <p className="truncate font-semibold">{lesson.scene.call}</p>

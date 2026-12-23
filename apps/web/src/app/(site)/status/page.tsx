@@ -41,17 +41,16 @@ async function LiveStatus() {
         {overallText[status.overall]}
       </p>
       <CheckedAt at={status.checkedAt} />
-      <ul className="mt-6 max-w-3xl divide-y divide-border-subtle border-y border-border-subtle">
+      <ul className="mt-6 divide-y divide-border-subtle border-y border-border-subtle">
         {status.components.map((c) => (
-          <li
-            key={c.id}
-            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3"
-          >
-            <div>
+          <li key={c.id} className="flex items-center justify-between gap-x-6 py-4">
+            <div className="min-w-0">
               <p className="font-medium">{c.name}</p>
               <p className="text-sm text-muted">{c.detail}</p>
             </div>
-            <Badge tone={stateTone[c.state]}>{stateLabel[c.state]}</Badge>
+            <span className="shrink-0">
+              <Badge tone={stateTone[c.state]}>{stateLabel[c.state]}</Badge>
+            </span>
           </li>
         ))}
       </ul>
