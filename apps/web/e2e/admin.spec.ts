@@ -60,8 +60,8 @@ test("Today says how many accounts there really are", async ({ page }) => {
   await joinFromInvite(page, await ownerInvitePath(testEmail("counts")), "Count Owner");
   const before = await dbCount(`SELECT count(*)::int AS n FROM "user"`);
   await page.reload();
-  const link = await page.getByRole("link", { name: /^\d+ accounts?$/ }).textContent();
-  const shown = Number(/^\d+/.exec(link!)![0]);
+  const link = await page.getByRole("link", { name: /^[\d,]+ accounts?$/ }).textContent();
+  const shown = Number(/^[\d,]+/.exec(link!)![0].replaceAll(",", ""));
   const after = await dbCount(`SELECT count(*)::int AS n FROM "user"`);
   expect(shown).toBeGreaterThanOrEqual(before);
   expect(shown).toBeLessThanOrEqual(after);

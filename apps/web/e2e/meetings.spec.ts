@@ -133,6 +133,24 @@ test("a passcode is asked before the lobby, and wrong ones are refused", async (
   // The host never needs the passcode.
   await host.page.goto(`/m/${code}`);
   await expect(host.page.getByRole("button", { name: "Start meeting" })).toBeVisible();
+
+  // The passcode counts when really going in, too, and only for the person who gave it.
+  test.skip(!process.env.LIVEKIT_URL, "going in needs a LiveKit server (LIVEKIT_URL)");
+  await host.page.getByRole("button", { name: "Start meeting" }).click();
+  const enter = (request: typeof guest.request) =>
+    request.post(`/api/meetings/${code}/enter`, {
+      headers: { origin: new URL(page.url()).origin },
+      data: { name: "Sneaky" },
+    });
+  const stranger = await browser.newContext({
+    extraHTTPHeaders: { "x-forwarded-for": randomIp() },
+  });
+  expect(await (await enter(stranger.request)).json()).toMatchObject({ reason: "passcode" });
+  await stranger.close();
+  await page.getByLabel("Your name").fill("Gail Guest");
+  await page.getByRole("button", { name: "Ask to join" }).click();
+  await host.page.getByRole("button", { name: "Admit all" }).click();
+  await expect(page.getByRole("button", { name: "Raise hand" })).toBeVisible({ timeout: 20_000 });
   await guest.close();
   await host.context.close();
 });

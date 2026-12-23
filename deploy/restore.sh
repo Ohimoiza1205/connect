@@ -41,6 +41,7 @@ brake|all|-
 meeting|id status lobby allowGuests passcodeHash locked closedUntil|-
 meeting_attendee|all|-
 meeting_invite|id|-
+meeting_visit|all|-
 classroom|id code joinApproval|-
 class_member|all|-
 class_invite|id|-
@@ -172,13 +173,14 @@ SELECT was.follow('user');
 SELECT was.remove('class_member', 'classId', 'classroom', 'userId', 'user'),
   was.remove('board_member', 'boardId', 'board', 'userId', 'user'),
   was.remove('class_invite', 'classId', 'classroom'),
-  was.remove('meeting_invite', 'meetingId', 'meeting');
+  was.remove('meeting_invite', 'meetingId', 'meeting'),
+  was.remove('meeting_visit', 'meetingId', 'meeting', 'userId', 'user');
 SELECT was.follow(t) FROM unnest(ARRAY['guardian_request', 'staff_member', 'staff_invite', 'user_report',
   'brake', 'meeting', 'meeting_attendee', 'classroom', 'class_member', 'board', 'board_member',
   'direct_message', 'notification_setting']) t;
 SELECT was.add(t) FROM unnest(ARRAY['guardian_request', 'staff_member', 'staff_invite', 'user_report',
   'brake', 'user_block', 'meeting_attendee', 'class_member', 'board_member', 'notification_setting',
-  'policy_acceptance', 'reminder_sent', 'email_job', 'audit_event']) t;
+  'meeting_visit', 'policy_acceptance', 'reminder_sent', 'email_job', 'audit_event']) t;
 DO $$
 DECLARE missing int;
 BEGIN

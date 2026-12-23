@@ -537,6 +537,14 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Rejected:** Copying whole tables both ways (it would bring back the damage a restore is meant to repair), and point-in-time recovery with archived logs (more to run and to go wrong on one server; worth another look with a hosted database).
 - **Consequence:** A new table that stores a decision about safety or access must be added to `WANTED` in the script. A restore keeps a second copy until `clean`, and needs room for it. Backups that leave the server should be encrypted (rclone `crypt`), which the owner sets up.
 
+### D-056 What a host decides counts for one session of a meeting
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Context:** A meeting row is used again for every occurrence of a weekly meeting and every lesson of a class. Locks, removals, denials and admissions stayed on it for ever, unless the host pressed "End meeting for everyone".
+- **Decision:** A session lasts from the first person coming in until nobody has been in the call for 15 minutes (`meeting.seenLiveAt`), or until the host ends it. Then the lock, admissions and denials are forgotten. Someone removed waits for the host next time, whatever the settings, and sees nothing of the meeting until let in (`meeting_attendee.askFirst`). Within a session, people already let in pass a lock, and people in the call at that moment also pass a new passcode or guest setting when they change rooms. Someone denied can ask again after five minutes. If the media server does not answer, nothing is forgotten.
+- **Rejected:** One row for each occurrence (a large change to links, boards and notes for the same result), and a permanent ban from a meeting (removing someone from the class or guest list does that).
+- **Consequence:** Built on the app track's call code (`apps/web/src/server/calls/session.ts`), tested in `e2e/sessions.spec.ts`. Migration `20261223170000_meeting_session`.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

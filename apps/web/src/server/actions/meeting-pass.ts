@@ -54,7 +54,8 @@ export async function enterPasscode(_prev: PassState, formData: FormData): Promi
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    path: `/m/${code}`,
+    // The page reads it, and so does the request to enter (/api/meetings/<code>/enter).
+    path: "/",
     maxAge: 12 * 3600,
   });
   redirect(`/m/${code}`);

@@ -302,3 +302,25 @@ The first four are in files of the app track and were handed over as a tested pa
 **Checked:** the whole script in the production image (`postgres:17-alpine`) with a table damaged on disk; the test covers restore, undo, a damaged database, the owner's sign-in after a restore, and a new authenticator after a lost secret.
 
 **From the app track:** Safari loads no styles on plain http because of `upgrade-insecure-requests`. Now sent only when the address is https.
+
+### Round 7: features that look finished
+
+**Attacked again.** Two fresh attackers, one without an account and one as student, removed co-teacher and stranger, on the code of both tracks together. Neither got in anywhere. The first one found something else: a meeting with a passcode let nobody in but the host, and had done so since calls were built. The test stopped at the button before going in.
+
+**So a third agent walked about 40 features to their last step,** with two or three people at once, and looked at the effect instead of the screen. Most work. Eight did not, and six of those had one cause.
+
+**The cause (D-056).** One meeting row serves every Monday of a weekly meeting and every lesson of a class, and what a host decided in one call stayed for ever. A student removed once was banned from all later lessons. A lock from last week kept people out this week. "Everyone waits in the lobby" stopped working after the first time. And opening breakout rooms in a locked meeting threw everyone out.
+
+| Question | Views | Decided |
+| --- | --- | --- |
+| When is a call over, if nobody presses End? | When the last person leaves; after a gap | After 15 minutes with nobody there. A shorter gap would forget a class during a network failure |
+| Someone removed last week | Security: stays out. Teacher: a lesson is not a ban | They wait in the lobby until the host lets them in, whatever the settings, and see nothing of the meeting until then |
+| Who may pass a lock? | Nobody; people let in already | People already let in. A lock is about new people |
+
+**Reviewed before handing over.** Seven findings, all fixed: the notes opened again for someone removed, leaving the class and joining again was a way around asking first, a person who was denied could copy a board from the day they were kept out, and opening an old link moved the date of everyone's past meeting to today.
+
+**Also fixed:** people hear when a meeting moves or is cancelled, students hear the answer to their request to join a class, the deletion notice is on every page, the invitation says that a passcode is needed, and names with accents open correctly in Excel.
+
+**Where it is.** The passcode fix is on this branch. The rest builds on the app track's new call code and was handed to it as a patch.
+
+**Learned:** a test that ends on "the button is there" proves nothing about the button.
