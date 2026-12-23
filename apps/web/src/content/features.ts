@@ -91,5 +91,7 @@ export const fairUseLimits: { resource: string; limit: string }[] = [
   { resource: "Length of a call", limit: "No limit" },
   { resource: "One uploaded file", limit: "20 MB" },
   { resource: "Uploaded files per person", limit: "500 MB" },
+  { resource: "One whiteboard, with its pictures", limit: "50 MB" },
+  { resource: "People invited by email in a day", limit: "About 140, or share the link" },
   { resource: "People in one class", limit: "Aiming for 200" },
 ];

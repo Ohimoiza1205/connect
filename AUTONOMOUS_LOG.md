@@ -398,6 +398,7 @@ A design director and a tester who had not seen the site before went through eve
 - **"Skip to content"** no longer changes the address, which on `/draw` and `/practice` holds the drawing.
 - **404.** The dot lay on the words in a low window. The cable is now shorter there.
 - **Text at double size on a 320 px phone.** The existing test looked at larger phones only. Samples on Home, Features, Help and Security ran off the side. They now stand in a column, and a new test covers all 14 pages.
+- **Limits.** The security track gave each person a share of the day's email. Features now says so (about 140 invitations a day, or share the link) and gives the size of a whiteboard. `src/content/features.test.ts` compares the page with the app.
 - **Not taken:** folding away "The whole list" on Features (people comparing products look for it), a photo in place of the drawn "You" (nobody else should stand for the visitor), and new words on the main buttons (the owner's choice).
 
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
