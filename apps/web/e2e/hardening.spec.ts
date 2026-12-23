@@ -407,4 +407,20 @@ test("files sent together cannot go over someone's space, and the zero character
     [classId],
   );
   expect(titles.every((t) => /^Notes ?[a-d]$/.test(t.title))).toBe(true);
+
+  // A file that belongs to nothing gives its space back after a day. The others stay.
+  test.skip(!process.env.JOBS_SECRET, "JOBS_SECRET is not set");
+  await sql(`UPDATE stored_file SET "createdAt" = now() - interval '2 days' WHERE "ownerId" = $1`, [
+    me!.id,
+  ]);
+  await sql(`DELETE FROM reminder_sent WHERE key LIKE 'retention:%'`);
+  const tick = await page.request.post("/api/jobs/tick", {
+    headers: { authorization: `Bearer ${process.env.JOBS_SECRET}` },
+  });
+  expect(tick.ok()).toBe(true);
+  const left = await sql<{ name: string }>(`SELECT name FROM stored_file WHERE "ownerId" = $1`, [
+    me!.id,
+  ]);
+  expect(left.map((f) => f.name)).not.toContain("big");
+  expect(left).toHaveLength(2);
 });

@@ -33,6 +33,10 @@ describe("request size limits (SEC-31)", () => {
     expect(await readJson(req())).toEqual({ a: 1 });
     expect(await readJson(req(), 3)).toBeNull();
   });
+  it("drops the zero character, which the database refuses", async () => {
+    const req = new Request("http://x/", { method: "POST", body: '{"text":"a\\u0000b"}' });
+    expect(await readJson(req)).toEqual({ text: "ab" });
+  });
   it("treats malformed JSON as nothing", async () => {
     expect(await readJson(new Request("http://x/", { method: "POST", body: "{" }))).toBeNull();
   });

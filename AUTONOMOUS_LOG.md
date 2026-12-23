@@ -160,3 +160,5 @@ Search, invites by name (addresses stay hidden both ways), private drafts and bo
 | A report from a child | Waited until the owner opened Admin | Emailed within about 5 minutes, without names or content |
 
 **Debate: how to tell the owner about reports.** Three ways were weighed. An alert for each report could be used to flood the owner. An alert on the Today page would show the same thing twice, because reports are already there. Chosen: an email only, at most one an hour for reports to read first and one a day for the rest. A report that had to wait is sent when its turn comes.
+
+**Fresh review.** A reviewer who had not seen the work traced both branches and reported nine points. The most serious are in the app track and were sent there: the yearly clean-up would delete a weekly meeting that is still used, and someone taken off the guest list could still read its notes. In our own code: a file whose second saving step failed stayed invisible and used up space for good. The hourly clean-up now removes files that belong to nothing after a day. The zero character is also dropped when a request is read, so text that is compared later matches what was stored.
