@@ -75,9 +75,11 @@ export async function savePicture(
     ctx.fillText(label, c.x, c.y + 7);
   });
 
-  ctx.strokeStyle = INK.you.line;
   ctx.lineWidth = 3.4;
-  for (const s of strokes) ctx.stroke(new Path2D(s.d));
+  for (const s of strokes) {
+    ctx.strokeStyle = INK[s.by ?? "you"].line;
+    ctx.stroke(new Path2D(s.d));
+  }
 
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
   if (!blob) return false;

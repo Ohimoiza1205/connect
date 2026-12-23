@@ -30,7 +30,7 @@ async function showStep(page: Page, step: number) {
 test.describe("home page (D-044)", () => {
   test("the join box explains a bad code and opens a meeting link", async ({ page }) => {
     await page.goto("/");
-    const box = page.getByRole("textbox", { name: "Got a code or link?" });
+    const box = page.getByRole("textbox", { name: "Someone invited you?" });
     await box.fill("hello");
     await page.getByRole("button", { name: "Join", exact: true }).click();
     await expect(
@@ -235,9 +235,9 @@ test.describe("home page (D-044)", () => {
     const call = stage(page, 0);
     await call.getByRole("button", { name: "Bottom right quarter, shade" }).click();
     await call.getByRole("button", { name: "Team" }).click();
-    await expect(call.getByText("Monday planning")).toBeVisible();
+    await expect(call.getByText("Friday lunch")).toBeVisible();
     await expect(call.getByText("Daniel")).toBeVisible();
-    await expect(call.getByRole("button", { name: "Demos quarter, shade" })).toHaveAttribute(
+    await expect(call.getByRole("button", { name: "Sushi quarter, shade" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -313,7 +313,7 @@ test.describe("home page without JavaScript", () => {
       await expect(page.locator(`.lesson-stop[data-stop="${step}"] .stage-board`)).toBeVisible();
     }
     await expect(page.locator(".lesson-stage")).toBeHidden();
-    await expect(page.getByRole("textbox", { name: "Got a code or link?" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Someone invited you?" })).toBeVisible();
   });
 });
 

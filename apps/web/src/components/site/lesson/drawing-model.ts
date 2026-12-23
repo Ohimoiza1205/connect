@@ -7,7 +7,13 @@
 export type Who = "guest" | "you";
 export type Slices = readonly [Who | null, Who | null, Who | null, Who | null];
 export type Point = { x: number; y: number };
-export type Stroke = { id: number; d: string; points: readonly Point[] };
+export type Stroke = {
+  id: number;
+  d: string;
+  points: readonly Point[];
+  /** Drawn by the other person, in their green. Otherwise it is the visitor's own. */
+  by?: "guest";
+};
 
 export const BOARD = { width: 560, height: 440 };
 const C = { x: 200, y: 236, r: 124 };

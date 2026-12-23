@@ -67,6 +67,6 @@ describe("keeping the home page drawing", () => {
   it("writes the words of the conversation it came from", () => {
     const team: KeptDrawing = { ...drawing, scene: "team" };
     const texts = keptElements(team).flatMap((e) => (e.type === "text" ? [e.text] : []));
-    expect(texts).toEqual(expect.arrayContaining(["Which ones do we keep?", "Retro"]));
+    expect(texts).toEqual(expect.arrayContaining(["Where shall we eat?", "Pizza"]));
   });
 });

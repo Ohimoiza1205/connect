@@ -44,7 +44,8 @@ export function Drawing({
   slices: Slices;
   strokes: Stroke[];
   interactive?: Interactive;
-  cursor?: { at: Point; name: string };
+  /** `live` follows a hand exactly, without easing. */
+  cursor?: { at: Point; name: string; live?: boolean };
   prompt?: boolean;
   /** Invites the pen into the empty corner. */
   drawHere?: boolean;
@@ -59,6 +60,10 @@ export function Drawing({
   const pen = interactive?.tool === "pen";
   // On narrow boards the resting pointer would cover the prompt, so it waits higher up.
   const at = cursor && compact && cursor.at.y > 340 ? { x: 268, y: 100 } : cursor?.at;
+
+  // At the right edge the name goes to the other side of the pointer, so it is never cut off.
+  const tagWidth = (cursor?.name.length ?? 0) * 8.4 + 14;
+  const tag = at && at.x + 13 + tagWidth > (compact ? 368 : 542) ? -tagWidth - 4 : 13;
 
   function toBoard(e: PointerEvent): Point | null {
     const m = svg.current?.getScreenCTM();
@@ -240,7 +245,7 @@ export function Drawing({
 
       <g aria-hidden="true" className="pen-ink">
         {strokes.map((s) => (
-          <path key={s.id} d={s.d} />
+          <path key={s.id} d={s.d} className={s.by ? "pen-guest" : undefined} />
         ))}
         {pen && live ? <path d={live} /> : null}
       </g>
@@ -261,11 +266,12 @@ export function Drawing({
         <g
           aria-hidden="true"
           className="guest-cursor"
+          data-live={cursor.live}
           style={{ transform: `translate(${at.x}px, ${at.y}px)` }}
         >
           <path d="M0 0L5.2 16.5L8.6 9.6L15.8 7.2Z" />
-          <rect x={13} y={14} width={cursor.name.length * 8.4 + 14} height={22} rx={5} />
-          <text x={20} y={29.5} fontSize={13} fontWeight={600}>
+          <rect x={tag} y={14} width={tagWidth} height={22} rx={5} />
+          <text x={tag + 7} y={29.5} fontSize={13} fontWeight={600}>
             {cursor.name}
           </text>
         </g>

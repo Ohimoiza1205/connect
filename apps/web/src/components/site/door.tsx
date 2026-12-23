@@ -86,7 +86,7 @@ export function TwoSidesOfTheDoor() {
 
       <div className="door-side">
         <div className="flex items-start justify-between">
-          <h3 className="door-label">What you see</h3>
+          <h3 className="door-label">What the host sees</h3>
           <div className="-mt-2">
             <PauseButton />
           </div>
@@ -96,7 +96,7 @@ export function TwoSidesOfTheDoor() {
             {[clips.sam, clips.ana].map((c) => (
               <div key={c.id} className="stage-face">
                 <AutoVideo clip={c} />
-                <span className="stage-name">{c === clips.sam ? "You" : c.name}</span>
+                <span className="stage-name">{c.name}</span>
               </div>
             ))}
             <div className="stage-face door-arrival" aria-hidden={!inside}>

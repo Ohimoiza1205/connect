@@ -747,6 +747,12 @@ button.site-link {
 .guest-cursor {
   transition: transform 700ms cubic-bezier(0.3, 0, 0.2, 1);
 }
+.guest-cursor[data-live="true"] {
+  transition: none;
+}
+.pen-guest {
+  stroke: #1e7f4f;
+}
 .guest-cursor path,
 .guest-cursor rect {
   fill: #1e7f4f;

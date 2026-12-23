@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { keepDrawing, packDrawing } from "@/lib/keep-drawing";
+import { sendLink, type Sent } from "../send-link";
+import { SentNote } from "../sent-note";
 import { BoardTools } from "./board-tools";
 import { Drawing } from "./drawing";
 import { savePicture } from "./save-picture";
@@ -20,6 +22,7 @@ export function Keepsake() {
   const tool = lesson.tool ?? "pen";
   const router = useRouter();
   const [problem, setProblem] = useState("");
+  const [sent, setSent] = useState<{ note: Sent; of: unknown; shaded: string } | null>(null);
 
   /** The only moment the drawing is stored: in this tab, on its way to a new or known account. */
   function keep() {
@@ -35,7 +38,7 @@ export function Keepsake() {
         </h2>
         <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
           {made
-            ? "Make it your first whiteboard, or save it as a picture."
+            ? "Make it your first whiteboard. Or send it: they watch it draw itself, then add to it."
             : "The board is still open. Pick up the pen."}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
@@ -47,6 +50,19 @@ export function Keepsake() {
                 onClick={keep}
               >
                 Keep as a whiteboard
+              </button>
+              <button
+                type="button"
+                className="site-button site-button-lg site-button-quiet max-sm:w-full"
+                onClick={() =>
+                  sendLink({
+                    scene: lesson.scene.id,
+                    slices,
+                    strokes,
+                  }).then((note) => setSent({ note, of: strokes, shaded: slices.join() }))
+                }
+              >
+                Send it to someone
               </button>
               <button
                 type="button"
@@ -66,7 +82,10 @@ export function Keepsake() {
             </Link>
           )}
         </div>
-        <p role="status" className="mt-3 min-h-5 text-sm text-danger">
+        <SentNote
+          sent={made && sent?.of === strokes && sent.shaded === slices.join() ? sent.note : null}
+        />
+        <p role="status" className="min-h-5 text-sm text-danger">
           {made ? problem : ""}
         </p>
       </div>

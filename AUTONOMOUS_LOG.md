@@ -129,6 +129,30 @@ The app work gave meetings a memory (D-047). Features now lets visitors try it: 
 
 The Security page follows the new staff table (D-050), which shows only the last three letters of a meeting's code. The two-headings failure from round 5 is fixed by the app work.
 
+### Round 9 (2026-12-23): pass the pen
+
+**Asked:** a brand reviewer looked for the weakest points of the page. **Answer:** nothing on it gives anyone a reason to show it to someone else, and the Team sample looked like office stock.
+
+**Built:** "Send it to someone". The drawing goes into a link, after the `#`, which browsers do not send to any server. At `/draw` the other person watches the lines draw themselves again, adds their own in blue and passes it back. No account, no upload, no database. The code is a small byte format (`src/lib/pass-drawing.ts`), at most about 2,000 characters, with no text in it.
+
+**Also changed:** the join box asks "Someone invited you?" and takes a link or a code. The Team sample is "Where shall we eat?". The line under the headline says "Free, with no time limit".
+
+**A sceptic then attacked the link and reproduced seven problems, all fixed but one part:**
+
+1. Whoever made a link could mark a line as the reader's own. A link now says nothing about who drew what: everything in it is green, everything added is blue.
+2. A straight line that doubled back lost its far end. The distance is now measured to the piece of line, not past its ends.
+3. Drawing during the replay did not stop it, and the new line vanished until the end.
+4. A full drawing was a dead end. It now offers a new one.
+5. Screen readers were not told what had arrived. The pen itself still needs a pointer; shading works by keyboard.
+6. "Sent" could show for an older drawing, and a second link could leave the old headline.
+7. A link can carry a rude drawing or a phone number. The page now says that anyone can make such a link, that we cannot see it, and what to do.
+
+**Left as it is:** opening another link in the same tab drops lines that were not sent. A warning there would cost more than it saves.
+
+**Not taken:** a new headline ("The call ends. The board stays.") is the owner's choice. Merging the middle steps would lose the story.
+
+**Checks:** 463 unit tests, 173 website tests, accessibility, access and speed suites. The speed test failed once because it left the welcome page before Home had opened; the test now waits.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23

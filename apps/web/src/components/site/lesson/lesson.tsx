@@ -105,7 +105,8 @@ export function Lesson() {
               Meet, draw and teach in one place.
             </h1>
             <p className="mt-5 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
-              Video calls with a shared whiteboard and a classroom built in. Free, in your browser.
+              Video calls with a shared whiteboard and a classroom built in. Free, with no time
+              limit.
             </p>
             <Link href="/sign-up" className="site-button site-button-lg mt-8 max-sm:w-full">
               Start a meeting
@@ -117,7 +118,9 @@ export function Lesson() {
           <div className="lesson-own">
             <Stage stop={0} boardStop={pinned ? stop : 0} goTo={goTo} />
           </div>
-          <p className="lesson-caption">A sample call. Your drawing stays with you.</p>
+          <p className="lesson-caption">
+            The call on this page is a sample. Your drawing stays with you.
+          </p>
         </div>
         {stops.map((s, i) => {
           const at = (i + 1) as Stop;

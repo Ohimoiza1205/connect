@@ -9,6 +9,7 @@ const pages: { path: string; h1: string | RegExp }[] = [
   { path: "/about", h1: "It should be easy to be in the same room." },
   { path: "/contact", h1: "Talk to us." },
   { path: "/help", h1: "How can we help?" },
+  { path: "/draw", h1: "Draw something for someone." },
   { path: "/status", h1: "System status" },
   { path: "/security", h1: "Private, and built to stay that way." },
   { path: "/accessibility", h1: "Accessibility statement" },

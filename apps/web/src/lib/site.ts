@@ -29,6 +29,7 @@ export const footerNav: { heading: string; links: NavLink[] }[] = [
       { href: "/features#meet", label: "Meetings" },
       { href: "/features#whiteboard", label: "Whiteboard" },
       { href: "/features#classroom", label: "Classroom" },
+      { href: "/draw", label: "Draw for someone" },
       { href: "/security", label: "Security" },
     ],
   },
