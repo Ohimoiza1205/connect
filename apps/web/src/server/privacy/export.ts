@@ -40,7 +40,8 @@ files/               Files you uploaded, as you uploaded them.
 Recordings are not here: Connect never stores them. They are on the computer that made them.
 `;
 
-export async function exportEntries(userId: string): Promise<ZipEntry[]> {
+/** One entry at a time: whiteboards and files are read only when their turn comes. */
+export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
   const prisma = db();
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
@@ -230,7 +231,7 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
     }),
     prisma.board.findMany({
       where: { ownerId: userId },
-      select: { id: true, title: true, state: true, createdAt: true, editedAt: true },
+      select: { id: true, title: true, createdAt: true, editedAt: true },
     }),
     prisma.storedFile.findMany({
       where: { ownerId: userId },
@@ -240,7 +241,7 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
 
   const now = new Date();
   const { calendarTokenHash, ...profile } = user;
-  const entries: ZipEntry[] = [
+  yield* [
     { path: "README.txt", data: new TextEncoder().encode(README) },
     {
       path: "account.json",
@@ -284,16 +285,19 @@ export async function exportEntries(userId: string): Promise<ZipEntry[]> {
     { path: "reports.json", data: json(reports) },
   ];
   for (const b of boards) {
-    entries.push({
-      path: `boards/${b.title || "Untitled board"}.excalidraw`,
-      data: boardFile(b.state),
-      modified: b.editedAt ?? b.createdAt,
+    const drawing = await prisma.board.findUnique({
+      where: { id: b.id },
+      select: { state: true },
     });
+    if (!drawing) continue;
+    yield {
+      path: `boards/${b.title || "Untitled board"}.excalidraw`,
+      data: boardFile(drawing.state),
+      modified: b.editedAt ?? b.createdAt,
+    };
   }
-  // Files are read one at a time so a large account does not hold every file twice.
   for (const f of files) {
     const blob = await prisma.fileBlob.findUnique({ where: { fileId: f.id } });
-    if (blob) entries.push({ path: `files/${f.name}`, data: blob.data, modified: f.createdAt });
+    if (blob) yield { path: `files/${f.name}`, data: blob.data, modified: f.createdAt };
   }
-  return entries;
 }

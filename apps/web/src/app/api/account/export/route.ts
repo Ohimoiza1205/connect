@@ -1,12 +1,10 @@
+import { ReadableStream as NodeStream } from "node:stream/web";
 import { headers } from "next/headers";
 import { audit } from "@/server/audit";
-import { db } from "@/server/db";
 import { exportEntries } from "@/server/privacy/export";
-import { buildZip } from "@/server/privacy/zip";
+import { zipChunks } from "@/server/privacy/zip";
+import { consume } from "@/server/rate";
 import { getSession, isFresh } from "@/server/session";
-
-/** One archive per 10 minutes per person: building it reads every file they own. */
-const EXPORT_GAP_MS = 10 * 60 * 1000;
 
 /**
  * Download my data (PRIV-03). Needs a recent sign-in, like deleting the account, because the
@@ -20,26 +18,20 @@ export async function GET() {
       status: 403,
     });
   }
-  const recent = await db().auditEvent.count({
-    where: {
-      action: "data_exported",
-      actorId: session.user.id,
-      createdAt: { gt: new Date(Date.now() - EXPORT_GAP_MS) },
-    },
-  });
-  if (recent > 0) {
+  // One archive in 10 minutes: making it reads every file they own.
+  if (!(await consume(`export:${session.user.id}`, 1, 600))) {
     return new Response("You downloaded your data a moment ago. Please wait 10 minutes.", {
       status: 429,
     });
   }
-  const zip = buildZip(await exportEntries(session.user.id));
-  await audit("data_exported", {
-    actorId: session.user.id,
-    headers: await headers(),
-    meta: { bytes: zip.length },
-  });
+  // Written before the first byte leaves: from then on, data is going out.
+  await audit("data_exported", { actorId: session.user.id, headers: await headers() });
   const day = new Date().toISOString().slice(0, 10);
-  return new Response(new Uint8Array(zip), {
+  // Read as fast as it is taken: the next file is loaded when this one has left.
+  const zip = NodeStream.from(
+    zipChunks(exportEntries(session.user.id)),
+  ) as ReadableStream<Uint8Array>;
+  return new Response(zip, {
     headers: {
       "Content-Type": "application/zip",
       "Content-Disposition": `attachment; filename="connect-data-${day}.zip"`,

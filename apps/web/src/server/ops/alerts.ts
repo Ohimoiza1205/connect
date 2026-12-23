@@ -2,7 +2,9 @@ import "server-only";
 import { accountsEnv, serverEnv } from "@/lib/env";
 import { db } from "../db";
 import { emailState, queueEmails } from "../email/outbox";
-import { opsAlertEmail } from "../mail";
+import { opsAlertEmail, reportWaitingEmail } from "../mail";
+import { URGENT } from "../admin/reports";
+import { consume } from "../rate";
 import { checkCollab, checkMedia } from "./health";
 import { log } from "./log";
 import { alreadyHandled, autoResolvable, evaluateRules, type Signals } from "./rules";
@@ -165,7 +167,45 @@ export async function runAlerts(now = new Date()) {
   }
 
   const notified = await notifyNewAlerts(now);
+  await notifyNewReports(now);
   return { checked: candidates.length, opened, resolved, notified };
+}
+
+const alertedStaff = () =>
+  db().staffMember.findMany({
+    where: { removedAt: null, role: { in: ALERT_ROLES } },
+    select: { id: true, email: true },
+  });
+
+/**
+ * A report must not wait until someone happens to open Admin. A new one that is to be read first
+ * (a child sent it, or it is about someone's safety) is emailed at most once an hour, the others
+ * once a day. The email says nothing about the people: that stays in Admin.
+ */
+async function notifyNewReports(now: Date): Promise<void> {
+  const prisma = db();
+  const recent = { status: "open", createdAt: { gte: new Date(now.getTime() - 48 * 60 * MIN) } };
+  for (const first of [true, false]) {
+    const report = await prisma.userReport.findFirst({
+      where: first ? { ...recent, ...URGENT } : { ...recent, NOT: URGENT },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+    if (!report) continue;
+    const staff = await alertedStaff();
+    const keys = staff.map((s) => `report:${report.id}:${s.id}`);
+    // Told about this one already. When others came first, this one waits for its turn below.
+    if (await prisma.emailJob.count({ where: { dedupeKey: { in: keys } } })) continue;
+    if (!(await consume(`report-email:${first}`, 1, first ? 3600 : 86_400))) continue;
+    const link = `${accountsEnv().APP_URL}/admin/reports`;
+    await queueEmails(
+      staff.map((s, i) => ({
+        kind: "ops_alert" as const,
+        email: reportWaitingEmail(s.email, first, link),
+        dedupeKey: keys[i],
+      })),
+    );
+  }
 }
 
 async function notifyNewAlerts(now: Date): Promise<number> {
@@ -176,10 +216,7 @@ async function notifyNewAlerts(now: Date): Promise<number> {
     take: 20,
   });
   if (pending.length === 0) return 0;
-  const staff = await prisma.staffMember.findMany({
-    where: { removedAt: null, role: { in: ALERT_ROLES } },
-    select: { id: true, email: true },
-  });
+  const staff = await alertedStaff();
   const link = `${accountsEnv().APP_URL}/admin/operations`;
   // Queue first, then mark as told: a crash in between repeats the step, and the key stops a second
   // copy. The other way round, an alert could be marked as told and never sent.
