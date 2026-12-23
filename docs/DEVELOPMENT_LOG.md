@@ -328,3 +328,10 @@ The owner chose to see a hosting plan before anything goes live.
 - Runbooks: restore rewritten, new sections for a lost server and a lost authenticator. `GO_LIVE.md` step 9: encrypted copies, and a copy of `deploy/.env`.
 - `upgrade-insecure-requests` is not sent when `APP_URL` starts with `http://`: Safari then loaded no styles or scripts on localhost.
 - Test: `e2e/restore.spec.ts`. No migration.
+
+## 2026-12-23: Website, round 15 (D-057)
+
+- `/check`: a camera, microphone and speaker check to do before a call, or to send to someone.
+- Clearer words on the page before a call when the browser blocks a device, for each kind of browser (`src/lib/media-help.ts`).
+- CI runs the browser tests in two parts. No migration, no new dependency.
+- Tests: `e2e/check.spec.ts`, `src/lib/media-help.test.ts`.

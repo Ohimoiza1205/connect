@@ -19,9 +19,16 @@ const door = `<g fill="none" stroke="#14171c" stroke-width="7" stroke-linecap="r
   <path d="M240 252C247 250 250 258 246 264C240 268 234 260 240 252" fill="#14171c"/>
   <g fill="none" stroke="#1d5bd6" stroke-width="7" stroke-linecap="round"><path d="M396 170C414 158 430 148 446 142M400 214C420 212 440 212 460 214M396 258C412 266 428 276 442 286"/></g>`;
 
+const wave = `<g fill="none" stroke="#1d5bd6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" transform="translate(-10 40) scale(1.62)">
+  <path d="M160 34C196 33 216 60 214 92C212 126 190 146 160 146C129 146 108 125 107 91C106 60 126 35 160 34"/>
+  <path d="M118 66C128 44 146 58 158 48C170 58 190 46 203 64M161 94C158 100 158 103 163 104M141 82L142 91M179 81L180 90M133 108C143 126 177 127 188 107"/>
+  <path d="M72 200C78 168 108 154 134 151M248 200C243 168 214 155 187 151"/>
+  <path d="M262 196C268 170 268 150 263 132C250 116 246 104 252 100C258 97 264 108 269 114C267 98 266 84 273 83C280 83 279 98 281 111C284 99 288 89 294 92C300 95 294 108 292 118C297 112 304 110 306 116C307 124 295 134 290 146C288 160 290 178 291 196"/></g>`;
+
 const pictures = [
   { file: "drawing.png", words: ["A drawing", "for you."], art: face },
   { file: "invitation.png", words: ["You are", "invited", "to a call."], art: door },
+  { file: "check.png", words: ["Check your", "camera", "and sound."], art: wave },
 ];
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH });

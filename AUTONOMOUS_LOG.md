@@ -211,6 +211,30 @@ A fresh reviewer, who had not seen the site or its code, played four first-time 
 - "Start free" and "Start a meeting" stay, although Connect is not open yet. The reviewer would replace them with "Try the sample call" until it opens.
 - Nobody is named on About. A name would answer Daniel's first question.
 
+### Round 15 (2026-12-23): "Nobody can see or hear me"
+
+**First, GitHub.** The three tracks together have 364 browser tests, and a run hit the 30-minute limit. They now run in two halves on two machines. Every test is kept.
+
+**Why this round.** The commonest trouble on a first call had one sentence of help on the whole website, and it was wrong on phones. There is now a real check at `/check`: say hello for four seconds, then see and hear yourself the way others will. It can be sent to someone as a link before their first call.
+
+**Debate.** A designer for older people argued for it, a browser and security engineer against it. They had not seen each other's answers.
+
+| Question | Position | Outcome |
+| --- | --- | --- |
+| A camera on the website, after D-044 said no | A no here also blocks the first real call | Only on its own page, for people who came to check, with nobody waiting. The page says "Choose Allow" before the browser asks, and how to undo a no. D-057 replaces that point |
+| On Help or on its own | Both: its own page. Practice says that the camera stays off, and that must stay true | `/check`, linked from Help and from the practice call |
+| One question or two | Designer: both devices at once. Engineer: one at a time, so that one failure does not sink both | At once, so there is one question. A missing camera falls back to sound, and "Check only my sound" is offered when it is blocked |
+| Play it back at once | iPhones play quietly while a microphone is on ([WebKit 218012](https://bugs.webkit.org/show_bug.cgi?id=218012)), and may refuse to play without a press | Devices go off first, then a button |
+| "Everything works" | A promise nobody can keep: the call may ask again | "Your camera and sound work. On the call your browser may ask once more" |
+
+**Found by trying it in Safari's engine with a pretend camera.** The recording was empty. The exact MP4 format we asked for allows pictures up to 720 x 480 only, and ours was larger. Every Chromium test had passed. The browser now chooses for itself. If a recording still cannot be played, the page says what it did check.
+
+**Also.** Silence and a covered lens are noticed. The camera goes off when the page is put away, left or stopped, and a late yes cannot turn it on. The real page before a call told phone users to click a camera icon in the address bar, which phones do not have. It now uses the same words as the check.
+
+**Still to do by a person.** Try it once on a real iPhone and a real Android phone. The menu names come from help pages and change often, so the text says where to press more than what it is called.
+
+**Checked.** 24 tests for the check, the website suite (143 passed, 3 skipped), the whole path in WebKit.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23

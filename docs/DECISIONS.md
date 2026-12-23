@@ -562,6 +562,14 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Rejected:** One row for each occurrence (a large change to links, boards and notes for the same result), and a permanent ban from a meeting (removing someone from the class or guest list does that).
 - **Consequence:** Built on the app track's call code (`apps/web/src/server/calls/session.ts`), tested in `e2e/sessions.spec.ts`. Migration `20261223170000_meeting_session`.
 
+### D-057 A camera and sound check on the website, on its own page
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`, website round 15.
+- **Context:** "Nobody can see or hear me" is the commonest trouble on a first call, and the page before a call can only help once somebody is waiting. D-044 kept cameras off the website because a refusal also blocks the first real call.
+- **Decision:** `/check` asks for the camera and microphone, only after a press and only there. The person records four seconds and plays them back. Devices are off before playback, and whenever the page is hidden or left. The recording stays in the page's memory. Nothing is sent or stored. No other page of the website asks for a camera.
+- **Replaces:** point 6 of D-044.
+- **Dependencies:** none added.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

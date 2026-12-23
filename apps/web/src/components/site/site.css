@@ -1189,7 +1189,7 @@ button.site-link {
   font-size: 1.125rem;
   line-height: 1.55;
 }
-.practice-side h3 {
+.practice-side :is(h2, h3) {
   color: var(--c-text);
 }
 .practice-side form {
@@ -1312,6 +1312,63 @@ button.site-link {
   .practice-dots {
     padding: 0 24px 24px;
   }
+}
+
+/* Checking a real camera and microphone (/check) */
+.check-picture[data-live="true"] {
+  background: var(--c-surface);
+}
+.check-picture video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.check-picture .check-live {
+  /* As in a mirror, and as in the call. The hello is played the other way round, as others see it. */
+  transform: scaleX(-1);
+}
+.check-picture .check-sound-only {
+  opacity: 0;
+}
+.check-countdown {
+  position: absolute;
+  inset: auto 0 0;
+  height: 8px;
+  background: var(--c-accent);
+  transform-origin: left;
+  animation: check-countdown 4s linear both;
+}
+@keyframes check-countdown {
+  from {
+    transform: scaleX(0);
+  }
+}
+.check-level {
+  position: relative;
+  width: 100%;
+  height: 14px;
+  overflow: hidden;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 7px;
+}
+.check-level span {
+  position: absolute;
+  inset: 0;
+  background: var(--c-accent);
+  transform: scaleX(var(--level, 0));
+  transform-origin: left;
+  transition: transform 90ms linear;
+}
+.check-steps {
+  display: grid;
+  gap: 0.75rem;
+  padding-left: 1.5rem;
+  list-style: decimal;
+}
+.check-dots {
+  grid-template-columns: repeat(4, 1fr);
 }
 
 @media (max-width: 639px) {

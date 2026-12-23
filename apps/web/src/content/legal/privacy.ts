@@ -37,6 +37,7 @@ export const privacyPolicy: LegalDoc = {
       blocks: [
         "Connect is not open to the public yet, so we hold no personal data from members of the public.",
         "Reading this website sets no cookies, runs no analytics, shows no ads and loads nothing from other companies. Its fonts are served from our own server.",
+        "The camera and sound check uses your camera and microphone only after you press Start. The picture and sound stay on that page, and are never sent to us or saved.",
         "When the website is hosted publicly, the hosting provider will keep standard technical logs (such as the address of the device that made a request and the time). We will shorten or scramble those addresses where the full address is not needed, and keep security logs for no more than 12 months.",
       ],
     },

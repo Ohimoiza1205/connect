@@ -9,6 +9,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/app/avatar";
 import { CopyButton } from "@/components/meetings/copy-button";
+import { settingsPlace, whichBrowser } from "@/lib/media-help";
 import { problemText } from "./device-problem";
 import { CallIcon } from "./icons";
 
@@ -357,7 +358,7 @@ function explain(error: unknown, what: "camera" | "microphone"): string {
     return "This app cannot use your camera or microphone. Copy the link and open it in Chrome or Safari.";
   const name = error instanceof Error ? error.name : "";
   if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-    return `Your browser is blocking the ${what}. Click the camera icon in the address bar to allow it, or join without it.`;
+    return `Your browser is blocking the ${what}. ${settingsPlace(whichBrowser(navigator.userAgent, navigator.maxTouchPoints))} to allow it, or join without it.`;
   }
   if (name === "NotFoundError") return `No ${what} was found. You can still join without it.`;
   if (name === "NotReadableError")

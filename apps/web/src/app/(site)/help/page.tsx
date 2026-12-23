@@ -29,7 +29,15 @@ const groups: { name: string; faqs: { q: string; a: ReactNode }[] }[] = [
       },
       {
         q: "Nobody can see or hear me. Why?",
-        a: "Your browser asks whether Connect may use the camera and microphone. If you chose Block, open the settings beside the web address, allow both, and load the page again.",
+        a: (
+          <>
+            Usually the browser is blocking the camera or microphone.{" "}
+            <Link href="/check" className="site-link">
+              Check your camera and sound
+            </Link>
+            : it finds the problem and says what to press.
+          </>
+        ),
       },
     ],
   },
@@ -119,6 +127,12 @@ export default function HelpPage() {
           Practise joining a call
         </h2>
         <PracticeCall />
+        <p className="mt-6 text-[1.0625rem] text-text-2">
+          Want to be sure they see and hear you?{" "}
+          <Link href="/check" className="site-link">
+            Check your camera and sound
+          </Link>
+        </p>
         <p className="only-without-js text-text-2">
           Practising needs JavaScript, which is off in this browser. The answers below say the same.
         </p>
