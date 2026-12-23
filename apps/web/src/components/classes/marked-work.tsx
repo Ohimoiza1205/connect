@@ -278,12 +278,12 @@ function Pages({
       {...(large ? { role: "dialog", "aria-modal": true } : {})}
       className={
         large
-          ? "fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-bg px-3 pb-10 sm:px-8"
+          ? "fixed inset-0 z-50 m-0! overflow-y-auto overscroll-contain bg-bg px-3 pb-10 sm:px-8"
           : ""
       }
     >
       <div
-        className={`sticky top-0 z-20 -mx-1 flex flex-wrap items-center gap-x-1 gap-y-1 bg-bg px-1 py-2 ${
+        className={`sticky ${large ? "top-0" : "top-14 lg:top-16"} z-10 -mx-1 flex flex-wrap items-center gap-x-1 gap-y-1 bg-bg px-1 py-2 ${
           change ? "" : "justify-between"
         }`}
       >
@@ -326,7 +326,10 @@ function Pages({
         {change ? (
           <span
             role="status"
-            className={`px-2 text-sm max-sm:order-last max-sm:empty:hidden ${failed ? "text-danger" : "text-muted"}`}
+            // On a phone it lies over the page: a line of its own moved the page under the finger.
+            className={`px-2 text-sm max-sm:pointer-events-none max-sm:absolute max-sm:top-full max-sm:right-2 max-sm:mt-1 max-sm:rounded-md max-sm:bg-bg max-sm:py-1 max-sm:empty:hidden ${
+              failed ? "text-danger" : line === "Saved" ? "text-muted max-sm:sr-only" : "text-muted"
+            }`}
           >
             {line}
           </span>
@@ -586,6 +589,7 @@ function Page({
   const stroke = useRef<{ id: number; points: number[] } | null>(null);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const pressed = useRef<{ x: number; y: number; at: number } | null>(null);
+  const tapped = useRef(false);
   /** With a stylus on the page, fingers are for moving it. */
   const stylus = useRef(false);
 
@@ -623,6 +627,7 @@ function Page({
   };
 
   function down(e: React.PointerEvent) {
+    tapped.current = false;
     if (!tool || e.button !== 0) return;
     let now = tool;
     if (e.pointerType === "pen") {
@@ -681,6 +686,12 @@ function Page({
     if (!from || !alone || (stylus.current && e.pointerType === "touch")) return;
     if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8 || e.timeStamp - from.at > 700)
       return;
+    tapped.current = true;
+  }
+  /** After the press is over: a phone would take the letters away from a comment that opens sooner. */
+  function click(e: React.MouseEvent) {
+    if (!tapped.current) return;
+    tapped.current = false;
     const [x, y] = at(e);
     if (tool === "tick") add({ id: newId(), kind: "tick", page: n, x, y });
     if (tool === "note") {
@@ -705,6 +716,7 @@ function Page({
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={stop}
+        onClick={click}
         style={{
           containerType: "inline-size",
           aspectRatio: aspect ?? undefined,
@@ -773,8 +785,13 @@ function Page({
             onPointerDown={(e) => tool !== "rub" && e.stopPropagation()}
             onPointerUp={(e) => tool !== "rub" && e.stopPropagation()}
             onClick={() => tool !== "rub" && open(note)}
-            style={{ left: pct(note.x), top: pct(note.y), backgroundColor: INK }}
-            className={`absolute grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full rounded-bl-none text-sm font-semibold text-white tabular-nums ring-2 ring-white before:absolute before:-inset-1.5 ${
+            style={{
+              // Its sharp corner is the place it is about.
+              left: `min(${pct(note.x)}, 100% - 2rem)`,
+              top: `max(${pct(note.y)}, 2rem)`,
+              backgroundColor: INK,
+            }}
+            className={`absolute grid size-[clamp(1.5rem,7cqw,2rem)] -translate-y-full place-items-center rounded-full rounded-bl-none text-[0.8125rem] font-semibold text-white tabular-nums ring-2 ring-white before:absolute before:-inset-2 ${
               chosen === note.id ? "z-10 outline-3 outline-offset-2 outline-accent" : ""
             }`}
           >
@@ -820,9 +837,10 @@ function Editor({
     <div
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
       style={{
-        top: low ? undefined : `calc(${pct(note.y)} + 1.4rem)`,
-        bottom: low ? `calc(${pct(FULL - note.y)} + 1.4rem)` : undefined,
+        top: low ? undefined : `calc(max(${pct(note.y)}, 2rem) + 0.5rem)`,
+        bottom: low ? `calc(${pct(FULL - note.y)} + 2.4rem)` : undefined,
         // Beside its number, and always whole on the page.
         left: `clamp(0.25rem, calc(${pct(note.x)} - 2rem), calc(100% - min(20rem, 100% - 0.5rem) - 0.25rem))`,
       }}

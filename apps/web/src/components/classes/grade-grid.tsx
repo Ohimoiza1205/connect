@@ -162,7 +162,10 @@ export function GradeGrid({
                   </span>
                 </th>
               ))}
-              <th aria-hidden="true" className="sticky top-0 border-b border-border-subtle bg-bg" />
+              <th
+                aria-hidden="true"
+                className="sticky top-0 w-full border-b border-border-subtle bg-bg"
+              />
             </tr>
           </thead>
           <tbody>

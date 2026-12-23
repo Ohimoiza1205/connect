@@ -171,7 +171,7 @@ export function FileUpload({
           name="file"
           type="file"
           required
-          className="block w-full text-sm"
+          className="block w-full cursor-pointer rounded-lg border border-border-strong bg-raised pr-3 file:mr-3 file:min-h-11 file:cursor-pointer file:border-0 file:border-r file:border-solid file:border-border-strong file:bg-surface file:px-4 file:font-medium"
         />
       </Field>
       {withTitle ? (

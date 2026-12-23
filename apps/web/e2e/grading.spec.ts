@@ -197,3 +197,81 @@ test("a worksheet, homework and marks go from teacher to student and back", asyn
   await expect(t.getByRole("heading", { name: "Gradebook" })).toBeVisible();
   for (const p of [t, s]) await p.context().close();
 });
+
+test("on a phone a tap leaves a comment, and only the right people reach the marks", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== "phone", "the computer has its own test above");
+  test.setTimeout(120_000);
+  const [t, s, other] = [
+    await person(browser, "phoneteacher", "Tara Teacher"),
+    await person(browser, "phonestudent", "Leo Learner"),
+    await person(browser, "phoneother", "Olu Other"),
+  ];
+  await t.goto("/classes/new");
+  await t.getByLabel("Class name").fill("Algebra");
+  await t.getByRole("button", { name: "Create class" }).click();
+  await expect(t.getByRole("heading", { level: 1, name: "Algebra" })).toBeVisible();
+  const classUrl = t.url();
+  const code = (await t.getByTestId("class-code").textContent())!.trim();
+  for (const p of [s, other]) {
+    await p.goto(`/classes/join/${code}`);
+    await p.getByRole("button", { name: "Join class" }).click();
+    await expect(p.getByRole("heading", { level: 1, name: "Algebra" })).toBeVisible();
+  }
+  await t.goto(`${classUrl}/assignments/new`);
+  await t.getByLabel("Title", { exact: true }).fill("Equations");
+  await t.getByRole("button", { name: "Assign", exact: true }).click();
+  await expect(t).toHaveURL(/\/assignments\/(?!new)/);
+  const url = t.url();
+  await s.goto(url);
+  await s.locator("input#work-file").setInputFiles({
+    name: "my-page.pdf",
+    mimeType: "application/pdf",
+    buffer: pdf(1),
+  });
+  await expect(s.getByRole("button", { name: /^my-page\.pdf/ })).toBeVisible();
+  await s.getByRole("button", { name: "Turn in" }).click();
+  await expect(s.getByRole("button", { name: "Take back to change" })).toBeVisible();
+
+  await t.reload();
+  await t.getByRole("link", { name: "Grade 1 student" }).click();
+  const page = surface(t, "my-page.pdf");
+  await expect(page.getByRole("img", { name: "Page 1 of 1" })).toBeVisible();
+  const before = (await page.boundingBox())!.y;
+  const sent = t.waitForRequest((r) => r.method() === "PATCH" && r.url().includes("/marks/"));
+  await page.tap({ position: { x: 120, y: 100 } });
+  // The box that opens is ready to be typed in, and the page stays where it was.
+  await t.keyboard.type("Lovely");
+  const marks = (await sent).url();
+  expect(Math.abs((await page.boundingBox())!.y - before)).toBeLessThan(2);
+  await t.getByRole("button", { name: "Done", exact: true }).tap();
+  await expect(page.getByRole("button", { name: "Comment 1: Lovely" })).toBeVisible();
+  await t.waitForTimeout(1500);
+
+  // Nobody but the class's teachers can ask for the marks or write any.
+  const nothing = {
+    data: { marks: [], stamp: "" },
+    headers: { origin: new URL(marks).origin },
+  };
+  for (const p of [s, other]) {
+    expect((await p.request.get(marks)).status()).toBe(404);
+    expect((await p.request.patch(marks, nothing)).status()).toBe(404);
+  }
+  expect((await t.request.get(marks)).status()).toBe(200);
+  // A classmate does not get the work itself either.
+  const file = await t.evaluate(
+    () =>
+      performance.getEntriesByType("resource").find((e) => e.name.includes("/api/files/"))!.name,
+  );
+  expect((await other.request.get(file)).status()).toBe(404);
+
+  // Taken back while the teacher is writing: the page is the student's again.
+  await s.getByRole("button", { name: "Take back to change" }).click();
+  await expect(s.getByRole("button", { name: "Turn in" })).toBeVisible();
+  expect((await t.request.get(marks)).status()).not.toBe(200);
+  await page.tap({ position: { x: 200, y: 200 } });
+  await t.keyboard.type("Too late");
+  await expect(t.getByText(/took .* back|taken back/i).first()).toBeVisible({ timeout: 10_000 });
+  for (const p of [t, s, other]) await p.context().close();
+});

@@ -10,6 +10,9 @@ describe("tips", () => {
   });
   it("shows nothing when tips are off or all are closed", () => {
     expect(pickTip("home", new Set(), true)).toBeNull();
+    expect(pickTip("home", new Set(), false, new Set(["home-join-by-code"]))?.id).toBe(
+      "home-schedule-invites",
+    );
     const all = new Set(TIPS.map((t) => t.id));
     expect(pickTip("home", all, false)).toBeNull();
   });
