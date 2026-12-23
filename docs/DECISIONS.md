@@ -907,7 +907,7 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Status:** accepted, 2026-12-23 (owner request)
 
-**Why.** The 2,000 free minutes of December were used up on December 23. By the start and end times of every job, about 2,100 minutes were used, 1,600 of them on that one day. Half went to runs that were cancelled because another push came. A full run costs 62 to 69 minutes in four parts, and about 280 minutes went to checking `main` again after a push or merge.
+**Why.** The 2,000 free minutes of December were used up on December 23. By the start and end times of every job, about 2,100 minutes were used, 1,600 of them on that one day. Half went to runs that were cancelled because another push came. A full run costs 62 to 69 minutes in four parts, and about 350 minutes went to checking `main` after pushes and merges.
 
 **Decision.**
 
@@ -917,7 +917,7 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 4. Pull requests that only change documents skip the browser tests. The downloaded browser is kept between runs.
 5. Everything is tested where it is made: `npm run check:full`.
 
-**Cost.** Estimated at 50 to 60 minutes for a full run, so about 30 finished pieces of work a month.
+**Cost.** Estimated at 50 to 60 minutes for a full run, so about 35 finished pieces of work a month.
 
 **Turned down.** Paid minutes (D-011). A public repository, where minutes are free (D-013). The owner's computer as a runner: it must be on, and it would run whatever a pull request contains. Starting when a draft is marked as ready: a pull request that was never a draft would get no checks.
 
