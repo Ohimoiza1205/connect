@@ -53,15 +53,12 @@ export function Lesson() {
       frame = 0;
       const slot = pinned ? steps.current[0]?.querySelector(".stage-slot") : null;
       // On a phone a step starts when its heading is about to touch the pinned board.
-      // The board is full size until the first step, and as small as in site.css after it.
+      // As small as in site.css.
       const small = Math.min(240, Math.max(184, window.innerHeight * 0.285));
-      const line = (i: number) =>
-        !slot
-          ? window.innerHeight / 2
-          : (i === 1 ? slot.getBoundingClientRect().height : small) + 92;
+      const line = slot ? small + 92 : window.innerHeight / 2;
       let next: Stop = 0;
       steps.current.forEach((el, i) => {
-        if (el && el.getBoundingClientRect().top <= line(i)) next = i as Stop;
+        if (el && el.getBoundingClientRect().top <= line) next = i as Stop;
       });
       setStop((now) => {
         if (now === next) return now;

@@ -136,7 +136,10 @@ export default function SecurityPage() {
       <Section title="Planned before launch" className="pt-16">
         <ul className="max-w-3xl space-y-3">
           {planned.map((item) => (
-            <li key={item} className="flex items-start gap-3 text-text-2">
+            <li
+              key={item}
+              className="flex flex-wrap items-start gap-x-3 gap-y-1 text-text-2 sm:flex-nowrap"
+            >
               <Badge>Planned</Badge>
               {item}
             </li>

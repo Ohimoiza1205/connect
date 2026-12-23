@@ -68,8 +68,10 @@ export function LostConnection() {
     st.anchor = anchor;
     st.target = toStage(GAP);
     st.unit = unit;
-    // The cable hangs about two ring heights below the ring.
-    st.rest = (unit * 44) / SEGMENTS;
+    // The cable hangs about two ring heights below the ring, and less in a low window, where the
+    // words below stand closer (the margin of the text says the same).
+    const room = Math.min(window.innerWidth * 0.3, 240);
+    st.rest = (unit * 44 * Math.min(1, (window.innerHeight * 0.17) / room)) / SEGMENTS;
     if (first) {
       st.pts = Array.from({ length: SEGMENTS + 1 }, (_, i) => {
         // Start with a gentle swing to the right so the page opens with a little life.
@@ -284,7 +286,7 @@ export function LostConnection() {
       <main id="main" className="flex flex-1 flex-col">
         <div
           ref={stage}
-          className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pt-14 pb-16"
+          className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pt-8 pb-16"
         >
           {/* 4, ring, 4. The digits are text; the ring is the Connect mark without its dot. */}
           <div
@@ -353,7 +355,7 @@ export function LostConnection() {
             style={{ width: 0, height: 0 }}
           />
 
-          <div className="relative z-20 mx-auto mt-[min(30vw,15rem)] w-full max-w-xl text-center wrap-anywhere">
+          <div className="relative z-20 mx-auto mt-[min(30vw,15rem,17vh)] w-full max-w-xl text-center wrap-anywhere">
             <h1 className="text-4xl leading-[1.02] font-semibold tracking-[-0.03em] sm:text-6xl">
               {connected ? <>Back online.</> : <>We lost the connection.</>}
             </h1>

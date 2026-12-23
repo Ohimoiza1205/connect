@@ -58,7 +58,7 @@ export function TwoViews() {
             What our staff see
           </button>
         </div>
-        <PauseButton />
+        {staff ? null : <PauseButton />}
       </div>
       <div className="views-frame">
         <div className="views-call">

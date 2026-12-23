@@ -31,7 +31,7 @@ const facts = [
 export default function AboutPage() {
   return (
     <>
-      <div className="mx-auto grid w-full max-w-7xl items-center gap-x-14 gap-y-10 px-5 pt-12 sm:pt-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:px-8">
+      <div className="mx-auto grid w-full max-w-7xl items-start gap-x-14 gap-y-10 px-5 pt-12 sm:pt-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:px-8">
         <div>
           <h1 className="site-h1">It should be easy to be in the same room.</h1>
           <p className="mt-5 text-[1.0625rem] leading-relaxed text-pretty text-text-2 sm:text-[1.1875rem]">

@@ -388,6 +388,18 @@ The weakest page was the one for the people Connect is most for: a statement in 
 - **Found in the real call while copying its words:** "Unmute" was also marked as pressed, which says two opposite things. The app track corrected it the same hour.
 - **Kept in step with app round 9:** the practice call asks for the name first, as the real one now does. Help explains "I can't come", and the join box says what is wrong with a code.
 
+### Round 30 (2026-12-23): two fresh pairs of eyes
+
+A design director and a tester who had not seen the site before went through every page on a computer and a phone: 10 weaknesses and 12 defects.
+
+- **Home on a phone.** The board that stays on screen covered its own buttons and passed over the teacher's face. It is now an ordinary part of the call at first, gets small once the call has ended, and leaves before the teacher comes.
+- **`/practice`.** The form cleaned names while they were being typed, which broke Chinese and Japanese keyboards; it now waits until the person leaves the field. Back, Forward and "Start a new one" no longer lose the form. A drawing with too many lines says so at once.
+- **Security.** In "What our staff see" the hidden parts stay in their place, closed, and the row staff do see lies on top. Before, an empty box looked like a fault.
+- **"Skip to content"** no longer changes the address, which on `/draw` and `/practice` holds the drawing.
+- **404.** The dot lay on the words in a low window. The cable is now shorter there.
+- **Text at double size on a 320 px phone.** The existing test looked at larger phones only. Samples on Home, Features, Help and Security ran off the side. They now stand in a column, and a new test covers all 14 pages.
+- **Not taken:** folding away "The whole list" on Features (people comparing products look for it), a photo in place of the drawn "You" (nobody else should stand for the visitor), and new words on the main buttons (the owner's choice).
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23

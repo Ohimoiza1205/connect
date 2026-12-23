@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { followLinkCode } from "@/lib/link-code";
 import type { PassStroke } from "@/lib/pass-drawing";
 import {
@@ -50,37 +50,53 @@ function Made(p: Practice) {
   );
 }
 
+const looking = () => Boolean((window.history.state as { look?: boolean } | null)?.look);
+
+/** What was made stays while the person looks at another page of the site and comes back. */
+let kept: { to: string; from: string; strokes: PassStroke[] } = { to: "", from: "", strokes: [] };
+
 function Make({ broken }: { broken: boolean }) {
   const id = useId();
-  const [to, setTo] = useState("");
-  const [from, setFrom] = useState("");
-  const [strokes, setStrokes] = useState<PassStroke[]>([]);
+  const [to, setTo] = useState(kept.to);
+  const [from, setFrom] = useState(kept.from);
+  const [strokes, setStrokes] = useState(kept.strokes);
+  useEffect(() => {
+    kept = { to, from, strokes };
+  }, [to, from, strokes]);
   const [asked, setAsked] = useState(false);
   const [sent, setSent] = useState<Sent | null>(null);
   const [look, setLook] = useState(false);
   const fields = { to: useRef<HTMLInputElement>(null), from: useRef<HTMLInputElement>(null) };
   const back = useRef<HTMLButtonElement>(null);
   const see = useRef<HTMLButtonElement>(null);
-  const names = { to: to.trim(), from: from.trim() };
+  const names = { to: cleanName(to).trim(), from: cleanName(from).trim() };
+  const good = isName(names.to) && isName(names.from);
   const drawn = strokes.length > 0 ? strokes : SMILE;
+
+  /** More lines than a link can carry. */
+  const full = useMemo(
+    () => strokes.length > 0 && !encodePractice({ to: "A", from: "B", strokes }),
+    [strokes],
+  );
 
   function ready() {
     setAsked(true);
-    if (isName(names.to) && isName(names.from)) return true;
+    if (good) return !full;
     fields[isName(names.to) ? "from" : "to"].current?.focus();
     return false;
   }
   function send() {
     if (!ready()) return;
     const code = encodePractice({ ...names, strokes: drawn });
-    if (!code) return setSent({ how: "big" });
     void handLink(`${window.location.origin}/practice#${code}`).then(setSent);
   }
   // Back, on the phone or in the browser, closes the look and keeps what was made.
+  const show = useEffectEvent((on: boolean) => setLook(on && good && !full));
   useEffect(() => {
-    const moved = (e: PopStateEvent) => {
-      if (window.location.hash === "#main") return;
-      setLook(Boolean((e.state as { look?: true } | null)?.look));
+    // After a reload the page starts with the form, whatever was open before.
+    if (looking()) window.history.replaceState({ ...window.history.state, look: false }, "");
+    const moved = () => {
+      if (window.location.hash !== "#main") show(looking());
     };
     window.addEventListener("popstate", moved);
     return () => window.removeEventListener("popstate", moved);
@@ -92,7 +108,7 @@ function Make({ broken }: { broken: boolean }) {
     looked.current = look;
   }, [look]);
 
-  if (look && isName(names.to) && isName(names.from)) {
+  if (look) {
     return (
       <>
         <div className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -100,31 +116,49 @@ function Make({ broken }: { broken: boolean }) {
             ref={back}
             type="button"
             className="site-button site-button-quiet"
-            onClick={() => window.history.back()}
+            onClick={() => {
+              setLook(false);
+              if (looking()) window.history.back();
+            }}
           >
             Back to making it
           </button>
-          <p className="text-text-2">This is what {names.to} gets.</p>
+          <p className="min-w-0 text-text-2 [overflow-wrap:anywhere]">
+            This is what {names.to} gets.
+          </p>
         </div>
         <Made {...names} strokes={drawn} />
       </>
     );
   }
-  const field = (which: "to" | "from", label: string, value: string, set: (v: string) => void) => {
-    const missing = asked && !isName(value.trim());
+  const field = (
+    which: "to" | "from",
+    label: string,
+    hint: string,
+    value: string,
+    set: (v: string) => void,
+  ) => {
+    const clean = cleanName(value).trim();
+    const missing = asked && !isName(clean);
     return (
       <div>
         <label htmlFor={`${id}-${which}`} className="mb-1.5 block font-medium">
           {label}
+          {hint ? <span className="font-normal text-text-2"> {hint}</span> : null}
         </label>
         <input
           ref={fields[which]}
           id={`${id}-${which}`}
           value={value}
           onChange={(e) => {
-            set(cleanName(e.target.value));
+            set(e.target.value);
             setSent(null);
           }}
+          // Never while typing: that would break input methods and move the cursor.
+          onBlur={() => {
+            if (clean) set(clean);
+          }}
+          maxLength={60}
           autoComplete="off"
           aria-invalid={missing || undefined}
           aria-describedby={missing ? `${id}-${which}-missing` : undefined}
@@ -132,7 +166,11 @@ function Make({ broken }: { broken: boolean }) {
         />
         {missing ? (
           <p id={`${id}-${which}-missing`} className="mt-1.5 text-danger">
-            {which === "to" ? "Type what you call them." : "Type what they call you."}
+            {value.trim()
+              ? "Only letters, please, and a name of a person."
+              : which === "to"
+                ? "Type what you call them."
+                : "Type what they call you."}
           </p>
         ) : null}
       </div>
@@ -151,11 +189,15 @@ function Make({ broken }: { broken: boolean }) {
             : "Send a practice call to someone who is nervous about it. Nobody waits inside, only your drawing."}
         </p>
         <div className="mt-7 grid gap-5">
-          {field("to", "Who is it for? Dad, Aunt Bea, \u2026", to, setTo)}
-          {field("from", "Your name, as they know you", from, setFrom)}
+          {field("to", "Who is it for?", "Dad, Aunt Bea", to, setTo)}
+          {field("from", "Your name,", "as they know you", from, setFrom)}
         </div>
       </div>
       <div className="practice-make-board">
+        <p className="mb-2 font-medium">
+          Add a drawing, if you like.{" "}
+          <span className="font-normal text-text-2">Without one, they get a smile.</span>
+        </p>
         <div className="keepsake-board">
           <Drawing
             scene={scenes.family}
@@ -185,7 +227,6 @@ function Make({ broken }: { broken: boolean }) {
           >
             Undo
           </button>
-          <p className="text-text-2">Draw nothing, and they get a smile.</p>
         </div>
       </div>
       <div className="practice-make-send">
@@ -208,7 +249,7 @@ function Make({ broken }: { broken: boolean }) {
           </button>
         </div>
         <SentNote
-          sent={sent}
+          sent={full ? { how: "big" } : sent}
           inside="The names and the drawing are"
           full="There are too many lines to fit in a link. Take a few back with Undo."
         />

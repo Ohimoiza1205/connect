@@ -206,18 +206,26 @@ test.describe("home page (D-044)", () => {
   test("on a phone the board stays pinned while the steps scroll", async ({ page }) => {
     test.skip(isWide(page), "phones only");
     await page.goto("/");
-    const tops: number[] = [];
     for (const step of [1, 2, 3]) {
       await showStep(page, step);
       const board = boardAt(page, step).locator(".stage-board");
       await expect(board).toBeInViewport({ ratio: 1 });
       await expect.poll(async () => (await board.boundingBox())!.height).toBeLessThan(260);
+      // Right below the header, once it has slid in.
+      await expect.poll(async () => Math.round((await board.boundingBox())!.y)).toBe(72);
       const box = (await board.boundingBox())!;
-      tops.push(Math.round(box.y));
       const heading = page.locator(`.lesson-stop[data-stop="${step}"] h2`);
       expect((await heading.boundingBox())!.y).toBeGreaterThan(box.y + box.height);
     }
-    expect(new Set(tops).size).toBe(1);
+    // It leaves with the teacher, who would otherwise pass behind it.
+    const teacher = stage(page, 3).locator(".stage-teacher");
+    for (const y of [400, 300, 200, 100]) {
+      await teacher.evaluate((el, y) => {
+        window.scrollBy({ top: el.getBoundingClientRect().y - y, behavior: "instant" });
+      }, y);
+      const board = (await boardAt(page, 3).locator(".stage-board").boundingBox())!;
+      expect((await teacher.boundingBox())!.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
+    }
   });
 
   test("the stage shows the right step after any jump", async ({ page }) => {

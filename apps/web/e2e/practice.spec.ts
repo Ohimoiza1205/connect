@@ -83,7 +83,7 @@ test("the address changing never loses the page it belongs to", async ({ page })
   await expect(h1(page)).toHaveText("Dad, Ama made this for you.");
   // "Skip to content" is not a link from somebody.
   await page.locator('a[href="#main"]').first().press("Enter");
-  await expect(page).toHaveURL(/#main$/);
+  await expect(page.locator("#main")).toBeFocused();
   await expect(h1(page)).toHaveText("Dad, Ama made this for you.");
   await page.getByRole("button", { name: /sun-dayc-all/ }).click();
   await expect(page.getByLabel("Your name")).toBeVisible();
@@ -128,8 +128,36 @@ test("a missing name is asked for", async ({ page }) => {
   await page.getByRole("button", { name: "Send it" }).click();
   await expect(page.getByLabel(/Who is it for/)).toBeFocused();
   await expect(page.getByText("Type what you call them.")).toBeVisible();
+  await page.getByLabel(/Who is it for/).fill("Connect");
+  await expect(page.getByText("Only letters, please, and a name of a person.")).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   expect(violations).toEqual([]);
+});
+
+test("typing is left alone, and Forward never takes the form away", async ({ page }) => {
+  await page.goto("/help");
+  await make(page, "Aunt Bea", "Mia", false);
+  const to = page.getByLabel(/Who is it for/);
+  await to.evaluate((el: HTMLInputElement) => el.setSelectionRange(4, 4));
+  await to.focus();
+  await to.evaluate((el: HTMLInputElement) => el.setSelectionRange(4, 4));
+  await page.keyboard.type("3i");
+  await expect(to).toHaveValue("Aunt3i Bea");
+  await page.getByLabel(/Your name/).focus();
+  await expect(to).toHaveValue("Aunti Bea");
+
+  await page.getByRole("button", { name: "See it first" }).click();
+  await page.goBack();
+  await to.fill("");
+  await page.goForward();
+  await to.pressSequentially("Bob");
+  await expect(to).toHaveValue("Bob");
+
+  // Another page of the site and back: nothing is lost.
+  await page.getByRole("link", { name: "Start here" }).click();
+  await expect(page).toHaveURL(/help/);
+  await page.goBack();
+  await expect(to).toHaveValue("Bob");
 });
 
 test("on Pass the pen, skipping to the content keeps the drawing too", async ({ page }) => {
@@ -138,6 +166,6 @@ test("on Pass the pen, skipping to the content keeps the drawing too", async ({ 
   await expect(h1(page)).toContainText(/link/i);
   const before = await h1(page).textContent();
   await page.locator('a[href="#main"]').first().press("Enter");
-  await expect(page).toHaveURL(/#main$/);
+  await expect(page.locator("#main")).toBeFocused();
   await expect(h1(page)).toHaveText(before!);
 });

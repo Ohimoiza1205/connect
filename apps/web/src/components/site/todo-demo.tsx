@@ -95,7 +95,7 @@ export function TodoDemo() {
   const hint = !typed
     ? null
     : heard
-      ? `To-do for ${PEOPLE.find((p) => p.id === heard.ownerId)!.name}${
+      ? `Will go to ${PEOPLE.find((p) => p.id === heard.ownerId)!.name}${
           heard.dueOn ? `, by ${sayDay(heard.dueOn)}` : ""
         }`
       : target
