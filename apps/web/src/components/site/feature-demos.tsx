@@ -1,0 +1,337 @@
+"use client";
+
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { cn } from "@/lib/cn";
+import { setSitePaused, useSitePaused } from "@/lib/site-motion";
+import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
+import { AutoVideo } from "./auto-video";
+import { Drawing } from "./lesson/drawing";
+import { penPath, type Point, type Slices } from "./lesson/drawing-model";
+import { scenes } from "./lesson/scenes";
+import { clips } from "./media";
+
+/*
+ * Things to try on the features page (D-044). Each one behaves like the real feature and uses
+ * its words, but runs in the page only: nothing is recorded, stored or sent.
+ */
+
+/** True while the element is on screen, so timers never run out of sight. */
+function useOnScreen<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setOn(Boolean(e?.isIntersecting)));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return [ref, on] as const;
+}
+
+/* Captions ------------------------------------------------------------------------------- */
+
+const SENTENCE =
+  "Today we will look at fractions. Open the board and draw a circle cut into four equal parts.".split(
+    " ",
+  );
+
+export function CaptionsDemo() {
+  const [on, setOn] = useState(true);
+  const [step, setStep] = useState(SENTENCE.length);
+  const [ref, seen] = useOnScreen<HTMLDivElement>();
+  const reduced = usePrefersReducedMotion();
+  const paused = useSitePaused();
+  const running = on && seen && !reduced && !paused;
+
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => setStep((n) => (n + 1) % (SENTENCE.length + 8)), 280);
+    return () => window.clearInterval(id);
+  }, [running]);
+
+  const line = SENTENCE.slice(0, Math.min(step, SENTENCE.length)).slice(-8).join(" ");
+  return (
+    <figure ref={ref} className="demo">
+      <div className="demo-stage aspect-[16/11] sm:aspect-video">
+        <AutoVideo clip={clips.teacher} />
+        {on ? (
+          <p className="demo-caption" aria-hidden="true">
+            <span className="block text-xs font-medium opacity-80">{clips.teacher.name}</span>
+            {line || "\u00a0"}
+          </p>
+        ) : null}
+      </div>
+      <div className="demo-bar">
+        <button
+          type="button"
+          aria-pressed={on}
+          onClick={() => setOn(!on)}
+          className="site-button site-button-quiet"
+        >
+          {on ? "Turn captions off" : "Turn captions on"}
+        </button>
+        {reduced ? null : (
+          <button type="button" className="stage-tool" onClick={() => setSitePaused(!paused)}>
+            {paused ? "Play video" : "Pause video"}
+          </button>
+        )}
+      </div>
+      <figcaption>
+        Captions are made on the speaker&apos;s own device, so their voice is not sent anywhere for
+        it. The speaker needs a browser that can do that; everyone else just reads.
+      </figcaption>
+    </figure>
+  );
+}
+
+/* Breakout rooms ------------------------------------------------------------------------- */
+
+const GROUP = [clips.host, clips.lena, clips.sam, clips.ana, clips.leo, clips.teacher];
+
+export function RoomsDemo() {
+  const [split, setSplit] = useState(false);
+  return (
+    <figure className="demo">
+      <div className="demo-stage rooms aspect-[16/11] sm:aspect-video" data-split={split}>
+        {[1, 2, 3].map((r) => (
+          <span key={r} aria-hidden="true" className="room">
+            Room {r}
+          </span>
+        ))}
+        {GROUP.map((c, i) => (
+          <span
+            key={c.id}
+            aria-hidden="true"
+            className="room-person"
+            style={{
+              left: split ? `${4 + (i % 3) * 32 + 2}%` : `${2.5 + (i % 3) * 32}%`,
+              top: split ? `${i < 3 ? 17 : 56}%` : `${i < 3 ? 4 : 51.5}%`,
+              width: split ? "24%" : "31%",
+              height: split ? "35%" : "44.5%",
+              transitionDelay: `${i * 35}ms`,
+            }}
+          >
+            <AutoVideo clip={c} still />
+          </span>
+        ))}
+      </div>
+      <div className="demo-bar">
+        <button type="button" className="site-button" onClick={() => setSplit(!split)}>
+          {split ? "Bring everyone back" : "Open rooms"}
+        </button>
+      </div>
+      <figcaption>
+        Split a call into up to 50 rooms, move people between them, message every room, and bring
+        everyone back together.
+      </figcaption>
+      <p className="sr-only" aria-live="polite">
+        {split ? "Six people are now in three rooms." : ""}
+      </p>
+    </figure>
+  );
+}
+
+/* Whiteboard pad -------------------------------------------------------------------------- */
+
+const COLOURS = [
+  { name: "Black", value: "#14171c" },
+  { name: "Blue", value: "#1d5bd6" },
+  { name: "Green", value: "#1e7f4f" },
+  { name: "Red", value: "#c8302a" },
+];
+type Line = { d: string; colour: string; width: number };
+
+/** A small real drawing pad. Pressing harder with a stylus gives a thicker line. */
+export function PadDemo() {
+  const [lines, setLines] = useState<Line[]>([]);
+  const [live, setLive] = useState<Line | null>(null);
+  const [colour, setColour] = useState(COLOURS[1]!);
+  const svg = useRef<SVGSVGElement>(null);
+  const points = useRef<Point[]>([]);
+  const width = useRef(4);
+
+  function at(e: PointerEvent): Point | null {
+    const m = svg.current?.getScreenCTM();
+    if (!m) return null;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    return { x: p.x, y: p.y };
+  }
+  function down(e: PointerEvent<SVGSVGElement>) {
+    const p = at(e);
+    if (!e.isPrimary || e.button !== 0 || !p) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    points.current = [p];
+    width.current = e.pointerType === "pen" ? 2 + e.pressure * 7 : 4;
+    setLive({ d: penPath([p]), colour: colour.value, width: width.current });
+  }
+  function move(e: PointerEvent) {
+    if (points.current.length === 0) return;
+    const p = at(e);
+    if (!p) return;
+    if (e.pointerType === "pen") width.current = Math.max(width.current, 2 + e.pressure * 7);
+    points.current.push(p);
+    setLive({ d: penPath(points.current), colour: colour.value, width: width.current });
+  }
+  function up() {
+    if (live) setLines((l) => [...l.slice(-199), live]);
+    points.current = [];
+    setLive(null);
+  }
+
+  return (
+    <figure className="demo">
+      <div className="demo-stage demo-pad">
+        <svg
+          ref={svg}
+          viewBox="0 0 1200 560"
+          role="img"
+          aria-label={
+            lines.length ? `Your drawing, ${lines.length} lines` : "An empty board to draw on"
+          }
+          className="pad"
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+        >
+          {lines.length === 0 && !live ? (
+            <g className="pad-hint">
+              <text x={600} y={286} textAnchor="middle" className="drawing-hand">
+                Draw something here
+              </text>
+              <path d="M432 316C520 304 640 324 772 308" />
+            </g>
+          ) : null}
+          {[...lines, ...(live ? [live] : [])].map((l, i) => (
+            <path key={i} d={l.d} stroke={l.colour} strokeWidth={l.width} />
+          ))}
+        </svg>
+      </div>
+      <div className="demo-bar">
+        <div role="group" aria-label="Pen colour" className="flex gap-1.5">
+          {COLOURS.map((c) => (
+            <button
+              key={c.name}
+              type="button"
+              aria-pressed={c === colour}
+              onClick={() => setColour(c)}
+              className="pad-colour"
+            >
+              <span aria-hidden="true" style={{ background: c.value }} />
+              <span className="sr-only">{c.name}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-1">
+          <button
+            type="button"
+            className="stage-tool"
+            disabled={lines.length === 0}
+            onClick={() => setLines((l) => l.slice(0, -1))}
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            className="stage-tool"
+            disabled={lines.length === 0}
+            onClick={() => setLines([])}
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+      <figcaption>
+        This pad is only a taste. The real board adds shapes, text, sticky notes, worksheets to
+        write on, and other people. What you draw here stays on this page.
+      </figcaption>
+    </figure>
+  );
+}
+
+/* Marking ---------------------------------------------------------------------------------- */
+
+const WORK: { name: string; slices: Slices; note: string }[] = [
+  { name: "Leo", slices: ["guest", null, "guest", "guest"], note: "Three quarters. Well done." },
+  { name: "Mei", slices: [null, null, "guest", "guest"], note: "That is one half. One more." },
+  { name: "Sam", slices: ["guest", "guest", "guest", null], note: "Right, and neatly drawn." },
+];
+const OUT_OF = 5;
+
+/** The teacher's side of the homework from the home page: open work, give points, return it. */
+export function MarkingDemo() {
+  const [open, setOpen] = useState(0);
+  const [points, setPoints] = useState([5, 3, 5]);
+  const [returned, setReturned] = useState([false, false, false]);
+  const work = WORK[open]!;
+
+  return (
+    <figure className="demo">
+      <div className="marking">
+        <table>
+          <caption>Fractions homework</caption>
+          <thead>
+            <tr>
+              <th scope="col">Student</th>
+              <th scope="col">Points</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {WORK.map((w, i) => (
+              <tr key={w.name} data-open={i === open}>
+                <th scope="row">
+                  <button type="button" aria-pressed={i === open} onClick={() => setOpen(i)}>
+                    {w.name}
+                  </button>
+                </th>
+                <td className="tabular-nums">
+                  {returned[i] ? `${points[i]}/${OUT_OF}` : "None yet"}
+                </td>
+                <td className={cn(returned[i] ? "text-success" : "text-text-2")}>
+                  {returned[i] ? "Returned" : "Turned in"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="marking-work">
+          <div className="marking-board">
+            <Drawing scene={scenes.family} slices={work.slices} strokes={[]} compact />
+          </div>
+          <div>
+            <p className="font-semibold">{work.name}&apos;s whiteboard</p>
+            <p className="mt-2 text-text-2">{work.note}</p>
+            <div role="group" aria-label="Points" className="marking-points">
+              {Array.from({ length: OUT_OF + 1 }, (_, n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={points[open] === n}
+                  onClick={() => {
+                    setPoints((p) => p.map((v, i) => (i === open ? n : v)));
+                    setReturned((r) => r.map((v, i) => (i === open ? false : v)));
+                  }}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="site-button mt-5"
+              disabled={returned[open]}
+              onClick={() => setReturned((r) => r.map((v, i) => (i === open ? true : v)))}
+            >
+              {returned[open] ? "Returned" : `Return to ${work.name}`}
+            </button>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        A sample class. Students see their points and your comment only once you return the work.
+      </figcaption>
+    </figure>
+  );
+}

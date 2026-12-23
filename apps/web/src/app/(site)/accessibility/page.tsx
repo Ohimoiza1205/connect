@@ -12,7 +12,6 @@ export default function AccessibilityPage() {
   return (
     <>
       <PageIntro
-        eyebrow="Accessibility"
         title="Accessibility statement"
         lead="Connect should work for everyone, including people who use a keyboard, a screen reader, zoom or captions."
       />
@@ -41,9 +40,9 @@ export default function AccessibilityPage() {
               site yet, and no independent audit has been done.
             </li>
             <li>
-              Product pictures on the website are drawings with sample people and content. Each has
-              a description of what it shows, but the details inside them are not read out one by
-              one.
+              The website has small working samples of Connect. All of them work with a keyboard,
+              except free drawing with the pen, which needs a mouse, finger or stylus. Nothing on
+              the website depends on it.
             </li>
           </ul>
           <h2 className="text-xl font-semibold text-text">Tell us about a barrier</h2>

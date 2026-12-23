@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { LogoLoader } from "@/components/brand/logo";
+import { CheckedAt } from "@/components/site/checked-at";
 import { Badge, PageIntro, Section } from "@/components/site/page";
 import { getSystemStatus, type ComponentState, type SystemStatus } from "@/server/status";
 
@@ -25,7 +26,7 @@ const stateTone = {
 } as const;
 
 const overallText: Record<SystemStatus["overall"], string> = {
-  operational: "Everything that is live is working.",
+  operational: "All services are answering.",
   degraded: "Something is slower than usual.",
   down: "Something is not working right now.",
 };
@@ -33,15 +34,12 @@ const overallText: Record<SystemStatus["overall"], string> = {
 async function LiveStatus() {
   await connection(); // run the checks for each visitor, never from a build-time snapshot
   const status = await getSystemStatus();
-  const checked = new Date(status.checkedAt);
   return (
     <>
-      <p className="text-lg font-medium" role="status">
+      <p className="site-h2-stop" role="status">
         {overallText[status.overall]}
       </p>
-      <p className="mt-1 text-sm text-muted">
-        Checked <time dateTime={status.checkedAt}>{checked.toUTCString()}</time>.
-      </p>
+      <CheckedAt at={status.checkedAt} />
       <ul className="mt-6 max-w-3xl divide-y divide-border-subtle border-y border-border-subtle">
         {status.components.map((c) => (
           <li
@@ -64,9 +62,8 @@ export default function StatusPage() {
   return (
     <>
       <PageIntro
-        eyebrow="Status"
         title="System status"
-        lead="Each service is checked when you open this page."
+        lead="Each service is checked for real when you open this page. Connect is still in testing, so this is the test version."
       />
       <Section>
         <Suspense fallback={<LogoLoader label="Checking services" className="items-start" />}>

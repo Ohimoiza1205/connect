@@ -1,54 +1,68 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageIntro, Section } from "@/components/site/page";
+import { photos } from "@/components/site/media";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Why Connect exists and the principles it is built on.",
+  description: "Why Connect exists, what it promises, and where it is today.",
 };
 
-const beliefs = [
-  { title: "Free for everyone", text: "No feature is ever locked behind a payment." },
-  { title: "Simple first", text: "Clear words and large buttons, so anyone can use it." },
+const facts = [
   {
-    title: "Private by default",
-    text: "No ads, no data sales, and no AI training on your content without your opt-in.",
+    label: "Where we are",
+    value:
+      "Built and in testing. Meetings, whiteboards and classes all work today in our test version. The public cannot use it yet.",
+  },
+  { label: "Who runs it", value: site.legalStatus },
+  { label: "What it costs", value: "Nothing. No feature will ever need a payment." },
+  {
+    label: "Who can use it",
+    value: "Anyone aged 12 or over. At 12, a parent or guardian approves.",
+  },
+  {
+    label: "What we will not do",
+    value:
+      "Show ads, sell data, or train AI on what you say and share, unless you choose to allow it.",
   },
 ];
 
 export default function AboutPage() {
-  const facts = [
-    { label: "Status", value: "In development, not launched" },
-    { label: "Organisation", value: site.legalStatus },
-    { label: "Price", value: "Free" },
-    { label: "Minimum age", value: "12, and under 13 only with a parent or guardian" },
-  ];
   return (
     <>
       <PageIntro
-        eyebrow="About"
-        title="One place to meet, teach and learn."
-        lead="Most people juggle a video app, a class app and a whiteboard app, each with its own account and paywall. Connect puts them together, for free."
+        title="It should be easy to be in the same room."
+        lead="Seeing family, teaching a class and working through a problem together are the same thing: people looking at one page. Today that takes three apps and three accounts. Connect is one, and it is free."
       />
-      <Section title="What we believe">
-        <ul className="grid gap-10 sm:grid-cols-3 sm:gap-8">
-          {beliefs.map((b) => (
-            <li key={b.title} className="border-t-2 border-text pt-5">
-              <h3 className="text-lg font-semibold">{b.title}</h3>
-              <p className="mt-2 text-text-2">{b.text}</p>
-            </li>
-          ))}
-        </ul>
-      </Section>
-      <Section title="Facts" className="pb-24">
-        <dl className="divide-y divide-border-subtle border-y border-border-subtle">
+      <div className="mx-auto w-full max-w-7xl px-5 lg:px-8">
+        {/* eslint-disable-next-line @next/next/no-img-element -- photo we serve ourselves, already sized */}
+        <img
+          src={photos.family.src}
+          alt={photos.family.alt}
+          width={1200}
+          height={675}
+          className="aspect-[4/3] w-full rounded-2xl object-cover sm:aspect-[21/9]"
+        />
+      </div>
+      <Section className="pt-16 pb-24 sm:pt-24">
+        <dl>
           {facts.map((f) => (
-            <div key={f.label} className="grid gap-1 py-4 sm:grid-cols-[14rem_1fr]">
-              <dt className="text-muted">{f.label}</dt>
-              <dd>{f.value}</dd>
+            <div
+              key={f.label}
+              className="grid gap-1.5 border-t border-border py-6 last:border-b sm:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] sm:gap-8"
+            >
+              <dt className="text-xl font-semibold tracking-tight">{f.label}</dt>
+              <dd className="max-w-2xl text-[1.0625rem] leading-relaxed text-text-2">{f.value}</dd>
             </div>
           ))}
         </dl>
+        <p className="mt-10 text-[1.0625rem] text-text-2">
+          Questions about any of this?{" "}
+          <Link href="/contact" className="site-link">
+            Write to us
+          </Link>
+        </p>
       </Section>
     </>
   );

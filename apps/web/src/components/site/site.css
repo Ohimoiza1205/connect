@@ -1,0 +1,915 @@
+/* Public website (D-044). Loaded by the (site) layout only, so none of it reaches the app.
+   Blue always means "you": actions, and whatever the visitor draws. */
+
+.site-h1 {
+  font-size: clamp(2.375rem, 1.6rem + 3.2vw, 3.5rem);
+  line-height: 1.05;
+  font-weight: 650;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+.site-h2 {
+  font-size: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+  line-height: 1.1;
+  font-weight: 650;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+.site-h2-stop {
+  font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.125rem);
+  line-height: 1.18;
+  font-weight: 650;
+  letter-spacing: -0.021em;
+  text-wrap: balance;
+}
+.site-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-weight: 550;
+  white-space: nowrap;
+  transition:
+    background-color 120ms,
+    transform 80ms;
+}
+.site-button:hover {
+  background: var(--c-accent-hover);
+}
+.site-button:active {
+  transform: scale(0.98);
+}
+.site-button-lg {
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
+  font-size: 1.0625rem;
+}
+.site-button-quiet {
+  background: #fff;
+  color: var(--c-text);
+  border-color: var(--c-border);
+}
+.site-button-quiet:hover {
+  background: var(--c-surface);
+}
+
+a.site-link,
+button.site-link {
+  color: var(--c-accent);
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.site-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 400px) {
+  .site-header-button {
+    padding: 0 0.875rem;
+  }
+}
+
+/* The lesson: text and stage ------------------------------------------------------------- */
+
+.lesson {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 2.5rem 1.25rem 0;
+}
+.lesson-stop + .lesson-stop {
+  margin-top: 5.5rem;
+  scroll-margin-top: 5.5rem;
+}
+.lesson-stop > div:first-child,
+.lesson-own {
+  max-width: 40rem;
+}
+.lesson-own {
+  margin-top: 2rem;
+}
+.lesson-caption {
+  margin-top: 0.875rem;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+.lesson-stage {
+  display: none;
+}
+
+@media (min-width: 960px) and (min-height: 600px) and (scripting: enabled) {
+  .lesson {
+    --stage-h: clamp(29rem, calc(100svh - 12rem), 38rem);
+    display: grid;
+    grid-template-columns: minmax(0, 13fr) minmax(0, 25fr);
+    column-gap: clamp(2rem, 4vw, 3.5rem);
+    padding: 2.5rem 2rem 0;
+  }
+  .lesson-own {
+    display: none;
+  }
+  .lesson-stage {
+    display: block;
+  }
+  .lesson-sticky {
+    position: sticky;
+    top: calc(4rem + max(1.5rem, (100svh - 4rem - var(--stage-h)) / 2));
+  }
+  .lesson-stop {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 82svh;
+  }
+  .lesson-stop + .lesson-stop {
+    margin-top: 0;
+  }
+  .lesson-hero {
+    min-height: var(--stage-h);
+    margin-bottom: 16svh;
+  }
+  .lesson .site-h1 {
+    font-size: clamp(2.5rem, 3.9vw, 3.5rem);
+  }
+  /* The last step ends level with the stage, so both leave the screen together. */
+  .lesson-stop:last-child {
+    min-height: var(--stage-h);
+    margin-top: 14svh;
+  }
+}
+
+/* The stage ------------------------------------------------------------------------------- */
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 16px;
+  background: var(--c-surface);
+  box-shadow: 0 24px 48px -24px rgb(20 23 28 / 0.18);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.stage:not([data-wide]) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+/* Classwork is a page, not a call: the frame turns white like the class page in the app. */
+.stage {
+  transition: background-color 400ms;
+}
+.stage:is([data-stop="2"], [data-stop="3"]) {
+  background: #fff;
+}
+.stage-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+}
+.stage-switch {
+  display: flex;
+  flex-shrink: 0;
+  padding: 2px;
+  border-radius: 8px;
+  background: #e7eaef;
+}
+.stage-switch button {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--c-text-2);
+}
+.stage-switch button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--c-text);
+  box-shadow: 0 1px 2px rgb(20 23 28 / 0.14);
+}
+.stage-faces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.stage-face {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #dfe3ea;
+  aspect-ratio: 1;
+}
+.stage-name {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  max-width: calc(100% - 10px);
+  overflow: hidden;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgb(20 23 28 / 0.72);
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage-ring {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #1e7f4f;
+  border-radius: 8px;
+}
+.stage-you {
+  display: grid;
+  place-items: center;
+  border: 2px dashed #a9bfec;
+  background: var(--c-accent-subtle);
+  color: var(--c-accent);
+  transition: border-color 160ms;
+}
+.stage-you[data-drawing="true"] {
+  border: 3px solid var(--c-accent);
+}
+.stage-board {
+  overflow: hidden;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 10px;
+  background: #fff;
+}
+.stage:not([data-wide]) .stage-board {
+  aspect-ratio: 344 / 412;
+}
+@media (min-width: 640px) {
+  .stage:not([data-wide]) .stage-board {
+    aspect-ratio: 1.15;
+  }
+}
+.stage:not([data-wide]):is([data-stop="2"], [data-stop="3"]) .stage-board {
+  aspect-ratio: 512 / 412;
+  order: 1;
+}
+.stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.stage-tool,
+.stage-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-weight: 550;
+  color: var(--c-text-2);
+}
+.stage-tool:hover {
+  background: #e9ecf1;
+}
+.stage-tool[aria-pressed="true"] {
+  background: #dde6f9;
+  color: #123f99;
+}
+.stage-leave {
+  background: #c8302a;
+  color: #fff;
+}
+.stage-leave:hover {
+  background: #a82620;
+}
+.stage-class {
+  padding: 8px 6px 4px;
+}
+.stage-side {
+  padding: 4px 6px 8px;
+}
+
+/* Wide: one stage, every part placed by hand, the board moving between steps. */
+.stage[data-wide] {
+  container-type: inline-size;
+  height: var(--stage-h);
+}
+.stage[data-wide] > :is(.stage-title, .stage-class, .stage-faces, .stage-bar, .stage-side) {
+  position: absolute;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 180ms,
+    transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s 420ms;
+}
+.stage[data-wide] > [data-on="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 320ms 260ms,
+    transform 520ms 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s;
+}
+.stage[data-wide] .stage-title {
+  inset: 6px 12px auto 18px;
+}
+.stage[data-wide] .stage-bar {
+  inset: auto 12px 8px 12px;
+  flex-wrap: nowrap;
+  min-height: 44px;
+}
+.stage[data-wide] .stage-faces {
+  inset: 50px 12px 62px auto;
+  width: 24%;
+  grid-template-columns: none;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 10px;
+}
+.stage[data-wide] .stage-faces[data-on="false"] {
+  transform: translateX(30%);
+}
+.stage[data-wide] .stage-face {
+  aspect-ratio: auto;
+}
+.stage[data-wide] .stage-class {
+  top: 7%;
+  left: 34px;
+  padding: 0;
+}
+.stage[data-wide] .stage-side {
+  top: calc(7% + 116px);
+  right: 24px;
+  width: calc(36% - 6px);
+  padding: 0;
+}
+.stage[data-wide] .stage-side[data-on="false"] {
+  transform: translateY(12px);
+}
+.stage[data-wide] .stage-board {
+  position: absolute;
+  top: 50px;
+  left: 12px;
+  width: calc(76% - 34px);
+  height: calc(100% - 112px);
+  transition:
+    top 650ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    left 650ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 650ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 650ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stage[data-wide][data-stop="1"] .stage-board {
+  width: calc(100% - 24px);
+}
+.stage[data-wide]:is([data-stop="2"], [data-stop="3"]) .stage-board {
+  top: calc(7% + 108px);
+  left: 34px;
+  width: calc(64% - 82px);
+  height: min(calc((64cqw - 82px) * 0.94), calc(86% - 108px));
+}
+
+/* The drawing ----------------------------------------------------------------------------- */
+
+.drawing {
+  user-select: none;
+}
+.drawing-hand {
+  fill: #14171c;
+  font-family: var(--font-hand);
+}
+.drawing-label text {
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+.drawing-prompt text {
+  fill: var(--c-accent);
+}
+.drawing-prompt path {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drawing-prompt {
+  animation: prompt-in 420ms var(--ease-out) both;
+}
+@keyframes prompt-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+.ink-guest {
+  --ink: #1e7f4f;
+  --ink-fill: #e6f4ec;
+}
+.ink-you {
+  --ink: #1d5bd6;
+  --ink-fill: #dce7fb;
+}
+.ink-fill {
+  fill: var(--ink-fill);
+  animation: ink-in 300ms ease-out both;
+}
+.ink-hatch {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  opacity: 0.62;
+  stroke-dasharray: 1;
+  animation: scribble 460ms cubic-bezier(0.4, 0, 0.5, 1) both;
+}
+@keyframes ink-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes scribble {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.slice-hit {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+  transition: fill 120ms;
+}
+.slice-hit:hover {
+  fill: rgb(29 91 214 / 0.1);
+}
+.slice-hit:focus-visible {
+  stroke: var(--c-accent);
+  stroke-width: 5;
+}
+.pen-ink {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pen-surface {
+  cursor: crosshair;
+  touch-action: none;
+}
+.guest-cursor {
+  transition: transform 700ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+.guest-cursor path,
+.guest-cursor rect {
+  fill: #1e7f4f;
+}
+.guest-cursor path {
+  stroke: #fff;
+  stroke-width: 1.2;
+}
+.guest-cursor text {
+  fill: #fff;
+}
+
+/* Windows high contrast: keep button edges, pressed states and the drawing visible. */
+@media (forced-colors: active) {
+  .stage-tool,
+  .stage-leave,
+  .stage-switch button {
+    border-color: ButtonText;
+  }
+  .stage-tool[aria-pressed="true"],
+  .stage-switch button[aria-pressed="true"] {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+  }
+  .drawing {
+    forced-color-adjust: none;
+    background: #fff;
+  }
+}
+
+/* Sections after the lesson --------------------------------------------------------------- */
+
+.site-section {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 5.5rem 1.25rem 0;
+}
+@media (min-width: 1024px) {
+  .site-section {
+    padding: 10rem 2rem 0;
+  }
+}
+
+/* Both sides of the lobby */
+.door {
+  display: grid;
+  gap: 2.5rem 1.5rem;
+}
+.door-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.door-label {
+  margin-bottom: 0.75rem;
+  font-weight: 550;
+  color: var(--c-text-2);
+}
+.door-guest,
+.door-host {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 16px;
+  padding: 12px;
+}
+.door-host {
+  min-height: 24rem;
+  background: var(--c-surface);
+}
+.door-tiles {
+  display: grid;
+  height: 100%;
+  min-height: 22.5rem;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 0fr;
+  transition: grid-template-rows 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.door-tiles .stage-face {
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.door-tiles .stage-face:nth-child(1) {
+  margin-right: 5px;
+}
+.door-tiles .stage-face:nth-child(2) {
+  margin-left: 5px;
+}
+.door-arrival {
+  grid-column: 1 / -1;
+  margin-top: 0;
+  opacity: 0;
+  transition:
+    opacity 320ms,
+    margin-top 420ms;
+}
+.door-tiles[data-in="true"] {
+  grid-template-rows: 1fr 1.25fr;
+}
+.door-tiles[data-in="true"] .door-arrival {
+  margin-top: 10px;
+  opacity: 1;
+}
+.door-knock {
+  position: absolute;
+  inset: auto 24px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 36px -12px rgb(20 23 28 / 0.4);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(16px);
+  transition:
+    opacity 200ms,
+    transform 200ms,
+    visibility 0s 200ms;
+}
+.door-knock[data-on="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 260ms,
+    transform 420ms cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.door-waiting {
+  display: flex;
+  height: 2.75rem;
+  align-items: center;
+  gap: 7px;
+}
+.door-waiting span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  animation: waiting 1.2s ease-in-out 5 both;
+}
+.door-waiting span:nth-child(2) {
+  animation-delay: 160ms;
+}
+.door-waiting span:nth-child(3) {
+  animation-delay: 320ms;
+}
+@keyframes waiting {
+  50% {
+    opacity: 0.25;
+    transform: translateY(-3px);
+  }
+}
+@media (min-width: 900px) {
+  .door {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+/* The small print, in large print */
+.print-row {
+  display: grid;
+  gap: 0.375rem 2rem;
+  padding: 1.375rem 0;
+  border-top: 1px solid var(--c-border);
+}
+.print-row:last-child {
+  border-bottom: 1px solid var(--c-border);
+}
+.print-row dt {
+  font-size: clamp(1.625rem, 1.2rem + 1.9vw, 2.5rem);
+  line-height: 1.12;
+  font-weight: 650;
+  letter-spacing: -0.026em;
+}
+.print-row dd {
+  max-width: 30rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--c-text-2);
+}
+@media (min-width: 900px) {
+  .print-row {
+    grid-template-columns: 7fr 5fr;
+    align-items: center;
+  }
+}
+
+/* The drawing to keep */
+.keepsake {
+  display: grid;
+  align-items: center;
+  gap: 2.5rem;
+}
+.keepsake-board {
+  overflow: hidden;
+  aspect-ratio: 512 / 412;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 48px -24px rgb(20 23 28 / 0.18);
+}
+@media (min-width: 900px) {
+  .keepsake {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: 5rem;
+  }
+}
+/* Unlayered rules above beat utilities, so the last section sets its own space. */
+.site-section-last {
+  padding-bottom: 6rem;
+}
+@media (min-width: 1024px) {
+  .site-section-last {
+    padding-bottom: 10rem;
+  }
+}
+
+/* Things to try on the features page ------------------------------------------------------- */
+
+.demo-stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 16px;
+  background-color: var(--c-surface);
+}
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 0.875rem;
+}
+.demo figcaption {
+  max-width: 44rem;
+  margin-top: 0.875rem;
+  color: var(--c-text-2);
+}
+.demo-caption {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: rgb(20 23 28 / 0.82);
+  color: #fff;
+  font-size: 1.0625rem;
+  text-align: center;
+  transform: translateX(-50%);
+}
+.room {
+  position: absolute;
+  top: 3%;
+  bottom: 3%;
+  width: 29%;
+  padding: 1.5%;
+  border: 2px dashed #a9bfec;
+  border-radius: 12px;
+  color: var(--c-text-2);
+  font-size: 13px;
+  font-weight: 550;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 260ms;
+}
+.room:nth-child(1) {
+  left: 3.5%;
+}
+.room:nth-child(2) {
+  left: 35.5%;
+}
+.room:nth-child(3) {
+  left: 67.5%;
+}
+.rooms[data-split="true"] .room {
+  opacity: 1;
+  transition-delay: 240ms;
+}
+.room-person {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 10px;
+  transition: all 620ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pad {
+  display: block;
+  width: 100%;
+  min-height: 18rem;
+  cursor: crosshair;
+  touch-action: none;
+}
+.pad path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.demo-pad {
+  background-color: #fff;
+  background-image: radial-gradient(circle, #d5dae2 1.2px, transparent 1.3px);
+  background-size: 26px 26px;
+}
+.pad-hint text {
+  fill: var(--c-text-2);
+  font-size: 44px;
+}
+.pad-hint path {
+  stroke: var(--c-accent);
+  stroke-width: 5;
+}
+.pad-colour {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+.pad-colour span:first-child {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  forced-color-adjust: none;
+}
+.pad-colour[aria-pressed="true"] {
+  border-color: var(--c-text);
+}
+.stage-tool:disabled {
+  opacity: 0.45;
+}
+.site-button:disabled {
+  background: var(--c-success-subtle);
+  color: var(--c-success);
+}
+.marking {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 16px;
+}
+.marking table {
+  align-self: start;
+  width: 100%;
+  text-align: left;
+}
+.marking caption {
+  padding: 18px 20px 10px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: left;
+}
+.marking thead th {
+  padding: 6px 20px;
+  color: var(--c-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.marking tbody :is(th, td) {
+  padding: 0 20px;
+  height: 52px;
+  border-top: 1px solid var(--c-border-subtle);
+  font-weight: 400;
+}
+.marking tbody button {
+  min-height: 36px;
+  font-weight: 550;
+  color: var(--c-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+.marking tr[data-open="true"] {
+  background: var(--c-accent-subtle);
+}
+.marking-work {
+  display: grid;
+  gap: 1.25rem;
+  padding: 20px;
+  border-top: 1px solid var(--c-border-subtle);
+  background: var(--c-surface);
+}
+.marking-board {
+  overflow: hidden;
+  max-width: 20rem;
+  aspect-ratio: 344 / 412;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: 10px;
+  background: #fff;
+}
+.marking-points {
+  display: flex;
+  gap: 6px;
+  margin-top: 1.25rem;
+}
+.marking-points button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 550;
+}
+.marking-points button[aria-pressed="true"] {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+}
+@media (min-width: 640px) {
+  .marking-work {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+@media (min-width: 1024px) {
+  .marking {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  .marking-work {
+    border-top: 0;
+    border-left: 1px solid var(--c-border-subtle);
+  }
+}
+
+/* Two column page body: a heading that stays, and what it is about. */
+.page-split {
+  display: grid;
+  gap: 1.5rem 4rem;
+}
+@media (min-width: 1024px) {
+  .page-split {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+}

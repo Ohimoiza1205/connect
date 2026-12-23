@@ -428,6 +428,22 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Decision:** `/sign-up` ("Create your account") and `/sign-in` ("Sign in to Connect") are separate screens that link to each other. The website's "Start free" and "Start a meeting" open sign-up. Underneath, the emailed code flow from D-016 is unchanged: either screen works for any email, and neither says whether an email already has an account. New people now also return to the page they came for after the welcome step.
 - **Dependencies:** none added.
 
+### D-044 Website: one lesson, all the way through
+
+- **Date:** 2026-12-23. **Status:** accepted (owner: "invent something genuinely original ... anything that feels static, generic, or AI-generated is unacceptable", with full authority for the night and a request that big decisions be debated by several agents first).
+- **Context:** a designer, a critic and a front-end architect reviewed the D-042 site separately. The designer and the critic asked for the same thing without seeing each other's work: stop listing features and let one thing the visitor makes travel through the product. A second round then attacked the proposal and checked every claim against the code. Notes in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. The home page is one playable lesson. The visitor shades a quarter of a hand-drawn circle in a sample call; the same drawing is then the saved board, the homework that is turned in, and the work a teacher comments on, and at the end they can save it as a picture. On wide screens this happens on one stage that never leaves the screen (`components/site/lesson`); on phones, and without JavaScript, each step has its own picture.
+  2. Every visible control works. Nothing on the page looks like a button without being one.
+  3. Three conversations around the same circle (Family, Team, Class) so the page is not only about schools. Family comes first.
+  4. After the lesson: both sides of the lobby, played by the visitor; the terms in large plain words, including what is not finished; and the visitor's drawing. Removed: the sample gallery call, the scroll story, the demo grid, the audience cards, the wall of people and the small blue labels above headings.
+  5. Blue means "you" on these pages: actions and whatever the visitor draws. Handwriting (Excalifont) appears only where a person wrote something.
+  6. No camera on the website. Asking there could leave the camera blocked for the whole address, including the visitor's first real call.
+  7. The Features page has four samples to try (captions, rooms, a drawing pad, marking homework) and lists only what is built. Its limits now say what the app enforces (20 MB per file, 500 MB per person) and which numbers are goals. The website no longer mentions emoji reactions or filtering barking, which Connect does not do.
+  8. Link previews, `robots.txt`, `sitemap.xml`, a web manifest and a canonical address per page.
+- **Replaces:** points 3 and 5 of D-042. Real people, self-hosted clips, one pause switch and the motion rules stay.
+- **Dependencies:** none added.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

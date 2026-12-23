@@ -1,17 +1,18 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { joinFromWebsite, type WebsiteJoinState } from "@/server/actions/join";
 import { cn } from "@/lib/cn";
 
 /** "Enter a code or link" box from the website hero. Works without JavaScript too. */
 export function JoinForm({ className }: { className?: string }) {
   const [state, action, pending] = useActionState<WebsiteJoinState, FormData>(joinFromWebsite, {});
+  const id = useId();
   return (
     <form action={action} className={cn("w-full", className)}>
-      <div className="flex h-12 items-center rounded-lg border border-border-strong bg-white pr-1.5 pl-4 focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
-        <label htmlFor="site-join" className="sr-only">
-          Meeting code or link
-        </label>
+      <label htmlFor={id} className="mb-2 block text-[15px] text-text-2">
+        <span className="font-medium text-text">Got a code or link?</span> No account needed.
+      </label>
+      <div className="flex h-13 items-center rounded-lg border border-border-strong bg-white pr-1.5 pl-4 focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
         <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-muted" aria-hidden="true">
           <path
             fill="currentColor"
@@ -19,24 +20,24 @@ export function JoinForm({ className }: { className?: string }) {
           />
         </svg>
         <input
-          id="site-join"
+          id={id}
           name="code"
-          placeholder="Enter a code or link"
+          placeholder="abc-defg-hij"
           autoComplete="off"
           spellCheck={false}
           aria-invalid={state.error ? true : undefined}
-          aria-describedby={state.error ? "site-join-error" : undefined}
+          aria-describedby={state.error ? `${id}-error` : undefined}
           className="h-full min-w-0 flex-1 bg-transparent px-3 outline-none placeholder:text-muted"
         />
         <button
           type="submit"
           disabled={pending}
-          className="h-9 rounded-md px-3 font-medium text-accent hover:bg-accent-subtle disabled:opacity-45"
+          className="h-10 rounded-md border border-transparent bg-accent-subtle px-4 font-medium text-accent-hover hover:bg-[#dde6f9] disabled:opacity-45"
         >
           Join
         </button>
       </div>
-      <p id="site-join-error" role="status" className="mt-1.5 min-h-5 text-sm text-danger">
+      <p id={`${id}-error`} role="status" className="mt-1.5 min-h-5 text-sm text-danger">
         {state.error}
       </p>
     </form>

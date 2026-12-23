@@ -4,13 +4,13 @@ import { expect, test } from "@playwright/test";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const pages: { path: string; h1: string | RegExp }[] = [
-  { path: "/", h1: "Meetings, whiteboards and classes in one place." },
-  { path: "/features", h1: "Everything you need to meet, teach and work together." },
-  { path: "/about", h1: "One place to meet, teach and learn." },
+  { path: "/", h1: "Meet, draw and teach in one place." },
+  { path: "/features", h1: "Everything in it, and a few things to try." },
+  { path: "/about", h1: "It should be easy to be in the same room." },
   { path: "/contact", h1: "Talk to us." },
   { path: "/help", h1: "How can we help?" },
   { path: "/status", h1: "System status" },
-  { path: "/security", h1: "Built to keep your account and your content safe." },
+  { path: "/security", h1: "Private, and built to stay that way." },
   { path: "/accessibility", h1: "Accessibility statement" },
   { path: "/legal/privacy", h1: "Privacy Policy" },
   { path: "/legal/terms", h1: "Terms of Service" },
@@ -82,7 +82,7 @@ test("skip link moves focus to the main content", async ({ page }) => {
 
 test("status page runs live checks", async ({ page }) => {
   await page.goto("/status");
-  await expect(page.getByText("Everything that is live is working.")).toBeVisible();
+  await expect(page.getByText("All services are answering.")).toBeVisible();
   const web = page
     .getByRole("main")
     .getByRole("listitem")
@@ -99,7 +99,7 @@ test("status page runs live checks", async ({ page }) => {
     page.getByRole("main").getByRole("listitem").filter({ hasText: "Whiteboards" }),
   ).toContainText("Operational");
   const first = await page.locator("time").getAttribute("datetime");
-  await page.reload();
+  await page.getByRole("button", { name: "Check again" }).click();
   await expect(page.locator("time")).not.toHaveAttribute("datetime", first ?? "");
 });
 
@@ -129,4 +129,55 @@ test("the website loads nothing from other servers", async ({ page }) => {
   });
   for (const { path } of pages) await page.goto(path);
   expect(outside).toEqual([]);
+});
+
+test("the phone menu closes with Escape, a tap outside and after choosing a page", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "small screens only");
+  await page.goto("/");
+  const menu = page.locator("header details");
+  const summary = page.locator("header summary");
+  await summary.click();
+  await page.keyboard.press("Escape");
+  await expect(menu).not.toHaveAttribute("open", "");
+  await expect(summary).toBeFocused();
+  await summary.click();
+  await page.mouse.click(20, 500);
+  await expect(menu).not.toHaveAttribute("open", "");
+  await summary.click();
+  await menu.getByRole("link", { name: "Features" }).click();
+  await expect(page).toHaveURL(/\/features$/);
+  await expect(menu).not.toHaveAttribute("open", "");
+});
+
+test("every page has a link preview and its own address for search engines", async ({
+  page,
+  request,
+}) => {
+  for (const { path } of pages) {
+    await page.goto(path);
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+    expect(new URL(canonical ?? "").pathname, path).toBe(path);
+    await expect(page.locator('meta[property="og:image"]')).toHaveCount(1);
+  }
+  const image = await request.get("/opengraph-image.png");
+  expect(image.headers()["content-type"]).toBe("image/png");
+  expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /admin");
+  const map = await (await request.get("/sitemap.xml")).text();
+  for (const { path } of pages) expect(map).toContain(`${path}</loc>`);
+  expect((await request.get("/manifest.webmanifest")).ok()).toBe(true);
+});
+
+test("no page scrolls sideways, down to 320 px", async ({ page, isMobile }) => {
+  test.skip(isMobile, "sets its own size");
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const { path } of pages) {
+    await page.goto(path);
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(over, path).toBeLessThanOrEqual(0);
+  }
 });

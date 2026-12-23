@@ -1,0 +1,243 @@
+"use client";
+
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  BOARD,
+  CIRCLE_PATH,
+  CROSS_PATHS,
+  HATCH_PATHS,
+  SLICE_CENTRES,
+  SLICE_PATHS,
+  describeDrawing,
+  penPath,
+  type Point,
+  type Slices,
+  type Stroke,
+} from "./drawing-model";
+import type { Scene } from "./scenes";
+
+const SLICE_NAMES = ["Top right", "Bottom right", "Bottom left", "Top left"];
+
+type Interactive = {
+  tool: "shade" | "pen";
+  onSlice: (i: number) => void;
+  onStroke: (d: string) => void;
+  onPenDown?: (down: boolean) => void;
+};
+
+/**
+ * The drawing itself, as one SVG. `interactive` turns the quarters into buttons and lets the
+ * pen draw; without it the whole drawing is a single described picture. `compact` crops the
+ * sticky note away for narrow screens, so the handwriting stays readable.
+ */
+export function Drawing({
+  scene,
+  slices,
+  strokes,
+  interactive,
+  cursor,
+  prompt,
+  compact,
+}: {
+  scene: Scene;
+  slices: Slices;
+  strokes: Stroke[];
+  interactive?: Interactive;
+  cursor?: { at: Point; name: string };
+  prompt?: boolean;
+  compact?: boolean;
+}) {
+  const id = useId();
+  const svg = useRef<SVGSVGElement>(null);
+  const points = useRef<Point[]>([]);
+  const [live, setLive] = useState("");
+  const pen = interactive?.tool === "pen";
+  // On narrow boards the resting pointer would cover the prompt, so it waits higher up.
+  const at = cursor && compact && prompt ? { x: 268, y: 100 } : cursor?.at;
+
+  function toBoard(e: PointerEvent): Point | null {
+    const m = svg.current?.getScreenCTM();
+    if (!m) return null;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    return { x: p.x, y: p.y };
+  }
+  function down(e: PointerEvent<SVGRectElement>) {
+    if (!e.isPrimary || e.button !== 0) return;
+    const p = toBoard(e);
+    if (!p) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    points.current = [p];
+    setLive(penPath(points.current));
+    interactive?.onPenDown?.(true);
+  }
+  function move(e: PointerEvent<SVGRectElement>) {
+    if (points.current.length === 0) return;
+    const p = toBoard(e);
+    const last = points.current[points.current.length - 1]!;
+    if (!p || Math.hypot(p.x - last.x, p.y - last.y) < 2.5) return;
+    points.current.push(p);
+    setLive(penPath(points.current));
+  }
+  function up() {
+    if (points.current.length === 0) return;
+    interactive?.onStroke(penPath(points.current));
+    points.current = [];
+    setLive("");
+    interactive?.onPenDown?.(false);
+  }
+
+  function onKey(e: KeyboardEvent, i: number) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    interactive?.onSlice(i);
+  }
+
+  return (
+    <svg
+      ref={svg}
+      viewBox={compact ? "28 14 344 412" : "34 14 512 412"}
+      className="drawing block size-full"
+      {...(interactive
+        ? { role: "group", "aria-label": `Whiteboard: ${scene.board}` }
+        : { role: "img", "aria-label": describeDrawing(scene.board, slices, strokes.length) })}
+    >
+      <defs>
+        {SLICE_PATHS.map((d, i) => (
+          <clipPath key={i} id={`${id}-s${i}`}>
+            <path d={d} />
+          </clipPath>
+        ))}
+      </defs>
+
+      <g aria-hidden="true">
+        <text x={compact ? 48 : 62} y={62} className="drawing-hand" fontSize={compact ? 24 : 28}>
+          {scene.board}
+        </text>
+        {compact ? null : (
+          <g transform="rotate(2.5 446 130)">
+            <rect x={372} y={84} width={148} height={92} rx={3} fill="#fff3bf" />
+            <text className="drawing-hand" fontSize={18}>
+              {scene.note.map((line, i) => (
+                <tspan key={line} x={386} y={122 + i * 27}>
+                  {line}
+                </tspan>
+              ))}
+            </text>
+          </g>
+        )}
+      </g>
+
+      {SLICE_PATHS.map((d, i) => {
+        const who = slices[i];
+        return (
+          <g key={i} aria-hidden="true" className={who ? `ink-${who}` : undefined}>
+            {who ? (
+              <>
+                <path d={d} className="ink-fill" />
+                <g clipPath={`url(#${id}-s${i})`}>
+                  <path d={HATCH_PATHS[i]} pathLength={1} className="ink-hatch" />
+                </g>
+              </>
+            ) : null}
+          </g>
+        );
+      })}
+
+      <g aria-hidden="true" fill="none" stroke="#14171c" strokeWidth={2.6} strokeLinecap="round">
+        <path d={CIRCLE_PATH} />
+        {CROSS_PATHS.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
+
+      {scene.labels ? (
+        <g aria-hidden="true" className="drawing-hand drawing-label" fontSize={21}>
+          {scene.labels.map((label, i) => (
+            <text
+              key={label}
+              x={SLICE_CENTRES[i]!.x}
+              y={SLICE_CENTRES[i]!.y + 7}
+              textAnchor="middle"
+            >
+              {label}
+            </text>
+          ))}
+        </g>
+      ) : null}
+
+      {prompt ? (
+        <g aria-hidden="true" className="drawing-prompt">
+          {compact ? (
+            <>
+              <text x={86} y={410} className="drawing-hand" fontSize={19}>
+                Your turn. Shade one more.
+              </text>
+              <path d="M340 394C348 368 332 344 304 328M306 342L303 327L318 328" />
+            </>
+          ) : (
+            <>
+              <text className="drawing-hand" fontSize={20}>
+                <tspan x={378} y={300}>
+                  Your turn.
+                </tspan>
+                <tspan x={378} y={328}>
+                  Shade one more.
+                </tspan>
+              </text>
+              <path d="M376 304C356 312 336 312 312 304M322 296L310 303L320 313" />
+            </>
+          )}
+        </g>
+      ) : null}
+
+      {interactive && !pen
+        ? SLICE_PATHS.map((d, i) => (
+            <path
+              key={i}
+              d={d}
+              role="button"
+              tabIndex={0}
+              aria-pressed={Boolean(slices[i])}
+              aria-label={`${scene.labels?.[i] ?? SLICE_NAMES[i]} quarter, shade`}
+              className="slice-hit"
+              onClick={() => interactive.onSlice(i)}
+              onKeyDown={(e) => onKey(e, i)}
+            />
+          ))
+        : null}
+
+      <g aria-hidden="true" className="pen-ink">
+        {strokes.map((s) => (
+          <path key={s.id} d={s.d} />
+        ))}
+        {live ? <path d={live} /> : null}
+      </g>
+      {pen ? (
+        <rect
+          width={BOARD.width}
+          height={BOARD.height}
+          fill="transparent"
+          className="pen-surface"
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+        />
+      ) : null}
+
+      {cursor && at ? (
+        <g
+          aria-hidden="true"
+          className="guest-cursor"
+          style={{ transform: `translate(${at.x}px, ${at.y}px)` }}
+        >
+          <path d="M0 0L5.2 16.5L8.6 9.6L15.8 7.2Z" />
+          <rect x={13} y={14} width={cursor.name.length * 8.4 + 14} height={22} rx={5} />
+          <text x={20} y={29.5} fontSize={13} fontWeight={600}>
+            {cursor.name}
+          </text>
+        </g>
+      ) : null}
+    </svg>
+  );
+}

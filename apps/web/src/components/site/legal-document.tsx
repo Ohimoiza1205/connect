@@ -15,7 +15,7 @@ function Block({ block }: { block: LegalBlock }) {
 export function LegalDocument({ doc }: { doc: LegalDoc }) {
   return (
     <>
-      <PageIntro eyebrow="Legal" title={doc.title} lead={doc.summary}>
+      <PageIntro title={doc.title} lead={doc.summary}>
         <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm">
           <div className="flex gap-2">
             <dt className="text-muted">Version</dt>

@@ -247,3 +247,11 @@ The owner chose to see a hosting plan before anything goes live.
 - The page someone came for is kept through sign-up and the welcome step.
 - `safeNext` now refuses control characters, which browsers drop and which could have turned a path into another site's address.
 - Tests: three new account tests, and `/sign-up` added to the accessibility and performance suites.
+
+## 2026-12-23: Website rebuilt around one drawing (D-044)
+
+- Home: `components/site/lesson` (stage, drawing, state, scenes), `door.tsx`, `keepsake.tsx`. Styles for the website live in `components/site/site.css`, loaded by the `(site)` layout only.
+- Features, About, Help, Contact, Security and Status rewritten; four samples in `feature-demos.tsx`.
+- Accessibility fixes: pausing now stops everything, focus is no longer lost, forced colours keep button edges, reduced motion downloads no video, the phone menu closes with Escape.
+- Works without JavaScript, down to 320 px. Link previews, robots, sitemap and manifest added.
+- Tests: `e2e/landing.spec.ts` and `e2e/website.spec.ts` rewritten and extended, plus unit tests for the drawing.
