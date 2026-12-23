@@ -96,7 +96,7 @@ test("notifications, calendar, reminders, messages and calls", async ({ browser 
   // An assignment due soon shows on the calendar, in the feed, and gets a reminder.
   await t.page.goto(`${classUrl}/assignments/new`);
   await t.page.getByLabel("Title", { exact: true }).fill("Essay on the Silk Road");
-  await t.page.getByRole("button", { name: "Create assignment" }).click();
+  await t.page.getByRole("button", { name: "Assign", exact: true }).click();
   await expect(
     t.page.getByRole("heading", { level: 2, name: "Essay on the Silk Road" }),
   ).toBeVisible();

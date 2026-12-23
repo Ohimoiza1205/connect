@@ -42,6 +42,8 @@ export interface BoardFacts {
   isOwner: boolean;
   /** What the owner set for this person: a role, "removed", or null to follow the link. */
   memberRole: "editor" | "viewer" | "removed" | null;
+  /** The owner gave it to this person by name, so it does not need the link. */
+  direct?: boolean;
   linkAccess: LinkAccess;
   /**
    * The person's place in a class that has this board as classwork (Phase 11): teachers edit,
@@ -53,7 +55,7 @@ export interface BoardFacts {
 
 /**
  * Which role a signed-in person has on a standalone board, or null for no access. Boards are
- * shared by link: turning the link off stops everyone but the owner. While the link is on, the
+ * shared by name or by link: turning the link off stops everyone who came by it. While it is on, the
  * owner can give one person a different role (a co-teacher who edits a view-only board) or
  * remove them.
  */
@@ -71,10 +73,10 @@ export function boardRoleFor(f: BoardFacts): BoardRole | null {
 }
 
 function linkRole(f: BoardFacts): BoardRole | null {
-  if (f.linkAccess === "none" || f.memberRole === "removed") return null;
+  if (f.memberRole === "removed" || (f.linkAccess === "none" && !f.direct)) return null;
   if (f.memberRole === "editor") return "editor";
   if (f.memberRole === "viewer") return "viewer";
-  return f.linkAccess === "edit" ? "editor" : "viewer";
+  return f.linkAccess === "edit" || f.direct ? "editor" : "viewer";
 }
 
 /** Facts about a meeting's board: the person's place in the call. */

@@ -549,6 +549,8 @@ model BoardMember {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Set by the owner: "editor", "viewer" or "removed". Null follows the link setting.
   role      String?
+  /// Given by the owner by name: it does not need the link.
+  direct    Boolean  @default(false)
   createdAt DateTime @default(now())
   /// Last time this person opened the board, for "Shared with you" ordering.
   openedAt  DateTime @default(now())

@@ -59,7 +59,7 @@ export async function listBoards(userId: string): Promise<BoardListItem[]> {
       where: {
         userId,
         OR: [{ role: null }, { role: { not: "removed" } }],
-        board: { linkAccess: { not: "none" } },
+        AND: { OR: [{ direct: true }, { board: { linkAccess: { not: "none" } } }] },
       },
       orderBy: { openedAt: "desc" },
       take: 200,
@@ -83,7 +83,7 @@ export async function listBoards(userId: string): Promise<BoardListItem[]> {
   return [
     ...own.map((b) => item(b, "owner")),
     ...shared.flatMap((m) => {
-      const role = roleOf(m.board, userId, m.role);
+      const role = roleOf(m.board, userId, m);
       return role ? [item(m.board, role)] : [];
     }),
   ];
@@ -202,13 +202,14 @@ export async function copyBoard(boardId: string, userId: string, title?: string)
 function roleOf(
   board: Pick<Board, "meetingId" | "ownerId" | "linkAccess">,
   userId: string,
-  memberRole: string | null,
+  member: { role: string | null; direct: boolean } | null,
   classRole: "teacher" | "student" | "reviewer" | null = null,
 ): BoardRole | null {
   if (board.meetingId) return board.ownerId === userId ? "owner" : null;
   return boardRoleFor({
     isOwner: board.ownerId === userId,
-    memberRole: (memberRole as "editor" | "viewer" | "removed" | null) ?? null,
+    memberRole: (member?.role as "editor" | "viewer" | "removed" | null) ?? null,
+    direct: member?.direct ?? false,
     linkAccess: board.linkAccess as LinkAccess,
     classRole,
   });
@@ -286,9 +287,9 @@ export async function openBoard(
   const member = await prisma.boardMember.findUnique({
     where: { boardId_userId: { boardId, userId: user.id } },
   });
-  const viaLink = roleOf(board, user.id, member?.role ?? null);
+  const viaLink = roleOf(board, user.id, member);
   const classRole = await classRoleForBoard(boardId, user.id);
-  const role = roleOf(board, user.id, member?.role ?? null, classRole);
+  const role = roleOf(board, user.id, member, classRole);
   if (!role) return null;
   // Only opening by link adds the person to the board's list of people.
   const locked = await handedIn(board);
@@ -377,9 +378,9 @@ export async function boardAccessNow(
     if (guest) return "none";
     const member = await prisma.boardMember.findUnique({
       where: { boardId_userId: { boardId, userId: subject } },
-      select: { role: true },
+      select: { role: true, direct: true },
     });
-    role = roleOf(board, subject, member?.role ?? null, await classRoleForBoard(boardId, subject));
+    role = roleOf(board, subject, member, await classRoleForBoard(boardId, subject));
   }
   if (!role) return "none";
   const locked = !board.meeting && (await handedIn(board));
@@ -416,6 +417,73 @@ export async function setMemberRole(
   });
   if (res.count > 0) await closeBoardConnections(boardId);
   return res.count > 0;
+}
+
+/** Gives the board to one person by name: they can draw on it, whatever the link says. */
+export async function giveBoard(boardId: string, userId: string) {
+  await db().boardMember.upsert({
+    where: { boardId_userId: { boardId, userId } },
+    create: { id: randomUUID(), boardId, userId, role: "editor", direct: true },
+    update: { role: "editor", direct: true },
+  });
+  await closeBoardConnections(boardId);
+}
+
+/**
+ * Where a board belongs for this person: the homework it is part of, the assignment it came with
+ * or the class's materials. The way back from it goes there.
+ */
+export async function boardPlace(
+  boardId: string,
+  userId: string,
+): Promise<{ href: string; name: string; work: boolean } | null> {
+  const prisma = db();
+  const [work, attached, material] = await Promise.all([
+    prisma.submissionItem.findFirst({
+      where: {
+        boardId,
+        submission: {
+          studentId: userId,
+          assignment: { classroom: { members: { some: { userId, state: "active" } } } },
+        },
+      },
+      select: { submission: { select: { assignment: true } } },
+    }),
+    prisma.assignmentAttachment.findFirst({
+      where: {
+        boardId,
+        assignment: {
+          OR: [
+            {
+              publishedAt: { not: null },
+              classroom: { members: { some: { userId, state: "active" } } },
+            },
+            {
+              classroom: {
+                members: { some: { userId, state: "active", role: { not: "student" } } },
+              },
+            },
+          ],
+        },
+      },
+      select: { assignment: true },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.classMaterial.findFirst({
+      where: { boardId, classroom: { members: { some: { userId, state: "active" } } } },
+      select: { classroom: { select: { id: true, name: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
+  const a = work?.submission.assignment ?? attached?.assignment;
+  if (a)
+    return {
+      href: `/classes/${a.classId}/assignments/${a.id}`,
+      name: a.title,
+      work: Boolean(work),
+    };
+  const c = material?.classroom;
+  return c ? { href: `/classes/${c.id}/classwork`, name: c.name, work: false } : null;
 }
 
 export async function boardMembers(boardId: string) {

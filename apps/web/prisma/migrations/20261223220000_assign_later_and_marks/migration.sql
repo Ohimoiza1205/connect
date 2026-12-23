@@ -15,4 +15,7 @@ CREATE TABLE "work_mark" (
   CONSTRAINT "work_mark_pkey" PRIMARY KEY ("itemId"),
   CONSTRAINT "work_mark_itemId_fkey" FOREIGN KEY ("itemId") REFERENCES "submission_item"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
+
+-- Someone the owner gave a whiteboard to by name keeps it when the link is off.
+ALTER TABLE "board_member" ADD COLUMN "direct" BOOLEAN NOT NULL DEFAULT false;
 COMMIT;

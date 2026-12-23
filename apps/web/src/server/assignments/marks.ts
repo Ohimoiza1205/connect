@@ -5,7 +5,7 @@ import { db } from "../db";
 import { stampOf } from "../stamp";
 
 /**
- * Notes, ticks and lines on handed-in work (D-061). The teacher's copy is private until the work
+ * Notes, ticks and lines on handed-in work (D-064). The teacher's copy is private until the work
  * is returned, and nothing here ever changes the student's own file or whiteboard.
  */
 const stored = (json: unknown): Mark[] => readMarks(json) ?? [];

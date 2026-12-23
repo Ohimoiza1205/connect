@@ -37,6 +37,7 @@ import {
   transferOwnership,
   updateClass,
 } from "@/server/classes/service";
+import { createBoard } from "@/server/boards/service";
 import { db } from "@/server/db";
 import { consume, reserve } from "@/server/rate";
 import { INVITES_PER_DAY, NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
@@ -380,6 +381,16 @@ export async function addBoardAction(
   if (!ok) return { error: "Choose one of your boards." };
   refresh(classId);
   return { ok: "Board added. Teachers can edit it and students can view it.", at: Date.now() };
+}
+
+/** A new whiteboard for the class, opened at once. */
+export async function newMaterialBoardAction(classId: string) {
+  const { user, classroom } = await authorise(classId, "add_material");
+  if (!(await consume(`new-board:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) return;
+  const board = await createBoard(user.id, `${classroom.name} board`);
+  await addBoardMaterial(classId, user.id, { boardId: board.id, title: null, description: null });
+  refresh(classId);
+  redirect(`/boards/${board.id}`);
 }
 
 export async function deleteMaterialAction(classId: string, materialId: string) {

@@ -1,4 +1,6 @@
+import { ReadWork, WriteOnWork } from "@/components/classes/marked-work";
 import { firstName } from "@/lib/names";
+import { pieceOf } from "@/lib/piece";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,7 +18,7 @@ import {
   submissionsForTeacher,
   workForTeacher,
 } from "@/server/assignments/service";
-import { showsInline } from "@/server/classes/files";
+import { returnedMarks } from "@/server/assignments/marks";
 import { classForMember } from "@/server/classes/service";
 import { requireActiveUser } from "@/server/session";
 
@@ -57,6 +59,8 @@ export default async function StudentWorkPage({
     };
   });
   const first = firstName(student.name);
+  const pieces = (s?.items ?? []).flatMap((i) => pieceOf(i) ?? []);
+  const given = archived ? await returnedMarks(aid, sid) : new Map();
   return (
     <div className="space-y-6">
       <Link
@@ -89,20 +93,21 @@ export default async function StudentWorkPage({
                   {s.text}
                 </p>
               ) : null}
-              {s.items
-                .filter((i) => i.file && showsInline(i.file.mime))
-                .map((i) => (
-                  <a key={i.id} href={`/api/files/${i.file!.id}`} className="block">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- private file behind sign-in */}
-                    <img
-                      src={`/api/files/${i.file!.id}`}
-                      alt={`${i.title}, handed in by ${student.name}`}
-                      className="max-h-[70vh] max-w-full rounded-lg border border-border-subtle"
-                    />
-                  </a>
-                ))}
+              {pieces.map((piece) =>
+                archived ? (
+                  <ReadWork key={piece.id} piece={piece} marks={given.get(piece.id)?.marks ?? []} />
+                ) : (
+                  <WriteOnWork
+                    key={piece.id}
+                    piece={piece}
+                    owner={user.id}
+                    studentName={first}
+                    saveUrl={`/api/classes/${id}/assignments/${aid}/students/${sid}/marks/${piece.id}`}
+                  />
+                ),
+              )}
               <WorkItems
-                items={s.items.filter((i) => !(i.file && showsInline(i.file.mime)))}
+                items={s.items.filter((i) => !pieces.some((p) => p.id === i.id))}
                 label="Handed-in work"
                 boardNote="view only"
               />

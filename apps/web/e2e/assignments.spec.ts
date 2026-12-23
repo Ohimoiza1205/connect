@@ -48,7 +48,7 @@ async function createAssignment(
   if (opts.points !== undefined) await page.getByLabel("Points").fill(opts.points);
   if (opts.dueDate) await page.getByLabel("Date").fill(opts.dueDate);
   if (opts.allowLate === false) await page.getByLabel(/Accept work after the due time/).uncheck();
-  await page.getByRole("button", { name: "Create assignment" }).click();
+  await page.getByRole("button", { name: "Assign", exact: true }).click();
   await expect(page.getByRole("heading", { level: 2, name: opts.title })).toBeVisible();
   return page.url();
 }
@@ -153,8 +153,11 @@ test("students hand in work and teachers grade and return it", async ({ browser 
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4\n% uma\n"),
   });
-  await expect(u.page.getByRole("link", { name: "uma-lab.pdf" })).toBeVisible();
-  const workFile = (await u.page.getByRole("link", { name: "uma-lab.pdf" }).getAttribute("href"))!;
+  // This one is broken inside, so it is offered as a file instead of being shown.
+  await u.page.getByRole("button", { name: /^uma-lab\.pdf/ }).click();
+  const openIt = u.page.getByRole("link", { name: "Open it" });
+  await expect(openIt).toBeVisible();
+  const workFile = (await openIt.getAttribute("href"))!;
   expect((await t.page.request.get(workFile)).status()).toBe(404);
   await u.page.getByRole("button", { name: "Turn in" }).click();
   await expect(u.page.getByRole("button", { name: "Take back to change" })).toBeVisible();
