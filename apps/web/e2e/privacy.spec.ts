@@ -113,6 +113,7 @@ test("download my data, accept a changed policy, and erase a deleted account", a
   await expect(page).toHaveURL(/\/settings\/privacy$/);
 
   // Delete the account, then let the grace period pass: the jobs worker erases it.
+  await page.getByRole("button", { name: "Delete my account" }).click();
   await page.getByLabel('Type "delete" to confirm').fill("delete");
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.getByRole("heading", { name: "Your account will be deleted" })).toBeVisible();

@@ -20,7 +20,7 @@ export function ThemePicker({
   const [chosen, choose] = useOptimistic(theme);
   return (
     <fieldset>
-      <legend className="sr-only">Appearance</legend>
+      <legend className="mb-3 font-semibold">Colors</legend>
       <div className="grid grid-cols-3 gap-3">
         {CHOICES.map((c) => (
           <label

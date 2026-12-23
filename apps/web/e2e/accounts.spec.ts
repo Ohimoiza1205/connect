@@ -190,12 +190,12 @@ test("profile changes are saved", async ({ page }) => {
   await signIn(page, testEmail("profile"));
   await finishWelcome(page, "Old Name", 2, 1980);
   await expect(page).toHaveURL(/\/home$/);
-  await page.goto("/settings");
+  await page.goto("/settings/profile");
   await page.getByLabel("Name", { exact: true }).fill("New Name");
   await page.getByLabel("Time zone").selectOption("Africa/Lagos");
   await page.getByRole("button", { name: "Save" }).first().click();
   await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
-  await page.getByLabel(/^Show short tips/).uncheck();
+  await page.getByLabel(/^Show short tips/).uncheck({ force: true });
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel(/^Show short tips/)).not.toBeChecked();
@@ -230,6 +230,7 @@ test("deleting an account signs out and can be undone by signing in", async ({ p
   await finishWelcome(page, "Leaving Soon", 8, 1970);
   await expect(page).toHaveURL(/\/home$/);
   await page.goto("/settings/privacy");
+  await page.getByRole("button", { name: "Delete my account" }).click();
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.locator("#delete-error")).toContainText('Type "delete"');
   await page.getByLabel('Type "delete" to confirm').fill("delete");
@@ -293,4 +294,23 @@ test("repeated wrong codes are stopped (SEC-03, SEC-07)", async ({ page, context
   // Even the right code no longer works for this attempt.
   await page.getByLabel("Digit 1").pressSequentially(code);
   await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test("text size is chosen once and everything grows, on this device", async ({ page }) => {
+  await signIn(page, testEmail("letters"));
+  await finishWelcome(page, "Lara Large", 3, 1958);
+  await expect(page).toHaveURL(/\/home$/);
+  const size = () => page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+  expect(await size()).toBe("16px");
+  await page.goto("/settings/appearance");
+  await page.getByText("Larger", { exact: true }).click();
+  await expect.poll(size).toBe("20.8px");
+  for (const url of ["/home", "/meetings", "/calendar", "/messages", "/settings", "/classes"]) {
+    await page.goto(url);
+    expect(await size()).toBe("20.8px");
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(wide, `${url} scrolls sideways`).toBeLessThanOrEqual(0);
+  }
 });

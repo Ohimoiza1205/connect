@@ -2,27 +2,51 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
+import { BackLink } from "./back-link";
 
 const TABS = [
-  { href: "/settings", label: "Profile" },
+  { href: "/settings/profile", label: "Profile" },
   { href: "/settings/appearance", label: "Appearance" },
-  { href: "/settings/notifications", label: "Notifications" },
+  { href: "/settings/notifications", label: "Emails" },
   { href: "/settings/security", label: "Sign-in and devices" },
   { href: "/settings/privacy", label: "Privacy and data" },
 ];
 
-export function SettingsNav() {
-  const path = usePathname();
+/** The name of the page. On a phone, a page inside Settings has the way back instead. */
+export function SettingsTop() {
+  const inside = usePathname() !== "/settings";
   return (
-    <nav aria-label="Settings" className="max-lg:-mx-5 max-lg:overflow-x-auto max-lg:px-5">
-      <ul className="flex gap-1 lg:flex-col">
+    <>
+      {inside ? (
+        <div className="lg:hidden">
+          <BackLink href="/settings">Settings</BackLink>
+        </div>
+      ) : null}
+      <h1
+        className={cn(
+          "text-[1.75rem] leading-tight font-semibold tracking-tight lg:mb-6",
+          inside ? "max-lg:sr-only" : "mb-3",
+        )}
+      >
+        Settings
+      </h1>
+    </>
+  );
+}
+
+/** Wide screens only: a phone has the list on its own page. */
+export function SettingsNav() {
+  const path = usePathname().replace(/^\/settings$/, "/settings/profile");
+  return (
+    <nav aria-label="Settings" className="max-lg:hidden">
+      <ul className="flex flex-col gap-1">
         {TABS.map((t) => (
-          <li key={t.href} className="shrink-0">
+          <li key={t.href}>
             <Link
               href={t.href}
               aria-current={path === t.href ? "page" : undefined}
               className={cn(
-                "flex h-11 items-center rounded-md px-3 font-medium whitespace-nowrap",
+                "flex min-h-11 items-center rounded-md px-3 font-medium",
                 path === t.href
                   ? "bg-accent-subtle text-accent"
                   : "text-text-2 hover:bg-surface hover:text-text",

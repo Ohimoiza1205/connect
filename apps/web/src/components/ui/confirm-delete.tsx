@@ -4,13 +4,16 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 
-/** Deleting something for everyone takes two presses: the button, then a plain question. */
+/** Deleting (or ending) something for everyone takes two presses: the button, then a plain question. */
 export function ConfirmDelete({
   action,
   label,
   question,
   children,
   className,
+  verb = "Delete",
+  doing = "Deleting",
+  failure = "It was not deleted.",
 }: {
   action: () => Promise<void>;
   /** The name of the button for a screen reader, for example "Delete post". */
@@ -19,6 +22,9 @@ export function ConfirmDelete({
   /** What the button shows. */
   children: ReactNode;
   className?: string;
+  verb?: string;
+  doing?: string;
+  failure?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -63,10 +69,15 @@ export function ConfirmDelete({
             {question}
           </h2>
           <div className="mt-6 flex flex-wrap gap-2.5">
-            <Answers onBusy={setBusy} onKeep={() => ref.current?.close()} />
+            <Answers
+              verb={verb}
+              doing={doing}
+              onBusy={setBusy}
+              onKeep={() => ref.current?.close()}
+            />
           </div>
           <p role="alert" className="mt-3 text-sm text-danger empty:hidden">
-            {failed ? "It was not deleted. Check your connection and try again." : ""}
+            {failed ? `${failure} Check your connection and try again.` : ""}
           </p>
         </form>
       </dialog>
@@ -74,18 +85,23 @@ export function ConfirmDelete({
   );
 }
 
-function Answers(props: { onBusy: (busy: boolean) => void; onKeep: () => void }) {
+function Answers(props: {
+  verb: string;
+  doing: string;
+  onBusy: (busy: boolean) => void;
+  onKeep: () => void;
+}) {
   const { pending } = useFormStatus();
   const { onBusy } = props;
   useEffect(() => onBusy(pending), [pending, onBusy]);
   return (
     <>
       <Button type="submit" variant="danger" size="lg" disabled={pending}>
-        {pending ? "Deleting" : "Delete"}
+        {pending ? props.doing : props.verb}
       </Button>
       {/* The safe answer has the focus: a key held down on the bin must not delete anything. */}
       <Button variant="secondary" size="lg" disabled={pending} autoFocus onClick={props.onKeep}>
-        Keep it
+        {props.verb === "Delete" ? "Keep it" : "Not now"}
       </Button>
     </>
   );

@@ -2,12 +2,15 @@ import { OnceForm } from "@/components/ui/once-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppIcon } from "@/components/app/icons";
+import { AutoRefresh } from "@/components/messages/forms";
 import { JoinBox } from "@/components/meetings/join-box";
-import { MeetingList } from "@/components/meetings/meeting-list";
+import { MeetingList, NowRow } from "@/components/meetings/meeting-list";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { dayWord } from "@/lib/relative-time";
-import { startInstantMeeting } from "@/server/actions/meetings";
+import { clock, dayWord } from "@/lib/relative-time";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
+import { endEmptyMeetings, startInstantMeeting } from "@/server/actions/meetings";
 import { db } from "@/server/db";
+import { whoIsHere } from "@/server/calls/presence";
 import { SLOW_DOWN } from "@/server/limits";
 import { pastFor, upcomingFor } from "@/server/meetings/service";
 import { requireActiveUser } from "@/server/session";
@@ -29,39 +32,132 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
       select: { id: true, title: true },
     }),
   ]);
+  // Now: people are in it, or it is its time (a quarter of an hour before counts too).
+  const soon = (m: (typeof upcoming)[number]) =>
+    m.kind !== "instant" && m.start.getTime() - now.getTime() <= 15 * 60_000;
+  const near = upcoming.filter((m) => m.kind === "instant" || soon(m)).slice(-30);
+  const people = new Map(
+    await Promise.all(
+      near.map(
+        async (m) => [m.id, (await whoIsHere({ id: m.id, breakoutCount: 0 })).people] as const,
+      ),
+    ),
+  );
+  const current = near
+    .filter((m) => soon(m) || people.get(m.id)! > 0)
+    .sort((a, b) => people.get(b.id)! - people.get(a.id)!);
+  // Started with one press and left: still open for whoever has the link.
+  const empty = near.filter((m) => m.kind === "instant" && people.get(m.id) === 0).reverse();
+  const later = upcoming.filter((m) => m.kind !== "instant" && !soon(m));
   const listed = new Set(upcoming.map((m) => m.id));
   const over = past.filter((m) => !listed.has(m.id));
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight lg:col-span-2">
-        Meetings
-      </h1>
-      <section aria-label="Start or join" className="space-y-2.5 lg:order-2">
+    <div>
+      <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">Meetings</h1>
+      <AutoRefresh ms={30_000} />
+      <section
+        aria-label="Start or join"
+        className="mt-5 grid grid-cols-2 items-start gap-2.5 lg:grid-cols-[auto_auto_minmax(0,24rem)] tight:grid-cols-1"
+      >
         <OnceForm action={startInstantMeeting}>
-          <Button type="submit" size="lg" className="w-full">
+          <Button type="submit" size="lg" className="w-full max-sm:px-2 lg:px-7">
             <AppIcon name="meetings" size={22} />
             New meeting
           </Button>
         </OnceForm>
         <Link
           href="/meetings/new"
-          className={buttonVariants({ variant: "secondary", size: "lg", className: "w-full" })}
+          className={buttonVariants({
+            variant: "secondary",
+            size: "lg",
+            className: "w-full max-sm:px-2 lg:px-7",
+          })}
         >
           <AppIcon name="calendar" />
           Schedule
         </Link>
-        <JoinBox />
-        {slow ? <p role="alert">{SLOW_DOWN}</p> : null}
+        <div className="max-lg:col-span-full">
+          <JoinBox />
+        </div>
+        {slow ? (
+          <p role="alert" className="col-span-full">
+            {SLOW_DOWN}
+          </p>
+        ) : null}
       </section>
-      <div className="min-w-0 space-y-12">
+      <div className="mt-10 max-w-3xl space-y-12">
+        {current.length > 0 ? (
+          <section aria-labelledby="now-h">
+            <h2 id="now-h" className="text-lg font-semibold tracking-tight">
+              Now
+            </h2>
+            <ul className="divide-y divide-border-subtle">
+              {current.map((m) => (
+                <NowRow
+                  key={m.id}
+                  meeting={m}
+                  people={people.get(m.id)!}
+                  timeZone={timeZone}
+                  now={now}
+                />
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {empty.length > 0 ? (
+          <details className="group rounded-lg bg-surface px-4">
+            <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3 font-medium">
+              <span className="flex-1">
+                {empty.length === 1
+                  ? "A meeting you started is still open"
+                  : `${empty.length} meetings you started are still open`}
+              </span>
+              <AppIcon name="chevronRight" className="text-muted group-open:rotate-90" />
+            </summary>
+            <p className="text-text-2">
+              Nobody is in {empty.length === 1 ? "it" : "them"}. The link works until you end it.
+            </p>
+            <ul className="mt-2 divide-y divide-border-subtle">
+              {empty.map((m) => (
+                <li key={m.id} className="flex min-h-13 items-center gap-4">
+                  <Link href={`/meetings/${m.id}`} className="min-w-0 flex-1 hover:underline">
+                    Started at {clock(m.start, timeZone)}
+                    <span className="sr-only">, {m.title}</span>
+                  </Link>
+                  <Link
+                    href={`/m/${m.code}`}
+                    className="inline-flex min-h-11 items-center px-2 font-medium text-accent hover:underline"
+                  >
+                    Go back in<span className="sr-only"> to {m.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="py-3">
+              <ConfirmDelete
+                action={endEmptyMeetings}
+                label={empty.length === 1 ? "End it" : "End them all"}
+                question={
+                  empty.length === 1 ? "End this meeting?" : `End these ${empty.length} meetings?`
+                }
+                verb="End"
+                doing="Ending"
+                failure="They were not ended."
+                className={buttonVariants({ variant: "secondary", className: "min-h-11" })}
+              >
+                {empty.length === 1 ? "End it" : "End them all"}
+              </ConfirmDelete>
+            </div>
+          </details>
+        ) : null}
         <section aria-labelledby="up-h">
-          <h2 id="up-h" className="mb-4 text-lg font-semibold tracking-tight">
+          <h2 id="up-h" className="mb-3 text-lg font-semibold tracking-tight">
             Coming up
           </h2>
-          {upcoming.length > 0 ? (
-            <MeetingList meetings={upcoming} timeZone={timeZone} now={now} />
+          {later.length > 0 ? (
+            <MeetingList meetings={later} timeZone={timeZone} now={now} />
           ) : (
-            <p className="text-text-2">Nothing planned. Schedule one, or start one now.</p>
+            <p className="text-text-2">Nothing planned.</p>
           )}
         </section>
         {over.length > 0 ? (
