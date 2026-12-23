@@ -155,7 +155,13 @@ export default async function MeetingPage({
               : m.classroom
                 ? "Class meeting"
                 : next
-                  ? describeWhen(next.start, next.durationMin, viewerZone, recurrence, now)
+                  ? describeWhen(
+                      next.start,
+                      next.durationMin,
+                      viewerZone,
+                      next.moved ? "none" : recurrence,
+                      now,
+                    )
                   : m.startsAt
                     ? `Ended. It was ${describeWhen(m.startsAt, m.durationMin, viewerZone, "none", now)}`
                     : ""}
