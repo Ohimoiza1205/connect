@@ -385,7 +385,8 @@ The weakest page was the one for the people Connect is most for: a statement in 
 - **As usual, larger, or with your eyes closed.** With eyes closed the pictures are gone, and what a screen reader says stands in their place. The words are the real call's own labels and announcements. "Read it aloud" speaks them, and appears only if the device has its own voice: some browsers send the words away to be spoken, and that would break what Security promises.
 - **Sceptic:** is it a show for people who can see? Yes, on purpose. The page itself works with a screen reader as before, and the line is hidden from one, so nothing is said twice. The people who choose for a school or a parent learn in ten seconds what a paragraph did not tell them.
 - **A gap added to the list:** what is on a whiteboard is not described to a screen reader.
-- **Found in the real call while copying its words:** "Unmute" is also marked as pressed, which says two opposite things. Passed to the app track.
+- **Found in the real call while copying its words:** "Unmute" was also marked as pressed, which says two opposite things. The app track corrected it the same hour.
+- **Kept in step with app round 9:** the practice call asks for the name first, as the real one now does. Help explains "I can't come", and the join box says what is wrong with a code.
 
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
