@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
+import { AppIcon } from "@/components/app/icons";
+import { Menu, MenuButton } from "@/components/app/nav";
 import { Button } from "@/components/ui/button";
 import {
   deleteBoardAction,
@@ -120,93 +122,91 @@ export function BoardPage(props: BoardPageProps) {
     router.refresh();
   }
 
+  const download = (kind: "png" | "svg") => {
+    if (handle.current) void exportBoard(handle.current.api, props.title, kind);
+  };
+
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-subtle px-3 py-2">
-        <Link href="/boards" className="rounded-md px-2 py-1 text-sm text-text-2 hover:bg-surface">
-          Boards
+      <header className="relative z-30 flex h-15 shrink-0 items-center gap-2 border-b border-border-subtle bg-bg px-2 sm:gap-3 sm:px-3">
+        <Link
+          href="/boards"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md px-2 font-medium text-text-2 hover:bg-surface"
+        >
+          <AppIcon name="chevronLeft" size={20} />
+          <span className="max-sm:sr-only">Whiteboards</span>
         </Link>
-        <Title boardId={props.boardId} title={props.title} canRename={props.role === "owner"} />
-        <span className="text-sm text-muted" role="status" aria-live="polite">
-          {STATUS_TEXT[status]}
-        </span>
-        {props.locked ? (
-          <span className="text-sm text-text-2">
-            {props.role === "owner"
-              ? "Turned in. Take the work back to change it."
-              : "Turned in as homework, so it cannot be changed."}
+        <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
+          <Title boardId={props.boardId} title={props.title} canRename={props.role === "owner"} />
+          <span
+            className="truncate px-2 text-sm leading-4 text-muted sm:px-0"
+            role="status"
+            aria-live="polite"
+          >
+            {STATUS_TEXT[status]}
           </span>
-        ) : null}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {canDraw ? (
-            <>
-              <input
-                ref={fileInput}
-                type="file"
-                accept="application/pdf,image/*"
-                className="sr-only"
-                tabIndex={-1}
-                aria-hidden
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = "";
-                  if (f) void onImport(f);
-                }}
-              />
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={busy}
-                onClick={() => fileInput.current?.click()}
-              >
-                Import PDF or image
-              </Button>
-              <Button size="sm" variant="secondary" disabled={busy} onClick={onSaveVersion}>
-                Save version
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-expanded={panel === "versions"}
-                onClick={() => setPanel(panel === "versions" ? null : "versions")}
-              >
-                Versions
-              </Button>
-            </>
-          ) : null}
-          {props.canExport ? (
-            <>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() =>
-                  handle.current && exportBoard(handle.current.api, props.title, "png")
-                }
-              >
-                Download PNG
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() =>
-                  handle.current && exportBoard(handle.current.api, props.title, "svg")
-                }
-              >
-                Download SVG
-              </Button>
-            </>
-          ) : null}
-          {props.sharing ? (
-            <Button
-              size="sm"
-              aria-expanded={panel === "share"}
-              onClick={() => setPanel(panel === "share" ? null : "share")}
-            >
-              Share
-            </Button>
-          ) : null}
         </div>
+        {props.sharing ? (
+          <Button
+            aria-expanded={panel === "share"}
+            onClick={() => setPanel(panel === "share" ? null : "share")}
+            className="h-11"
+          >
+            Share
+          </Button>
+        ) : null}
+        {canDraw || props.canExport ? (
+          <Menu
+            label="Board menu"
+            side="bottom"
+            align="end"
+            className="grid size-11 place-items-center rounded-md text-text-2 hover:bg-surface"
+            button={
+              <>
+                <AppIcon name="more3" size={22} />
+                <span className="sr-only">More</span>
+              </>
+            }
+          >
+            {canDraw ? (
+              <>
+                <MenuButton disabled={busy} onClick={() => fileInput.current?.click()}>
+                  Add a PDF or picture
+                </MenuButton>
+                <MenuButton onClick={() => setPanel(panel === "versions" ? null : "versions")}>
+                  Earlier versions
+                </MenuButton>
+              </>
+            ) : null}
+            {props.canExport ? (
+              <>
+                <MenuButton onClick={() => download("png")}>Download as a picture</MenuButton>
+                <MenuButton onClick={() => download("svg")}>Download for printing (SVG)</MenuButton>
+              </>
+            ) : null}
+          </Menu>
+        ) : null}
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/pdf,image/*"
+          className="hidden"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) void onImport(f);
+          }}
+        />
       </header>
+      {props.locked ? (
+        <p className="border-b border-border-subtle bg-surface px-4 py-2 text-sm">
+          {props.role === "owner"
+            ? "Turned in. Take the work back to change it."
+            : "Turned in as homework, so it cannot be changed."}
+        </p>
+      ) : null}
       {notice ? (
         <div
           className="flex items-center gap-3 border-b border-border-subtle bg-surface px-4 py-2 text-sm"
@@ -253,6 +253,7 @@ export function BoardPage(props: BoardPageProps) {
             versions={props.versions}
             timeZone={props.timeZone}
             busy={busy}
+            onSave={onSaveVersion}
             onRestore={onRestore}
             onClose={() => setPanel(null)}
           />
@@ -273,9 +274,9 @@ function Title({
 }) {
   const [value, setValue] = useState(title);
   const [, start] = useTransition();
-  if (!canRename) return <h1 className="truncate text-base font-semibold">{title}</h1>;
+  if (!canRename) return <h1 className="truncate px-2 text-base font-semibold">{title}</h1>;
   return (
-    <h1 className="text-base font-semibold">
+    <h1 className="min-w-0 text-base font-semibold">
       <label className="sr-only" htmlFor="board-title">
         Board name
       </label>
@@ -291,7 +292,7 @@ function Title({
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
         }}
-        className="w-56 rounded-md border border-transparent bg-transparent px-2 py-1 hover:border-border-subtle focus:border-border-strong"
+        className="field-sizing-content w-full max-w-full min-w-24 truncate rounded-md border border-transparent bg-transparent px-2 py-0.5 hover:border-border-subtle focus:border-border-strong sm:w-auto sm:max-w-[40vw]"
       />
     </h1>
   );
@@ -471,12 +472,14 @@ function VersionsPanel({
   versions,
   timeZone,
   busy,
+  onSave,
   onRestore,
   onClose,
 }: {
   versions: NonNullable<BoardPageProps["versions"]>;
   timeZone: string;
   busy: boolean;
+  onSave: () => void;
   onRestore: (id: string) => void;
   onClose: () => void;
 }) {
@@ -487,6 +490,9 @@ function VersionsPanel({
         Connect keeps a version every 10 minutes while people draw. Restoring one changes the board
         for everyone, and saves the current board first.
       </p>
+      <Button variant="secondary" disabled={busy} onClick={onSave} className="w-full">
+        Save a version now
+      </Button>
       {versions.length === 0 ? (
         <p className="text-text-2">No versions yet.</p>
       ) : (

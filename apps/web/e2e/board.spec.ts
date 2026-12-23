@@ -115,9 +115,10 @@ test("owner draws, shares a link, a second person draws live, and access can be 
   expect(latency).toBeLessThan(1000);
 
   // Saved versions.
-  await owner.page.getByRole("button", { name: "Save version" }).click();
+  await owner.page.getByRole("button", { name: "More", exact: true }).click();
+  await owner.page.getByRole("button", { name: "Earlier versions" }).click();
+  await owner.page.getByRole("button", { name: "Save a version now" }).click();
   await expect(owner.page.getByText("Version saved.")).toBeVisible();
-  await owner.page.getByRole("button", { name: "Versions" }).click();
   await expect(owner.page.getByRole("button", { name: "Restore" }).first()).toBeVisible();
 
   // Draw once more, then restore the saved version: the new rectangle goes, for everyone.
