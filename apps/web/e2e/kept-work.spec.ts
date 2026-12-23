@@ -214,7 +214,8 @@ test("a class that loses its last other teacher while its owner is going hears i
   // The co-teacher asks as well, twice over: the class hears it once.
   for (let i = 0; i < 2; i++) {
     await second.page.goto("/settings/privacy");
-    await second.page.getByLabel(/Type .*delete/).fill("delete");
+    await second.page.getByRole("button", { name: "Delete my account" }).click();
+    await second.page.getByLabel('Type "delete" to confirm').fill("delete");
     await second.page.getByRole("button", { name: "Delete my account" }).click();
     await expect(second.page).toHaveURL(/\/goodbye$/);
     expect(
@@ -229,9 +230,8 @@ test("a class that loses its last other teacher while its owner is going hears i
     await second.page.evaluate(() => sessionStorage.setItem("connect.draft:left", "words"));
   }
   // Leaving the class has the same end.
-  await second.page.goto(`/classes/${c}`);
-  await second.page.getByText("Leave class").first().click();
-  await second.page.getByRole("button", { name: /Leave/ }).last().click();
+  await second.page.goto(`/classes/${c}/people`);
+  await second.page.getByRole("button", { name: "Leave this class" }).click();
   await expect.poll(news).toBe(1);
 });
 

@@ -64,7 +64,7 @@ test("work turned in and given back again and again is news once", async ({ brow
 
   await student!.page.goto(`/classes/${c}/assignments/${a}`, { waitUntil: "networkidle" });
   for (let i = 0; i < 3; i++) {
-    await student!.page.getByRole("button", { name: "Turn in", exact: true }).click();
+    await student!.page.getByRole("button", { name: /^(Turn in|Mark as done)/ }).click();
     const back = student!.page.getByRole("button", { name: /Take (it )?back/ });
     await expect(back).toBeVisible();
     if (i < 2) await back.click();
@@ -106,8 +106,9 @@ test("one network cannot send a hundred guests into a meeting", async ({
     const res = await guest.request.post(`/api/meetings/${code}/enter`, {
       data: { name: "Guest" },
     });
+    const { kind } = (await res.json()) as { kind: string };
     await guest.close();
-    return ((await res.json()) as { kind: string }).kind;
+    return kind;
   };
   const ip = randomIp();
   expect(await enter(ip)).not.toBe("full");

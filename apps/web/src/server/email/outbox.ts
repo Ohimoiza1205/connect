@@ -109,7 +109,7 @@ export async function sendNow(kind: "sign_in_code" | "staff_code", email: Email)
 type Claimed = { id: string; kind: string; payload: string | null; attempts: number };
 
 /** Take the next few that are due. SKIP LOCKED: two senders never take the same one. */
-async function claim(onlyNeeded: boolean): Promise<Claimed[]> {
+async function claim(most: number, onlyNeeded: boolean): Promise<Claimed[]> {
   return db().$queryRaw<Claimed[]>(Prisma.sql`
     UPDATE "email_job" SET
       "attempts" = "attempts" + 1,
@@ -123,7 +123,7 @@ async function claim(onlyNeeded: boolean): Promise<Claimed[]> {
       ORDER BY
         CASE WHEN "kind" IN ('ops_alert', 'guardian', 'meeting_reminder') THEN 0 ELSE 1 END,
         "nextAt"
-      LIMIT ${BATCH}
+      LIMIT ${most}
       FOR UPDATE SKIP LOCKED
     )
     RETURNING "id", "kind", "payload", "attempts"`);
@@ -146,9 +146,10 @@ export async function drainEmails(): Promise<{ sent: number; failed: number; wai
 
   while (!blocked && Date.now() < stopAt) {
     // Checked before taking any: at the limit, email waits untouched and without using up a try.
-    const after = daily ? (await sentToday()) + BATCH : 0;
-    const onlyNeeded = daily !== undefined && after > queueLimit(daily);
-    const batch = daily && after > neededLimit(daily) ? [] : await claim(onlyNeeded);
+    const sentNow = daily ? await sentToday() : 0;
+    const onlyNeeded = daily !== undefined && sentNow >= queueLimit(daily);
+    const room = daily ? (onlyNeeded ? neededLimit : queueLimit)(daily) - sentNow : BATCH;
+    const batch = room > 0 ? await claim(Math.min(BATCH, room), onlyNeeded) : [];
     if (batch.length === 0 && onlyNeeded) {
       const held = await prisma.emailJob.count({ where: { state: "queued" } });
       if (held > 0) log("warn", "email_daily_limit", { waiting: held });

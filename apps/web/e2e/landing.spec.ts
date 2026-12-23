@@ -36,6 +36,7 @@ test.describe("home page (D-044)", () => {
     await expect(
       page.getByText("This has 5 letters. A meeting code has 10, like abc-defg-hij."),
     ).toBeVisible();
+    await expect(box).toHaveValue("hello");
     await box.fill("https://example.test/m/ABC-DEFG-HIJ");
     await page.getByRole("button", { name: "Join", exact: true }).click();
     await expect(page).toHaveURL(/\/m\/abc-defg-hij$/);
