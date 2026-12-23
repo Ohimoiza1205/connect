@@ -24,6 +24,13 @@ export function sameMailbox(a: string, b: string): boolean {
   return plain(a) === plain(b);
 }
 
+/** The same inbox however Gmail's dots are written. "+" stays apart: many people can share those. */
+export function withoutDots(email: string): string {
+  const [name = "", domain = ""] = normaliseEmail(email).split("@");
+  const gmail = domain === "gmail.com" || domain === "googlemail.com";
+  return gmail ? `${name.replaceAll(".", "")}@gmail.com` : `${name}@${domain}`;
+}
+
 /** Normalise an email address for comparison and hashing. */
 export function normaliseEmail(email: string): string {
   return email.trim().toLowerCase();

@@ -117,7 +117,9 @@ docker compose -f deploy/compose.yml --env-file deploy/.env exec web npm run adm
 
 It prints a one-time link (valid 72 hours). Open it, type your name, and scan the code with an authenticator app. No email is sent for this. Then open Admin, Operations: every service except the ones you skipped should be green.
 
-**Now test email**, which the green light cannot do before anything was ever sent: in a private window make an ordinary account at `https://<app domain>/sign-up` with another address of yours. The code must arrive within a minute; look in spam too. If it does not, the reason is in Admin, Operations, and usually it is the app password (step 5).
+**Close the door:** in Admin, Who can join, press "Let in only invited people" and invite one address: a second one of your own. From now on nobody else can make an account. If People already shows someone you do not know, they came before you closed the door.
+
+**That also tests email**, which the green light cannot do before anything was ever sent: the invitation must arrive, and when you follow it in a private window, a code within a minute each; look in spam too. If it does not, the reason is in Admin, Operations, and usually it is the app password (step 5).
 
 ## 9. Backups off the server (Owner, once; then automatic)
 
@@ -141,9 +143,9 @@ Practise it once before you invite people: bring back yesterday's backup with `d
 
 **Before anyone aged 12 is invited**, decide D-OPEN-21 with a lawyer. Until then invite people of 13 and over.
 
-Anyone who finds the address can make an account. When your testers have theirs, pause **New accounts** in Admin, Pause features.
+Invite people in Admin, Who can join: each gets an email with your name and the link, and the list shows whom the email did not reach. A teacher among them brings in their class by inviting the students by email on the People page of the class; the class code alone is not enough for someone without an account.
 
-Invite people by sharing the address. Keep it to people you know until the lawyer review is done and malware scanning of uploads exists. Ask testers to tell you about anything odd; an in-app feedback button is part of the Phase 19 build.
+Keep it to people you know until the lawyer review is done and malware scanning of uploads exists. Ask testers to tell you about anything odd; an in-app feedback button is part of the Phase 19 build.
 
 ## Updating later
 

@@ -70,12 +70,15 @@ export function useAdminForm(action: Action) {
 export function ActionForm({
   action,
   submitLabel,
+  describes,
   variant = "primary",
   children,
   className = "space-y-4",
 }: {
   action: Action;
   submitLabel: string;
+  /** Which row of a list the button is about, for people who hear the page. */
+  describes?: string;
   variant?: "primary" | "secondary" | "danger" | "ghost";
   children?: ReactNode;
   className?: string;
@@ -94,6 +97,7 @@ export function ActionForm({
           className="aria-disabled:opacity-45"
         >
           {submitLabel}
+          {describes ? <span className="sr-only"> {describes}</span> : null}
         </Button>
         {words ? (
           <p

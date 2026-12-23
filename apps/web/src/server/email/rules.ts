@@ -5,6 +5,7 @@ export const EMAIL_KINDS = {
   sign_in_code: { label: "Sign-in codes", hours: 0.16 },
   staff_code: { label: "Admin sign-in codes", hours: 0.16 },
   ops_alert: { label: "Alerts", hours: 24 },
+  signup_invite: { label: "Invitations to Connect", hours: 72 },
   staff_invite: { label: "Admin invitations", hours: 24 },
   account_notice: { label: "Account notices", hours: 72 },
   guardian: { label: "Parent approvals", hours: 72 },

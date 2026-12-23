@@ -1255,9 +1255,21 @@ model ErrorCount {
   @@map("error_count")
 }
 
+/// An address the owner invited to make an account while Connect is by invitation (D-072). It goes
+/// when the account is finished, or after 60 days.
+model SignupInvite {
+  id        String    @id
+  email     String    @unique
+  staffId   String?
+  createdAt DateTime  @default(now())
+  emailedAt DateTime?
+
+  @@map("signup_invite")
+}
+
 /// A switch the owner can pull when something is being abused (D-050): see src/server/brakes.ts.
 model Brake {
-  /// "signups" or "guests"
+  /// "signups", "guests", or "invite_only" (D-072)
   key       String   @id
   on        Boolean  @default(false)
   reason    String?

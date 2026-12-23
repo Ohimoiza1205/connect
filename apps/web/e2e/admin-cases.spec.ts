@@ -190,7 +190,14 @@ test("the menu, the search and the page all work from the keyboard and on a phon
       expect(wide, `${path} scrolls sideways`).toBe(0);
     }
   } else {
-    await page.keyboard.press("/");
+    // The shortcut works as soon as the page does.
+    await expect(async () => {
+      await page.keyboard.press("/");
+      await expect(page.getByRole("searchbox", { name: "Find a person" })).toBeFocused({
+        timeout: 300,
+      });
+    }).toPass();
+    await page.getByRole("searchbox", { name: "Find a person" }).fill("");
     await page.keyboard.type("nobody-has-this-name");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/admin\/users\?q=nobody-has-this-name$/);

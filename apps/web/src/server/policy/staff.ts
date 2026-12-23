@@ -33,6 +33,8 @@ export type StaffAction =
   | "export_audit"
   /** Stop new accounts or guests for everyone (D-050). */
   | "pull_brakes"
+  /** Choose who can make an account, and invite people to (D-072). */
+  | "admit_people"
   | "view_legal"
   | "manage_staff"
   /** Read and close reports people send about others (COM-05). */
@@ -63,6 +65,7 @@ const MATRIX: Record<StaffRole, readonly StaffAction[]> = {
     "view_audit",
     "export_audit",
     "pull_brakes",
+    "admit_people",
     "view_legal",
     "manage_staff",
     "handle_reports",

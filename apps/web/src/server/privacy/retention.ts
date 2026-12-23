@@ -1,4 +1,5 @@
 import "server-only";
+import { SIGNUP_INVITE_DAYS } from "../admin/joining";
 import { db } from "../db";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -81,6 +82,9 @@ export async function runRetention(now = new Date()) {
       prisma.staffLoginCode.deleteMany({ where: { expiresAt: { lt: cutoff(now, 1) } } }),
     ]);
 
+  await prisma.signupInvite.deleteMany({
+    where: { createdAt: { lt: cutoff(now, SIGNUP_INVITE_DAYS) } },
+  });
   await prisma.parentAccess.deleteMany({ where: { expiresAt: { lt: now } } });
 
   // Who left a class by themselves: only kept so that they can still report someone from it.

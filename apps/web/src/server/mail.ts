@@ -337,6 +337,23 @@ export function staffInviteEmail(to: string, roleName: string, link: string): Em
   };
 }
 
+export function signupInviteEmail(to: string, from: string, link: string): Email {
+  return {
+    to,
+    subject: `${from} invited you to try Connect`,
+    text: `${from} invited you to try Connect: video meetings, classes and shared whiteboards in your browser. It is a private test, and it is free.\n\nMake your account with this email address (${to}). There is no password: we send you a code each time you sign in.\n${link}\n\nIf you were not expecting this, you can ignore it. We forget your address after 60 days.`,
+    html: withLink(
+      layout([
+        `${from} invited you to try Connect: video meetings, classes and shared whiteboards in your browser. It is a private test, and it is free.`,
+        `Make your account with this email address (${to}). There is no password: we send you a code each time you sign in.`,
+        "If you were not expecting this, you can ignore it. We forget your address after 60 days.",
+      ]),
+      link,
+      "Make your account",
+    ),
+  };
+}
+
 export function newSignupEmail(to: string, name: string, email: string, link: string): Email {
   return {
     to,
@@ -447,7 +464,7 @@ export function meetingInviteEmail(
       ...again,
       `Join: ${m.link}\nMeeting code: ${m.code}`,
       ...ask,
-      "It opens in your browser. No download needed.",
+      `This invitation is for ${to}. It opens in your browser. No download needed.`,
       `Can't come? Tell ${m.host}: ${m.cantCome}`,
     ].join("\n\n"),
     html: withLink(
@@ -459,7 +476,7 @@ export function meetingInviteEmail(
           ...was,
           ...again,
           ...ask,
-          `Meeting code: ${m.code}. It opens in your browser, no download needed.`,
+          `Meeting code: ${m.code}. It opens in your browser, no download needed. This invitation is for ${to}.`,
         ]),
         m.link,
         "Join the meeting",

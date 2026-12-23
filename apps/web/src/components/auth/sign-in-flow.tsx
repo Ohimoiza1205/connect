@@ -64,11 +64,17 @@ function messageFor(
   if (error.code === "SIGNUPS_PAUSED") {
     return "New accounts are paused for now, and there is no account with this email yet. Please try again later.";
   }
+  if (error.code === "NOT_INVITED") {
+    return "Connect is by invitation for now, and this email address was not invited. Ask the person who told you about Connect to invite exactly this address. If you were invited at another one, use that. With Google, it is the address of your Google account that counts.";
+  }
   if (error.code === "OTP_EXPIRED") return "That code has expired. Ask for a new one.";
   if (error.code === "TOO_MANY_ATTEMPTS") return "Too many wrong tries. Ask for a new code.";
   if (error.code === "INVALID_OTP") return wrongCode(tries);
   return "Something went wrong. Please try again.";
 }
+
+/** The code was right, or Google said yes, and still no account can be made. */
+const REFUSED = new Set(["SIGNUPS_PAUSED", "NOT_INVITED"]);
 
 const COPY = {
   "sign-in": {
@@ -113,6 +119,7 @@ export function SignInFlow({
   googleEnabled,
   next,
   toMeet,
+  invited = false,
   problem,
 }: {
   mode: keyof typeof COPY;
@@ -120,6 +127,8 @@ export function SignInFlow({
   next: string;
   /** They pressed "Start a meeting" on the website, and did not ask for an account. */
   toMeet?: boolean;
+  /** New accounts are only for invited people now (D-072). */
+  invited?: boolean;
   /** The code of a Google sign-in that did not work, from the address. */
   problem?: string;
 }) {
@@ -129,7 +138,7 @@ export function SignInFlow({
   const [digits, setDigits] = useState<string[]>(empty);
   const [error, setError] = useState<string | null>(
     problem
-      ? problem === "SIGNUPS_PAUSED"
+      ? REFUSED.has(problem)
         ? messageFor({ code: problem })
         : "Signing in with Google did not work. Try again, or use your email."
       : null,
@@ -208,7 +217,7 @@ export function SignInFlow({
       .catch(() => ({ error: {} }));
     if (err) {
       // The code was right but no account may be made now: it will not work again, so start over.
-      const paused = "code" in err && err.code === "SIGNUPS_PAUSED";
+      const paused = "code" in err && REFUSED.has(String(err.code));
       if (paused) rememberPending(null);
       setStep(paused ? "email" : "code");
       const refused = "code" in err ? err.code : null;
@@ -302,7 +311,8 @@ export function SignInFlow({
       <StepHeading ref={heading} title={copy.title}>
         {toMeet
           ? "You need one to start a meeting. Your guests do not: they just open your link."
-          : (purposeOf(next) ?? copy.intro)}
+          : (purposeOf(next) ??
+            (invited ? "Use the email address you were invited at." : copy.intro))}
       </StepHeading>
       {googleEnabled ? (
         <>

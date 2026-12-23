@@ -196,6 +196,7 @@ test("every Admin page passes WCAG 2.2 AA checks in light and dark", async ({ br
     "/admin/security",
     "/admin/audit",
     "/admin/brakes",
+    "/admin/joining",
     "/admin/live",
     "/admin/legal",
     "/admin/staff",

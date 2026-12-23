@@ -121,18 +121,21 @@ export async function eraseAccount(userId: string, reason: ErasureReason) {
   // Rows that name the person without a link the database could follow (PRIV-04). Other people's
   // meetings keep their history, only without this person's name and address.
   await disconnectPerson(userId);
-  await deletingMeetings({ hostId: userId }, () =>
+  const steps = await deletingMeetings({ hostId: userId }, () =>
     prisma.$transaction([
       prisma.meetingAttendee.deleteMany({ where: { userId } }),
       prisma.meetingInvite.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } }),
       prisma.classInvite.deleteMany({ where: { email: user.email } }),
+      prisma.signupInvite.deleteMany({ where: { email: user.email } }),
       prisma.meetingRecording.updateMany({
         where: { userId },
         data: { userId: null, name: "Deleted account" },
       }),
-      prisma.user.delete({ where: { id: userId } }),
+      prisma.user.deleteMany({ where: { id: userId } }),
     ]),
   );
+  // Two runs of the jobs at once, during an update for example: the other one was first.
+  if (steps[5].count === 0) return;
   // Email still waiting to go to them is dropped, and so is the record of what was sent.
   await forgetAddress(user.email);
   // The audit entry keeps only the id, which no longer points to anyone.

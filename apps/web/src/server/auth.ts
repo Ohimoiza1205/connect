@@ -6,7 +6,7 @@ import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { accountsEnv } from "@/lib/env";
 import { audit } from "./audit";
-import { brakeOn } from "./brakes";
+import { admission } from "./admission";
 import { db } from "./db";
 import { sendNow } from "./email/outbox";
 import { signInCodeEmail } from "./mail";
@@ -89,10 +89,17 @@ function createAuth() {
           before: async (user) => {
             // Checked here, after the emailed code was right, so asking for a code never tells a
             // stranger whether an address has an account.
-            if (await brakeOn("signups")) {
+            const may = await admission(user.email);
+            if (may === "paused") {
               throw new APIError("FORBIDDEN", {
                 code: "SIGNUPS_PAUSED",
                 message: "New accounts are paused for now.",
+              });
+            }
+            if (may === "not_invited") {
+              throw new APIError("FORBIDDEN", {
+                code: "NOT_INVITED",
+                message: "Connect is by invitation for now.",
               });
             }
             return { data: { ...user, name: cleanName(user.name ?? ""), image: null } };

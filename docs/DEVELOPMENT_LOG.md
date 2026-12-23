@@ -501,3 +501,10 @@ The owner chose to see a hosting plan before anything goes live.
 - Lost answers: `src/server/once.ts`. Dropped calls return by themselves. Offline links stay on the page. Older messages than the newest 200 can be opened.
 - Leaving a class asks first. The safe answer of every such question has the focus.
 - No migration. Tests: `e2e/worksheet.spec.ts`, `e2e/lost-answer.spec.ts`, `src/lib/steps.test.ts`, `src/lib/fresh-ids.test.ts`, `src/server/once.test.ts`, more in `packages/whiteboard-sync/src/diff.test.ts`.
+
+## 2026-12-23: Round 16, a private test by invitation (D-072)
+
+- Admin, Who can join: open to everyone, or only people who were invited there or by a member by email. `src/server/admission.ts`, `src/server/admin/joining.ts`.
+- A restore puts people who joined since the backup back on the list. Two clean-ups at once no longer report a failure.
+- Migration `20261223270000_by_invitation` (`signup_invite`).
+- Tests: `e2e/joining.spec.ts`, more in `e2e/restore.spec.ts`, `src/lib/addresses.test.ts`.

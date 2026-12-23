@@ -47,3 +47,29 @@ export async function lastEmailsTo(email: string) {
           : explainFailure(r.state, r.error),
   }));
 }
+
+/** For a list of people: why the last email of this kind did not reach them, or not yet. */
+export async function problemsWith(kind: EmailKind, emails: string[]) {
+  const jobs = await db().emailJob.findMany({
+    where: { kind, toHash: { in: emails.map(addressHash) } },
+    orderBy: { createdAt: "asc" },
+    select: { toHash: true, state: true, error: true },
+  });
+  const last = new Map(jobs.map((j) => [j.toHash, j]));
+  const problems = new Map<string, string>();
+  for (const email of emails) {
+    const job = last.get(addressHash(email));
+    if (!job || job.state === "sent") continue;
+    const why = explainFailure(job.state, job.error);
+    const waits = job.error ? `Will be tried again. ${why}` : "Waiting to be sent";
+    problems.set(email, job.state === "queued" ? waits : why);
+  }
+  return problems;
+}
+
+/** Email of this kind that has not left yet does not leave any more. */
+export async function dropWaiting(kind: EmailKind, email: string) {
+  await db().emailJob.deleteMany({
+    where: { kind, state: "queued", toHash: addressHash(email) },
+  });
+}

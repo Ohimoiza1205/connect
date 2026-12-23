@@ -30,7 +30,7 @@ quiet() {
 }
 
 # What is read from the database that goes, one per line: table, columns (or all), condition (or -).
-WANTED='user|id status name onboardedAt birthDate isMinor guardianWithdrawnAt deletionRequestedAt deletionByStaff calendarTokenHash|-
+WANTED='user|id email status name onboardedAt birthDate isMinor guardianWithdrawnAt deletionRequestedAt deletionByStaff calendarTokenHash|-
 session|id|-
 push_subscription|id|-
 guardian_request|all|-
@@ -39,6 +39,7 @@ staff_invite|all|-
 user_block|all|-
 user_report|all|-
 brake|all|-
+signup_invite|all|-
 meeting|id status lobby allowGuests passcodeHash locked closedUntil|-
 meeting_attendee|all|-
 meeting_invite|id|-
@@ -169,6 +170,8 @@ DO $$
 BEGIN
   -- A device that was signed out since, and an unused way into Admin, must not work again.
   IF was.has('session') THEN PERFORM was.remove('session'); ELSE DELETE FROM public.session; END IF;
+  -- An address that was taken off the list of invited people stays off it.
+  IF was.has('signup_invite') THEN PERFORM was.remove('signup_invite'); END IF;
   IF NOT was.has('staff_invite') THEN DELETE FROM public.staff_invite WHERE "acceptedAt" IS NULL; END IF;
 END $$;
 SELECT was.follow('user');
@@ -179,11 +182,30 @@ SELECT was.remove('class_member', 'classId', 'classroom', 'userId', 'user'),
   was.remove('meeting_invite', 'meetingId', 'meeting'),
   was.remove('meeting_visit', 'meetingId', 'meeting', 'userId', 'user');
 SELECT was.follow(t) FROM unnest(ARRAY['guardian_request', 'staff_member', 'staff_invite', 'user_report',
-  'brake', 'meeting', 'meeting_attendee', 'classroom', 'class_member', 'class_removal', 'board', 'board_member',
+  'brake', 'signup_invite', 'meeting', 'meeting_attendee', 'classroom', 'class_member', 'class_removal', 'board', 'board_member',
   'direct_message', 'notification_setting']) t;
 SELECT was.add(t) FROM unnest(ARRAY['guardian_request', 'staff_member', 'staff_invite', 'user_report',
-  'brake', 'user_block', 'meeting_attendee', 'class_member', 'class_removal', 'board_member', 'notification_setting',
+  'brake', 'signup_invite', 'user_block', 'meeting_attendee', 'class_member', 'class_removal', 'board_member', 'notification_setting',
   'meeting_visit', 'policy_acceptance', 'reminder_sent', 'email_job', 'audit_event']) t;
+-- Accounts made since the backup are gone. While new accounts are by invitation, their addresses go
+-- on the list of invited people, or nobody of them could come back (D-072).
+DO $$
+DECLARE late int;
+BEGIN
+  IF to_regclass('public.signup_invite') IS NULL
+    OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'was' AND table_name = 'user' AND column_name = 'email')
+  THEN RETURN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.brake WHERE key = 'invite_only' AND "on") THEN RETURN; END IF;
+  INSERT INTO public.signup_invite (id, email)
+  SELECT gen_random_uuid()::text, lower(w.email) FROM was."user" w
+  WHERE w.status IN ('active', 'pending_guardian') AND w."deletionRequestedAt" IS NULL
+    AND NOT EXISTS (SELECT 1 FROM public."user" p WHERE p.id = w.id OR lower(p.email) = lower(w.email))
+  ON CONFLICT DO NOTHING;
+  GET DIAGNOSTICS late = ROW_COUNT;
+  IF late > 0 THEN
+    RAISE WARNING '% people joined after the backup and have to make their account again: see Admin, Who can join', late;
+  END IF;
+END $$;
 DO $$
 DECLARE missing int;
 BEGIN
