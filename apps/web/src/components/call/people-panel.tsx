@@ -24,6 +24,8 @@ export function PeoplePanel(props: {
   waiting: Waiting[];
   locked: boolean;
   perms: Permissions;
+  /** The whiteboard is open and only the hosts draw, so a pen can be given to one person. */
+  choosePens: boolean;
   onDecide: (id: string, admit: boolean) => void;
   onModerate: (body: ModerateBody) => Promise<void>;
 }) {
@@ -104,6 +106,7 @@ export function PeoplePanel(props: {
                           : r === "guest" && !p.name?.endsWith("(Guest)")
                             ? "Guest"
                             : "",
+                      props.choosePens && p.attributes.draw ? "Can draw" : "",
                       props.hands.has(p.identity) ? "Hand raised" : "",
                       isMuted ? "Muted" : "",
                     ]
@@ -141,6 +144,15 @@ export function PeoplePanel(props: {
                       className="min-h-11 text-[#8ab4f8]"
                     >
                       Stop video
+                    </button>
+                  ) : null}
+                  {props.choosePens && r !== "cohost" ? (
+                    <button
+                      type="button"
+                      onClick={() => act(p.attributes.draw ? "revoke_draw" : "allow_draw")}
+                      className="min-h-11 text-[#8ab4f8]"
+                    >
+                      {p.attributes.draw ? "Stop drawing" : "Let draw"}
                     </button>
                   ) : null}
                   {!props.perms.unmute && r !== "cohost" ? (

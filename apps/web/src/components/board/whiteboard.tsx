@@ -51,6 +51,7 @@ export interface WhiteboardProps {
   boardId?: string;
   userName: string;
   canExport: boolean;
+  penReady?: boolean;
   onReady?: (h: WhiteboardHandle | null) => void;
   onStatus?: (s: SyncStatus) => void;
   /** Called with the latest ticket, so the page can show "View only" or other changes. */
@@ -67,10 +68,13 @@ export function Whiteboard(props: WhiteboardProps) {
   const [generation, setGeneration] = useState(0);
   const [failed, setFailed] = useState<false | "offline" | "signed_out">(false);
 
-  const getTicket = useCallback(
-    () => fetchTicket(ticketEndpoint, boardId),
-    [ticketEndpoint, boardId],
-  );
+  const getTicket = useCallback(async () => {
+    // Also on a reconnect, which is how someone whose own access stayed the same hears that
+    // the rest changed (only the hosts draw now).
+    const t = await fetchTicket(ticketEndpoint, boardId);
+    onTicket?.(t);
+    return t;
+  }, [ticketEndpoint, boardId, onTicket]);
 
   useEffect(() => {
     let live = true;
@@ -81,7 +85,6 @@ export function Whiteboard(props: WhiteboardProps) {
           if (!live) return;
           setFailed(false);
           setTicket(t);
-          onTicket?.(t);
         },
         (e: unknown) => {
           // No answer is not a refusal: the connection comes back, and so does the board.
@@ -95,7 +98,7 @@ export function Whiteboard(props: WhiteboardProps) {
       live = false;
       clearTimeout(timer);
     };
-  }, [getTicket, generation, onTicket]);
+  }, [getTicket, generation]);
 
   const onAccessChanged = useCallback(() => {
     props.onReady?.(null);
@@ -127,6 +130,7 @@ export function Whiteboard(props: WhiteboardProps) {
       getTicket={getTicket}
       userName={props.userName}
       canExport={props.canExport}
+      penReady={props.penReady}
       onStatus={(s) => props.onStatus?.(s)}
       onAccessChanged={onAccessChanged}
       onReady={(h) => props.onReady?.(h)}

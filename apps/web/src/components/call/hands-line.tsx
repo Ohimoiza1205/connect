@@ -32,12 +32,15 @@ export function myHandText(before: number, hostHere: boolean, told: boolean | nu
 export function HandsLine(props: {
   hands: Hand[];
   onTalk: (h: Hand) => void;
+  /** Set while only the hosts draw on an open whiteboard: a hand is often about the board then. */
+  onDraw?: (h: Hand) => void;
   onLower: (h: Hand) => void;
   onJoin: (h: Hand) => void;
 }) {
   const first = props.hands[0];
   if (!first) return null;
   const plain = "h-11 rounded-md px-3 font-medium text-[#8ab4f8] hover:bg-white/10";
+  const filled = "h-11 rounded-md bg-accent px-4 font-medium text-on-accent";
   return (
     <section
       aria-label="Raised hands"
@@ -49,21 +52,24 @@ export function HandsLine(props: {
       </p>
       <div className="flex gap-1">
         {first.room ? (
-          <button
-            type="button"
-            onClick={() => props.onJoin(first)}
-            className="h-11 rounded-md bg-accent px-4 font-medium text-on-accent"
-          >
+          <button type="button" onClick={() => props.onJoin(first)} className={filled}>
             Go to Room {first.room}
           </button>
         ) : (
-          <button
-            type="button"
-            onClick={() => props.onTalk(first)}
-            className="h-11 rounded-md bg-accent px-4 font-medium text-on-accent"
-          >
-            Let them talk
-          </button>
+          <>
+            {props.onDraw ? (
+              <button type="button" onClick={() => props.onDraw?.(first)} className={filled}>
+                Let them draw
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => props.onTalk(first)}
+              className={props.onDraw ? plain : filled}
+            >
+              Let them talk
+            </button>
+          </>
         )}
         <button type="button" onClick={() => props.onLower(first)} className={plain}>
           {first.room ? "Dismiss" : "Lower hand"}

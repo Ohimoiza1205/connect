@@ -15,7 +15,17 @@ import { Whiteboard } from "@/components/board/whiteboard";
  * draw unless the host turns that off. The board belongs to the meeting and the host can open it
  * later from Boards.
  */
-export function BoardStage(props: { code: string; userName: string; onClose: () => void }) {
+export function BoardStage(props: {
+  code: string;
+  userName: string;
+  onClose: () => void;
+  /** Tells the call whether everyone draws or only the hosts. */
+  onEveryoneDraws: (value: boolean) => void;
+  /** People the host gave a pen to while everyone else watches. */
+  drawers: { id: string; name: string }[];
+  onStopDrawing: (id: string) => void;
+}) {
+  const { onEveryoneDraws } = props;
   const [status, setStatus] = useState<SyncStatus>("connecting");
   const [ticket, setTicket] = useState<Extract<Ticket, { kind: "ok" }> | null>(null);
   const [saving, setSaving] = useState(false);
@@ -24,9 +34,14 @@ export function BoardStage(props: { code: string; userName: string; onClose: () 
   const handle = useRef<WhiteboardHandle | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const onTicket = useCallback((t: Ticket) => {
-    if (t.kind === "ok") setTicket(t);
-  }, []);
+  const onTicket = useCallback(
+    (t: Ticket) => {
+      if (t.kind !== "ok") return;
+      setTicket(t);
+      onEveryoneDraws(t.attendeesCanDraw ?? true);
+    },
+    [onEveryoneDraws],
+  );
   const onReady = useCallback((h: WhiteboardHandle | null) => {
     handle.current = h;
   }, []);
@@ -96,6 +111,20 @@ export function BoardStage(props: { code: string; userName: string; onClose: () 
               Everyone can draw
             </label>
           ) : null}
+          {ticket?.isHost && !ticket.attendeesCanDraw
+            ? props.drawers.map((d) => (
+                <span key={d.id} className="flex min-h-11 items-center gap-1 whitespace-nowrap">
+                  <span className="max-w-40 truncate">{d.name} can draw</span>
+                  <button
+                    type="button"
+                    onClick={() => props.onStopDrawing(d.id)}
+                    className="h-11 rounded-md px-2 font-medium text-accent hover:bg-surface"
+                  >
+                    Stop<span className="sr-only"> {d.name} drawing</span>
+                  </button>
+                </span>
+              ))
+            : null}
           {ticket && !ticket.readOnly ? (
             <>
               <input
@@ -138,6 +167,8 @@ export function BoardStage(props: { code: string; userName: string; onClose: () 
           ticketEndpoint={`/api/meetings/${props.code}/board`}
           userName={props.userName}
           canExport
+          // In a call people come to the board to draw: the pen is already in their hand.
+          penReady
           onTicket={onTicket}
           onReady={onReady}
           onStatus={setStatus}

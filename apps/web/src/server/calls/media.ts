@@ -23,6 +23,8 @@ export async function mediaToken(opts: {
   /** Whose colour to show: the account, so it matches the rest of the app. Only a number is sent. */
   colourOf: string;
   sources: Sources;
+  /** The host let this person draw on the whiteboard. */
+  draw?: boolean;
 }): Promise<{ url: string; token: string } | null> {
   const env = mediaEnv();
   if (!env) return null;
@@ -31,7 +33,11 @@ export async function mediaToken(opts: {
     name: opts.name,
     ttl: "10m",
     metadata: JSON.stringify({ role: opts.role }),
-    attributes: { role: opts.role, tone: String(pairFor(opts.colourOf)) },
+    attributes: {
+      role: opts.role,
+      tone: String(pairFor(opts.colourOf)),
+      draw: opts.draw ? "1" : "",
+    },
   });
   at.addGrant({
     room: opts.room,

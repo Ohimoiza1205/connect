@@ -60,18 +60,25 @@ export async function closeSession(
       meetingId,
       OR: [{ state: "removed" }, { askFirst: true, state: { in: ["waiting", "denied"] } }],
     },
-    data: { state: "ask", askFirst: true, breakout: null, talkAllowed: false, handAt: null },
+    data: {
+      state: "ask",
+      askFirst: true,
+      breakout: null,
+      talkAllowed: false,
+      drawAllowed: false,
+      handAt: null,
+    },
   });
   // People with an account keep a record that they were there; everyone else is forgotten.
   await tx.$executeRaw`
     UPDATE meeting_attendee
-    SET state = 'ended', breakout = NULL, "talkAllowed" = false, "handAt" = NULL,
+    SET state = 'ended', breakout = NULL, "talkAllowed" = false, "drawAllowed" = false, "handAt" = NULL,
         "updatedAt" = COALESCE(${lastLive}::timestamp, "updatedAt")
     WHERE "meetingId" = ${meetingId} AND state = 'admitted' AND "userId" IS NOT NULL`;
   // Someone who only knocked this time keeps the days they were here before, up to the last one.
   await tx.$executeRaw`
     UPDATE meeting_attendee a
-    SET state = 'ended', breakout = NULL, "talkAllowed" = false, "handAt" = NULL,
+    SET state = 'ended', breakout = NULL, "talkAllowed" = false, "drawAllowed" = false, "handAt" = NULL,
         "updatedAt" = LEAST(a."updatedAt", v.last + interval '1 day')
     FROM (
       SELECT "userId", max(day)::timestamp AS last
