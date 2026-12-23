@@ -29,7 +29,7 @@ export default async function GradesPage({ params }: { params: Promise<{ id: str
   const now = new Date();
   if (view.role === "student") {
     const [list, subs] = await Promise.all([
-      listAssignments(id),
+      listAssignments(id, view.role),
       db().submission.findMany({
         where: { studentId: user.id, assignment: { classId: id } },
         select: {

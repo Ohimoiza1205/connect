@@ -18,7 +18,7 @@ export default async function EditAssignmentPage({
   const { user } = await requireActiveUser();
   const { id, aid } = await params;
   const view = await classFor(id, user.id, "create_assignment");
-  const a = view ? await assignmentInClass(aid, id) : null;
+  const a = view ? await assignmentInClass(aid, id, view.role) : null;
   if (!a) notFound();
   const timeZone = user.timeZone ?? "UTC";
   const due = a.dueAt ? utcToZoned(a.dueAt, timeZone) : null;

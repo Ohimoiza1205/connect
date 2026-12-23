@@ -51,7 +51,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
           take: 100,
         })
       : [],
-    listAssignments(c.id),
+    listAssignments(c.id, role),
     teacher
       ? db().classMember.count({ where: { classId: c.id, role: "student", state: "active" } })
       : 0,

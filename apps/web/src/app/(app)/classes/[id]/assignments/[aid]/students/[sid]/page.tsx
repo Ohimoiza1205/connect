@@ -32,7 +32,7 @@ export default async function StudentWorkPage({
   const { id, aid, sid } = await params;
   const view = await classForMember(id, user.id);
   if (!view || view.role === "student") notFound();
-  const a = await assignmentInClass(aid, id);
+  const a = await assignmentInClass(aid, id, view.role);
   if (!a) notFound();
   const rows = await submissionsForTeacher(id, aid);
   const index = rows.findIndex((r) => r.student.id === sid);

@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { FormResult } from "@/components/classes/action-form";
+import { countNotes } from "@/lib/marks";
 import { mayTurnIn, parsePoints, parseGrade } from "@/server/assignments/rules";
 import {
   addAttachment,
@@ -48,7 +49,9 @@ async function authorise(classId: string, assignmentId: string | null, action: C
   const { user } = await requireActiveUser();
   const view = await classFor(classId, user.id, action);
   if (!view) notFound();
-  const assignment = assignmentId ? await assignmentInClass(assignmentId, classId) : null;
+  const assignment = assignmentId
+    ? await assignmentInClass(assignmentId, classId, view.role)
+    : null;
   if (assignmentId && !assignment) notFound();
   return { user, view, assignment };
 }
@@ -354,7 +357,7 @@ export async function gradeAction(
   if ("error" in g) return g;
   const intent = fd.get("intent");
   const returnIt = intent === "return" || intent === "return_next";
-  const outcome = await saveGrade(
+  const { result, notes } = await saveGrade(
     assignmentId,
     studentId,
     g.grade,
@@ -362,7 +365,7 @@ export async function gradeAction(
     returnIt,
     fd.get("seen") === "work",
   );
-  if (outcome === "taken_back") {
+  if (result === "taken_back") {
     refresh(classId, assignmentId);
     return {
       error:
@@ -374,7 +377,12 @@ export async function gradeAction(
       type: "work_returned",
       title: `${assignment!.title} was returned to you`,
       body:
-        g.grade !== null && assignment!.points ? `Grade: ${g.grade}/${assignment!.points}` : null,
+        [
+          g.grade !== null && assignment!.points ? `Grade: ${g.grade}/${assignment!.points}` : "",
+          notes > 0 ? `${countNotes(notes)} on your work` : "",
+        ]
+          .filter(Boolean)
+          .join(". ") || null,
       href: pathOf(classId, assignmentId),
       actorId: user.id,
     });

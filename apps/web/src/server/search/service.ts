@@ -73,7 +73,17 @@ export async function searchFor(
       select: { id: true, name: true, section: true, archivedAt: true },
     }),
     prisma.assignment.findMany({
-      where: { title: has, classroom: { members: member } },
+      where: {
+        title: has,
+        OR: [
+          { publishedAt: { not: null }, classroom: { members: member } },
+          {
+            classroom: {
+              members: { some: { userId: me.id, state: "active", role: { not: "student" } } },
+            },
+          },
+        ],
+      },
       orderBy: { createdAt: "desc" },
       take: READ,
       select: { id: true, title: true, classId: true, classroom: { select: { name: true } } },

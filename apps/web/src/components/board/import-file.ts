@@ -1,4 +1,6 @@
 "use client";
+import { openPdf } from "@/lib/pdf";
+import { goTo, lookAt } from "./view";
 import { loadExcalidraw } from "./asset-path";
 import type {
   BinaryFileData,
@@ -7,8 +9,6 @@ import type {
 } from "@excalidraw/excalidraw/types";
 import type { FileId } from "@excalidraw/excalidraw/element/types";
 
-/** Most pages read from one PDF, so one import cannot make a board too large to sync. */
-export const MAX_PDF_PAGES = 30;
 /** Pages are drawn at most this wide (pixels), enough to read and write on. */
 const PAGE_WIDTH = 1400;
 const MAX_FILE_BYTES = 40 * 1024 * 1024;
@@ -58,37 +58,28 @@ async function shrink(dataUrl: string): Promise<{ url: string; width: number; he
 }
 
 async function renderPdf(file: File, onProgress: (done: number, total: number) => void) {
-  const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs";
-  const task = pdfjs.getDocument({
-    data: new Uint8Array(await file.arrayBuffer()),
-    cMapUrl: "/vendor/pdfjs/cmaps/",
-    standardFontDataUrl: "/vendor/pdfjs/standard_fonts/",
-    wasmUrl: "/vendor/pdfjs/wasm/",
-    enableXfa: false,
-  });
-  const pdf = await task.promise;
-  const total = Math.min(pdf.numPages, MAX_PDF_PAGES);
+  const pdf = await openPdf(new Uint8Array(await file.arrayBuffer()));
   const pages: { url: string; width: number; height: number }[] = [];
-  for (let n = 1; n <= total; n++) {
-    const page = await pdf.getPage(n);
-    const base = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: PAGE_WIDTH / base.width });
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(viewport.width);
-    canvas.height = Math.round(viewport.height);
-    await page.render({ canvas, viewport }).promise;
-    pages.push({
-      url: canvas.toDataURL("image/jpeg", 0.85),
-      width: canvas.width,
-      height: canvas.height,
-    });
-    page.cleanup();
-    onProgress(n, total);
+  try {
+    for (let n = 1; n <= pdf.pages; n++) {
+      const canvas = document.createElement("canvas");
+      await pdf.draw(n, canvas, PAGE_WIDTH);
+      // The edge of the paper, which is as white as the board.
+      const ctx = canvas.getContext("2d")!;
+      ctx.strokeStyle = "#c3c7d1";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, canvas.width - 3, canvas.height - 3);
+      pages.push({
+        url: canvas.toDataURL("image/jpeg", 0.85),
+        width: canvas.width,
+        height: canvas.height,
+      });
+      onProgress(n, pdf.pages);
+    }
+  } finally {
+    pdf.close();
   }
-  const truncated = pdf.numPages > MAX_PDF_PAGES;
-  await task.destroy();
-  return { pages, truncated };
+  return { pages, truncated: pdf.more };
 }
 
 /**
@@ -136,6 +127,8 @@ export async function importFile(
   api.addFiles(files);
   const added = convertToExcalidrawElements(skeletons);
   api.updateScene({ elements: [...existing, ...added] });
-  api.scrollToContent(added, { fitToViewport: true });
+  const place = lookAt(added, api.getAppState());
+  if (place) goTo(api, place);
+  else api.scrollToContent(added, { fitToViewport: true });
   return { ok: true, pages: pages.length, truncated };
 }

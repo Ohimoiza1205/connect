@@ -112,6 +112,7 @@ export async function classNews(userId: string, now = new Date()) {
   const [due, toGrade, returned, live] = await Promise.all([
     prisma.assignment.findMany({
       where: {
+        publishedAt: { not: null },
         dueAt: { gte: now },
         classroom: {
           archivedAt: null,
@@ -516,17 +517,18 @@ export async function stream(classId: string, before?: string) {
   const work = await prisma.assignment.findMany({
     where: {
       classId,
-      createdAt: {
+      publishedAt: {
+        not: null,
         ...(last ? { lt: last.createdAt } : {}),
         ...(more ? { gte: page.at(-1)!.createdAt } : {}),
       },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: { publishedAt: "desc" },
     take: POSTS,
-    select: { id: true, title: true, dueAt: true, createdAt: true },
+    select: { id: true, title: true, dueAt: true, publishedAt: true },
   });
   return {
-    work,
+    work: work.map(({ publishedAt, ...w }) => ({ ...w, createdAt: publishedAt! })),
     posts: page.map((p) => ({ ...p, comments: p.comments.toReversed() })),
     older: more ? page.at(-1)!.id : null,
     first: !last,
@@ -538,6 +540,7 @@ export async function dueNext(classId: string, studentId: string | null, now = n
   return db().assignment.findMany({
     where: {
       classId,
+      publishedAt: { not: null },
       dueAt: { gt: now },
       ...(studentId
         ? { submissions: { none: { studentId, state: { in: ["turned_in", "returned"] } } } }
@@ -684,7 +687,7 @@ export async function fileForMember(fileId: string, userId: string) {
     include: {
       blob: true,
       material: { select: { classId: true } },
-      attachment: { select: { assignment: { select: { classId: true } } } },
+      attachment: { select: { assignment: { select: { classId: true, publishedAt: true } } } },
       submissionItem: {
         select: {
           submission: {
@@ -715,11 +718,19 @@ export async function fileForMember(fileId: string, userId: string) {
   if (!classId) return null;
   const view = await classForMember(classId, userId);
   if (!view) return null;
+  if (file.attachment && view.role === "student" && !file.attachment.assignment.publishedAt)
+    return null;
   if (file.submissionItem) {
     const { studentId, state, turnedInAt } = file.submissionItem.submission;
-    // Teachers see work once it is turned in, never while the student is still on it.
-    if (studentId !== userId && (view.role === "student" || state === "draft" || !turnedInAt))
-      return null;
+    if (studentId !== userId) {
+      // Teachers see work once it is turned in, never while the student is still on it.
+      if (view.role === "student" || state === "draft" || !turnedInAt) return null;
+      // And only of the students they have: someone who left takes their work with them.
+      const theirs = await db().classMember.count({
+        where: { classId, userId: studentId, role: "student", state: "active" },
+      });
+      if (theirs === 0) return null;
+    }
   }
   return file;
 }

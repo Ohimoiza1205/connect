@@ -13,7 +13,7 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
-import { allInView } from "./view";
+import { allInView, goTo, lookAt } from "./view";
 
 /** Pointer colours for other people, from the design system's data colours. */
 const COLORS = ["#1d5bd6", "#0f7b5f", "#b4540a", "#8a3ffc", "#c8302a", "#00708a", "#6b6b00"];
@@ -96,7 +96,9 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           // Open on the whole drawing, whatever the size of the screen; never larger than life.
           requestAnimationFrame(() => {
             const drawn = api.getSceneElements();
-            if (drawn.length > 0) api.scrollToContent(drawn, { fitToContent: true });
+            const place = lookAt(drawn, api.getAppState());
+            if (place) goTo(api, place);
+            else if (drawn.length > 0) api.scrollToContent(drawn, { fitToContent: true });
             // An empty board waits for the first stroke, so the pen is ready.
             else if (!readOnly) api.setActiveTool({ type: "freedraw" });
           });
@@ -131,7 +133,10 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
       follow = setTimeout(() => {
         const drawn = api.getSceneElements();
         if (own || drawn.length === 0 || allInView(drawn, api.getAppState())) return;
-        api.scrollToContent(drawn, { fitToContent: true, animate: false });
+        const newest = drawn.reduce((a, b) => (b.updated > a.updated ? b : a));
+        const place = lookAt(drawn, api.getAppState(), newest.y + newest.height / 2);
+        if (place) goTo(api, place);
+        else api.scrollToContent(drawn, { fitToContent: true, animate: false });
       }, 250);
     };
     yElements.observeDeep(onRemote);

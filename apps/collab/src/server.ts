@@ -34,6 +34,31 @@ export interface Context {
 
 export const DEFAULT_MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
 
+/**
+ * What is saved: pictures that were taken off the board are gone from it, not only out of sight.
+ * People who have it open keep them, so undo still works while they are there.
+ * The same rule as `withoutErased` in packages/whiteboard-sync, which copies of a board use.
+ */
+export function withoutErasedPictures(document: Y.Doc): Uint8Array {
+  const state = Y.encodeStateAsUpdate(document);
+  const assets = document.getMap("assets");
+  if (assets.size === 0) return state;
+  const shown = new Set(
+    document.getArray("elements").map((e) => {
+      const el = e instanceof Y.Map ? (e.get("el") as { fileId?: string } | undefined) : undefined;
+      return el?.fileId;
+    }),
+  );
+  const erased = [...assets.keys()].filter((id) => !shown.has(id));
+  if (erased.length === 0) return state;
+  const copy = new Y.Doc();
+  Y.applyUpdate(copy, state);
+  copy.transact(() => erased.forEach((id) => copy.getMap("assets").delete(id)));
+  const kept = Y.encodeStateAsUpdate(copy);
+  copy.destroy();
+  return kept;
+}
+
 export function createCollabServer(config: CollabConfig) {
   const now = () => Math.floor((config.now?.() ?? Date.now()) / 1000);
 
@@ -80,7 +105,7 @@ export function createCollabServer(config: CollabConfig) {
     async onStoreDocument({ documentName: name, document }) {
       const id = boardIdOf(name);
       if (!id) return;
-      const state = Y.encodeStateAsUpdate(document);
+      const state = withoutErasedPictures(document);
       if (state.length > MAX_BOARD_BYTES) {
         // Keep the last good copy and stop taking changes, rather than grow without end.
         console.error(JSON.stringify({ level: "warn", event: "board_too_big", board: id }));

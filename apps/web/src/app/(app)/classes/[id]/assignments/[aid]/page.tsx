@@ -56,7 +56,7 @@ export default async function AssignmentPage({
   const { user } = await requireActiveUser();
   const { id, aid } = await params;
   const view = await classForMember(id, user.id);
-  const a = view ? await assignmentInClass(aid, id) : null;
+  const a = view ? await assignmentInClass(aid, id, view.role) : null;
   if (!view || !a) notFound();
   const { classroom: c, role } = view;
   const teacher = role !== "student";

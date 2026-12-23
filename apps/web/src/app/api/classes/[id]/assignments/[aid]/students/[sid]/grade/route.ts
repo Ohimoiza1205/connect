@@ -24,7 +24,7 @@ async function forTeacher(ctx: Ctx) {
   if (!session) return { error: json({ error: "signed_out" }, 401) };
   const { id, aid, sid } = await ctx.params;
   const view = await classFor(id, session.user.id, "grade");
-  const assignment = view ? await assignmentInClass(aid, id) : null;
+  const assignment = view ? await assignmentInClass(aid, id, view.role) : null;
   if (!assignment || !(await isStudentOf(id, sid))) {
     return { error: json({ error: "not_found" }, 404) };
   }

@@ -89,6 +89,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
       // A student's own open work: due within a week, or up to two weeks late and still accepted.
       prisma.assignment.findMany({
         where: {
+          publishedAt: { not: null },
           dueAt: { gte: new Date(now.getTime() - 14 * DAY), lt: new Date(now.getTime() + 7 * DAY) },
           classroom: {
             archivedAt: null,

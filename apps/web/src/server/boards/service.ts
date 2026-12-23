@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { withoutErased } from "@connect/whiteboard-sync";
 import * as Y from "yjs";
 import type { Board, Prisma } from "@/generated/prisma/client";
 import { db } from "../db";
@@ -183,12 +184,15 @@ export async function copyBoard(boardId: string, userId: string, title?: string)
     });
     if (!drawing) return null;
   }
+  // A copy is given to other people: a picture that was taken off the board is not in it.
+  const state = Buffer.from(withoutErased(drawing.state));
   return prisma.board.create({
     data: {
       id: randomUUID(),
       ownerId: userId,
       title: cleanTitle(title ?? from.title),
-      ...drawing,
+      state,
+      sizeBytes: state.length,
       editedAt: new Date(),
     },
     select: { id: true, title: true },
@@ -228,6 +232,18 @@ async function classRoleForBoard(
           { assignments: { some: { attachments: { some: { boardId } } } } },
         ],
       },
+      // Students get what is attached to work once the work is assigned.
+      OR: [
+        { role: { not: "student" } },
+        { classroom: { materials: { some: { boardId } } } },
+        {
+          classroom: {
+            assignments: {
+              some: { publishedAt: { not: null }, attachments: { some: { boardId } } },
+            },
+          },
+        },
+      ],
     },
     select: { role: true, classroom: { select: { archivedAt: true } } },
     take: 50,
@@ -235,28 +251,20 @@ async function classRoleForBoard(
   // Teachers edit while the class is active; in an archived class everyone only views.
   if (memberships.some((m) => m.role !== "student" && !m.classroom.archivedAt)) return "teacher";
   if (memberships.length > 0) return "student";
-  const reviewing = await db().classMember.count({
-    where: {
-      userId,
-      state: "active",
-      role: { not: "student" },
-      classroom: {
-        assignments: {
-          // Teachers see work once it is turned in, never while the student is still on it.
-          some: {
-            submissions: {
-              some: {
-                state: { not: "draft" },
-                turnedInAt: { not: null },
-                items: { some: { boardId } },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-  return reviewing > 0 ? "reviewer" : null;
+  // Teachers see work once it is turned in, never while the student is still on it, and only of
+  // the students they have now.
+  const reviewing = await db().$queryRaw<unknown[]>`
+    SELECT 1
+    FROM "submission_item" i
+    JOIN "submission" s ON s.id = i."submissionId" AND s.state <> 'draft' AND s."turnedInAt" IS NOT NULL
+    JOIN "assignment" a ON a.id = s."assignmentId"
+    JOIN "class_member" t
+      ON t."classId" = a."classId" AND t."userId" = ${userId} AND t.state = 'active' AND t.role <> 'student'
+    JOIN "class_member" m
+      ON m."classId" = a."classId" AND m."userId" = s."studentId" AND m.state = 'active' AND m.role = 'student'
+    WHERE i."boardId" = ${boardId}
+    LIMIT 1`;
+  return reviewing.length > 0 ? "reviewer" : null;
 }
 
 /**
