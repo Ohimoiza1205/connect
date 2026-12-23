@@ -13,6 +13,10 @@ export function JoinForm({ className }: { className?: string }) {
       <label htmlFor={id} className="mb-2 block text-[0.9375rem] text-text-2">
         <span className="font-medium text-text">Someone invited you?</span> No account needed.
       </label>
+      {/* Above the box: on a phone with large letters, what is under it can be off the screen. */}
+      <p id={`${id}-error`} role="status" className="mb-2 text-sm text-danger empty:mb-0">
+        {state.error}
+      </p>
       <div className="join-row flex h-13 items-center rounded-lg border border-border-strong bg-white pr-1.5 pl-1.5 focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
         <input
           id={id}
@@ -34,9 +38,6 @@ export function JoinForm({ className }: { className?: string }) {
           Join
         </button>
       </div>
-      <p id={`${id}-error`} role="status" className="mt-1.5 text-sm text-danger empty:mt-0">
-        {state.error}
-      </p>
     </form>
   );
 }

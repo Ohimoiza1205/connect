@@ -3,54 +3,64 @@
 import { useEffect } from "react";
 import type { Early } from "./watch";
 
-/** After this long a press is no longer what the person wants. */
-const TOO_LATE = 30_000;
+type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
 /** React has reached this element: parts of a page that load later come alive later. */
 const alive = (el: Element) => Object.keys(el).some((k) => k.startsWith("__reactProps"));
 
+/** Carries out what watch.ts noted, each thing as soon as its own part of the page works. */
 export function EarlyPressReady() {
   useEffect(() => {
-    const w = window as Window & { __early?: Early };
-    const early = w.__early;
+    const early = (window as Window & { __early?: Early }).__early;
     if (!early) return;
-    delete w.__early;
-    early.stop();
-    const typed = [...early.typed];
-    const press = early.press;
-    if (!press && typed.length === 0) return;
-    const needed = [...typed, ...(press ? [press.el] : [])];
-    const done = () => (press?.by ?? press?.el)?.removeAttribute("data-early");
-    const started = Date.now();
-    const timer = window.setInterval(() => {
-      const waiting = needed.some((el) => el.isConnected && !alive(el));
-      if (waiting && Date.now() - started < 10_000) return;
+    let timer = 0;
+    const look = () => {
+      for (const [field, wanted] of early.typed) {
+        if (field.isConnected && !alive(field)) continue;
+        early.typed.delete(field);
+        if (field.isConnected) tell(field, wanted);
+      }
+      const { press } = early;
+      if (press && !press.el.isConnected) early.forget();
+      // What was typed belongs to the press, so that goes first, and the page takes it in.
+      else if (press && early.typed.size === 0 && alive(press.el)) {
+        early.forget();
+        window.setTimeout(() => {
+          if (!press.el.isConnected) return;
+          if (press.el instanceof HTMLFormElement)
+            press.el.requestSubmit(press.by?.isConnected ? press.by : null);
+          else press.el.click();
+        }, 0);
+      }
+      if (early.press || early.typed.size > 0) return;
       window.clearInterval(timer);
-      for (const field of typed) if (field.isConnected) tell(field);
-      done();
-      if (!press?.el.isConnected || Date.now() - press.at > TOO_LATE) return;
-      // After the page has taken in what was typed.
-      window.setTimeout(() => {
-        if (press.el instanceof HTMLFormElement)
-          press.el.requestSubmit(press.by?.isConnected ? press.by : null);
-        else press.el.click();
-      }, 0);
-    }, 50);
+      timer = 0;
+    };
+    const noted = () => {
+      if (!timer) timer = window.setInterval(look, 50);
+    };
+    early.noted = noted;
+    if (early.press || early.typed.size > 0) noted();
     return () => {
       window.clearInterval(timer);
-      done();
+      delete early.noted;
     };
   }, []);
   return null;
 }
 
-/** React compares a field with the last value it knows, so that is set back first. */
-function tell(field: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) {
-  const known = (field as { _valueTracker?: { setValue(v: string): void } })._valueTracker;
-  if (field instanceof HTMLSelectElement || field.type === "checkbox" || field.type === "radio") {
-    field.dispatchEvent(new Event("change", { bubbles: true }));
+/** React only hears a change that differs from the last value it knows. */
+function tell(field: Field, wanted: string | boolean) {
+  if (typeof wanted === "boolean") {
+    const box = field as HTMLInputElement;
+    box.checked = !wanted;
+    if (wanted || box.type === "checkbox") box.click();
     return;
   }
-  known?.setValue("");
-  field.dispatchEvent(new Event("input", { bubbles: true }));
+  field.value = wanted;
+  (field as { _valueTracker?: { setValue(v: string): void } })._valueTracker?.setValue(
+    `${wanted} `,
+  );
+  const kind = field instanceof HTMLSelectElement ? "change" : "input";
+  field.dispatchEvent(new Event(kind, { bubbles: true }));
 }

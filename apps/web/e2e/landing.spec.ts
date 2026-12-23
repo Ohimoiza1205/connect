@@ -298,7 +298,7 @@ test.describe("home page (D-044)", () => {
     const admit = page.getByRole("button", { name: "Admit" });
     await expect(admit).toHaveCount(0);
     await page.getByRole("button", { name: "Ask to join" }).click();
-    await expect(page.getByText("Waiting for the host to let you in")).toBeVisible();
+    await expect(page.getByText("Sam can see that you are here")).toBeVisible();
     await page.getByRole("button", { name: "Deny" }).click();
     await expect(page.getByText("The host did not let you in")).toBeVisible();
     await page.getByRole("button", { name: "Try it again" }).click();

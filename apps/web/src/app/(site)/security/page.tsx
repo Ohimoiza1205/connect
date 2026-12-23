@@ -28,9 +28,9 @@ const inPlace = [
   "You can sign out any of your devices from any other.",
   "Only Connect's own pages can ask for your camera.",
   "Under 18, only people in your classes can message you.",
-  "You can block or report anyone.",
+  "You can block or report anyone who can message you.",
   "Staff sign in with two steps, and what they change is logged.",
-  "Every change to our code is scanned for known weaknesses.",
+  "Every change is checked for leaked keys, and for known weaknesses in the software we build on.",
 ];
 
 /** What a head teacher asks first. Keep in step with docs/SECURITY_REVIEW.md and D-012. */
@@ -79,10 +79,11 @@ export default function SecurityPage() {
           <details className="views-more">
             <summary>What can staff see about my account?</summary>
             <p>
-              Your name, email, when you joined and last signed in, how you sign in, your devices,
-              time zone, whether you are under 18, the policies you accepted, and recent account
-              events. If someone reports you, also the reason and any messages they choose to
-              include.
+              Your name, email, whether your account is active, when you joined and last signed in,
+              how you sign in, your devices, time zone, whether you are under 18 and a parent&apos;s
+              approval, the policies you accepted, recent account events, and when we last emailed
+              you and whether it arrived at your mail service. If someone reports you, also the
+              reason and any messages they choose to include.
             </p>
           </details>
         </div>
@@ -111,7 +112,8 @@ export default function SecurityPage() {
           <div>
             <h2 className="site-h2-stop">Ready for a school? Not yet.</h2>
             <p className="mt-4 max-w-sm text-[1.0625rem] leading-relaxed text-text-2">
-              Please do not put pupils on Connect until what is missing is done.
+              Please do not put pupils on Connect, at a school or as a tutor, until what is missing
+              is done.
             </p>
           </div>
           <div className="grid gap-x-12 gap-y-10 text-[1.0625rem] sm:grid-cols-2">

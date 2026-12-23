@@ -293,8 +293,9 @@ test("a sentence on Features becomes a to-do for the right person", async ({ pag
   await page.goto("/features");
   const demo = page.locator(".todo");
   const field = demo.getByLabel("Say who does what");
-  await demo.getByRole("button", { name: "Sam will bring the cake by Friday" }).click();
-  await expect(field).toBeFocused();
+  // One example is already there, so the first press is Add.
+  await expect(field).toHaveValue("Sam will bring the cake by Friday");
+  await field.focus();
   await expect(demo.getByText("To-do for Sam, by")).toBeVisible();
   await field.press("Enter");
   await expect(demo.getByRole("list", { name: "Sam's to-dos" })).toContainText("Bring the cake");

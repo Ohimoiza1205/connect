@@ -23,12 +23,16 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
         a: "Open it. Check your camera, type your name and choose Ask to join. Someone in the call lets you in. Some calls also ask for a passcode, or for an account, if the host chose that.",
       },
       {
+        q: "I have no link. How do I join?",
+        a: "Ask the person who invited you to send it again, by text message or email. Every call has its own link, and there is no other way in.",
+      },
+      {
         q: "Is it safe to open the link?",
-        a: "If you know who sent it, yes. It opens a page and installs nothing. Nobody can see or hear you until you choose Allow and join. Not sure? Call that person and ask.",
+        a: "If you know who sent it, yes. It opens a page and installs nothing. Nobody can see or hear you until you choose Ask to join or Join now. Not sure? Call that person and ask.",
       },
       {
         q: "Do I need to install anything?",
-        a: "No. Connect runs in the web browser on a computer, tablet or phone.",
+        a: "No. Connect runs in the web browser on a computer, tablet or phone. An older one works if its browser is from the last two years: update Chrome, Safari, Edge or Firefox if you can.",
       },
       {
         q: "Nobody can see or hear me. Why?",
@@ -60,7 +64,7 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
       {
         id: "missed-call",
         q: "Someone called while I was away. Where do I see it?",
-        a: "On your Home page, with the time and any note they left. Open Messages to see it between what you wrote to each other, and press Call to ring back.",
+        a: "On your Home page for three days, and by email unless you turned that off. Messages shows when it was and any note they left. Press Call there to ring back.",
       },
     ],
   },

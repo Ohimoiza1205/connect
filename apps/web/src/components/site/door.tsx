@@ -42,7 +42,7 @@ export function TwoSidesOfTheDoor() {
             <div>
               <p className="text-lg font-semibold tracking-tight">
                 {door === "outside" && "Sunday call with Sam"}
-                {door === "waiting" && "Waiting for the host to let you in"}
+                {door === "waiting" && "Sam can see that you are here"}
                 {door === "in" && "You are in"}
                 {door === "denied" && "The host did not let you in"}
               </p>

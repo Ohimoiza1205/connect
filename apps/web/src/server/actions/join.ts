@@ -12,7 +12,18 @@ export async function joinFromWebsite(
   _prev: WebsiteJoinState,
   formData: FormData,
 ): Promise<WebsiteJoinState> {
-  const code = parseJoinInput(String(formData.get("code") ?? ""));
+  const typed = String(formData.get("code") ?? "");
+  // The call in "Practise joining" on Help has a code that no real call can have.
+  if (
+    typed
+      .toLowerCase()
+      .replace(/[^a-z]/g, "")
+      .endsWith("sundaycall")
+  )
+    return {
+      error: "That code belongs to the practice call. Yours is in the message they sent you.",
+    };
+  const code = parseJoinInput(typed);
   if (!code)
     return {
       error:

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
 import { dayWord } from "@/lib/relative-time";
 import { todoFrom } from "@/lib/todo-line";
 import { AutoVideo } from "./auto-video";
@@ -24,7 +24,7 @@ const EXAMPLES = [
   "Ana should send the photos",
 ];
 /** Newest first, and few enough that the page keeps its shape. */
-const KEEP = 3;
+const KEEP = 2;
 
 type Item = { key: number; who: string; text: string; day: string | null; done: boolean };
 
@@ -40,20 +40,34 @@ const localNow = () => {
 const noon = (day: string) => new Date(`${day}T12:00:00Z`);
 const sayDay = (day: string) => dayWord(noon(day), noon(localNow().date), "UTC");
 
+const never = () => () => {};
+/** "Leo will finish it": somebody who is not in this sample. */
+const STRANGER = /^\p{Lu}\p{L}+ (will|should|to|needs to|has to|can)\b/u;
+
+/** The people first, then the line, so that what is added lands in view above the hand. */
 export function TodoDemo() {
-  const [line, setLine] = useState("");
+  const [line, setLine] = useState(EXAMPLES[0]!);
   const [items, setItems] = useState<Item[]>([]);
+  /** Examples already used are not offered again. */
+  const [used, setUsed] = useState<string[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [said, setSaid] = useState("");
   const field = useRef<HTMLInputElement>(null);
   const count = useRef(0);
   const id = useId();
 
-  const heard = line.trim() ? todoFrom(line, PEOPLE, "you", localNow()) : null;
+  // Days are counted from the visitor's own today, which the server does not know.
+  const here = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  const typed = here ? line.trim() : "";
+  const heard = typed ? todoFrom(typed, PEOPLE, "you", localNow()) : null;
   // The tile lights up as soon as a name and "will" are there, before the sentence is finished.
   const target =
     heard?.ownerId ??
-    (line.trim() ? todoFrom(`${line.trim()} x`, PEOPLE, "you", localNow())?.ownerId : undefined);
+    (typed ? todoFrom(`${typed} x`, PEOPLE, "you", localNow())?.ownerId : undefined);
 
   function add() {
     const words = line.trim();
@@ -62,6 +76,7 @@ export function TodoDemo() {
       return;
     }
     setLine("");
+    setUsed((all) => [...all, words]);
     field.current?.focus({ preventScroll: true });
     if (!heard) {
       setNote(words);
@@ -77,7 +92,7 @@ export function TodoDemo() {
     setSaid(`To-do for ${who.name}: ${heard.text}${day ? `, by ${day}` : ""}.`);
   }
 
-  const hint = !line.trim()
+  const hint = !typed
     ? null
     : heard
       ? `To-do for ${PEOPLE.find((p) => p.id === heard.ownerId)!.name}${
@@ -85,57 +100,12 @@ export function TodoDemo() {
         }`
       : target
         ? null
-        : "A note for everyone";
+        : STRANGER.test(typed)
+          ? "A note for everyone. Only Sam, Ana and you are in this sample."
+          : "A note for everyone";
 
   return (
     <figure className="demo todo">
-      <form
-        className="todo-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          add();
-        }}
-      >
-        <label htmlFor={id} className="font-medium">
-          Say who does what
-        </label>
-        <div className="todo-line">
-          <input
-            ref={field}
-            id={id}
-            value={line}
-            onChange={(e) => setLine(e.target.value)}
-            maxLength={90}
-            autoComplete="off"
-            aria-describedby={`${id}-hint`}
-          />
-          <button type="submit" className="site-button">
-            Add
-          </button>
-        </div>
-        <div className="todo-under">
-          <p id={`${id}-hint`} className="todo-hint">
-            {hint ?? (note ? <>Note: {note}</> : null)}
-          </p>
-          {line.trim() ? null : (
-            <ul aria-label="Examples to try">
-              {EXAMPLES.map((e) => (
-                <li key={e}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLine(e);
-                      field.current?.focus({ preventScroll: true });
-                    }}
-                  >
-                    {e}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </form>
       <div className="todo-people">
         {PEOPLE.map((p) => (
           <div key={p.id} className="todo-person" data-heard={target === p.id}>
@@ -170,10 +140,57 @@ export function TodoDemo() {
           </div>
         ))}
       </div>
+      <form
+        className="todo-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add();
+        }}
+      >
+        <label htmlFor={id} className="font-medium">
+          Say who does what
+        </label>
+        <div className="todo-line">
+          <input
+            ref={field}
+            id={id}
+            value={line}
+            onChange={(e) => setLine(e.target.value)}
+            maxLength={90}
+            autoComplete="off"
+            aria-describedby={`${id}-hint`}
+          />
+          <button type="submit" className="site-button">
+            Add
+          </button>
+        </div>
+        <div className="todo-under">
+          <p id={`${id}-hint`} className="todo-hint">
+            {hint ?? (note ? <>Note: {note}</> : null)}
+          </p>
+          {line.trim() ? null : (
+            <ul aria-label="Examples to try">
+              {EXAMPLES.filter((e) => !used.includes(e)).map((e) => (
+                <li key={e}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLine(e);
+                      field.current?.focus({ preventScroll: true });
+                    }}
+                  >
+                    {e}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </form>
       <div className="flex items-start justify-between gap-4">
         <figcaption>
-          Write one line in a call. Connect works out who and when with plain rules, on your own
-          device. The to-do waits on that person&apos;s Home until it is done.
+          As the host, write one line in a call. Connect works out who and when with plain rules, on
+          your own device. The to-do waits on that person&apos;s Home until it is done.
         </figcaption>
         <PauseButton />
       </div>

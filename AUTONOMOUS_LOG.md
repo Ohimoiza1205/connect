@@ -271,7 +271,7 @@ Every page was measured as a slow phone sees it: 400 kbit/s, 400 ms delay, a pro
 
 **Found.** The first words are there after 3 seconds and nothing moves afterwards, but buttons only answered after 6 to 10. In that gap a press did nothing, and "Create account" reloaded the page and emptied the email box. To Joseph that is a broken site.
 
-**Weighed.** The designer's view: grey buttons until ready. The critic's: that punishes everybody for a gap most people never see. The engineer's: remember the press. Chosen, with the security view's conditions: the page's own nonce, nothing stored, nothing sent, and only the last press, once, within 30 seconds (D-061). It covers the app and Admin too, because the same gap exists there.
+**Weighed.** The designer's view: grey buttons until ready. The critic's: that punishes everybody for a gap most people never see. The engineer's: remember the press. Chosen, with the security view's conditions: the page's own nonce, nothing stored, nothing sent, and only the last press, once, within 30 seconds (D-062). It covers the app and Admin too, because the same gap exists there.
 
 **Also.** The first picture on Features was loaded like one far down the page. Now it goes first: 7.5 seconds became 3.2.
 
@@ -308,6 +308,23 @@ Chrome's and Safari's engines had been tried, Firefox never. A current Firefox (
 Five pages read as spoken text, line by line. The order, headings, forms and boards make sense. Two gaps: the sample call never said that it is a sample (only a line under the headline did, far from "Leave"), and its people were one run of names. The stage now has a name for each step ("Sample call to try"), and the people are a list. 177 tests passed.
 
 **Also.** The steps for a blocked camera told Firefox users to turn on switches that Firefox does not have. They now describe what is there ([Mozilla's instructions](https://support.mozilla.org/en-US/kb/how-manage-your-camera-and-microphone-permissions)): click the X next to Blocked. The page before a real call uses the same words.
+
+### Round 23 (2026-12-23): three fresh reviewers
+
+A designer, two pretend visitors (Joseph, 76, with large text; Amira, 34, a tutor comparing with Zoom) and a fact checker who read the code. None had seen the earlier rounds built.
+
+**Taken now**
+
+- **Early presses were still lost** when only part of a page had arrived. React stops typing and clicks in such a part before anyone else hears them. The watcher now listens first and judges afterwards, part by part. Ticked boxes really count, a press is given up after 20 seconds, and leaving the page forgets it. The reviewer's case is a test.
+- **Seven sentences said more than the app does:** who can be blocked, what is scanned, what staff see (the last emails were missing), the name of the join button, where missed calls show, who can give to-dos, where a recording is kept.
+- **Tutors are told too.** The warning about pupils stood behind "Asking for a school?". Amira runs a business and would have walked past it. It also says that students need an account, from 12.
+- "Join" with large text answered below the screen. The answer is above the box now. The code of the practice call gets its own answer.
+- The to-do sample starts with a sentence typed, and the to-do lands on Sam's picture as a note.
+- Zero points no longer come with "Well done".
+
+**Next round:** the designer's three ideas (the drawing page shows what will happen, Feedback gets its own picture, a folded drawing that three people make).
+
+**Left for the owner, named by a fourth and fifth reviewer:** "Not open yet" beside "Start a meeting" and a sign-up that works. **Not taken:** comparing with Zoom by name (we have not measured it), a waiting list (it would collect addresses before the privacy policy is approved).
 
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 

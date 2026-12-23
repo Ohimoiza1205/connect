@@ -291,11 +291,19 @@ const WORK: { name: string; slices: Slices; note: string }[] = [
   { name: "Sam", slices: ["guest", "guest", "guest", null], note: "Right, and neatly drawn." },
 ];
 const OUT_OF = 5;
+const FIRST = [5, 3, 5];
+
+/** The comment goes with the points, so that nobody gets nothing and "Well done". */
+function commentFor(i: number, points: number) {
+  if (points === FIRST[i]) return WORK[i]!.note;
+  if (points === OUT_OF) return "Exactly right.";
+  return points < 2 ? "Let us look at this one together." : "Nearly. Look at the circle again.";
+}
 
 /** The teacher's side of the homework from the home page: open work, give points, return it. */
 export function MarkingDemo() {
   const [open, setOpen] = useState(0);
-  const [points, setPoints] = useState([5, 3, 5]);
+  const [points, setPoints] = useState(FIRST);
   const [returned, setReturned] = useState([false, false, false]);
   const work = WORK[open]!;
 
@@ -335,7 +343,7 @@ export function MarkingDemo() {
           </div>
           <div>
             <p className="font-semibold">{work.name}&apos;s whiteboard</p>
-            <p className="mt-2 text-text-2">{work.note}</p>
+            <p className="mt-2 text-text-2">{commentFor(open, points[open]!)}</p>
             <div role="group" aria-label="Points" className="marking-points">
               {Array.from({ length: OUT_OF + 1 }, (_, n) => (
                 <button

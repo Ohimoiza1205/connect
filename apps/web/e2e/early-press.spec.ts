@@ -34,7 +34,10 @@ test("what was typed early is kept without anything being sent", async ({ page }
   const { arrive } = await slowly(page, "/sign-in");
   await page.getByLabel("Email").fill("typed-early@example.com");
   arrive();
-  await page.waitForFunction(() => !("__early" in window));
+  await page.waitForFunction(
+    () =>
+      (window as Window & { __early?: { typed: Map<unknown, unknown> } }).__early?.typed.size === 0,
+  );
   await page.waitForTimeout(500);
   await expect(page.getByLabel("Email")).toHaveValue("typed-early@example.com");
   await expect(page.getByRole("heading", { name: "Check your email" })).toHaveCount(0);
@@ -77,4 +80,59 @@ test("a meeting code can be sent before the scripts arrive", async ({ page }) =>
   await code.fill("abc-defg-hjk");
   await code.press("Enter", { noWaitAfter: true });
   await expect(page).toHaveURL(/\/m\/abc-defg-hjk/);
+});
+
+test("a press counts when only its own part of the page is still on its way", async ({ page }) => {
+  // The script with the sign-up form comes last; everything else is there and running.
+  let arrive = () => {};
+  const late = new Promise<void>((done) => (arrive = done));
+  let held = 0;
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    const answer = await route.fetch();
+    const body = await answer.text();
+    if (body.includes("Create your account")) {
+      held++;
+      await late;
+    }
+    await route.fulfill({ response: answer, body });
+  });
+  const visits: string[] = [];
+  page.on("request", (r) => {
+    if (r.isNavigationRequest()) visits.push(r.url());
+  });
+  await page.goto("/sign-up", { waitUntil: "commit" });
+  await expect.poll(() => held).toBeGreaterThan(0);
+  await page.waitForTimeout(1500);
+  await page.getByLabel("Email").fill(`gap-${Date.now()}@example.com`);
+  await page.getByRole("button", { name: "Create account" }).click({ noWaitAfter: true });
+  arrive();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  expect(visits).toHaveLength(1);
+});
+
+test("a box ticked early is really ticked", async ({ page }) => {
+  const { arrive } = await slowly(page, "/help");
+  await page.evaluate(() => {
+    // Stands for any switch in the app: React hears a click, not a change.
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.id = "early-box";
+    document.body.append(box);
+  });
+  await page.locator("#early-box").check();
+  await page.evaluate(() => {
+    const box = document.querySelector("#early-box")! as HTMLInputElement & { heard?: boolean };
+    box.addEventListener("click", () => (box.heard = box.checked));
+    Object.assign(box, { __reactProps$test: {} });
+  });
+  arrive();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (document.querySelector("#early-box") as HTMLInputElement & { heard?: boolean }).heard,
+      ),
+    )
+    .toBe(true);
+  await expect(page.locator("#early-box")).toBeChecked();
 });

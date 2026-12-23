@@ -55,10 +55,12 @@ export default function FeaturesPage() {
               <div className="mt-10">{demos[area.id]}</div>
               {area.id === "classroom" ? (
                 <p className="mt-6 text-[1.0625rem] text-text-2">
-                  Asking for a school?{" "}
+                  Students need an account, from age 12. Teaching children, at a school or on your
+                  own? Please{" "}
                   <Link href="/security#schools" className="site-link">
-                    What is there, and what is missing
+                    wait until this is done
                   </Link>
+                  .
                 </p>
               ) : null}
             </div>

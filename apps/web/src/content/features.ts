@@ -20,6 +20,7 @@ export const productAreas: ProductArea[] = [
     items: [
       "Start now or schedule",
       "Calendar invites",
+      "Ring one person, and leave a note if they miss it",
       "Lobby, passcode and co-hosts",
       "Breakout rooms",
       "Screen sharing, with drawing on top",
@@ -27,7 +28,7 @@ export const productAreas: ProductArea[] = [
       "A plan, notes and to-dos that stay",
       "Background blur, in most browsers",
       "Live captions, in some browsers",
-      "Recording, on the host's computer",
+      "Recording, kept on your own computer",
     ],
   },
   {
@@ -52,12 +53,13 @@ export const productAreas: ProductArea[] = [
     items: [
       "Join with a link or class code",
       "Announcements and materials",
-      "Homework with due dates",
+      "Homework with due dates, saved while they write",
       "Whiteboards as homework",
       "Points and written feedback",
       "Private comments",
       "Grades as a spreadsheet",
-      "A standing class call",
+      "A standing class call, and a notice when it starts",
+      "The lesson's whiteboard as a picture for the class",
     ],
   },
   {

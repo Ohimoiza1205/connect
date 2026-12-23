@@ -626,7 +626,7 @@ Architecture and product decision records. Newest decisions take precedence over
 
 **Measured** on the local copy, one page every 0.2 seconds: no failed request, longest wait 1.5 seconds.
 
-### D-061 A press before the page is ready counts
+### D-062 A press before the page is ready counts
 
 - **Date:** 2026-12-23
 - **Status:** Accepted (autonomous website work)
