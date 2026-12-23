@@ -903,6 +903,26 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Known limit.** Marks are kept as places on the picture. Marks that were made on a tall whiteboard before this change stand in another place now. Nothing is online yet, so this touches test data only.
 
+## D-074: GitHub runs the full checks once, when work is ready to merge
+
+**Status:** accepted, 2026-12-23 (owner request)
+
+**Why.** The 2,000 free minutes of December were used up on December 23. By the start and end times of every job, about 2,100 minutes were used, 1,600 of them on that one day. Half went to runs that were cancelled because another push came. A full run costs 62 to 69 minutes in four parts, and about 280 minutes went to checking `main` again after a push or merge.
+
+**Decision.**
+
+1. A push starts nothing. The full checks start when the label `ready to merge` is put on a pull request, or by hand. GitHub checks the pull request as it will be after merging, so `main` is not checked again.
+2. The quick checks are one job, and the browser tests wait for it. A mistake in formatting costs about 4 minutes, not an hour.
+3. Two parts of browser tests, not four. Each part installs and builds again, about 4 minutes. The run takes longer, and nobody waits for it.
+4. Pull requests that only change documents skip the browser tests. The downloaded browser is kept between runs.
+5. Everything is tested where it is made: `npm run check:full`.
+
+**Cost.** Estimated at 50 to 60 minutes for a full run, so about 30 finished pieces of work a month.
+
+**Turned down.** Paid minutes (D-011). A public repository, where minutes are free (D-013). The owner's computer as a runner: it must be on, and it would run whatever a pull request contains. Starting when a draft is marked as ready: a pull request that was never a draft would get no checks.
+
+**Known limit.** Two pull requests that each pass can still break each other. When a second one is merged soon after the first, bring `main` into it before the label. GitHub cannot stop a merge without checks here, because branch protection for private repositories needs a paid plan.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

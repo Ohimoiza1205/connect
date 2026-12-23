@@ -103,6 +103,7 @@ After pulling changes that add a migration, run `npm run db:migrate -w @connect/
 | `npm run dev` | Starts the app with live reload |
 | `npm run collab` | Starts the whiteboard sync server (Phase 09) |
 | `npm run check` | Formatting, lint, type check and unit tests in one go. Run before pushing |
+| `npm run check:full` | The above plus the dependency audit, build and end-to-end tests. Run before work is called ready to merge (needs the local services) |
 | `npm test` | Unit tests only |
 | `npm run build` | Production build |
 | `npm run test:e2e` | End-to-end and accessibility tests against a production build (run `npm run build` first; first time also run `npx playwright install chromium` inside `apps/web`) |
@@ -149,4 +150,11 @@ Copy `.env.example` to `apps/web/.env.local` and fill in values. Every variable 
 
 ## Continuous integration
 
-Every push and pull request runs `.github/workflows/ci.yml` against a throwaway Postgres: formatting, lint, type check, unit tests, build, end-to-end and accessibility tests (desktop and phone), `npm audit` (fails on high or critical) and a secret scan. GitHub's free minutes for private repositories cover this comfortably.
+GitHub gives a private repository 2,000 free minutes a month. One full run costs about an hour of them, so pushing starts nothing (D-074).
+
+1. While you work: `npm run check` before each push. Push whenever you like, as a backup.
+2. When the work is finished: `npm run check:full`.
+3. When it is ready to merge: put the label `ready to merge` on the pull request. `.github/workflows/ci.yml` then runs once. First formatting, lint, type check, unit tests, `npm audit` (fails on high or critical) and a secret scan. If all of that passes, the build and the end-to-end and accessibility tests (desktop and phone) against a throwaway Postgres. A pull request that only changes documents skips the second half.
+4. After another push, take the label off and put it on again. You can also start a run by hand under Actions, CI, Run workflow.
+
+Merging does not run the checks again. Minutes used so far are on GitHub under Settings, Billing and licensing.
