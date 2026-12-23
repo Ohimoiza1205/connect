@@ -850,6 +850,26 @@ Date: 2026-12-23. Status: accepted (technical).
 
 **Not done.** Several accounts together can still use up a day; making accounts can be paused in Admin. A cap on the video minutes of one host. A real teacher with three lessons a day would hit any number that also stops an attacker, so this stays an alert (D-068), the pause for guests and ending a live call in Admin.
 
+### D-071: Worksheets people write on, and nothing lost to a bad connection
+
+**Status:** accepted, 2026-12-23 (round 11 of the app, decided without the owner present; the debate is in `AUTONOMOUS_LOG.md`)
+
+**Decision.**
+
+1. "Write on your copy": a student gets one copy of a whiteboard that came with an assignment. It is part of their work, teachers see it once it is turned in, and pressing again leads to the same copy. It follows the owner's export setting and has a limit of 10 MB. A copy that nobody wrote on yet is taken anew when the original changed.
+2. "Step by step": a whiteboard that a teacher gave a class can be written again in the browser, one line for each press, in the hand of whoever wrote it. The pace is ours, because times are not stored. Pages, locked things and filled shapes are there from the start, so what covers an answer goes on covering it. Nobody is told that it was used.
+3. Pages and pictures that are brought in are locked in place. "Move or remove pages" in the board's own menu loosens them.
+4. One undo is one stroke. Emptying the whole board is for the owner, in a call for the hosts.
+5. Hosts and others who may draw in a call can bring in one of their own whiteboards, as a copy.
+6. A form that got no answer is sent again under the same mark (`once`), so messages, posts, comments and meetings are not made twice. Other words make another id.
+7. What was drawn goes on being sent after the board's page was left, for an hour, while Connect is open in that tab.
+8. A dropped call is entered again by itself: at most 5 minutes later, 3 times in 3 minutes, with microphone and camera as they were. Not for calls between two people, and not after the same person joined elsewhere.
+9. Offline, a link in the app does nothing and says why.
+
+**Where.** `src/lib/steps.ts`, `src/components/board/steps-view.tsx`, `bring-board.tsx`, `pages.ts`, `src/lib/fresh-ids.ts`, `src/server/once.ts`, `copyWorksheet` in `src/server/boards/service.ts`, `src/components/app/offline-links.tsx`. Tests in `e2e/worksheet.spec.ts` and `e2e/lost-answer.spec.ts`.
+
+**Known limits.** Order is the order of the board, so a line that was corrected later comes later. Steps are guessed from where the writing stands. A whiteboard with several pages still opens on the first page and has no page arrows, and marks on such a board are made on one picture of it.
+
 ## D-072: A private test by invitation
 
 Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when to use it.

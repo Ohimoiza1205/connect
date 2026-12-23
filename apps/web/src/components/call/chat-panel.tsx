@@ -22,6 +22,7 @@ export function ChatPanel({
   canSend: boolean;
 }) {
   const [text, setText] = useState("");
+  const [problem, setProblem] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -74,13 +75,21 @@ export function ChatPanel({
       {!canSend ? (
         <p className="p-3 text-sm text-[#bdc1c6]">The host has turned off chat for participants.</p>
       ) : null}
+      <p role="alert" className="px-4 pt-2 text-sm text-[#f6aea9] empty:hidden">
+        {problem ? "Not sent. Try again when the connection is back." : ""}
+      </p>
       <form
         hidden={!canSend}
         className="flex gap-2 p-3"
         onSubmit={(e) => {
           e.preventDefault();
-          void onSend(text);
+          const words = text;
           setText("");
+          setProblem(false);
+          onSend(words).catch(() => {
+            setProblem(true);
+            setText((now) => now || words);
+          });
         }}
       >
         <label htmlFor="chat-input" className="sr-only">

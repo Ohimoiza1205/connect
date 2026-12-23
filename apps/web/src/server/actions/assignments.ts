@@ -32,7 +32,7 @@ import {
   type AssignmentInput,
 } from "@/server/assignments/service";
 import { audit } from "@/server/audit";
-import { copyBoard, createBoard } from "@/server/boards/service";
+import { copyBoard, copyWorksheet, createBoard } from "@/server/boards/service";
 import { classFor, clip } from "@/server/classes/service";
 import { db } from "@/server/db";
 import { NEW_ITEMS_PER_HOUR, SLOW_DOWN } from "@/server/limits";
@@ -304,6 +304,44 @@ export async function copyWorkBoardAction(
   }
   refresh(classId, assignmentId);
   return { ok: "A copy was added.", at: Date.now() };
+}
+
+/** The student's own copy of a whiteboard the teacher attached, as part of their work. */
+export async function writeOnCopyAction(
+  classId: string,
+  assignmentId: string,
+  boardId: string,
+): Promise<FormResult> {
+  const { user } = await authorise(classId, assignmentId, "submit_work");
+  // Also the way back to a copy that is there, so it may be pressed often.
+  if (!(await consume(`worksheet:${user.id}`, 120, 3600))) {
+    return { error: "That was very often. Please wait a while." };
+  }
+  const copy = await copyWorksheet(assignmentId, boardId, user);
+  if (copy === "too_big") {
+    return { error: "This whiteboard is too large to copy. Look at it, and write on a new one." };
+  }
+  if (copy === "empty") {
+    return { error: "There is nothing on this whiteboard yet. Try again in a moment." };
+  }
+  if (!copy) return { error: "Your teacher does not let this whiteboard be copied." };
+  const there = await db().submissionItem.findFirst({
+    where: { boardId: copy.id, submission: { assignmentId, studentId: user.id } },
+    select: { id: true },
+  });
+  if (!there) {
+    const ok = await addWorkItem(assignmentId, user.id, {
+      kind: "board",
+      title: copy.title,
+      boardId: copy.id,
+    });
+    if (!ok) {
+      if (copy.made) await db().board.delete({ where: { id: copy.id } });
+      return { error: "This work is turned in or has 20 things in it already." };
+    }
+    refresh(classId, assignmentId);
+  }
+  redirect(`/boards/${copy.id}`);
 }
 
 export async function removeWorkItemAction(classId: string, assignmentId: string, itemId: string) {

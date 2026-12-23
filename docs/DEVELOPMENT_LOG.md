@@ -494,6 +494,13 @@ The owner chose to see a hosting plan before anything goes live.
 - `docs/GO_LIVE.md` corrected in 12 places, `npm run preflight` finds the usual first mistakes, and `deploy/update.sh` says whether both addresses can really be opened.
 - Tests: `e2e/shares.spec.ts`, more in `e2e/kept-work.spec.ts` and `e2e/email.spec.ts`. No database change.
 
+## 2026-12-23: Worksheets, and nothing lost to a bad connection, round 11 of the app (D-071)
+
+- Whiteboards: one undo for each stroke, locked pages, own copies for students, step by step, own whiteboards in a call. Fixed: deleting several strokes could delete others (`packages/whiteboard-sync/src/diff.ts`).
+- Lost answers: `src/server/once.ts`. Dropped calls return by themselves. Offline links stay on the page. Older messages than the newest 200 can be opened.
+- Leaving a class asks first. The safe answer of every such question has the focus.
+- No migration. Tests: `e2e/worksheet.spec.ts`, `e2e/lost-answer.spec.ts`, `src/lib/steps.test.ts`, `src/lib/fresh-ids.test.ts`, `src/server/once.test.ts`, more in `packages/whiteboard-sync/src/diff.test.ts`.
+
 ## 2026-12-23: Round 16, a private test by invitation (D-072)
 
 - Admin, Who can join: open to everyone, or only people who were invited there or by a member by email. `src/server/admission.ts`, `src/server/admin/joining.ts`.

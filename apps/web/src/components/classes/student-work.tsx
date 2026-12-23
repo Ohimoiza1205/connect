@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
 import { AppIcon } from "@/components/app/icons";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -37,6 +37,11 @@ export function AnswerForm({
   children: ReactNode;
 }) {
   const { value, state, other, draft } = useDraft({ url: saveUrl, owner, initial: { text } });
+  const router = useRouter();
+  // Turned in after all, though its answer never came, or in another window: show it like that.
+  useEffect(() => {
+    if (state === "refused") router.refresh();
+  }, [state, router]);
   const ready = hasItems || value.text.trim() !== "";
   return (
     <div className="space-y-5">
@@ -157,10 +162,11 @@ export function AddWork({
           const body = (await res.json().catch(() => ({}))) as { error?: string };
           setError(body.error ?? `${file.name} could not be uploaded. Please try again.`);
         }
+        // Without a connection this would put the browser's own error page here.
+        router.refresh();
       } catch {
         setError(`${file.name} could not be uploaded. Check your connection.`);
       }
-      router.refresh();
     }
     setUploading(null);
     if (input.current) input.current.value = "";

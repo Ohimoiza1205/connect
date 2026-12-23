@@ -1,4 +1,5 @@
 "use server";
+import { onceId } from "../once";
 import { notify } from "@/server/notify/service";
 import { classPeople } from "@/server/notify/people";
 import { headers } from "next/headers";
@@ -302,7 +303,12 @@ export async function postAction(
   const body = clip(text(fd, "body"), 5000);
   if (!body) return { error: "Write something to post." };
   if (!(await consume(`class-post:${user.id}`, 30, 3600))) return { error: SLOW_DOWN };
-  await createPost(classId, user.id, body);
+  const id = onceId("post", user.id, fd.get("once"), `${classId} ${body}`);
+  // Sent again because the first answer got lost: everyone has heard of it.
+  if (!(await createPost(id, classId, user.id, body))) {
+    refresh(classId);
+    return { ok: "Posted.", at: Date.now() };
+  }
   await notify(await classPeople(classId, "everyone"), {
     type: "class_post",
     title: `${user.name} posted in ${classroom.name}`,
@@ -338,7 +344,8 @@ export async function commentAction(
   if (!(await consume(`class-comment:${user.id}`, 60, 600))) {
     return { error: "You are commenting very fast. Please wait a few minutes." };
   }
-  await createComment(postId, user.id, body);
+  const id = onceId("comment", user.id, fd.get("once"), `${postId} ${body}`);
+  await createComment(id, postId, user.id, body);
   refresh(classId);
   return { ok: "Comment added.", at: Date.now() };
 }

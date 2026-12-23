@@ -1,3 +1,4 @@
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/app/avatar";
@@ -176,11 +177,22 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
         </section>
       ) : null}
       {canLeave ? (
-        <form action={leaveAction.bind(null, c.id)}>
-          <button type="submit" className="text-sm text-danger hover:underline">
-            Leave this class
-          </button>
-        </form>
+        <ConfirmDelete
+          action={leaveAction.bind(null, c.id)}
+          label="Leave this class"
+          question={`Leave ${c.name}?`}
+          detail={
+            role !== "student"
+              ? "To teach it again you need a new invitation from its owner."
+              : "You no longer see its work and its meetings. The class code brings you back."
+          }
+          verb="Leave"
+          doing="Leaving"
+          failure="You are still in the class."
+          className="min-h-11 text-danger hover:underline"
+        >
+          Leave this class
+        </ConfirmDelete>
       ) : null}
     </div>
   );

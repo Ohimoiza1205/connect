@@ -1,13 +1,15 @@
 import "server-only";
 import type { Soon } from "@/lib/soon";
-import { liveClassesFor } from "../classes/live";
+import { whoIsHere } from "../calls/presence";
+import { liveNowFor } from "../classes/live";
 import { db } from "../db";
 import { upcomingFor } from "../meetings/service";
 import { classmatesAmong } from "./service";
 
 const AHEAD_MS = 2 * 3_600_000;
 const EARLY_MS = 15 * 60_000;
-const LESSON_MS = 3 * 3_600_000;
+/** A place in a meeting is written down a moment before the media server has the person. */
+const MARGIN_MS = 60_000;
 
 /**
  * What begins within two hours and still waits for this person (D-069). Times and codes only: the
@@ -20,7 +22,7 @@ export async function soonFor(
   const t = now.getTime();
   const [upcoming, live] = await Promise.all([
     upcomingFor(me, now),
-    liveClassesFor(me.id, now).catch(() => []),
+    liveNowFor(me.id, now).catch(() => []),
   ]);
   const near = upcoming.filter(
     (m) => m.kind === "scheduled" && !m.away && m.start.getTime() - t < AHEAD_MS,
@@ -41,10 +43,10 @@ export async function soonFor(
         },
       },
       select: {
-        meetingId: true,
+        id: true,
         state: true,
         updatedAt: true,
-        meeting: { select: { code: true } },
+        meeting: { select: { id: true, code: true, breakoutCount: true } },
       },
     }),
     live.length > 0
@@ -59,16 +61,24 @@ export async function soonFor(
         })
       : [],
   ]);
-  /** Went in already, or was sent away: neither is asked in again. */
+  const inside = new Set(live.flatMap((c) => c.ids));
+  await Promise.all(
+    been
+      .filter((a) => a.state === "admitted" && !live.some((c) => c.code === a.meeting.code))
+      .map(async (a) => {
+        const here = await whoIsHere(a.meeting).catch(() => null);
+        if (here?.ids.includes(a.id)) inside.add(a.id);
+      }),
+  );
+  /** Is there now, or went in or was sent away this time: neither is asked in again. */
   const settled = (code: string, since: number) =>
     been.some(
       (a) =>
         a.meeting.code === code &&
-        (a.state === "removed" ||
-          a.state === "denied" ||
-          (a.state !== "waiting" && a.updatedAt.getTime() >= since)),
+        (inside.has(a.id) || (a.state !== "waiting" && a.updatedAt.getTime() >= since)),
     );
   return {
+    now: now.toISOString(),
     meetings: near
       .filter(
         (m) =>
@@ -82,7 +92,9 @@ export async function soonFor(
         host: m.isHost,
       })),
     classes: live
-      .filter((c) => learning.some((l) => l.classId === c.id) && !settled(c.code, t - LESSON_MS))
+      .filter(
+        (c) => learning.some((l) => l.classId === c.id) && !settled(c.code, c.since - MARGIN_MS),
+      )
       .map((c) => ({ code: c.code })),
   };
 }

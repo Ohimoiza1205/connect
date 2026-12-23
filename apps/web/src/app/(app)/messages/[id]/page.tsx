@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppIcon } from "@/components/app/icons";
 import { CallButton } from "@/components/call/call-button";
@@ -25,6 +26,7 @@ import {
   isBlocked,
   messagesIn,
   missedUnseen,
+  sentAt,
 } from "@/server/messages/service";
 import { requireActiveUser } from "@/server/session";
 
@@ -33,17 +35,24 @@ export const metadata: Metadata = { title: "Conversation" };
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
 /** One conversation (COM-03, COM-04, COM-05). */
-export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ConversationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ before?: string | string[] }>;
+}) {
   const { user } = await requireActiveUser();
-  const { id } = await params;
+  const [{ id }, { before }] = await Promise.all([params, searchParams]);
   const found = await conversationFor(id, user.id);
   if (!found) notFound();
   const { other, lastReadAt } = found;
-  const messages = await messagesIn(id);
-  // With 200 messages on the page, calls from before the first of them stay out.
-  const from = messages.length >= 200 ? messages[0]!.createdAt : undefined;
+  const until = typeof before === "string" ? await sentAt(id, before) : null;
+  const { messages, more } = await messagesIn(id, until ?? undefined);
+  // When there are older messages, calls from before the first of them stay out.
+  const from = more ? messages[0]!.createdAt : undefined;
   const [calls, unseen, iBlocked, decision] = await Promise.all([
-    callsBetween(user.id, other.id, from),
+    callsBetween(user.id, other.id, from, until ?? undefined),
     missedUnseen(user.id),
     isBlocked(user.id, other.id),
     contactDecision(user.id, other.id),
@@ -84,16 +93,16 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   }
   rows.sort((a, b) => a.at - b.at);
   // By what the bell says: they may have written something while it was still ringing.
-  const missed = unseen.has(id) ? calls.findLast((c) => c.missed) : null;
+  const missed = !until && unseen.has(id) ? calls.findLast((c) => c.missed) : null;
   const newest = messages.findLast(
-    (m) => m.authorId !== user.id && (!lastReadAt || m.createdAt > lastReadAt),
+    (m) => !until && m.authorId !== user.id && (!lastReadAt || m.createdAt > lastReadAt),
   );
   const gone = other.id === "";
   return (
     <>
       <AutoRefresh />
       <Thread
-        key={id}
+        key={`${id} ${until ? before : ""}`}
         me={user.id}
         other={{ id: other.id, name: other.name }}
         messages={rows}
@@ -104,8 +113,16 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         accept={ACCEPT}
         unreadId={newest?.id ?? missed?.id ?? null}
         markRead={markReadAction.bind(null, id)}
+        earlier={from ? `/messages/${id}?before=${messages[0]!.id}` : null}
         closed={
-          decision.ok ? null : iBlocked ? (
+          until ? (
+            <Link
+              href={`/messages/${id}`}
+              className="inline-flex min-h-11 items-center font-medium text-accent hover:underline"
+            >
+              Back to the newest messages
+            </Link>
+          ) : decision.ok ? null : iBlocked ? (
             <form
               action={blockAction.bind(null, id, false)}
               className="flex flex-wrap items-center gap-4"

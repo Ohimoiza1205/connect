@@ -29,13 +29,16 @@ export function SoonProvider({ timeZone, children }: { timeZone: string; childre
   const classes = live.map((c) => c.id).join(" ");
   const path = usePathname();
   const latest = useEffectEvent(() => soon);
+  /** How far this device's clock is behind ours. */
+  const off = useRef(0);
   const again = useRef<() => void>(undefined);
   useEffect(() => {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const right = () => new Date(Date.now() + off.current);
     const plan = (s: Soon) => {
       clearTimeout(timer);
-      if (!stopped) timer = setTimeout(ask, askAgainIn(s, new Date()));
+      if (!stopped) timer = setTimeout(ask, askAgainIn(s, right()));
     };
     const ask = async () => {
       clearTimeout(timer);
@@ -43,7 +46,8 @@ export function SoonProvider({ timeZone, children }: { timeZone: string; childre
       const res = await fetch("/api/me/next", { cache: "no-store" }).catch(() => null);
       const body = res?.ok ? ((await res.json().catch(() => null)) as Soon | null) : null;
       if (stopped) return;
-      setNow(new Date());
+      if (body?.now) off.current = Date.parse(body.now) - Date.now();
+      setNow(right());
       if (body) setSoon(body);
       plan(body ?? latest());
     };
@@ -51,7 +55,7 @@ export function SoonProvider({ timeZone, children }: { timeZone: string; childre
     again.current = wake;
     // Also at once when one of the person's classes begins or is over.
     void ask();
-    const tick = setInterval(() => setNow(new Date()), 15_000);
+    const tick = setInterval(() => setNow(right()), 15_000);
     document.addEventListener("visibilitychange", wake);
     return () => {
       stopped = true;

@@ -109,7 +109,7 @@ export async function attachments(assignmentId: string) {
     orderBy: { createdAt: "asc" },
     include: {
       file: { select: { id: true, name: true, sizeBytes: true, mime: true } },
-      board: { select: { id: true, title: true } },
+      board: { select: { id: true, title: true, viewersCanExport: true } },
     },
   });
 }

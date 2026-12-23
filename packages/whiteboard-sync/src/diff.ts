@@ -202,8 +202,11 @@ export function applyElementOperations<E extends SyncElement>(
           break;
         case "delete":
         case "bulkDelete": {
-          const i = indexOf[op.id];
-          if (i !== undefined) yElements.delete(i, op.type === "delete" ? 1 : op.data.length);
+          // Each by its own place in the shared array. What is next to each other in drawing order
+          // need not be here: strokes moved to the back, or drawn by two people at once, are not.
+          const ids = op.type === "delete" ? [op.id] : op.data.map((d) => d.id);
+          const places = ids.map((id) => indexOf[id]).filter((i) => i !== undefined);
+          for (const i of places.sort((a, b) => b - a)) yElements.delete(i, 1);
           for (const k of Object.keys(indexOf)) delete indexOf[k];
           refresh();
           break;

@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { normaliseEmail } from "../crypto";
 import { db } from "../db";
+import { isTaken } from "../once";
 import { notify } from "../notify/service";
 import { mayContact, pairKey, type ContactDecision } from "./rules";
 
@@ -131,14 +132,26 @@ export async function listConversations(userId: string) {
   });
 }
 
-export async function messagesIn(conversationId: string, take = 200) {
+const MESSAGES_SHOWN = 200;
+
+/** The newest messages, or those from before one of them. */
+export async function messagesIn(conversationId: string, before?: Date, take = MESSAGES_SHOWN) {
   const rows = await db().directMessage.findMany({
-    where: { conversationId },
+    where: { conversationId, ...(before ? { createdAt: { lt: before } } : {}) },
     orderBy: { createdAt: "desc" },
-    take,
+    take: take + 1,
     include: { file: { select: { id: true, name: true, sizeBytes: true, mime: true } } },
   });
-  return rows.reverse();
+  return { messages: rows.slice(0, take).reverse(), more: rows.length > take };
+}
+
+/** When a message in this conversation was sent, for a page of older ones. */
+export async function sentAt(conversationId: string, messageId: string): Promise<Date | null> {
+  const m = await db().directMessage.findFirst({
+    where: { id: messageId, conversationId },
+    select: { createdAt: true },
+  });
+  return m?.createdAt ?? null;
 }
 
 /** The conversations with a missed call that this person has not looked at yet. */
@@ -176,16 +189,17 @@ export async function sendMessage(
   conversationId: string,
   author: { id: string; name: string },
   otherId: string,
-  content: { body: string | null; fileId?: string },
+  content: { body: string | null; fileId?: string; id?: string },
 ): Promise<ContactDecision> {
   const decision = await contactDecision(author.id, otherId);
   if (!decision.ok) return decision;
   const prisma = db();
   const now = new Date();
-  await prisma.$transaction([
+  const id = content.id ?? randomUUID();
+  const save = prisma.$transaction([
     prisma.directMessage.create({
       data: {
-        id: randomUUID(),
+        id,
         conversationId,
         authorId: author.id,
         body: content.body,
@@ -199,6 +213,13 @@ export async function sendMessage(
       data: { lastReadAt: now },
     }),
   ]);
+  try {
+    await save;
+  } catch (e) {
+    // Sent again because the first answer got lost: it is there, and they were told.
+    if (content.id && isTaken(e)) return { ok: true };
+    throw e;
+  }
   await notify(
     [otherId],
     {

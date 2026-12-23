@@ -3,7 +3,7 @@
  * Copyright (c) 2024 Rahul R Badenkal, MIT licence (see ../NOTICE.md).
  * Changes for Connect: Excalidraw 0.18 types and CaptureUpdateAction for remote changes, read-only
  * mode (a viewer never writes to the document), files are never deleted for everyone, Cmd+Z on Mac, no crash when the Undo button is
- * not on screen, and a change listener so the app can show "Saved".
+ * not on screen, undo of one stroke at a time and not of a text being written, and a change listener so the app can show "Saved".
  */
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type {
@@ -186,6 +186,11 @@ export class ExcalidrawBinding {
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key?.toLowerCase();
       if (!mod) return;
+      if ((key === "z" || key === "y") && isWriting(event.target)) {
+        // In a text that is being written it takes back the last words, as anywhere else.
+        event.stopPropagation();
+        return;
+      }
       if ((key === "z" && event.shiftKey) || key === "y") {
         event.stopPropagation();
         event.preventDefault();
@@ -197,6 +202,30 @@ export class ExcalidrawBinding {
       }
     };
     dom.addEventListener("keydown", onKey, { capture: true });
+
+    // One stroke is one step back, however quickly the next one follows and however long it took.
+    const usual = undo.captureTimeout;
+    let lifted: ReturnType<typeof setTimeout> | undefined;
+    const onDown = () => {
+      clearTimeout(lifted);
+      undo.stopCapturing();
+      undo.captureTimeout = Infinity;
+    };
+    const onUp = () => {
+      // The last change of a stroke comes a moment after the pen was lifted.
+      clearTimeout(lifted);
+      lifted = setTimeout(() => {
+        undo.captureTimeout = usual;
+      }, 60);
+    };
+    dom.addEventListener("pointerdown", onDown, { capture: true });
+    window.addEventListener("pointerup", onUp, { capture: true });
+    window.addEventListener("pointercancel", onUp, { capture: true });
+    this.subscriptions.push(() => {
+      dom.removeEventListener("pointerdown", onDown, { capture: true });
+      window.removeEventListener("pointerup", onUp, { capture: true });
+      window.removeEventListener("pointercancel", onUp, { capture: true });
+    });
     this.subscriptions.push(() => dom.removeEventListener("keydown", onKey, { capture: true }));
 
     // Excalidraw's own Undo and Redo buttons would undo other people's changes too; send them to
@@ -238,6 +267,9 @@ export class ExcalidrawBinding {
     this.subscriptions = [];
   }
 }
+
+const isWriting = (t: EventTarget | null) =>
+  t instanceof HTMLTextAreaElement || t instanceof HTMLInputElement;
 
 function toCollaborator(state: Record<string, unknown>): Collaborator {
   const user = state.user as PresenceUser | undefined;

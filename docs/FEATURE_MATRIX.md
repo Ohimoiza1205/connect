@@ -49,12 +49,12 @@
 | Screen sharing | Tab audio | SHARE-02 | P1 | 10 | Built (tab or system sound where the browser offers it, shown as "with sound") |
 | Screen sharing | Annotations | SHARE-03 | P2 | 10 | Built (pen in 5 colours over the shared screen for everyone in the call; presenter and host always, others when the presenter allows; not saved; not drawn on the presenter's real screen) |
 | Screen sharing | Share permissions | SHARE-04 | P0 | 10 | Built (everyone or only hosts, set when scheduling and changeable in the call; enforced by the media server; host can stop a share) |
-| Whiteboards | Core tools | WB-01 | P0 | 09 | Built (Excalidraw: pen, shapes, text, arrows, eraser, laser pointer, undo of your own changes) |
+| Whiteboards | Core tools | WB-01 | P0 | 09 | Built (Excalidraw: pen, shapes, text, arrows, eraser, laser pointer, undo of your own changes, one stroke at a time; examples from a teacher can be followed step by step, D-071) |
 | Whiteboards | Stylus support | WB-02 | P0 | 09 | Built (Excalidraw pen with pressure); owner stylus test still pending (D-017) |
 | Whiteboards | Real-time collaboration | WB-03 | P0 | 09 | Built (live sync, pointers with names, under 1 s locally) |
 | Whiteboards | Autosave and versions | WB-04 | P0 | 09 | Built (saved as you draw, automatic version every 10 minutes, Save version, restore) |
-| Whiteboards | In-meeting whiteboard | WB-05 | P0 | 09 | Built (host opens it for everyone, can let only themselves draw, or give one person the pen, D-064) |
-| Whiteboards | PDF and image import | WB-06 | P1 | 09 | Built (PDF pages, up to 30, and images, turned into pictures in the browser) |
+| Whiteboards | In-meeting whiteboard | WB-05 | P0 | 09 | Built (host opens it for everyone, can let only themselves draw, or give one person the pen, D-064; own whiteboards can be brought in, D-071) |
+| Whiteboards | PDF and image import | WB-06 | P1 | 09 | Built (PDF pages, up to 30, and images, turned into pictures in the browser, locked in place) |
 | Whiteboards | Export | WB-07 | P1 | 09 | Built (PNG and SVG) |
 | Whiteboards | Board permissions | WB-08 | P0 | 09 | Built (owner, link sharing off, view or draw, per-person changes and removal) |
 | Whiteboards | Multiple pages | WB-09 | P1 | 20 | Planned (deferred by D-032: one board per assignment covers handing in drawings) |
@@ -67,7 +67,7 @@
 | Classrooms | Class meeting | CLS-06 | P0 | 11 | Built (standing class meeting; members skip the lobby; live indicator; co-teachers join as participants until co-hosts in Phase 14) |
 | Classrooms | Archive | CLS-07 | P1 | 11 | Built (archive is read-only for everyone; restore and delete by the owner) |
 | Assignments | Create assignment | ASG-01 | P0 | 12 | Built (D-032); files first, then Assign or Save for later (D-064) |
-| Assignments | Submissions | ASG-02 | P0 | 12 | Built (D-032); answers save themselves and stay private until turned in (D-047) |
+| Assignments | Submissions | ASG-02 | P0 | 12 | Built (D-032); answers save themselves and stay private until turned in (D-047); each student can write on their own copy of a whiteboard (D-071) |
 | Assignments | Deadlines and late work | ASG-03 | P0 | 12 | Built (D-032); reminders in Phase 13 |
 | Assignments | Grading and feedback | ASG-04 | P0 | 12 | Built (D-032); comments, ticks and pen on the page itself (D-064) |
 | Assignments | Private comments | ASG-05 | P1 | 12 | Built (D-032) |

@@ -53,6 +53,7 @@ export function Thread({
   accept,
   unreadId,
   markRead,
+  earlier,
   closed,
   callButton,
   safety,
@@ -68,6 +69,8 @@ export function Thread({
   /** The newest message the person has not seen yet. */
   unreadId: string | null;
   markRead: () => Promise<void>;
+  /** Where the messages from before these are. */
+  earlier: string | null;
   /** Why nothing can be sent, when that is so. */
   closed: ReactNode;
   callButton: ReactNode;
@@ -153,6 +156,17 @@ export function Thread({
           <p className="text-text-2">No messages yet. Say hello.</p>
         ) : (
           <ol className="flex min-h-full flex-col justify-end">
+            {earlier ? (
+              <li className="text-center">
+                <Link
+                  href={earlier}
+                  prefetch={false}
+                  className="inline-flex min-h-11 items-center font-medium text-accent hover:underline"
+                >
+                  Earlier messages
+                </Link>
+              </li>
+            ) : null}
             {shown.map((m, i) => (
               <Bubble
                 key={m.id}
@@ -395,6 +409,8 @@ function Composer({
   }));
   const [problem, setProblem] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
+  /** Words that got no answer: sent again, they are the same message, not a second one. */
+  const again = useRef<{ body: string; once: string } | null>(null);
 
   /** How many letters too many. A long text pasted in is never cut without a word. */
   const over = text.trim().length - MAX_LETTERS;
@@ -413,6 +429,8 @@ function Composer({
     if (over > 0) return;
     setText("");
     setProblem(null);
+    const once = again.current?.body === body ? again.current.once : crypto.randomUUID();
+    again.current = null;
     startTransition(async () => {
       onSending({
         id: crypto.randomUUID(),
@@ -427,8 +445,12 @@ function Composer({
       });
       const fd = new FormData();
       fd.set("body", body);
-      const r = await send({}, fd).catch(() => ({ error: "Not sent. Check your connection." }));
+      fd.set("once", once);
+      const r = await send({}, fd).catch(() => ({
+        error: "We could not tell if this was sent. Press Send again: it will not arrive twice.",
+      }));
       if (r.error) {
+        again.current = { body, once };
         // Nothing is lost: the words go back in the box.
         startTransition(() => {
           setProblem(r.error ?? null);

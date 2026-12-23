@@ -52,7 +52,8 @@ export function InvitePeople({
   useEffect(() => {
     if (first.current) first.current = false;
     else root.current?.dispatchEvent(new Event("input", { bubbles: true }));
-  }, [picked, emails]);
+    // Also for each letter: what is kept is read from the page, which React has only now changed.
+  }, [picked, emails, text]);
 
   const q = text.trim().toLowerCase();
   const chosen = new Set(picked.map((p) => p.id));

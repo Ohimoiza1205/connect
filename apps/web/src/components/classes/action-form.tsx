@@ -35,6 +35,8 @@ export function ActionForm({
 }) {
   const [state, run, pending] = useActionState(steady<FormResult, FormData>(action), {});
   const sent = useRef(0);
+  /** The same until an answer comes, so what is sent again is not made twice (server/once.ts). */
+  const once = useRef<string | null>(null);
   const ref = useRef<HTMLFormElement>(null);
   const done = useEffectEvent(() => {
     if (resetOnSuccess) ref.current?.reset();
@@ -43,7 +45,10 @@ export function ActionForm({
   useEffect(() => {
     // After a mistake was pointed out, the next press is a real one, however quick.
     if (state.error) sent.current = 0;
-    if (state.ok) done();
+    if (state.ok) {
+      once.current = null;
+      done();
+    }
   }, [state]);
   return (
     <form
@@ -59,6 +64,8 @@ export function ActionForm({
         sent.current = Date.now();
         const button = (e.nativeEvent as SubmitEvent).submitter;
         const data = new FormData(e.currentTarget, button);
+        once.current ??= crypto.randomUUID();
+        data.set("once", once.current);
         startTransition(() => run(data));
       }}
     >

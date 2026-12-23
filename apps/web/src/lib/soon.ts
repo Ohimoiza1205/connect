@@ -2,6 +2,8 @@ import { clock } from "./relative-time";
 
 /** What is about to begin, without a word of what it is: a shared screen may show it (D-069). */
 export type Soon = {
+  /** The server's clock: the one on the device may be wrong by an hour. */
+  now?: string;
   meetings: { code: string; start: string; end: string; host: boolean }[];
   /** The person's classes that are meeting and where they are expected. */
   classes: { code: string }[];

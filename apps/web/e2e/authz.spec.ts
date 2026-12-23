@@ -134,6 +134,7 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(x.page, "POST", `/api/boards/${boardId}/ticket`);
   await apiRefused(x.page, "POST", `/api/boards/${boardId}/versions`, { label: "mine now" });
   await apiRefused(x.page, "GET", `/api/boards/${boardId}/picture`);
+  await apiRefused(x.page, "GET", `/api/boards/${boardId}/state`);
   await apiRefused(x.page, "GET", `/api/classes/${classId}/assignments/${assignmentId}/work`);
   await apiRefused(x.page, "POST", "/api/calls/hang-up", {
     meeting: meetingPath.split("/").at(-1)!,
@@ -193,6 +194,7 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(s.page, "POST", `/api/meetings/${meetingCode}/moderate`, { action: "end" });
   await pageRefused(s.page, `/boards/${boardId}`, "Secret board");
   await apiRefused(s.page, "GET", `/api/boards/${boardId}/picture`);
+  await apiRefused(s.page, "GET", `/api/boards/${boardId}/state`);
 
   // Someone signed out gets nothing either.
   const anonCtx = await browser.newContext();
@@ -205,6 +207,8 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(anon, "GET", fileHref);
   await apiRefused(anon, "POST", `/api/boards/${boardId}/ticket`);
   await apiRefused(anon, "GET", `/api/boards/${boardId}/picture`);
+  await apiRefused(anon, "GET", `/api/boards/${boardId}/state`);
+  await apiRefused(anon, "GET", "/api/boards");
   await apiRefused(anon, "GET", "/api/account/export");
   await apiRefused(anon, "GET", "/api/me/next");
   await apiRefused(anon, "POST", "/api/me/busy", { date: "2027-01-04", time: "10:00" });
