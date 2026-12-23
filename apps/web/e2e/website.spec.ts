@@ -245,6 +245,13 @@ test("a nervous guest can practise joining a call with the keyboard alone", asyn
   expect(await page.title()).not.toBe("CAMERA");
 });
 
+test("a link to one answer in Help opens that answer", async ({ page }) => {
+  await page.goto("/help#no-code");
+  await expect(page.getByText("Look in your spam or junk folder")).toBeInViewport();
+  await expect(page.getByText("My sign-in code never came")).toBeInViewport();
+  await expect(page.getByText("Leave a note, such as")).toBeHidden();
+});
+
 test("very large text and very small phones never need sideways scrolling", async ({
   page,
   isMobile,

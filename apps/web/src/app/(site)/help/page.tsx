@@ -10,8 +10,11 @@ export const metadata: Metadata = {
   description: "How to join a call, what you need, and what happens to your data.",
 };
 
-/** Only questions about things that exist today (WEB-06). */
-const groups: { name: string; faqs: { q: string; a: ReactNode }[] }[] = [
+/**
+ * Only questions about things that exist today (WEB-06). An answer with an id can be linked to: the
+ * browser opens the question by itself.
+ */
+const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }[] = [
   {
     name: "Joining a call",
     faqs: [
@@ -42,6 +45,26 @@ const groups: { name: string; faqs: { q: string; a: ReactNode }[] }[] = [
     ],
   },
   {
+    name: "Calling someone",
+    faqs: [
+      {
+        id: "call",
+        q: "How do I call someone?",
+        a: "In Connect, open Messages, choose the person and press Call. Someone new? Press Call or write. You can call people in your classes, and adults can call other adults by their email address.",
+      },
+      {
+        id: "no-answer",
+        q: "They didn't answer. What now?",
+        a: "Leave a note, such as \u201cCall me after dinner\u201d. It waits for them in Connect with your missed call. A call rings for a minute, and only where they have Connect open, so a message first can help.",
+      },
+      {
+        id: "missed-call",
+        q: "Someone called while I was away. Where do I see it?",
+        a: "On your Home page, with the time and any note they left. Open Messages to see it between what you wrote to each other, and press Call to ring back.",
+      },
+    ],
+  },
+  {
     name: "Your account",
     faqs: [
       {
@@ -51,6 +74,11 @@ const groups: { name: string; faqs: { q: string; a: ReactNode }[] }[] = [
       {
         q: "Will I need a password?",
         a: "No. You sign in with a 6-digit code sent to your email.",
+      },
+      {
+        id: "no-code",
+        q: "My sign-in code never came. What do I do?",
+        a: "Look in your spam or junk folder. Check that your email address has no mistake in it. After 30 seconds you can press Send a new code. If several arrive, use the newest: a code works for 10 minutes.",
       },
       {
         q: "How old do I need to be?",
@@ -73,6 +101,11 @@ const groups: { name: string; faqs: { q: string; a: ReactNode }[] }[] = [
   {
     name: "Privacy and access",
     faqs: [
+      {
+        id: "text-size",
+        q: "Can I make the words bigger?",
+        a: "Yes. In Connect, open Settings, then Appearance, and choose Large or Larger. This website follows the text size of your browser. On a computer, hold Ctrl (Cmd on a Mac) and press +.",
+      },
       {
         q: "What happens to my data?",
         a: (
@@ -138,7 +171,7 @@ export default function HelpPage() {
         </p>
       </section>
       <div className="mx-auto w-full max-w-7xl px-5 pb-28 lg:px-8">
-        <div className="grid gap-x-16 gap-y-14 grid-cols-[minmax(0,1fr)] lg:grid-cols-3">
+        <div className="grid gap-x-16 gap-y-14 grid-cols-[minmax(0,1fr)] lg:grid-cols-2">
           {groups.map((g, i) => (
             <section key={g.name} aria-labelledby={`help-${i}`}>
               <h2 id={`help-${i}`} className="site-h2-stop mb-3">
@@ -163,7 +196,10 @@ export default function HelpPage() {
                       />
                     </svg>
                   </summary>
-                  <p className="max-w-2xl pb-6 text-[1.0625rem] leading-relaxed text-text-2">
+                  <p
+                    id={f.id}
+                    className="max-w-2xl scroll-mt-40 pb-6 text-[1.0625rem] leading-relaxed text-text-2"
+                  >
                     {f.a}
                   </p>
                 </details>

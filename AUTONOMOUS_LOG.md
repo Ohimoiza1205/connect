@@ -277,6 +277,14 @@ Every page was measured as a slow phone sees it: 400 kbit/s, 400 ms delay, a pro
 
 **Checked.** `e2e/early-press.spec.ts` holds the scripts back and signs up, types, presses twice, follows a link and sends a meeting code. Website suites 231 passed, app and Admin suites (accounts, Admin, accessibility, meetings, hardening, awkward, messages) 91 passed.
 
+### Round 19 (2026-12-23): Help answers what people get stuck on
+
+The app now links to Help from its menus, and Help only covered joining. Added after reading how each thing really works: calling someone, nobody answering, a missed call, a sign-in code that never came, larger words. Each new answer has its own address (`/help#no-code`, `#call`, `#no-answer`, `#missed-call`, `#text-size`) and opens by itself, without a script.
+
+**Said plainly:** a call only rings where the other person has Connect open. Call alerts exist but are off and untried on a phone, so Help does not mention them.
+
+**Checked.** Website and large text suites, 127 passed. A new test opens one answer by its link.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23
