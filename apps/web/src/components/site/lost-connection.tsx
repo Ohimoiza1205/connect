@@ -290,14 +290,14 @@ export function LostConnection() {
           <div
             aria-hidden="true"
             className="flex items-center justify-center gap-[0.07em] font-semibold tracking-[-0.06em] select-none"
-            style={{ fontSize: "clamp(7rem, 27vw, 19rem)", lineHeight: 0.8 }}
+            style={{ fontSize: "min(28vw, 19rem)", lineHeight: 0.8 }}
           >
             <span>4</span>
             <svg
               ref={ring}
               viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.size} ${VIEW.size}`}
               className={cn(
-                "h-[0.76em] w-[0.76em] transition-colors duration-500",
+                "h-[0.76em] w-[0.76em] shrink-0 transition-colors duration-500",
                 connected ? "text-accent" : "text-text",
               )}
               style={{
@@ -353,14 +353,22 @@ export function LostConnection() {
             style={{ width: 0, height: 0 }}
           />
 
-          <div className="relative z-20 mx-auto mt-[min(30vw,15rem)] max-w-xl text-center">
+          <div className="relative z-20 mx-auto mt-[min(30vw,15rem)] w-full max-w-xl text-center wrap-anywhere">
             <h1 className="text-4xl leading-[1.02] font-semibold tracking-[-0.03em] sm:text-6xl">
               {connected ? <>Back online.</> : <>We lost the connection.</>}
             </h1>
             <p className="mx-auto mt-5 max-w-md text-lg text-text-2" aria-live="polite">
-              {connected
-                ? "Much better. This page still doesn't exist, but these do."
-                : "This page doesn't exist. Drag the dot back into the ring, or head home."}
+              {connected ? (
+                "Much better. This page still doesn't exist, but these do."
+              ) : (
+                <>
+                  This page doesn&apos;t exist.
+                  <span className="[@media(scripting:none)]:hidden">
+                    {" "}
+                    Drag the dot back into the ring, or head home.
+                  </span>
+                </>
+              )}
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
@@ -381,7 +389,7 @@ export function LostConnection() {
                 <button
                   type="button"
                   onClick={reconnect}
-                  className="inline-flex h-12 items-center rounded-lg border border-border-strong px-5 font-medium hover:bg-surface"
+                  className="[@media(scripting:none)]:hidden inline-flex h-12 items-center rounded-lg border border-border-strong px-5 font-medium hover:bg-surface"
                 >
                   Reconnect for me
                 </button>

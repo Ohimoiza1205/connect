@@ -6,7 +6,7 @@ import { MobileMenu } from "./mobile-menu";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 bg-white">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 sm:gap-8 sm:px-5 lg:px-8">
+      <div className="mx-auto flex min-h-16 w-full max-w-7xl flex-wrap items-center gap-x-3 px-4 sm:gap-8 sm:px-5 lg:px-8">
         <Link href="/" aria-label="Connect home" className="rounded-md">
           <Logo />
         </Link>
@@ -44,11 +44,14 @@ export function SiteHeader() {
 /** One line above the header that says plainly where Connect is today. */
 export function SiteNotice() {
   return (
-    <p className="border-b border-border-subtle bg-surface px-5 py-2 text-center text-[13px] text-text-2">
+    <aside
+      aria-label="Notice"
+      className="border-b border-border-subtle bg-surface px-5 py-2 text-center text-[13px] text-text-2"
+    >
       Connect is not open to the public yet.{" "}
       <Link href="/about" className="site-link">
         Where we are
       </Link>
-    </p>
+    </aside>
   );
 }

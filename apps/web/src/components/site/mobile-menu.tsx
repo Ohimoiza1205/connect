@@ -41,7 +41,7 @@ export function MobileMenu() {
 
   return (
     <details ref={ref} className="relative md:hidden">
-      <summary className="flex h-11 cursor-pointer list-none items-center rounded-lg border border-border px-3.5 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
+      <summary className="site-menu-button flex h-11 cursor-pointer list-none items-center rounded-lg border border-border px-3.5 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
         Menu
       </summary>
       <nav

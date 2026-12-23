@@ -242,3 +242,40 @@ test("a nervous guest can practise joining a call with the keyboard alone", asyn
   expect(sent).toEqual([]);
   expect(await page.title()).not.toBe("CAMERA");
 });
+
+test("very large text and very small phones never need sideways scrolling", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "small screens only");
+  const wide: string[] = [];
+  for (const { path } of [...pages, { path: "/no-such-page" }]) {
+    for (const size of ["320px", "200%"]) {
+      await page.setViewportSize({ width: size === "320px" ? 320 : 390, height: 800 });
+      await page.goto(path);
+      if (size === "200%")
+        await page.evaluate(() =>
+          document.documentElement.style.setProperty("font-size", "200%", "important"),
+        );
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (over > 0) wide.push(`${path} at ${size}: ${over}px`);
+    }
+  }
+  expect(wide).toEqual([]);
+});
+
+test("without JavaScript nothing asks for what cannot work", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/no-such-page");
+  await expect(page.getByText("This page doesn't exist.")).toBeVisible();
+  await expect(page.getByText("Drag the dot")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Reconnect for me" })).toBeHidden();
+  await page.goto("/security");
+  await expect(page.getByText("Fractions with Daniel")).toBeVisible();
+  await expect(page.locator(".views-row").getByText("Recording")).toBeVisible();
+  await page.goto("/help");
+  await expect(page.getByText("Practising needs JavaScript")).toBeVisible();
+  await expect(page.locator(".practice")).toBeHidden();
+  await context.close();
+});

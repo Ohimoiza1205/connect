@@ -115,6 +115,9 @@ export default function HelpPage() {
           Practise joining a call
         </h2>
         <PracticeCall />
+        <p className="only-without-js text-text-2">
+          Practising needs JavaScript, which is off in this browser. The answers below say the same.
+        </p>
       </section>
       <div className="mx-auto w-full max-w-7xl px-5 pb-28 lg:px-8">
         <div className="grid gap-x-16 gap-y-14 grid-cols-[minmax(0,1fr)] lg:grid-cols-3">

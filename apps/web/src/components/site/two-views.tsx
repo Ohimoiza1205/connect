@@ -61,7 +61,7 @@ export function TwoViews() {
         <PauseButton />
       </div>
       <div className="views-frame">
-        <div className="views-call" aria-hidden={staff}>
+        <div className="views-call">
           <p className="font-semibold">Fractions with Daniel</p>
           <div className="views-faces">
             {PEOPLE.map((c) => (
@@ -82,7 +82,7 @@ export function TwoViews() {
             />
           </div>
         </div>
-        <dl className="views-row" aria-hidden={!staff}>
+        <dl className="views-row">
           {ROW.map((r) => (
             <div key={r.label}>
               <dt>{r.label}</dt>

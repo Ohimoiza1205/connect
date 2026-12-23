@@ -82,7 +82,7 @@ function SmallPrint() {
             <dd>
               {row.detail}{" "}
               {row.link ? (
-                <Link href={row.link.href} className="site-link whitespace-nowrap">
+                <Link href={row.link.href} className="site-link sm:whitespace-nowrap">
                   {row.link.label}
                 </Link>
               ) : null}

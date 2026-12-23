@@ -9,6 +9,7 @@
 }
 
 .site-h1 {
+  overflow-wrap: break-word;
   font-size: clamp(2.375rem, 1.6rem + 3.2vw, 3.5rem);
   line-height: 1.05;
   font-weight: 650;
@@ -758,6 +759,18 @@ button.site-link {
   fill: #fff;
 }
 
+/* The header stays on one line on the smallest phones, and lets go with very large text. */
+@media (max-width: 359px) {
+  .site-header-button,
+  .site-menu-button {
+    padding-inline: 0.625rem;
+  }
+}
+@media (max-width: 16em) {
+  .site-light > header {
+    position: static;
+  }
+}
 /* Windows high contrast: keep button edges, pressed states and the drawing visible. */
 @media (forced-colors: active) {
   .stage-tool,
@@ -927,7 +940,7 @@ button.site-link {
 }
 .views-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 4px;
   border-radius: 12px;
   background: #eceff4;
@@ -946,6 +959,7 @@ button.site-link {
 }
 .views-frame {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--c-border);
   border-radius: 16px;
@@ -958,6 +972,7 @@ button.site-link {
   gap: 12px;
   grid-template-columns: minmax(0, 1fr);
   padding: 14px;
+  align-content: start;
   background: var(--c-surface);
   transition:
     opacity 260ms,
@@ -966,7 +981,7 @@ button.site-link {
 .views-faces {
   display: grid;
   gap: 8px;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .views-faces .stage-face {
   aspect-ratio: 16 / 10;
@@ -986,17 +1001,18 @@ button.site-link {
   visibility: hidden;
 }
 .views-row > div {
-  display: grid;
-  grid-template-columns: 7rem 1fr;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   padding: 0.875rem 0;
   border-bottom: 1px solid var(--c-border-subtle);
 }
 .views-row dt {
+  width: 7rem;
   color: var(--c-text-2);
 }
 .views-row dd {
-  width: max-content;
+  overflow-wrap: anywhere;
   font-size: 1.1875rem;
   font-weight: 600;
 }
@@ -1030,6 +1046,7 @@ button.site-link {
   text-wrap: pretty;
 }
 .views-more summary {
+  padding-block: 0.5rem;
   color: var(--c-accent);
   font-weight: 550;
   cursor: pointer;
@@ -1037,11 +1054,12 @@ button.site-link {
 .views-more p {
   margin-top: 0.5rem;
 }
-@media (min-width: 800px) {
+@media (min-width: 720px) {
   .views-call {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     grid-template-rows: auto minmax(0, 1fr);
     height: 28rem;
+    align-content: stretch;
   }
   .views-call > p {
     grid-column: 1 / -1;
@@ -1059,12 +1077,16 @@ button.site-link {
     grid-template-columns: 1.1fr 1.5fr 0.8fr 0.8fr 0.9fr 0.9fr;
     padding: 0 2.5rem;
   }
+  .views-row dd {
+    width: max-content;
+  }
   .views-row > div {
     display: block;
     padding: 1.25rem 0;
     border-block: 1px solid var(--c-border);
   }
   .views-row dt {
+    width: auto;
     margin-bottom: 0.375rem;
   }
   .views figcaption {
@@ -1079,6 +1101,7 @@ button.site-link {
 }
 .practice-top {
   display: flex;
+  flex-wrap: wrap;
   min-height: 3.75rem;
   align-items: center;
   gap: 8px;
@@ -1092,10 +1115,12 @@ button.site-link {
 }
 .practice-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   padding: 20px;
 }
 .practice-picture {
+  scroll-margin: 5.5rem 0 1rem;
   position: relative;
   display: grid;
   overflow: hidden;
@@ -1251,7 +1276,7 @@ button.site-link {
 }
 @media (min-width: 800px) {
   .practice-body {
-    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-columns: minmax(0, 1fr) min(22rem, 45%);
     gap: 2.5rem;
     min-height: 33rem;
     align-items: center;
@@ -1285,18 +1310,16 @@ button.site-link {
   .practice-bubble {
     padding: 12px 14px;
     font-size: 1rem;
-    white-space: nowrap;
   }
   .practice .practice-you {
     width: 42%;
   }
   .practice .practice-tools {
-    display: grid;
     width: 100%;
-    grid-template-columns: 1fr 1.25fr 1fr;
   }
   .practice-tools button {
-    padding: 0 0.25rem;
+    flex: 1 1 auto;
+    padding: 0 0.625rem;
     font-size: 1rem;
   }
 }
@@ -1389,6 +1412,40 @@ button.site-link {
 }
 
 /* Without JavaScript the samples are pictures, so their buttons would do nothing. */
+.only-without-js {
+  display: none;
+}
+@media (scripting: none) {
+  .only-without-js {
+    display: block;
+  }
+  /* Both views, one above the other, because nothing can switch between them. */
+  .views-frame > * {
+    grid-area: auto;
+  }
+  .views .views-row,
+  .views .views-row > div:not(:first-child),
+  .views .views-row dt {
+    opacity: 1;
+    visibility: visible;
+  }
+  .views-row {
+    padding-block: 2rem;
+  }
+}
+@media (forced-colors: active) {
+  .views-switch button,
+  .practice :is(.practice-toggle, .practice-tools button) {
+    border: 1px solid ButtonText;
+  }
+  .views-switch button[aria-pressed="true"] {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+  }
+  .practice-dots li[data-on="true"] {
+    background: Highlight;
+  }
+}
 @media (scripting: none) {
   .stage-bar,
   .stage-switch,
@@ -1396,7 +1453,7 @@ button.site-link {
   .stage-side button,
   .door button,
   .views-bar,
-  .practice-section,
+  .practice,
   .keepsake-frame [role="group"][aria-label="Board tools"],
   .keepsake-text > p,
   .drawing-prompt {
@@ -1618,6 +1675,7 @@ button.site-link {
 }
 .marking-points {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 1.25rem;
 }
@@ -1633,6 +1691,11 @@ button.site-link {
   border-color: var(--c-accent);
   background: var(--c-accent);
   color: #fff;
+}
+@media (max-width: 379px) {
+  .marking :is(thead th, tbody th, tbody td) {
+    padding-inline: 12px;
+  }
 }
 @media (min-width: 640px) {
   .marking-work {

@@ -26,6 +26,7 @@ export function PracticeCall() {
   const [mic, setMic] = useState(true);
   const [cam, setCam] = useState(true);
   const [tried, setTried] = useState(false);
+  const picture = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const moved = useRef(false);
@@ -44,7 +45,9 @@ export function PracticeCall() {
 
   // Each step starts at its heading, for the keyboard and for screen readers.
   useEffect(() => {
-    if (moved.current) heading.current?.focus({ preventScroll: true });
+    if (!moved.current) return;
+    heading.current?.focus({ preventScroll: true });
+    picture.current?.scrollIntoView({ block: "nearest" });
   }, [step]);
 
   useEffect(() => {
@@ -81,7 +84,7 @@ export function PracticeCall() {
       </div>
 
       <div className="practice-body">
-        <div className="practice-picture">
+        <div ref={picture} className="practice-picture">
           {step === "link" ? (
             <div className="practice-message">
               <span className="size-12 shrink-0 overflow-hidden rounded-full">
@@ -90,7 +93,9 @@ export function PracticeCall() {
               <div className="practice-bubble">
                 <p>Sunday call? Tap this:</p>
                 <button type="button" className="practice-link" onClick={() => go("ready")}>
-                  connect/m/sun-dayc-all
+                  connect/m/
+                  <wbr />
+                  <span className="whitespace-nowrap">sun-dayc-all</span>
                 </button>
               </div>
             </div>
@@ -227,6 +232,10 @@ export function PracticeCall() {
           ) : null}
         </div>
       </div>
+      {/* Pressing Mute changes the heading while focus stays on the button, so say it too. */}
+      <p className="sr-only" aria-live="polite">
+        {step === "call" && tried ? title : null}
+      </p>
       <ol className="practice-dots" aria-hidden="true">
         {order.map((s) => (
           <li key={s} data-on={order.indexOf(s) <= order.indexOf(step)} />
@@ -242,7 +251,7 @@ function Toggle({ on, what, onClick }: { on: boolean; what: string; onClick: () 
       type="button"
       className="practice-toggle"
       data-warn={!on}
-      aria-label={`Turn ${on ? "off" : "on"} ${what === "Mic" ? "microphone" : "camera"}`}
+      aria-label={`${what} ${on ? "on" : "off"}. Turn ${on ? "off" : "on"} ${what === "Mic" ? "microphone" : "camera"}`}
       onClick={onClick}
     >
       {what} {on ? "on" : "off"}
@@ -251,7 +260,7 @@ function Toggle({ on, what, onClick }: { on: boolean; what: string; onClick: () 
 }
 
 function Initial({ name }: { name: string }) {
-  return <span className="practice-initial">{(name.trim()[0] ?? "?").toUpperCase()}</span>;
+  return <span className="practice-initial">{([...name.trim()][0] ?? "?").toUpperCase()}</span>;
 }
 
 /** The visitor, drawn in the blue pen that means "you" all over the website. */
