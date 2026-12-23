@@ -8,7 +8,12 @@ import { classInviteEmail, sendEmail } from "../mail";
 import { newMeetingCode } from "../meetings/code";
 import { canInClass, type ClassAction, type ClassRole } from "../policy";
 import { closeSubjectConnections } from "../boards/collab";
-import { closeMeeting, revokeMeetingAccess } from "../calls/live";
+import {
+  closeMeeting,
+  closeMeetingBoards,
+  deletingMeetings,
+  revokeMeetingAccess,
+} from "../calls/live";
 import { roomService } from "../calls/media";
 import { newClassCode } from "./code";
 
@@ -322,7 +327,7 @@ export async function transferOwnership(c: Classroom, toUserId: string): Promise
     where: { classId_userId: { classId: c.id, userId: toUserId } },
   });
   if (!target || target.role !== "coteacher" || target.state !== "active") return false;
-  return prisma.$transaction(async (tx) => {
+  const done = await prisma.$transaction(async (tx) => {
     // Claimed first: a class handed to two people at the same moment goes to exactly one.
     const claimed = await tx.classroom.updateMany({
       where: { id: c.id, ownerId: c.ownerId },
@@ -336,9 +341,16 @@ export async function transferOwnership(c: Classroom, toUserId: string): Promise
     });
     if (c.meetingId) {
       await tx.meeting.update({ where: { id: c.meetingId }, data: { hostId: toUserId } });
+      // The class meeting's whiteboard belongs to the class too, not to whoever started it.
+      await tx.board.updateMany({
+        where: { meetingId: c.meetingId },
+        data: { ownerId: toUserId },
+      });
     }
     return true;
   });
+  if (done && c.meetingId) await closeMeetingBoards(c.meetingId);
+  return done;
 }
 
 export async function setArchived(classId: string, archived: boolean) {
@@ -353,24 +365,19 @@ export async function setArchived(classId: string, archived: boolean) {
 /** Deletes the class with its posts, materials and uploaded files. */
 export async function deleteClass(c: Classroom) {
   const prisma = db();
-  if (c.meetingId) {
-    const meeting = await prisma.meeting.findUnique({
-      where: { id: c.meetingId },
-      select: { id: true, breakoutCount: true },
-    });
-    if (meeting) await closeMeeting(meeting);
-  }
   const files = await prisma.classMaterial.findMany({
     where: { classId: c.id, fileId: { not: null } },
     select: { fileId: true },
   });
-  await prisma.$transaction([
-    prisma.storedFile.deleteMany({
-      where: { id: { in: files.map((f) => f.fileId).filter((x): x is string => Boolean(x)) } },
-    }),
-    prisma.classroom.delete({ where: { id: c.id } }),
-    ...(c.meetingId ? [prisma.meeting.delete({ where: { id: c.meetingId } })] : []),
-  ]);
+  await deletingMeetings({ id: c.meetingId ?? "" }, () =>
+    prisma.$transaction([
+      prisma.storedFile.deleteMany({
+        where: { id: { in: files.map((f) => f.fileId).filter((x): x is string => Boolean(x)) } },
+      }),
+      prisma.classroom.delete({ where: { id: c.id } }),
+      ...(c.meetingId ? [prisma.meeting.delete({ where: { id: c.meetingId } })] : []),
+    ]),
+  );
 }
 
 // Stream (CLS-04, COM-02)

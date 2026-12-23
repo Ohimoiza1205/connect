@@ -113,6 +113,7 @@ export const ACTION_LABEL: Record<string, string> = {
   admin_suspended_user: "Paused an account",
   admin_reactivated_user: "Reactivated an account",
   admin_signed_out_user: "Signed an account out",
+  admin_cancelled_deletion: "Deletion stopped",
   admin_marked_for_deletion: "Marked an account for deletion",
   admin_flag_changed: "Changed a feature flag",
   admin_exported_audit: "Exported the audit log",

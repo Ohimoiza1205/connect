@@ -13,6 +13,7 @@ import {
   allowedSources,
   currentBreakout,
   effectiveRole,
+  meetingIsOpen,
   publicPermissions,
   roomName,
   type CallRole,
@@ -54,10 +55,11 @@ export async function meetingByCode(code: string): Promise<MeetingWithInvites | 
 /** Apply the join rules (D-025) for this viewer and browser. */
 export function routeFor(m: MeetingWithInvites, viewer: Viewer, passCookie?: string): JoinRoute {
   const email = viewer ? normaliseEmail(viewer.email) : null;
-  // Nobody meets in an archived class, or in a meeting whose host's account is paused.
-  const closed = m.classroom ? m.classroom.archivedAt !== null : m.host?.status === "suspended";
   return joinRoute({
-    status: closed ? "ended" : (m.status as "scheduled" | "cancelled" | "ended"),
+    status:
+      m.status === "scheduled" && !meetingIsOpen(m)
+        ? "ended"
+        : (m.status as "scheduled" | "cancelled" | "ended"),
     isHost: viewer?.id === m.hostId,
     signedIn: Boolean(viewer),
     isInvited: Boolean(
@@ -163,14 +165,29 @@ export async function enterMeeting(opts: {
       where: { id: attendee.id, state: attendee.state },
       data: { state: wanted, ...(viewer ? { displayName: viewer.name } : {}) },
     });
-    if (moved.count !== 1) return { response: { kind: "refused", reason: "removed" } };
-    attendee = { ...attendee, state: wanted, ...(viewer ? { displayName: viewer.name } : {}) };
+    if (moved.count === 1) {
+      attendee = { ...attendee, state: wanted, ...(viewer ? { displayName: viewer.name } : {}) };
+    } else {
+      // Something changed it first: another tab of theirs, or the host. Answer from what it is now.
+      attendee = await prisma.meetingAttendee.findUnique({ where: { id: attendee.id } });
+      if (!attendee) return { response: { kind: "waiting" } };
+    }
   }
   if (attendee.state === "removed" || attendee.state === "denied") {
     return { response: { kind: "refused", reason: attendee.state } };
   }
 
   if (attendee.state !== "admitted") return { response: { kind: "waiting" }, newGuestKey };
+  if (existing?.state !== "admitted") {
+    // They could have been removed from the class or the guest list while this ran. Whoever removes
+    // them does that first and clears their place second, so looking again after taking the place
+    // means one of the two always sees the other.
+    const fresh = await meetingByCode(m.code);
+    if (!fresh || routeFor(fresh, viewer, opts.passCookie) !== route) {
+      await prisma.meetingAttendee.deleteMany({ where: { id: attendee.id, state: "admitted" } });
+      return { response: { kind: "waiting" } };
+    }
+  }
   const role = effectiveRole(m, attendee);
   const breakout = currentBreakout(m, attendee);
   const media = await mediaToken({

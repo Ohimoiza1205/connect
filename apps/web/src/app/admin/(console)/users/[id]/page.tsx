@@ -182,6 +182,16 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
                 </ActionForm>
               </div>
             ) : null}
+            {can("mark_for_deletion") && user.deletionRequestedAt && user.deletionByStaff ? (
+              <div>
+                <h3 className="mb-3 font-medium">Stop the deletion</h3>
+                <ActionForm action={accountAction} submitLabel="Keep the account" variant="primary">
+                  <input type="hidden" name="userId" value={user.id} />
+                  <input type="hidden" name="action" value="cancel_deletion" />
+                  <ReasonField id="reason-keep" />
+                </ActionForm>
+              </div>
+            ) : null}
             {can("mark_for_deletion") && !user.deletionRequestedAt ? (
               <div>
                 <h3 className="mb-3 font-medium">Mark for deletion</h3>

@@ -15,8 +15,8 @@ export default async function BoardRoute({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const opened = await openBoard(id, user);
   if (!opened) notFound();
-  const { board, role } = opened;
-  const ctx = { role, viewersCanExport: board.viewersCanExport };
+  const { board, role, locked } = opened;
+  const ctx = { role, viewersCanExport: board.viewersCanExport, locked };
   const isOwner = canOnBoard(ctx, "change_permissions").allowed;
   const canRestore = canOnBoard(ctx, "restore_version").allowed;
   const [members, versions, meeting] = await Promise.all([
@@ -31,6 +31,7 @@ export default async function BoardRoute({ params }: { params: Promise<{ id: str
       boardId={id}
       title={board.title}
       role={role}
+      locked={locked}
       canExport={canOnBoard(ctx, "export").allowed}
       userName={user.name}
       meetingTitle={meeting?.title ?? null}

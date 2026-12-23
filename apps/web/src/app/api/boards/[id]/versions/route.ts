@@ -17,7 +17,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const { id } = await ctx.params;
   const opened = await openBoard(id, session.user);
   if (!opened) return json({ error: "not_found" }, 404);
-  if (!canOnBoard({ role: opened.role, viewersCanExport: true }, "draw").allowed) {
+  if (
+    !canOnBoard({ role: opened.role, viewersCanExport: true, locked: opened.locked }, "draw")
+      .allowed
+  ) {
     return json({ error: "view_only" }, 403);
   }
   const url = new URL(req.url);

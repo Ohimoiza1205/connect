@@ -68,4 +68,14 @@ describe("meetingBoardRoleFor", () => {
     expect(canOnBoard(viewer, "export").allowed).toBe(true);
     expect(canOnBoard({ ...viewer, role: "editor" }, "delete").allowed).toBe(false);
   });
+
+  it("lets nobody change or delete handed-in work, but its owner still shares it", () => {
+    const owner = { role: "owner" as const, viewersCanExport: true, locked: true };
+    expect(canOnBoard(owner, "draw").allowed).toBe(false);
+    expect(canOnBoard({ ...owner, role: "editor" }, "draw").allowed).toBe(false);
+    expect(canOnBoard(owner, "restore_version").allowed).toBe(false);
+    expect(canOnBoard(owner, "delete").allowed).toBe(false);
+    expect(canOnBoard(owner, "change_permissions").allowed).toBe(true);
+    expect(canOnBoard(owner, "view").allowed).toBe(true);
+  });
 });

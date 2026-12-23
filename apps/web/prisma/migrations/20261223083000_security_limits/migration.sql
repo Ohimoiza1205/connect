@@ -70,3 +70,13 @@ CREATE INDEX "user_deletionRequestedAt_idx" ON "user"("deletionRequestedAt");
 UPDATE "meeting_attendee" SET "role" = 'participant'
 WHERE "role" IN ('cohost', 'host')
   AND "meetingId" IN (SELECT "meetingId" FROM "classroom" WHERE "meetingId" IS NOT NULL);
+
+-- Deletions staff started before this column existed stay theirs to cancel.
+UPDATE "user" u SET "deletionByStaff" = true
+WHERE u."deletionRequestedAt" IS NOT NULL
+  AND EXISTS (
+    SELECT 1 FROM "audit_event" a
+    WHERE a."action" = 'admin_marked_for_deletion'
+      AND a."targetId" = u."id"
+      AND a."createdAt" >= u."deletionRequestedAt" - interval '1 minute'
+  );

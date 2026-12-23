@@ -9,6 +9,8 @@ export type BoardAction =
 export interface BoardContext {
   role: BoardRole;
   viewersCanExport: boolean;
+  /** Handed in as homework: nobody changes or deletes it until the student takes it back. */
+  locked?: boolean;
 }
 
 export function canOnBoard(ctx: BoardContext, action: BoardAction): Decision {
@@ -18,12 +20,15 @@ export function canOnBoard(ctx: BoardContext, action: BoardAction): Decision {
       return allow;
     case "draw":
     case "restore_version":
+      if (ctx.locked) return deny("handed_in");
       return role === "viewer" ? deny("view_only") : allow;
     case "export":
       return role !== "viewer" || ctx.viewersCanExport ? allow : deny("export_disabled");
     case "share":
     case "change_permissions":
+      return role === "owner" ? allow : deny("owner_only");
     case "delete":
+      if (ctx.locked) return deny("handed_in");
       return role === "owner" ? allow : deny("owner_only");
     default:
       return deny("unknown_action");

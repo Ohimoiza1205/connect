@@ -438,8 +438,9 @@ Architecture and product decision records. Newest decisions take precedence over
   4. Meeting roles are derived on every request (`effectiveRole`) from the host and the class. The only stored role is a co-host the host picked.
   5. Taking access away also ends live connections (`src/server/calls/live.ts`, `src/server/account-state.ts`), and a check every minute compares real connections with the database: calls in the jobs tick, whiteboards by the sync server asking `/api/internal/board-access` (signed). LiveKit can also call `/api/livekit/webhook` to have it checked the moment someone connects.
   6. Lifting a pause returns a 12-year-old without a parent's approval to waiting. A deletion started by staff can be stopped only by staff.
-  7. A whiteboard handed in as homework is read-only for the student until they take the work back.
-  8. Board owners see the names of people who opened their link, no longer their email addresses.
+  7. A whiteboard handed in as homework is read-only for everyone until the student takes the work back, leaves the class or the class is archived.
+  8. A browser that has signed in as someone before carries a signed mark (`connect_known`, 180 days, essential cookie) that gives it its own allowance of codes. It signs nobody in.
+  9. Board owners see the names of people who opened their link, no longer their email addresses.
 - **Not done, and why:** hash-chained audit log, Admin recovery codes, rotating call rooms (see the log). Passkeys wait for a permanent domain, because they are bound to it.
 - **Dependencies:** none added.
 

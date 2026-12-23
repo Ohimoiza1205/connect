@@ -12,7 +12,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const { id } = await ctx.params;
   const opened = await openBoard(id, session.user);
   if (!opened) return json({ error: "not_found" }, 404);
-  const canDraw = canOnBoard({ role: opened.role, viewersCanExport: true }, "draw").allowed;
+  const canDraw = canOnBoard(
+    { role: opened.role, viewersCanExport: true, locked: opened.locked },
+    "draw",
+  ).allowed;
   return json(
     boardTicket({ boardId: id, subject: session.user.id, name: session.user.name, canDraw }),
   );
