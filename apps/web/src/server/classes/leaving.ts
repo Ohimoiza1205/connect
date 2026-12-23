@@ -58,6 +58,8 @@ export async function classEndsOn(classId: string): Promise<Date | null> {
   return new Date(Math.max(ends, Date.now()));
 }
 
+const ENDS = " will be deleted on ";
+
 /** Everyone in a class that will end hears it in time to save their work, not only if they look. */
 export async function tellClassesTheyEnd(userId: string, asked: Date) {
   const day = longDate(new Date(asked.getTime() + DELETION_GRACE_DAYS * 86_400_000), "UTC");
@@ -71,12 +73,24 @@ export async function tellClassesTheyEnd(userId: string, asked: Date) {
       members.map((m) => m.userId),
       {
         type: "class_post",
-        title: `${c.name} will be deleted on ${day}`,
+        title: `${c.name}${ENDS}${day}`,
         body: "Nobody will be teaching it any more. Download your data in Settings to keep your own work and grades.",
         href: `/classes/${c.id}`,
       },
     );
   }
+}
+
+/** They stay after all: the news about their classes is not true any more. */
+export async function classesStay(userId: string) {
+  const owned = await db().classroom.findMany({ where: { ownerId: userId }, select: { id: true } });
+  await db().notification.deleteMany({
+    where: {
+      type: "class_post",
+      href: { in: owned.map((c) => `/classes/${c.id}`) },
+      title: { contains: ENDS },
+    },
+  });
 }
 
 /** Meetings the person hosts that hold what others wrote: those go with the account too. */

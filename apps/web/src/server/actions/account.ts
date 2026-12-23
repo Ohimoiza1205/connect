@@ -7,7 +7,7 @@ import { cutConnections } from "@/server/account-state";
 import { audit } from "@/server/audit";
 import { auth, cleanName } from "@/server/auth";
 import { dropSignedOut } from "@/server/calls/live";
-import { tellClassesTheyEnd } from "../classes/leaving";
+import { classesStay, tellClassesTheyEnd } from "../classes/leaving";
 import { errorText, log } from "../ops/log";
 import { db } from "@/server/db";
 import { safeNext } from "@/lib/safe-next";
@@ -111,8 +111,10 @@ export async function cancelDeletion() {
     where: { id: session.user.id, deletionByStaff: false, status: { not: "suspended" } },
     data: { deletionRequestedAt: null },
   });
-  if (kept.count === 1)
+  if (kept.count === 1) {
+    await classesStay(session.user.id);
     await audit("deletion_cancelled", { actorId: session.user.id, headers: await headers() });
+  }
   revalidatePath("/", "layout");
 }
 

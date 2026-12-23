@@ -16,7 +16,7 @@ async function person(browser: Browser, label: string, name: string) {
   await finishWelcome(page, name, 3, 1985);
   await expect(page).toHaveURL(/\/home$/);
   const [{ id }] = await sql<{ id: string }>(`SELECT id FROM "user" WHERE email = $1`, [email]);
-  return { page, id };
+  return { page, id, email };
 }
 
 /** A class with a second teacher and one student. */
@@ -105,10 +105,12 @@ test("a class keeps its work and grades when one of its teachers deletes their a
     [answered, "Bring a leaf"],
     [silent, "Hello"],
   ])
-    await sql(
-      `INSERT INTO class_post (id, "classId", "authorId", body) VALUES ($1, $2, $3, $4)`,
-      [id, classes[0], second.id, body],
-    );
+    await sql(`INSERT INTO class_post (id, "classId", "authorId", body) VALUES ($1, $2, $3, $4)`, [
+      id,
+      classes[0],
+      second.id,
+      body,
+    ]);
   await sql(
     `INSERT INTO class_comment (id, "postId", "authorId", body) VALUES ($1, $2, $3, 'I have one')`,
     [randomUUID(), answered, student.id],
@@ -173,11 +175,20 @@ test("before a class goes, its teacher and its students are told", async ({ brow
   await owner.page.getByRole("button", { name: "Delete my account" }).click();
   await expect(owner.page).toHaveURL(/\/goodbye$/);
   await student.page.goto("/notifications");
-  await expect(student.page.getByText(/^Biology will be deleted on/)).toBeVisible();
-  await expect(student.page.getByText(/^Chemistry will be deleted/)).toHaveCount(0);
+  await expect(
+    student.page.getByRole("link", { name: /Biology will be deleted on/ }),
+  ).toBeVisible();
+  await expect(student.page.getByText(/Chemistry will be deleted/)).toHaveCount(0);
   await student.page.goto(`/classes/${alone}`);
   await expect(student.page.getByText(/This class .* will be deleted on/)).toBeVisible();
   await student.page.goto(`/classes/${kept}`);
+  await expect(student.page.getByText(/will be deleted on/)).toHaveCount(0);
+
+  // The teacher stays after all, and the news is taken back.
+  await signIn(owner.page, owner.email);
+  await owner.page.getByRole("button", { name: "Keep my account" }).first().click();
+  await expect(owner.page.getByRole("button", { name: "Keep my account" })).toHaveCount(0);
+  await student.page.goto("/notifications");
   await expect(student.page.getByText(/will be deleted on/)).toHaveCount(0);
 });
 
