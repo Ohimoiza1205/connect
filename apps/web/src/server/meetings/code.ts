@@ -17,6 +17,21 @@ export function isMeetingCode(value: string): boolean {
   return PATTERN.test(value);
 }
 
+/** Phones put a full stop after two spaces, and people write codes down in many ways. */
+const lettersOf = (value: string) => value.replace(/[\s\-\u2010-\u2015_.,;:'"]/g, "");
+
+/** Why something typed as a code is none, in a way that helps to find the mistake. */
+export function joinProblem(input: string): string {
+  const letters = lettersOf(input.trim().toLowerCase());
+  if (!letters) return "Type the code, or paste the link.";
+  if (/^[a-z]+$/.test(letters) && letters.length >= 5 && letters.length <= 15) {
+    if (letters.length !== 10)
+      return `This has ${letters.length} letters. A meeting code has 10, like abc-defg-hij.`;
+    if (letters.includes("l")) return "A meeting code never has the letter L. Is it an I?";
+  }
+  return "That does not look like a link or a code. A meeting code looks like abc-defg-hij.";
+}
+
 /**
  * Turn what a person pasted (a full link, a link without https, or a code with or without
  * dashes and spaces) into a meeting code, or null when it is not one.
@@ -25,7 +40,7 @@ export function parseJoinInput(input: string): string | null {
   let value = input.trim().toLowerCase();
   const match = value.match(/\/m\/([a-z-]+)/);
   if (match?.[1]) value = match[1];
-  const letters = value.replace(/[\s-]/g, "");
+  const letters = lettersOf(value);
   if (!/^[a-z]{10}$/.test(letters)) return null;
   const code = `${letters.slice(0, 3)}-${letters.slice(3, 7)}-${letters.slice(7)}`;
   return isMeetingCode(code) ? code : null;

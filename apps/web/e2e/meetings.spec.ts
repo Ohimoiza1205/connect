@@ -282,7 +282,7 @@ test("join box accepts links and codes and explains bad input", async ({ browser
   const host = await person(browser, "joinbox", "Jo Box");
   await host.page.getByLabel("Meeting or class code, or link").fill("not a code");
   await host.page.getByRole("button", { name: "Join", exact: true }).click();
-  await expect(host.page.getByText(/does not look like a link or code/)).toBeVisible();
+  await expect(host.page.getByText(/This has 8 letters/)).toBeVisible();
   await host.page
     .getByLabel("Meeting or class code, or link")
     .fill("https://connect.app/m/ABC-DEFG-HIJ");
@@ -371,6 +371,8 @@ test("someone who cannot come says so, from the email or signed in, and the host
   const link = /Can't come\? Tell Hope Host: (\S+)/.exec(mail.text)![1]!;
   await tom.goto(link);
   await expect(tom.getByRole("heading", { name: "Book club" })).toBeVisible();
+  const axe = await new AxeBuilder({ page: tom }).withTags(WCAG_TAGS).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
   await p.goto(url);
   await expect(p.getByText(/^Can't come/)).toHaveCount(0);
   await tom.getByLabel("Which date?").selectOption({ label: label(7) });

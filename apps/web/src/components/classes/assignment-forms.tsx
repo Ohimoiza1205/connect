@@ -82,7 +82,9 @@ export function AssignmentFields({
             />
           </Field>
         </div>
-        <p className="text-sm text-text-2">Times are in your time zone ({timeZone}).</p>
+        <p className="text-sm text-text-2">
+          This is {timeZone.split("/").at(-1)!.replaceAll("_", " ")} time.
+        </p>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"

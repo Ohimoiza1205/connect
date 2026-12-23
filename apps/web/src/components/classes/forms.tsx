@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
 import { useUnsent } from "@/lib/unsent";
 import { Button } from "@/components/ui/button";
+import { KeepForm } from "@/lib/keep-form";
 import { ActionForm, type FormResult } from "./action-form";
 
 type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
@@ -13,6 +14,7 @@ const area =
 export function CreateClassForm({ action }: { action: Action }) {
   return (
     <ActionForm action={action} className="max-w-xl space-y-5">
+      <KeepForm id="class" />
       <Field label="Class name" htmlFor="name">
         <TextInput id="name" name="name" required maxLength={100} placeholder="Biology 101" />
       </Field>

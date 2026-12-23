@@ -4,10 +4,10 @@ import { joinFromWebsite, type WebsiteJoinState } from "@/server/actions/join";
 import { cn } from "@/lib/cn";
 
 /** "Enter a code or link" box from the website hero. Works without JavaScript too. */
-export function JoinForm({ className }: { className?: string }) {
+export function JoinForm({ className, typed }: { className?: string; typed?: string }) {
   const [state, action, pending] = useActionState<WebsiteJoinState, FormData>(joinFromWebsite, {});
   const id = useId();
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(state.typed ?? typed ?? "");
   return (
     <form action={action} className={cn("w-full", className)}>
       <label htmlFor={id} className="mb-2 block text-[0.9375rem] text-text-2">

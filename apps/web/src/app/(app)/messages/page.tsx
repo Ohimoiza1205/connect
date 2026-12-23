@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { OpenNewest } from "@/components/messages/list";
 import { NewConversation } from "@/components/messages/forms";
 import { startConversationAction } from "@/server/actions/messages";
-import { classmates, listConversations } from "@/server/messages/service";
+import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
+import { listConversations } from "@/server/messages/service";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Messages" };
@@ -36,7 +37,7 @@ export default async function MessagesPage({
           </h1>
           <NewConversation
             action={startConversationAction}
-            people={await classmates(user.id)}
+            people={await peopleFor(user, PEOPLE_TO_PICK)}
             adult={!user.isMinor}
           />
         </section>

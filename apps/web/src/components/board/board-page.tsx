@@ -267,7 +267,7 @@ export function BoardPage(props: BoardPageProps) {
           outside the call.
         </p>
       ) : null}
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
           <Whiteboard
             ticketEndpoint={`/api/boards/${props.boardId}/ticket`}
@@ -362,7 +362,7 @@ function PanelFrame({
 }
 
 const LINK_TEXT = {
-  none: "Off. Only you can open this board.",
+  none: "Off. The link opens nothing.",
   view: "Anyone signed in to Connect with the link can view.",
   edit: "Anyone signed in to Connect with the link can draw.",
 } as const;

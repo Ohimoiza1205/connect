@@ -1,6 +1,6 @@
 "use client";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { reportError } from "@/lib/report-problem";
 
 /** A server error's code, which staff can find in the logs. Null for errors in the browser. */
@@ -22,6 +22,21 @@ export function wasUpdated(error: unknown): boolean {
   );
 }
 
+const watchLine = (tell: () => void) => {
+  window.addEventListener("online", tell);
+  window.addEventListener("offline", tell);
+  return () => {
+    window.removeEventListener("online", tell);
+    window.removeEventListener("offline", tell);
+  };
+};
+const useOnline = () =>
+  useSyncExternalStore(
+    watchLine,
+    () => navigator.onLine,
+    () => true,
+  );
+
 /** What people see when a page fails: what happened, what to try, and a code to quote. */
 export function ErrorMessage({
   error,
@@ -37,16 +52,30 @@ export function ErrorMessage({
   home?: { href: string; label: string };
 }) {
   const code = errorCode(error);
-  const updated = wasUpdated(error);
+  const online = useOnline();
+  const updated = online && wasUpdated(error);
+  // The internet was gone when it failed, and is back: what they wanted is done by itself.
+  const wasOffline = useRef(!online);
+  useEffect(() => {
+    if (!online) wasOffline.current = true;
+    else if (wasOffline.current) {
+      wasOffline.current = false;
+      retry();
+    }
+  }, [online, retry]);
   // React hands errors in a page to this screen only, so the page's own listener never sees them.
   useEffect(() => reportError(error), [error]);
   return (
     <div role="alert" className="max-w-md">
-      <h1 className="text-xl font-semibold">{updated ? "Connect was just updated" : title}</h1>
+      <h1 className="text-xl font-semibold">
+        {!online ? "You have no internet right now" : updated ? "Connect was just updated" : title}
+      </h1>
       <p className="mt-2 text-text-2">
-        {updated
-          ? "This page was open since before the update. Load it again to go on. What you pressed last was not done."
-          : text}
+        {!online
+          ? "Nothing that you saved is lost. This page goes on by itself as soon as the internet is back."
+          : updated
+            ? "This page was open since before the update. Load it again to go on. What you pressed last was not done."
+            : text}
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
         <button

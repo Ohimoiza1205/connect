@@ -146,7 +146,7 @@ test("owner draws, shares a link, a second person draws live, and access can be 
 
   // Turning the link off stops the guest.
   await owner.page.getByLabel("Link sharing").selectOption("none");
-  await expect(owner.page.getByText("Off. Only you can open this board.")).toBeVisible();
+  await expect(owner.page.getByText("Off. The link opens nothing.")).toBeVisible();
   await guest.page.reload();
   await expect(guest.page.getByRole("heading", { name: "Board not found" })).toBeVisible();
 

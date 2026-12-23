@@ -11,7 +11,7 @@ import { endMeeting } from "@/server/calls/attendees";
 import { occupied } from "@/server/calls/session";
 import { db } from "@/server/db";
 import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
-import { parseJoinInput } from "@/server/meetings/code";
+import { joinProblem, parseJoinInput } from "@/server/meetings/code";
 import { plainStart } from "@/server/meetings/series";
 import { RECURRENCES, firstDayOf, isTimeZone, zonedToUtc } from "@/server/meetings/time";
 import {
@@ -34,7 +34,7 @@ import { contactDecision, isBlocked } from "@/server/messages/service";
 import { requireActiveUser } from "@/server/session";
 import { closeTip } from "@/server/close-tip";
 
-export type MeetingFormState = { error?: string; field?: string };
+export type MeetingFormState = { error?: string; field?: string; typed?: string };
 
 /** New meeting: start one now and go straight to it (F3, two clicks). */
 export async function startInstantMeeting() {
@@ -63,10 +63,7 @@ export async function joinByCode(
   const classCode = code ? null : parseClassInput(typed);
   if (classCode) redirect(`/classes/join/${classCode}`);
   if (!code) {
-    return {
-      error:
-        "That does not look like a link or code. A meeting code looks like abc-defg-hij, a class code like k7mq2zp.",
-    };
+    return { error: joinProblem(typed), typed: typed.slice(0, 500) };
   }
   redirect(`/m/${code}`);
 }
