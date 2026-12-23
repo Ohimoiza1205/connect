@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { AppIcon } from "@/components/app/icons";
+import { OtherWords, SignedOut } from "@/components/classes/draft-notes";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { dayWord } from "@/lib/relative-time";
 import { dueIn, todoFrom } from "@/lib/todo-line";
 import { saveText } from "@/lib/autosave";
-import { useAutosave } from "@/lib/use-autosave";
+import { useDraft } from "@/lib/use-draft";
 import type { NotebookData, NotebookDay, NotebookTodo } from "@/server/meetings/notebook";
 
 const field =
@@ -104,7 +105,8 @@ export function CallNotebook({
             url={url}
             day={data.day}
             plan={today?.plan ?? ""}
-            edit={data.isMod}
+            edit={data.isMod && data.mayWrite}
+            me={data.me}
             onSaved={() => {
               void send("GET");
               onChanged();
@@ -145,12 +147,17 @@ export function CallNotebook({
 export function PageNotebook({ code, initial }: { code: string; initial: NotebookData }) {
   const { data: now, error, send, url } = useNotebook(code, initial);
   const data = now ?? initial;
+  // The Back button shows this page as it was when it was left.
+  const latest = useRef(send);
+  useEffect(() => {
+    void latest.current("GET");
+  }, []);
   const planned = data.days.find((d) => d.day === data.planDay);
   const open = stillOpen(data);
   const written = data.days.filter(
     (d) => d.notes.length || d.todos.length || (d.plan && d.day !== data.planDay),
   );
-  const planVisible = data.isMod || Boolean(planned?.plan);
+  const planVisible = (data.isMod && data.mayWrite) || Boolean(planned?.plan);
   if (!planVisible && !written.length && !data.mayWrite) return null;
   return (
     <>
@@ -160,7 +167,8 @@ export function PageNotebook({ code, initial }: { code: string; initial: Noteboo
           url={url}
           day={data.planDay}
           plan={planned?.plan ?? ""}
-          edit={data.isMod}
+          edit={data.isMod && data.mayWrite}
+          me={data.me}
           page
           onSaved={() => void send("GET")}
         />
@@ -239,6 +247,7 @@ function Plan({
   day,
   plan,
   edit,
+  me,
   page = false,
   onSaved,
 }: {
@@ -246,16 +255,13 @@ function Plan({
   day: string;
   plan: string;
   edit: boolean;
+  me: string;
   page?: boolean;
   onSaved: () => void;
 }) {
   const id = useId();
-  const [text, setText] = useState(plan);
   const [writing, setWriting] = useState(false);
-  const save = useAutosave(url);
   const Title = page ? "h2" : "h3";
-  // Someone else's words arrive while I am only reading.
-  const shown = writing ? text : edit && save.state !== "idle" ? text : plan;
   return (
     <section aria-labelledby={`${id}-h`}>
       <div className="mb-2 flex items-baseline justify-between gap-3">
@@ -267,51 +273,95 @@ function Plan({
         >
           {page ? `Plan for ${say(day)}` : "Plan"}
         </Title>
-        {edit && !writing && shown ? (
+        {edit && !writing && plan ? (
           <button
             type="button"
-            onClick={() => {
-              setText(shown);
-              setWriting(true);
-            }}
+            onClick={() => setWriting(true)}
             className="rounded-sm px-1 text-sm font-medium text-accent hover:underline"
           >
             Change
           </button>
         ) : null}
       </div>
-      {edit && (writing || !shown) ? (
-        <>
-          <textarea
-            aria-labelledby={`${id}-h`}
-            value={writing ? text : ""}
-            onFocus={() => setWriting(true)}
-            autoFocus={writing}
-            onChange={(e) => {
-              setText(e.target.value);
-              save.change({ plan: e.target.value, day });
-            }}
-            onBlur={() => {
-              void save.flush().then(onSaved);
-              setWriting(false);
-            }}
-            rows={page ? 4 : 3}
-            maxLength={2000}
-            placeholder={"What do you want to get through?\nOne point on each line."}
-            className={cn(field, "field-sizing-content block min-h-24 py-2.5")}
-          />
-          <p role="status" className="mt-1 text-sm text-text-2">
-            {save.state === "saved" && page
-              ? "Saved. The people you invited can see it."
-              : save.state === "refused"
-                ? "Not saved. Open this page again and try once more."
-                : saveText(save.state)}
-          </p>
-        </>
+      {edit && (writing || !plan) ? (
+        <PlanBox
+          labelledBy={`${id}-h`}
+          url={url}
+          day={day}
+          plan={plan}
+          me={me}
+          page={page}
+          focus={writing}
+          onDone={() => {
+            setWriting(false);
+            onSaved();
+          }}
+        />
       ) : (
-        <PlanLines plan={shown} />
+        <PlanLines plan={plan} />
       )}
     </section>
+  );
+}
+
+/** The plan while it is being written. It reads the newest version first and never saves over one. */
+function PlanBox({
+  labelledBy,
+  url,
+  day,
+  plan,
+  me,
+  page,
+  focus,
+  onDone,
+}: {
+  labelledBy: string;
+  url: string;
+  day: string;
+  plan: string;
+  me: string;
+  page: boolean;
+  focus: boolean;
+  onDone: () => void;
+}) {
+  const { value, state, other, draft } = useDraft<{ plan: string; day: string }>({
+    url,
+    readUrl: `${url}?plan=${day}`,
+    owner: me,
+    initial: { plan, day },
+  });
+  return (
+    <div
+      onBlur={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget)) return;
+        void draft.flush().then(() => {
+          if (draft.safe) onDone();
+        });
+      }}
+      className="space-y-2"
+    >
+      {other ? <OtherWords words={other.plan} onChoose={(which) => draft.choose(which)} /> : null}
+      <textarea
+        aria-labelledby={labelledBy}
+        value={value.plan}
+        autoFocus={focus}
+        onChange={(e) => draft.set({ plan: e.target.value, day })}
+        rows={page ? 4 : 3}
+        maxLength={2000}
+        placeholder={"What do you want to get through?\nOne point on each line."}
+        className={cn(field, "field-sizing-content block min-h-24 py-2.5")}
+      />
+      {state === "signed_out" ? <SignedOut /> : null}
+      <p role="status" className="text-sm text-text-2 empty:hidden">
+        {state === "saved" && page
+          ? "Saved. The people you invited can see it."
+          : state === "refused"
+            ? "Not saved. Open this page again and try once more."
+            : state === "signed_out"
+              ? ""
+              : saveText(state)}
+      </p>
+    </div>
   );
 }
 
@@ -446,14 +496,16 @@ function Composer({ data, send }: { data: NotebookData; send: Send }) {
   // The day leaves the sentence only when the to-do keeps the day that was said.
   const text = heard ? heard.text : tail.dueOn && due === null ? capital(tail.text) : line.trim();
 
+  const tooLong = mode === "todo" && text.length > 200;
+
   async function add() {
-    if (!line.trim() || busy) return;
+    if (!line.trim() || busy || tooLong) return;
     setBusy(true);
     const ok = await send(
       "POST",
       mode === "note"
         ? { kind: "note", text: line.trim() }
-        : { kind: "todo", text: text.slice(0, 200), ownerId, dueOn: dueOn || null },
+        : { kind: "todo", text, ownerId, dueOn: dueOn || null },
     );
     setBusy(false);
     if (!ok) return;
@@ -522,6 +574,9 @@ function Composer({ data, send }: { data: NotebookData; send: Send }) {
           </label>
         </div>
       ) : null}
+      <p role="status" className="text-sm text-text-2 empty:hidden">
+        {tooLong ? "A to-do has room for 200 letters. Make it shorter, or add it as a note." : ""}
+      </p>
       <div className="flex items-center justify-between gap-3">
         <div role="group" aria-label="What this is" className="flex gap-1">
           {(["note", "todo"] as const).map((k) => (
@@ -540,7 +595,7 @@ function Composer({ data, send }: { data: NotebookData; send: Send }) {
             </button>
           ))}
         </div>
-        <Button type="submit" disabled={busy || !line.trim()} className="h-11">
+        <Button type="submit" disabled={busy || tooLong || !line.trim()} className="h-11">
           Add
         </Button>
       </div>

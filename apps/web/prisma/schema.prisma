@@ -64,6 +64,7 @@ model User {
   callsMade         DirectCall[]          @relation("caller")
   callsReceived     DirectCall[]          @relation("callee")
   meetingNotes      MeetingNote[]
+  meetingVisits     MeetingVisit[]
   meetingTodos      MeetingTodo[]         @relation("todoOwner")
   todosGiven        MeetingTodo[]         @relation("todoGiver")
 
@@ -357,6 +358,7 @@ model Meeting {
   attendees  MeetingAttendee[]
   recordings MeetingRecording[]
   days       MeetingDay[]
+  visits     MeetingVisit[]
   board      Board?
   /// Set for a class's standing meeting (Phase 11).
   classroom  Classroom?
@@ -401,6 +403,21 @@ model MeetingDay {
   @@unique([meetingId, day])
   @@index([day])
   @@map("meeting_day")
+}
+
+/// Someone with an account was in a meeting on this day. It decides which notes they may read; no
+/// times and no length are kept.
+model MeetingVisit {
+  meetingId String
+  meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day       String
+
+  @@id([meetingId, userId, day])
+  @@index([userId])
+  @@index([day])
+  @@map("meeting_visit")
 }
 
 /// One written line. Never edited: the author or a host can delete it.

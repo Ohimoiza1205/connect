@@ -2,8 +2,8 @@ import { headers } from "next/headers";
 import {
   addWorkItem,
   assignmentInClass,
+  autosaveWorkText,
   editable,
-  saveWorkText,
   submissionFor,
 } from "@/server/assignments/service";
 import { audit } from "@/server/audit";
@@ -14,6 +14,7 @@ import { readJson } from "@/server/body";
 import { db } from "@/server/db";
 import { consume } from "@/server/rate";
 import { getActiveSession } from "@/server/session";
+import { stampOf } from "@/server/stamp";
 
 /** 20,000 characters, each at most a few bytes. */
 const MAX_TEXT_BYTES = 100_000;
@@ -53,20 +54,38 @@ export async function POST(req: Request, ctx: Ctx) {
   return json({ ok: true });
 }
 
-/** Saves a typed answer while the student is still writing it. */
-export async function PATCH(req: Request, ctx: Ctx) {
-  if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
+/** The assignment, for a student who may work on it. Signed out is its own answer: see lib/draft. */
+async function forStudent(ctx: Ctx) {
   const session = await getActiveSession();
-  if (!session) return json({ error: "forbidden" }, 403);
+  if (!session) return { error: json({ error: "signed_out" }, 401) };
   const { id, aid } = await ctx.params;
   const view = await classFor(id, session.user.id, "submit_work");
   const assignment = view ? await assignmentInClass(aid, id) : null;
-  if (!assignment) return json({ error: "not_found" }, 404);
-  const body = (await readJson(req, MAX_TEXT_BYTES)) as { text?: unknown } | null;
-  if (typeof body?.text !== "string") return json({ error: "bad_request" }, 400);
-  if (!(await consume(`autosave:${session.user.id}`, 600, 600))) {
-    return json({ error: "too_many" }, 429);
+  if (!assignment) return { error: json({ error: "not_found" }, 404) };
+  return { aid, userId: session.user.id };
+}
+
+/** My answer as it is stored now. */
+export async function GET(_req: Request, ctx: Ctx) {
+  const r = await forStudent(ctx);
+  if ("error" in r) return r.error;
+  const value = { text: (await submissionFor(r.aid, r.userId))?.text ?? "" };
+  return json({ value, stamp: stampOf(value) });
+}
+
+/** Saves a typed answer while the student is still writing it. */
+export async function PATCH(req: Request, ctx: Ctx) {
+  if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
+  const r = await forStudent(ctx);
+  if ("error" in r) return r.error;
+  const body = (await readJson(req, MAX_TEXT_BYTES)) as { text?: unknown; stamp?: unknown } | null;
+  if (typeof body?.text !== "string" || typeof body.stamp !== "string") {
+    return json({ error: "bad_request" }, 400);
   }
-  const ok = await saveWorkText(aid, session.user.id, clip(body.text, 20_000));
-  return ok ? json({ ok: true }) : json({ error: "turned_in" }, 409);
+  if (!(await consume(`autosave:${r.userId}`, 600, 600))) return json({ error: "too_many" }, 429);
+  const text = clip(body.text, 20_000) ?? "";
+  const done = await autosaveWorkText(r.aid, r.userId, text, body.stamp);
+  if (done === "ok") return json({ stamp: stampOf({ text }) });
+  if (done === "turned_in") return json({ error: "turned_in" }, 409);
+  return json({ error: "stale", value: done.value, stamp: stampOf(done.value) }, 409);
 }

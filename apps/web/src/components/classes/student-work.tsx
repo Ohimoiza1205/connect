@@ -5,7 +5,8 @@ import { Field, TextInput } from "@/components/auth/parts";
 import { AppIcon, type AppIconName } from "@/components/app/icons";
 import { Button } from "@/components/ui/button";
 import { saveText } from "@/lib/autosave";
-import { useAutosave } from "@/lib/use-autosave";
+import { useDraft } from "@/lib/use-draft";
+import { OtherWords, SignedOut, keepWords } from "./draft-notes";
 import { ActionForm, type FormResult } from "./action-form";
 
 type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
@@ -20,6 +21,7 @@ const area =
 export function AnswerForm({
   action,
   saveUrl,
+  owner,
   text,
   mayTurnIn,
   hasItems,
@@ -27,24 +29,21 @@ export function AnswerForm({
 }: {
   action: Action;
   saveUrl: string;
+  owner: string;
   text: string;
   mayTurnIn: boolean;
   hasItems: boolean;
   /** Ways to add work, between the answer and the button. They have forms of their own. */
   children: ReactNode;
 }) {
-  const [value, setValue] = useState(text);
-  const save = useAutosave(saveUrl);
+  const { value, state, other, draft } = useDraft({ url: saveUrl, owner, initial: { text } });
   return (
     <div className="space-y-5">
       <ActionForm
         id="answer"
         className="space-y-3"
         resetOnSuccess={false}
-        action={async (prev, data) => {
-          await save.settle();
-          return action(prev, data);
-        }}
+        action={keepWords(draft, action)}
       >
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between gap-3">
@@ -53,9 +52,9 @@ export function AnswerForm({
             </label>
             <span
               role="status"
-              className={`text-sm ${save.state === "failed" ? "text-danger" : "text-muted"}`}
+              className={`text-sm ${state === "failed" ? "text-danger" : "text-muted"}`}
             >
-              {saveText(save.state)}
+              {saveText(state)}
             </span>
           </div>
           <textarea
@@ -65,13 +64,14 @@ export function AnswerForm({
             maxLength={20000}
             placeholder="Write here, or add your work below"
             className={`${area} field-sizing-content max-h-[60vh] min-h-36`}
-            value={value}
-            onChange={(e) => {
-              setValue(e.target.value);
-              save.change({ text: e.target.value });
-            }}
+            value={value.text}
+            onChange={(e) => draft.set({ text: e.target.value })}
           />
-          {save.state === "refused" ? (
+          {other ? (
+            <OtherWords words={other.text} onChoose={(which) => draft.choose(which)} />
+          ) : null}
+          {state === "signed_out" ? <SignedOut /> : null}
+          {state === "refused" ? (
             <p role="alert" className="text-sm text-danger">
               This work is already turned in, perhaps in another window. Reload the page to see it.
             </p>
@@ -85,10 +85,10 @@ export function AnswerForm({
         name="intent"
         value="turn_in"
         size="lg"
-        disabled={!mayTurnIn}
+        disabled={!mayTurnIn || other !== null}
         className="w-full"
       >
-        {hasItems || value.trim() ? "Turn in" : "Mark as done"}
+        {hasItems || value.text.trim() ? "Turn in" : "Mark as done"}
       </Button>
     </div>
   );

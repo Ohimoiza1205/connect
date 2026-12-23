@@ -155,7 +155,8 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
   // "call maya" and "message maya" name what to do with the person.
   const verb = /^(call|ring|message|write to|text) (.+)$/i.exec(typed);
   const calling = verb ? /^(call|ring)$/i.test(verb[1]!) : false;
-  const q = verb ? verb[2]! : typed;
+  const person = verb?.[2];
+  const q = typed;
 
   useEffect(() => {
     if (q.length < 2 || q.length > 60) return;
@@ -165,7 +166,7 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
         const res = await fetch("/api/me/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ q }),
+          body: JSON.stringify({ q, person }),
           signal: stop.signal,
         });
         if (!res.ok) {
@@ -188,7 +189,7 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
       stop.abort();
       clearTimeout(timer);
     };
-  }, [q]);
+  }, [q, person]);
 
   const go = (href: string) => () => {
     close();
@@ -234,8 +235,8 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
       ? []
       : found.q === q
         ? found.hits
-        : found.hits.filter((h) => h.title.toLowerCase().includes(q.toLowerCase()));
-  for (const h of verb ? hits.filter((x) => x.kind === "person") : hits) {
+        : found.hits.filter((h) => h.title.toLowerCase().includes((person ?? q).toLowerCase()));
+  for (const h of hits) {
     rows.push({
       key: `${h.kind}-${h.id}`,
       group: GROUPS[h.kind],
@@ -263,8 +264,12 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
               },
     });
   }
-  const words = typed.toLowerCase().split(" ").filter(Boolean);
+  const words = typed
+    .toLowerCase()
+    .split(" ")
+    .filter((w) => w && !/^(a|an|the|my|to)$/.test(w));
   const matches = (hay: string) =>
+    (words.length > 0 || typed === "") &&
     words.every((w) =>
       hay
         .toLowerCase()

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -51,7 +51,7 @@ export function TodoRow({
         />
         <span className="sr-only">Done: {title}</span>
       </label>
-      <Link href={href} className="flex min-w-0 flex-1 items-center gap-4 py-2">
+      <Row href={href}>
         <span className="min-w-0 flex-1">
           <span className={cn("block truncate font-medium", done && "text-text-2 line-through")}>
             {title}
@@ -67,7 +67,19 @@ export function TodoRow({
             {late ? `Was due ${due}` : `By ${due}`}
           </span>
         ) : null}
-      </Link>
+      </Row>
     </div>
+  );
+}
+
+/** The meeting it came from, unless this person can no longer open it. */
+function Row({ href, children }: { href: string; children: ReactNode }) {
+  const className = "flex min-w-0 flex-1 items-center gap-4 py-2";
+  return href ? (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
   );
 }

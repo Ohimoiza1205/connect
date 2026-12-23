@@ -17,7 +17,8 @@ export type MeetingTimes = {
  */
 export function notesDay(m: MeetingTimes, now: Date): string {
   const zone = m.timeZone;
-  if (!m.startsAt) return utcToZoned(now, zone).date;
+  // A call without a set time that runs past midnight stays on the day it began.
+  if (!m.startsAt) return utcToZoned(new Date(now.getTime() - 4 * HOUR), zone).date;
   if (m.recurrence === "none") return utcToZoned(m.startsAt, zone).date;
   const around = occurrencesBetween(
     m.startsAt,
@@ -51,22 +52,27 @@ export function planDay(m: MeetingTimes, now: Date): string {
 }
 
 /**
- * The days someone may read, both ends included. The host reads all of them. People who were
- * invited or belong to the class read from the day that began, and someone who only came along
- * reads the days they were there, not what was written before or after.
+ * The days someone may read: all of them, every day from one on, or a list. The host reads all.
+ * People who were invited or belong to the class read from the day that began, and someone who
+ * only came along reads the days they were there, not what was written before or after.
  */
+export type Readable = { from: string } | { only: string[] };
+
 export function readableDays(
-  who: { isHost: boolean; memberSince: Date | null; cameFrom: Date | null; cameTo: Date | null },
+  who: { isHost: boolean; memberSince: Date | null; there: string[] },
   timeZone: string,
-): { from: string; to: string } | null {
-  const day = (d: Date) => utcToZoned(d, timeZone).date;
-  if (who.isHost) return { from: "0000-00-00", to: "9999-99-99" };
+): Readable | null {
+  if (who.isHost) return { from: "0000-00-00" };
   if (who.memberSince) {
-    const from = who.cameFrom && who.cameFrom < who.memberSince ? who.cameFrom : who.memberSince;
-    return { from: day(from), to: "9999-99-99" };
+    const since = utcToZoned(who.memberSince, timeZone).date;
+    // Someone invited because they came the first time keeps that first time.
+    return { from: [since, ...who.there].sort()[0]! };
   }
-  if (who.cameFrom && who.cameTo) return { from: day(who.cameFrom), to: day(who.cameTo) };
-  return null;
+  return who.there.length > 0 ? { only: who.there } : null;
+}
+
+export function mayReadDay(r: Readable, day: string): boolean {
+  return "from" in r ? day >= r.from : r.only.includes(day);
 }
 
 /** The end of a day in a time zone, for showing when a to-do is due. */

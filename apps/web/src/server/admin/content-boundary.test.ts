@@ -34,6 +34,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   MeetingRecording: "content",
   // What people write down in a meeting (D-047).
   MeetingDay: "content",
+  MeetingVisit: "content",
   MeetingNote: "content",
   MeetingTodo: "content",
   // Whiteboards (Phase 09): drawings, versions and who a board is shared with.

@@ -496,7 +496,7 @@ Architecture and product decision records. Newest decisions take precedence over
   2. Only hosts give to-dos to others, and only to people they could also message (same rule as COM-03, so an adult cannot reach a child they share no class with). The person can say no. To-dos show on Home.
   3. Notes are kept for 12 months, are in the data download, and are erased with their writer. Privacy policy draft 0.14 asks people to agree again.
   4. Student answers and grades save themselves. Teachers cannot see text, files or boards of work that was not turned in, on any page or address.
-  5. Search covers a person's own meetings, classes, work, whiteboards and people they already know, plus settings. Never messages or other people's emails, and queries are not kept. A line that names a time becomes a planned meeting, with rules that run in the browser.
+  5. Search covers a person's own meetings, classes, work, whiteboards and people they already know, their own conversations, and settings. Other people's email addresses are never searched or shown, and queries are not kept. A line that names a time becomes a planned meeting, with rules that run in the browser.
   6. AI summaries of meetings are not built: they cost money and would store speech.
 - **Dependencies:** none added.
 

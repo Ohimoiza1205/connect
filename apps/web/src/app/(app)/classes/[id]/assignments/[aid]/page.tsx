@@ -307,6 +307,7 @@ async function StudentView({
             <AnswerForm
               action={turnInAction.bind(null, classId, a.id)}
               saveUrl={`/api/classes/${classId}/assignments/${a.id}/work`}
+              owner={userId}
               text={s?.text ?? ""}
               mayTurnIn={canTurnIn}
               hasItems={items.length > 0}

@@ -142,6 +142,7 @@ export default async function StudentWorkPage({
               more={s?.state === "turned_in" && nextToGrade(rows, sid) !== null}
               action={gradeAction.bind(null, id, aid, sid)}
               saveUrl={`/api/classes/${id}/assignments/${aid}/students/${sid}/grade`}
+              owner={user.id}
               points={a.points}
               grade={s?.grade !== null && s?.grade !== undefined ? String(s.grade) : ""}
               feedback={s?.feedback ?? ""}

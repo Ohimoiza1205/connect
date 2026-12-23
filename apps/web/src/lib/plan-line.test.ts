@@ -28,6 +28,9 @@ describe("planFrom", () => {
     ["party 31 december at 23:00", "2026-12-31", "23:00"],
     ["planning monday", "2026-12-28", "09:00"],
     ["movie tonight", "2026-12-23", "19:00"],
+    ["party 12/25 noon", "2026-12-25", "12:00"],
+    ["party 25/12 at 5", "2026-12-25", "17:00"],
+    ["tutoring friday 11-1pm", "2026-12-25", "11:00"],
     ["review today", "2026-12-23", "10:00"],
   ])("%s", (line, date, time) => {
     expect(plan(line)).toMatchObject({ date, time });
@@ -43,8 +46,18 @@ describe("planFrom", () => {
     "13pm",
     "meet feb 30",
     "satellites",
+    "page 3/4",
+    "chapters 4 to 5",
   ])("%s is a search, not a plan", (line) => {
     expect(plan(line)).toBeNull();
+  });
+
+  test.each([
+    ["tutoring 4-5pm", "16:00", 60],
+    ["tutoring from 9:30 to 11 am tomorrow", "09:30", 90],
+    ["tutoring 4pm for 1.5 hours", "16:00", 90],
+  ])("%s knows how long", (line, time, durationMin) => {
+    expect(plan(line)).toMatchObject({ title: "Tutoring", time, durationMin });
   });
 
   test("only a day is less sure than a time", () => {

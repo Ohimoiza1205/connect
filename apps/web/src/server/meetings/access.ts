@@ -19,6 +19,7 @@ export async function meetingForViewer(id: string, viewer: { id: string; email: 
       },
       invites: { orderBy: { createdAt: "asc" } },
       attendees: { where: { userId: viewer.id }, select: { state: true } },
+      visits: { where: { userId: viewer.id }, select: { day: true }, take: 1 },
       board: { select: { id: true, editedAt: true } },
     },
   });
@@ -32,8 +33,7 @@ export async function meetingForViewer(id: string, viewer: { id: string; email: 
     return null;
   // Someone who was let into the call may look back at it. A class meeting belongs to the class:
   // people who left it see nothing of it.
-  const wasThere =
-    !m.classroom && m.attendees.some((a) => a.state === "admitted" || a.state === "ended");
+  const wasThere = !m.classroom && m.visits.length > 0;
   if (!isHost && !invited && !inClass && !wasThere) return null;
   return { meeting: m, isHost };
 }

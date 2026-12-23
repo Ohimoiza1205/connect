@@ -118,7 +118,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
         select: { id: true, title: true, editedAt: true, createdAt: true },
       }),
       prisma.classMember.count({ where: { userId: me.id } }),
-      openTodosFor(me.id),
+      openTodosFor(me),
     ]);
 
   // For under-18s, an invitation from outside their classes stays in the lists but is never
@@ -178,7 +178,7 @@ export async function homeFor(me: Me, now = new Date()): Promise<HomeData> {
         kind: "todo" as const,
         title: t.text,
         detail: t.day.meeting.title,
-        href: `/meetings/${t.day.meeting.id}`,
+        href: t.mayOpen ? `/meetings/${t.day.meeting.id}` : "",
         at: due?.toISOString() ?? null,
         todo: { id: t.id, late: due !== null && due < now },
       };

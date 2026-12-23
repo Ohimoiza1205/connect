@@ -2,6 +2,7 @@ import { z } from "zod";
 import { readJson } from "@/server/body";
 import { json, sameOrigin } from "@/server/calls/http";
 import { declineMyTodo, finishMyTodo } from "@/server/meetings/notebook";
+import { consume } from "@/server/rate";
 import { getActiveSession } from "@/server/session";
 
 const body = z.object({ id: z.uuid(), action: z.enum(["done", "undo", "decline"]) });
@@ -13,6 +14,8 @@ export async function PATCH(req: Request) {
   if (!session) return json({ error: "signed_out" }, 401);
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
+  if (!(await consume(`notebook:${session.user.id}`, 240, 600)))
+    return json({ error: "too_many" }, 429);
   const { id, action } = parsed.data;
   const ok =
     action === "decline"

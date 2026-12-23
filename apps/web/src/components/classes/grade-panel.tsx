@@ -1,8 +1,9 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { saveText } from "@/lib/autosave";
-import { useAutosave } from "@/lib/use-autosave";
+import { useDraft } from "@/lib/use-draft";
+import { OtherWords, SignedOut, keepWords } from "./draft-notes";
 import { ActionForm, type FormResult } from "./action-form";
 
 type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
@@ -15,6 +16,7 @@ type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
 export function GradePanel({
   action,
   saveUrl,
+  owner,
   points,
   grade,
   feedback,
@@ -23,6 +25,7 @@ export function GradePanel({
 }: {
   action: Action;
   saveUrl: string;
+  owner: string;
   /** Other students are waiting for a grade. */
   more: boolean;
   points: number | null;
@@ -30,24 +33,16 @@ export function GradePanel({
   feedback: string;
   studentName: string;
 }) {
-  const [value, setValue] = useState({ grade, feedback });
-  const save = useAutosave(saveUrl);
+  const { value, state, other, draft } = useDraft({
+    url: saveUrl,
+    owner,
+    initial: { grade, feedback },
+  });
   const notes = useRef<HTMLTextAreaElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
-  const change = (part: Partial<typeof value>) => {
-    const next = { ...value, ...part };
-    setValue(next);
-    save.change(next);
-  };
+  const change = (part: Partial<typeof value>) => draft.set({ ...value, ...part });
   return (
-    <ActionForm
-      className="space-y-4"
-      resetOnSuccess={false}
-      action={async (prev, data) => {
-        await save.settle();
-        return action(prev, data);
-      }}
-    >
+    <ActionForm className="space-y-4" resetOnSuccess={false} action={keepWords(draft, action)}>
       <div
         className="space-y-4"
         onKeyDown={(e) => {
@@ -69,7 +64,7 @@ export function GradePanel({
                 inputMode="decimal"
                 autoComplete="off"
                 value={value.grade}
-                aria-invalid={save.state === "refused" || undefined}
+                aria-invalid={state === "refused" || undefined}
                 onChange={(e) => change({ grade: e.target.value })}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
@@ -81,7 +76,7 @@ export function GradePanel({
               />
               <span className="text-lg text-text-2">out of {points}</span>
             </div>
-            {save.state === "refused" ? (
+            {state === "refused" ? (
               <p role="alert" className="mt-1.5 text-sm text-danger">
                 Enter a number from 0 to {points}, such as 8 or 8.5.
               </p>
@@ -107,6 +102,13 @@ export function GradePanel({
           />
         </div>
       </div>
+      {other ? (
+        <OtherWords
+          words={[other.grade && `Grade ${other.grade}.`, other.feedback].filter(Boolean).join(" ")}
+          onChoose={(which) => draft.choose(which)}
+        />
+      ) : null}
+      {state === "signed_out" ? <SignedOut /> : null}
       <div className="flex gap-2">
         {more ? (
           <Button
@@ -135,9 +137,9 @@ export function GradePanel({
         </Button>
       </div>
       <p role="status" className="min-h-5 text-sm text-muted">
-        {save.state === "saved"
+        {state === "saved"
           ? `Kept as a draft. ${studentName} sees it when you return it.`
-          : saveText(save.state)}
+          : saveText(state)}
       </p>
     </ActionForm>
   );

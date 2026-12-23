@@ -5,10 +5,12 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 ## 2026-12-20: Phase 00, company and product initialization
 
 **Summary**
+
 - No existing repository was present. Created the Phase 00 documentation set: `CLAUDE.md`, `README.md` and 15 documents in `docs/`.
 - No application code written, no dependencies installed, no services created, nothing deployed.
 
 **Key outcomes**
+
 - Product scope, system boundaries, requirements with IDs and priorities, acceptance rules.
 - Feature matrix mapping every feature to a phase.
 - Contextual product roles and separate staff roles with a strict no-content-access rule for Admin.
@@ -18,9 +20,11 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Roadmap with exit criteria for Phases 00 to 20.
 
 **Open items for owner**
+
 - See `DECISIONS.md` open decisions D-OPEN-01 to D-OPEN-13. Most important before Phase 01: name and trademark check (D-OPEN-01). Before Phase 03: repository hosting (D-OPEN-13).
 
 **Next**
+
 - Phase 01, branding and visual identity, after owner review.
 
 ## 2026-12-20: Phase 00 review, owner decisions
@@ -162,7 +166,6 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Calls: `src/server/direct-calls`, Call button, incoming call dialog in the app layout, caller status in the call.
 - Tests: `e2e/messages.spec.ts` (notification email and unsubscribe, forged link refused, calendar and feed reset, reminder from the jobs endpoint, messages with a file, outsider gets 404, ringing call declined, report and block) plus a phone accessibility check. Decision D-033. Privacy policy draft 0.10.
 
-
 ## 2026-12-21: Phase 14, advanced meeting controls
 
 - Data: meeting permission columns and breakout state, attendee `breakout` and `talkAllowed` (migration `meeting_controls`).
@@ -209,7 +212,6 @@ Chronological record of phase work. Newest entries at the bottom. Each entry: da
 - Fixes: class tabs no longer make phones scroll sideways; sign-in returns people to the page they asked for; the readiness check reuses results for 5 seconds.
 - Report in `docs/QUALITY_REPORT.md`. Decision D-039.
 
-
 ## 2026-12-21: Phase 19 prep, hosting plan and deploy setup (D-040)
 
 The owner chose to see a hosting plan before anything goes live.
@@ -239,7 +241,6 @@ The owner chose to see a hosting plan before anything goes live.
 - Drawn faces in the product pictures replaced with the real clips (`shots.tsx`, `auto-video.tsx`).
 - One pause switch for all moving pictures (`lib/site-motion.ts`); reduced motion starts everything still.
 - Tests: `e2e/landing.spec.ts` covers playing and pausing the call, pinning, reduced motion, the demos and the media files; the accessibility sweep passes.
-
 
 ## 2026-12-23: Separate sign-up screen (D-043)
 

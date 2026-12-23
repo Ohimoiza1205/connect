@@ -1,8 +1,9 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import type { Assignment, Submission } from "@/generated/prisma/client";
+import type { Assignment, Prisma, Submission } from "@/generated/prisma/client";
 import { closeBoardConnections } from "../boards/collab";
 import { db } from "../db";
+import { stampOf } from "../stamp";
 import { isLate, mayTurnIn, mayUnsubmit, type SubmissionState } from "./rules";
 
 /** An assignment in a class, or null when it is not in that class. */
@@ -159,24 +160,40 @@ export async function addWorkItem(
     boardId?: string;
   },
 ): Promise<boolean> {
-  const s = await ensureSubmission(assignmentId, studentId);
-  if (!editable(s)) return false;
-  const count = await db().submissionItem.count({ where: { submissionId: s.id } });
-  if (count >= 20) return false;
-  await db().submissionItem.create({ data: { id: randomUUID(), submissionId: s.id, ...item } });
-  return true;
+  await ensureSubmission(assignmentId, studentId);
+  return withDraft(assignmentId, studentId, async (tx, submissionId) => {
+    if ((await tx.submissionItem.count({ where: { submissionId } })) >= 20) return false;
+    await tx.submissionItem.create({ data: { id: randomUUID(), submissionId, ...item } });
+    return true;
+  });
+}
+
+/**
+ * Changes work while nothing else can: "Turn in" waits for this to finish, and once work is
+ * turned in there is nothing to change.
+ */
+function withDraft(
+  assignmentId: string,
+  studentId: string,
+  change: (tx: Prisma.TransactionClient, submissionId: string) => Promise<boolean>,
+): Promise<boolean> {
+  return db().$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "submission" WHERE "assignmentId" = ${assignmentId} AND "studentId" = ${studentId} FOR UPDATE`;
+    const s = await tx.submission.findUnique({
+      where: { assignmentId_studentId: { assignmentId, studentId } },
+    });
+    return s && editable(s) ? change(tx, s.id) : false;
+  });
 }
 
 export async function removeWorkItem(assignmentId: string, studentId: string, itemId: string) {
-  const prisma = db();
-  const s = await prisma.submission.findUnique({
-    where: { assignmentId_studentId: { assignmentId, studentId } },
+  await withDraft(assignmentId, studentId, async (tx, submissionId) => {
+    const item = await tx.submissionItem.findFirst({ where: { id: itemId, submissionId } });
+    if (!item) return false;
+    if (item.fileId) await tx.storedFile.delete({ where: { id: item.fileId } });
+    else await tx.submissionItem.delete({ where: { id: item.id } });
+    return true;
   });
-  if (!s || !editable(s)) return;
-  const item = await prisma.submissionItem.findFirst({ where: { id: itemId, submissionId: s.id } });
-  if (!item) return;
-  if (item.fileId) await prisma.storedFile.delete({ where: { id: item.fileId } });
-  else await prisma.submissionItem.delete({ where: { id: item.id } });
 }
 
 export async function saveWorkText(assignmentId: string, studentId: string, text: string | null) {
@@ -188,6 +205,27 @@ export async function saveWorkText(assignmentId: string, studentId: string, text
     data: { text },
   });
   return done.count === 1;
+}
+
+/** Autosave of an answer: only from what is stored, and only until it is turned in. */
+export async function autosaveWorkText(
+  assignmentId: string,
+  studentId: string,
+  text: string,
+  stamp: string,
+): Promise<"ok" | "turned_in" | { value: { text: string } }> {
+  const s = await ensureSubmission(assignmentId, studentId);
+  if (!editable(s)) return "turned_in";
+  const now = { text: s.text ?? "" };
+  if (stampOf(now) !== stamp) return { value: now };
+  const done = await db().submission.updateMany({
+    where: { id: s.id, state: "draft", text: s.text },
+    data: { text },
+  });
+  if (done.count === 1) return "ok";
+  // Something else was saved in the same moment: answer from what is there now.
+  const after = await submissionFor(assignmentId, studentId);
+  return editable(after) ? { value: { text: after?.text ?? "" } } : "turned_in";
 }
 
 export type TurnInResult = "ok" | "closed" | "empty" | "already";
@@ -267,6 +305,36 @@ export async function saveGrade(
         : {}),
     },
   });
+}
+
+export type GradeDraft = { grade: string; feedback: string };
+export const gradeDraft = (
+  s: { grade: number | null; feedback: string | null } | null | undefined,
+): GradeDraft => ({
+  grade: s?.grade === null || s?.grade === undefined ? "" : String(s.grade),
+  feedback: s?.feedback ?? "",
+});
+
+/**
+ * Autosave of a grade and feedback. A grade that is not a number yet keeps the stored one, so
+ * the feedback next to it is still saved.
+ */
+export async function autosaveGrade(
+  assignmentId: string,
+  studentId: string,
+  next: { grade: number | null | undefined; feedback: string },
+  stamp: string,
+): Promise<{ saved: boolean; value: GradeDraft }> {
+  const s = await ensureSubmission(assignmentId, studentId);
+  if (stampOf(gradeDraft(s)) !== stamp) return { saved: false, value: gradeDraft(s) };
+  const data = { grade: next.grade === undefined ? s.grade : next.grade, feedback: next.feedback };
+  const done = await db().submission.updateMany({
+    where: { id: s.id, grade: s.grade, feedback: s.feedback },
+    data,
+  });
+  if (done.count === 1) return { saved: true, value: gradeDraft(data) };
+  const after = await db().submission.findUnique({ where: { id: s.id } });
+  return { saved: false, value: gradeDraft(after) };
 }
 
 export async function addPrivateComment(
