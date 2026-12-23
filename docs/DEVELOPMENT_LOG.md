@@ -367,3 +367,9 @@ The owner chose to see a hosting plan before anything goes live.
 - `/check`: names the blocked or busy device, counts in, never starts on a hidden page, recovers from interrupted playback.
 - Security has a "Ready for a school? Not yet." section (`/security#schools`). Update it when an item is done.
 - No migration, no new dependency. Tests extended in `e2e/check.spec.ts` and `e2e/large-text.spec.ts`.
+
+## 2026-12-23: Website, round 18 (D-060)
+
+- `apps/web/src/components/early`: presses and typing before the scripts arrive are remembered and carried out once. In the root layout, so on every page.
+- Features: its first picture loads first. `AutoVideo` with `eager` now also asks for priority.
+- No migration, no new dependency. Test: `e2e/early-press.spec.ts`.

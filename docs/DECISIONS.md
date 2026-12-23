@@ -594,6 +594,17 @@ Architecture and product decision records. Newest decisions take precedence over
   - Usage compares 30 days with the 30 before, in numbers and never in percent.
 - **Rejected:** One-time backup codes for Admin: one more secret to lose, and the link made on the server already works without email and without the old phone (`docs/RUNBOOKS.md` section 11). Weekly active people: Connect does not record who comes back, and starting to would need a reason and a policy change. Counts of one person's classes, files or messages on their account page, and data files made by staff: both go beyond what the Privacy Policy says staff see.
 
+### D-060 A press before the page is ready counts
+
+- **Date:** 2026-12-23
+- **Status:** Accepted (autonomous website work)
+- **Context:** On a weak phone with a weak connection the words of a page are there after 3 seconds and its scripts after 6 to 10. A button pressed in between did nothing. "Create account" was worse: the browser sent the form itself, the page loaded again and the email address was gone.
+- **Decision:** A small script at the top of every page (`apps/web/src/components/early`) remembers the last press and what was typed until React listens, shows the button as busy, and carries it out once. Links and forms that work without scripts are left to the browser.
+  - Only the last press counts, only for 30 seconds, and only if the button is still there. Pressing twice out of impatience does it once.
+  - It runs with the page's nonce, so the content security policy is unchanged. Nothing is stored or sent.
+- **Rejected:** Buttons that look switched off until the page is ready: honest, but it makes everyone wait and hides the page's purpose. Making every form work without scripts: right for joining with a code, which already does, but sign-up needs steps on one page.
+- **Consequence:** A new form that is sent by hand needs nothing extra. Give a button that is not for sending `type="button"`, as before.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
+import { EarlyPress } from "@/components/early/early-press";
 import { cn } from "@/lib/cn";
 import {
   LETTERS_COOKIE,
@@ -48,7 +49,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={cn("h-full antialiased", themeClass(await theme()), lettersClass(letters))}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <EarlyPress />
+        {children}
+      </body>
     </html>
   );
 }

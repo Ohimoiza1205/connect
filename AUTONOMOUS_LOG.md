@@ -265,6 +265,18 @@ A tester who had not seen it built tried to break the newest pages, then walked 
 
 **Checked.** 38 tests for the camera check (every finding that could be reproduced has one), the 150% and 200% suite.
 
+### Round 18 (2026-12-23): an old phone on a weak connection
+
+Every page was measured as a slow phone sees it: 400 kbit/s, 400 ms delay, a processor six times slower.
+
+**Found.** The first words are there after 3 seconds and nothing moves afterwards, but buttons only answered after 6 to 10. In that gap a press did nothing, and "Create account" reloaded the page and emptied the email box. To Joseph that is a broken site.
+
+**Weighed.** The designer's view: grey buttons until ready. The critic's: that punishes everybody for a gap most people never see. The engineer's: remember the press. Chosen, with the security view's conditions: the page's own nonce, nothing stored, nothing sent, and only the last press, once, within 30 seconds (D-060). It covers the app and Admin too, because the same gap exists there.
+
+**Also.** The first picture on Features was loaded like one far down the page. Now it goes first: 7.5 seconds became 3.2.
+
+**Checked.** `e2e/early-press.spec.ts` holds the scripts back and signs up, types, presses twice, follows a link and sends a meeting code. Website suites 231 passed, app and Admin suites (accounts, Admin, accessibility, meetings, hardening, awkward, messages) 91 passed.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23

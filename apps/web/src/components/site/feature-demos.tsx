@@ -56,7 +56,7 @@ export function CaptionsDemo() {
   return (
     <figure ref={ref} className="demo">
       <div className="demo-stage aspect-[16/11] sm:aspect-video">
-        <AutoVideo clip={clips.teacher} />
+        <AutoVideo clip={clips.teacher} eager />
         {on ? (
           <p className="demo-caption" aria-hidden="true">
             <span className="block text-xs font-medium opacity-80">{clips.teacher.name}</span>

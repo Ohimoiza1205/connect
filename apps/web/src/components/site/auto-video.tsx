@@ -69,6 +69,7 @@ export function AutoVideo({
         width={640}
         height={360}
         loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : undefined}
         className="absolute inset-0 size-full object-cover"
       />
       {mounted ? (
