@@ -336,6 +336,8 @@ model Meeting {
   /// scrypt hash of an optional passcode (off by default, D-025).
   passcodeHash   String?
   locked         Boolean   @default(false)
+  /// Staff ended it in an emergency: nobody, the host included, can open it before this time.
+  closedUntil    DateTime?
   /// Participant permissions (HOST-05, Phase 14). Hosts and co-hosts are never limited.
   chatAllowed    Boolean   @default(true)
   unmuteAllowed  Boolean   @default(true)
@@ -921,10 +923,12 @@ model UserBlock {
 /// A report about a person (COM-05). The excerpt is what the reporter chose to send to staff.
 model UserReport {
   id         String    @id
-  reporterId String
-  reporter   User      @relation("reporter", fields: [reporterId], references: [id], onDelete: Cascade)
-  targetId   String
-  target     User      @relation("reported", fields: [targetId], references: [id], onDelete: Cascade)
+  /// Null once that account is erased. The report stays: deleting an account must not delete the
+  /// evidence against it, or the case someone else made.
+  reporterId String?
+  reporter   User?     @relation("reporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  targetId   String?
+  target     User?     @relation("reported", fields: [targetId], references: [id], onDelete: SetNull)
   /// "harassment", "spam", "inappropriate", "safety" or "other".
   reason     String
   details    String?
@@ -934,8 +938,13 @@ model UserReport {
   status     String    @default("open")
   createdAt  DateTime  @default(now())
   closedAt   DateTime?
+  /// "paused" or "no_action", what staff wrote about it, and who decided.
+  outcome    String?
+  note       String?
+  closedById String?
 
   @@index([status, createdAt])
+  @@index([targetId])
   @@map("user_report")
 }
 
@@ -1074,4 +1083,16 @@ model ErrorCount {
   @@unique([hour, route, kind, name])
   @@index([lastAt])
   @@map("error_count")
+}
+
+/// A switch the owner can pull when something is being abused (D-050): see src/server/brakes.ts.
+model Brake {
+  /// "signups" or "guests"
+  key       String   @id
+  on        Boolean  @default(false)
+  reason    String?
+  staffId   String?
+  changedAt DateTime @default(now())
+
+  @@map("brake")
 }

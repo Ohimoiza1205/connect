@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SignInFlow } from "@/components/auth/sign-in-flow";
 import { serverEnv } from "@/lib/env";
 import { safeNext } from "@/lib/safe-next";
+import { brakeOn } from "@/server/brakes";
 import { getSession } from "@/server/session";
 
 export const metadata: Metadata = { title: "Create your account" };
@@ -12,5 +13,20 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
   const next = safeNext(typeof params.next === "string" ? params.next : null);
   if (await getSession()) redirect(`/continue?next=${encodeURIComponent(next)}`);
   const env = serverEnv();
-  return <SignInFlow mode="sign-up" googleEnabled={Boolean(env.GOOGLE_CLIENT_ID)} next={next} />;
+  const paused = await brakeOn("signups");
+  return (
+    <>
+      {paused ? (
+        <p role="status" className="mb-6 rounded-md bg-warning-subtle px-4 py-3 text-sm">
+          New accounts are paused for now. If you already have an account, you can sign in below.
+        </p>
+      ) : null}
+      <SignInFlow
+        mode="sign-up"
+        googleEnabled={Boolean(env.GOOGLE_CLIENT_ID)}
+        next={next}
+        problem={typeof params.error === "string" ? params.error : undefined}
+      />
+    </>
+  );
 }

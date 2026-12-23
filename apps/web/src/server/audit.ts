@@ -28,12 +28,20 @@ export type AuditAction =
   | "staff_removed"
   | "staff_notifications_changed"
   | "admin_viewed_user"
+  | "admin_viewed_people"
+  | "admin_viewed_reports"
+  | "admin_viewed_live"
   | "admin_suspended_user"
   | "admin_reactivated_user"
   | "admin_signed_out_user"
   | "admin_marked_for_deletion"
   | "admin_cancelled_deletion"
+  // Written by earlier versions; kept so old entries still read well.
   | "admin_flag_changed"
+  | "admin_brake_on"
+  | "admin_brake_off"
+  | "admin_decided_reports"
+  | "admin_reopened_reports"
   | "admin_exported_audit"
   | "admin_access_denied"
   | "admin_ended_meeting"
@@ -71,36 +79,67 @@ export type AuditAction =
   | "account_erased"
   | "policies_accepted";
 
+type AuditOptions = {
+  actorKind?: "user" | "staff" | "system";
+  actorId?: string | null;
+  reason?: string | null;
+  targetId?: string | null;
+  headers?: Headers | null;
+  ip?: string | null;
+  meta?: Prisma.InputJsonValue;
+};
+
+/**
+ * Record something staff are about to do, and stop them when it cannot be written down: no staff
+ * action happens without an entry. Call it after the checks and before the change.
+ */
+export async function auditFirst(action: AuditAction, opts: AuditOptions): Promise<void> {
+  const ip = opts.ip ?? (opts.headers ? clientIp(opts.headers) : null);
+  await db().auditEvent.create({
+    data: {
+      action,
+      actorKind: opts.actorKind ?? "user",
+      actorId: opts.actorId ?? null,
+      reason: opts.reason ?? null,
+      targetId: opts.targetId ?? opts.actorId ?? null,
+      ipPrefix: truncateIp(ip),
+      userAgent: opts.headers?.get("user-agent")?.slice(0, 200) ?? null,
+      meta: opts.meta,
+    },
+  });
+}
+
+/** Pages that refresh themselves would fill the log, so one entry covers this long. */
+const VIEW_MINUTES = 15;
+
+/**
+ * Record that staff opened a page that shows people or what they reported. No entry, no page. What
+ * was searched for is not kept: it can hold someone's name or address.
+ */
+export async function auditView(
+  action: "admin_viewed_people" | "admin_viewed_reports" | "admin_viewed_live",
+  staffId: string,
+  headers: Headers,
+): Promise<void> {
+  const recent = await db().auditEvent.findFirst({
+    where: {
+      action,
+      actorId: staffId,
+      createdAt: { gte: new Date(Date.now() - VIEW_MINUTES * 60_000) },
+    },
+    select: { id: true },
+  });
+  if (recent) return;
+  await auditFirst(action, { actorKind: "staff", actorId: staffId, headers });
+}
+
 /**
  * Record a security event (SEC-40). Stores no codes, tokens, message content or full IPs (SEC-41).
  * Failures are logged, never thrown, so auditing cannot block sign-in.
  */
-export async function audit(
-  action: AuditAction,
-  opts: {
-    actorKind?: "user" | "staff" | "system";
-    actorId?: string | null;
-    reason?: string | null;
-    targetId?: string | null;
-    headers?: Headers | null;
-    ip?: string | null;
-    meta?: Prisma.InputJsonValue;
-  } = {},
-): Promise<void> {
+export async function audit(action: AuditAction, opts: AuditOptions = {}): Promise<void> {
   try {
-    const ip = opts.ip ?? (opts.headers ? clientIp(opts.headers) : null);
-    await db().auditEvent.create({
-      data: {
-        action,
-        actorKind: opts.actorKind ?? "user",
-        actorId: opts.actorId ?? null,
-        reason: opts.reason ?? null,
-        targetId: opts.targetId ?? opts.actorId ?? null,
-        ipPrefix: truncateIp(ip),
-        userAgent: opts.headers?.get("user-agent")?.slice(0, 200) ?? null,
-        meta: opts.meta,
-      },
-    });
+    await auditFirst(action, opts);
   } catch (error) {
     console.error("audit event could not be stored", action, error);
   }

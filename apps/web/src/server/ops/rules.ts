@@ -140,6 +140,39 @@ const backupLate = (s: Signals) =>
 const emailTrouble = (s: Signals) =>
   s.email.failing || s.email.behindMin >= ALERT_RULES.emailBehindMin;
 
+/**
+ * Alerts about something that is broken until it works again. Staff cannot mark these as handled:
+ * Admin would then say that all is well while it is not. They clear by themselves.
+ */
+export const clearsItself = (key: string) =>
+  key.startsWith("service_down:") ||
+  key === "email_failing" ||
+  key === "backup_late" ||
+  key === "restore_failed";
+
+/** A handled alert stays quiet while the same thing goes on, but not for longer than this. */
+const QUIET_HOURS = 6;
+/** Seen this recently (the job runs every 5 minutes) means that it never stopped. */
+const SAME_EPISODE_MIN = 12;
+
+/**
+ * Whether a matching alert is a repeat of one that staff already handled. The rules look back up to
+ * an hour, so the same event keeps matching after someone dealt with it.
+ */
+export function alreadyHandled(
+  last: { resolvedAt: Date | null; resolvedBy: string | null; lastAt: Date } | null,
+  key: string,
+  now: Date,
+): boolean {
+  if (!last?.resolvedAt || !last.resolvedBy || last.resolvedBy === "system") return false;
+  // One sign-in is one event: once handled it is never news again.
+  if (key.startsWith("staff_new_network:")) return true;
+  return (
+    now.getTime() - last.lastAt.getTime() < SAME_EPISODE_MIN * 60_000 &&
+    now.getTime() - last.resolvedAt.getTime() < QUIET_HOURS * 3_600_000
+  );
+}
+
 /** Open alerts that clear by themselves once the condition is gone. */
 export function autoResolvable(key: string, s: Signals): boolean {
   if (key.startsWith("service_down:")) {
@@ -148,5 +181,8 @@ export function autoResolvable(key: string, s: Signals): boolean {
   if (key === "email_failing") return !emailTrouble(s);
   if (key === "backup_late") return !backupLate(s);
   if (key === "restore_failed") return !s.restoreFailed;
+  if (key === "job_failures") return s.jobFailures1h < ALERT_RULES.jobFailuresPerHour;
+  if (key === "server_errors") return s.errors1h < ALERT_RULES.errorsPerHour;
+  // What may be an attack waits for a person, even after it stopped.
   return false;
 }

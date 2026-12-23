@@ -110,7 +110,8 @@ export async function notebookAccess(
   const since = m.classroom ? member?.createdAt : invite?.createdAt;
   const day = notesDay(m, now);
   const open = meetingIsOpen(m);
-  const there = m.classroom || !came ? [] : visits.map((v) => v.day);
+  // Knocking again does not take away what someone was already there for.
+  const there = m.classroom ? [] : visits.map((v) => v.day);
   // A long call can cross into the next day while someone is still in it.
   if (
     came?.state === "admitted" &&
@@ -136,14 +137,17 @@ export async function notebookAccess(
   };
 }
 
+/** The days of this meeting they may read, for a query. */
+const daysOf = (a: Access) => ({
+  meetingId: a.meeting.id,
+  day: "from" in a.readable ? { gte: a.readable.from } : { in: a.readable.only },
+});
+
 /** Everything this person may read, newest day first. */
 export async function readNotebook(a: Access): Promise<NotebookData> {
   const prisma = db();
   const days = await prisma.meetingDay.findMany({
-    where: {
-      meetingId: a.meeting.id,
-      day: "from" in a.readable ? { gte: a.readable.from } : { in: a.readable.only },
-    },
+    where: daysOf(a),
     orderBy: { day: "desc" },
     take: DAYS_SHOWN,
     include: {
@@ -343,7 +347,7 @@ export async function tickTodo(a: Access, id: string, done: boolean): Promise<Wr
   const { count } = await db().meetingTodo.updateMany({
     where: {
       id,
-      day: { meetingId: a.meeting.id },
+      day: daysOf(a),
       declinedAt: null,
       ...(a.isMod ? {} : { ownerId: a.me.id }),
     },
@@ -355,7 +359,8 @@ export async function tickTodo(a: Access, id: string, done: boolean): Promise<Wr
 /** Delete a note or a to-do: whoever wrote it, or a host. */
 export async function removeEntry(a: Access, kind: "note" | "todo", id: string): Promise<Written> {
   const prisma = db();
-  const day = { meetingId: a.meeting.id };
+  // Only what they can see: a co-host who came last week cannot clear last year.
+  const day = daysOf(a);
   const { count } =
     kind === "note"
       ? await prisma.meetingNote.deleteMany({

@@ -1,10 +1,12 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { accountsEnv } from "@/lib/env";
 import { audit } from "./audit";
+import { brakeOn } from "./brakes";
 import { db } from "./db";
 import { sendNow } from "./email/outbox";
 import { signInCodeEmail } from "./mail";
@@ -33,6 +35,8 @@ function createAuth() {
       : {};
 
   return betterAuth({
+    // A Google sign-in that fails before it knows where to go back to.
+    onAPIError: { errorURL: `${env.APP_URL}/sign-in` },
     appName: "Connect",
     baseURL: env.APP_URL,
     secret: env.BETTER_AUTH_SECRET,
@@ -82,9 +86,17 @@ function createAuth() {
       user: {
         create: {
           // Pictures are not used anywhere, so they are not kept (PRIV: collect less).
-          before: async (user) => ({
-            data: { ...user, name: cleanName(user.name ?? ""), image: null },
-          }),
+          before: async (user) => {
+            // Checked here, after the emailed code was right, so asking for a code never tells a
+            // stranger whether an address has an account.
+            if (await brakeOn("signups")) {
+              throw new APIError("FORBIDDEN", {
+                code: "SIGNUPS_PAUSED",
+                message: "New accounts are paused for now.",
+              });
+            }
+            return { data: { ...user, name: cleanName(user.name ?? ""), image: null } };
+          },
           after: async (user, ctx) => {
             await audit("account_created", { actorId: user.id, headers: ctx?.request?.headers });
           },

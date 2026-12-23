@@ -105,7 +105,11 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
         </>
       ) : route === "sign_in" ? (
         <>
-          <p className="text-text-2">This meeting is only for people with a Connect account.</p>
+          <p className="text-text-2">
+            {m.guestsPaused
+              ? "Joining without an account is paused on Connect for now. With an account you can join as usual."
+              : "This meeting is only for people with a Connect account."}
+          </p>
           <Link href={`/sign-in${backHere}`} className={`${buttonVariants()} mt-6 self-start`}>
             Sign in to join
           </Link>

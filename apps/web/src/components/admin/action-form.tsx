@@ -16,7 +16,7 @@ export function ActionForm({
 }: {
   action: (prev: AdminState, form: FormData) => Promise<AdminState>;
   submitLabel: string;
-  variant?: "primary" | "secondary" | "danger";
+  variant?: "primary" | "secondary" | "danger" | "ghost";
   children?: ReactNode;
   className?: string;
 }) {

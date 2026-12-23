@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import type { Assignment, Submission } from "@/generated/prisma/client";
+import type { Assignment, Prisma, Submission } from "@/generated/prisma/client";
 import { closeBoardConnections } from "../boards/collab";
 import { db } from "../db";
 import { stampOf } from "../stamp";
@@ -160,24 +160,40 @@ export async function addWorkItem(
     boardId?: string;
   },
 ): Promise<boolean> {
-  const s = await ensureSubmission(assignmentId, studentId);
-  if (!editable(s)) return false;
-  const count = await db().submissionItem.count({ where: { submissionId: s.id } });
-  if (count >= 20) return false;
-  await db().submissionItem.create({ data: { id: randomUUID(), submissionId: s.id, ...item } });
-  return true;
+  await ensureSubmission(assignmentId, studentId);
+  return withDraft(assignmentId, studentId, async (tx, submissionId) => {
+    if ((await tx.submissionItem.count({ where: { submissionId } })) >= 20) return false;
+    await tx.submissionItem.create({ data: { id: randomUUID(), submissionId, ...item } });
+    return true;
+  });
+}
+
+/**
+ * Changes work while nothing else can: "Turn in" waits for this to finish, and once work is
+ * turned in there is nothing to change.
+ */
+function withDraft(
+  assignmentId: string,
+  studentId: string,
+  change: (tx: Prisma.TransactionClient, submissionId: string) => Promise<boolean>,
+): Promise<boolean> {
+  return db().$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "submission" WHERE "assignmentId" = ${assignmentId} AND "studentId" = ${studentId} FOR UPDATE`;
+    const s = await tx.submission.findUnique({
+      where: { assignmentId_studentId: { assignmentId, studentId } },
+    });
+    return s && editable(s) ? change(tx, s.id) : false;
+  });
 }
 
 export async function removeWorkItem(assignmentId: string, studentId: string, itemId: string) {
-  const prisma = db();
-  const s = await prisma.submission.findUnique({
-    where: { assignmentId_studentId: { assignmentId, studentId } },
+  await withDraft(assignmentId, studentId, async (tx, submissionId) => {
+    const item = await tx.submissionItem.findFirst({ where: { id: itemId, submissionId } });
+    if (!item) return false;
+    if (item.fileId) await tx.storedFile.delete({ where: { id: item.fileId } });
+    else await tx.submissionItem.delete({ where: { id: item.id } });
+    return true;
   });
-  if (!s || !editable(s)) return;
-  const item = await prisma.submissionItem.findFirst({ where: { id: itemId, submissionId: s.id } });
-  if (!item) return;
-  if (item.fileId) await prisma.storedFile.delete({ where: { id: item.fileId } });
-  else await prisma.submissionItem.delete({ where: { id: item.id } });
 }
 
 export async function saveWorkText(assignmentId: string, studentId: string, text: string | null) {

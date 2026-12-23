@@ -41,7 +41,7 @@ export async function searchFor(
           { classroom: { members: member } },
           {
             classroom: { is: null },
-            attendees: { some: { userId: me.id, state: { in: ["admitted", "ended"] } } },
+            visits: { some: { userId: me.id } },
           },
         ],
       },

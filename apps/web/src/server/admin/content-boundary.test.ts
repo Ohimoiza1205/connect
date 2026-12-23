@@ -24,6 +24,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   StaffInvite: "metadata",
   FeatureFlag: "metadata",
   FeatureFlagChange: "metadata",
+  Brake: "metadata",
   // Meeting titles and invite lists are people's own content: Admin never reads them.
   Meeting: "content",
   MeetingInvite: "content",
@@ -87,6 +88,7 @@ const OPS_EXCEPTIONS: Record<string, string> = {
   "operations.ts: meeting.findMany": "live meeting list selects ids and flags only",
   // Emergency end loads the meeting to run the host's own "end".
   "operations.ts: meeting.findUnique": "emergency end",
+  "operations.ts: meeting.update": "emergency end sets when the link opens again",
   // Daily usage report: creation times only, counted per day.
   "reports.ts: meeting.findMany": "createdAt only",
   "reports.ts: board.findMany": "createdAt only",
@@ -160,6 +162,39 @@ describe("admin content boundary (ADM-AC-07)", () => {
       }
     }
     expect(used).toEqual([]);
+  });
+
+  it("operations code selects only the listed fields from content tables", () => {
+    // Every field name inside the select of each content read, so adding a title here fails.
+    const allowed: Record<string, string[]> = {
+      "operations.ts: meeting": ["id", "code", "kind", "hostId", "recordingSince", "host", "name"],
+      "reports.ts: meeting": ["createdAt"],
+      "reports.ts: board": ["createdAt"],
+      "reports.ts: classroom": ["createdAt"],
+    };
+    const seen: string[] = [];
+    for (const file of filesUnder(path.join(root, "server", "ops"))) {
+      const source = readFileSync(file, "utf8");
+      for (const m of source.matchAll(/\b(meeting|board|classroom)\s*\.findMany\(/g)) {
+        const key = `${path.basename(file)}: ${m[1]}`;
+        seen.push(key);
+        const from = source.indexOf("select:", m.index);
+        let depth = 0;
+        let end = source.indexOf("{", from);
+        do {
+          if (source[end] === "{") depth++;
+          if (source[end] === "}") depth--;
+          end++;
+        } while (depth > 0);
+        const fields = [...source.slice(from + 7, end).matchAll(/(\w+):/g)].map((f) => f[1]!);
+        expect(from, `${key} has no select`).toBeGreaterThan(m.index);
+        expect(
+          fields.filter((f) => f !== "select" && !allowed[key]?.includes(f)),
+          key,
+        ).toEqual([]);
+      }
+    }
+    expect(new Set(seen)).toEqual(new Set(Object.keys(allowed)));
   });
 
   it("never selects tokens, codes or secrets about people", () => {

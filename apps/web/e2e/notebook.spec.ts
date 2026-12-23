@@ -111,7 +111,7 @@ test("what is written in a call comes home: plan, notes and a to-do for someone 
   ).toBe(422);
   // The plan is the host's.
   const day = new Date().toISOString().slice(0, 10);
-  expect(await api(helper, "PATCH", code, { plan: "Mine now", day })).toBe(403);
+  expect(await api(helper, "PATCH", code, { plan: "Mine now", day, stamp: "x" })).toBe(403);
   expect(await api(stranger, "GET", code)).toBe(404);
   expect(await api(stranger, "POST", code, { kind: "note", text: "hello" })).toBe(404);
 
@@ -177,7 +177,7 @@ test("a guest has no notes, and a child cannot be given a to-do by an adult they
   await admit(host);
   await expect(guest.getByRole("toolbar", { name: "Call controls" })).toBeVisible();
   await expect(guest.getByRole("button", { name: /^Notes/ })).toHaveCount(0);
-  expect(await api(guest, "GET", code)).toBe(404);
+  expect(await api(guest, "GET", code)).toBe(401);
 
   await openNotes(host);
   await host.getByRole("textbox", { name: /Write a note/ }).fill("Tia will send a photo");

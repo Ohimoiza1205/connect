@@ -1,44 +1,79 @@
 import type { Metadata } from "next";
-import { PageTitle, Section, Stat } from "@/components/admin/ui";
+import { PageTitle, Section, Table } from "@/components/admin/ui";
 import { signupAnalytics } from "@/server/admin/queries";
 import { requireStaff } from "@/server/admin/staff-auth";
+import { classroomStats, usageStats } from "@/server/ops/operations";
+import { canStaff } from "@/server/policy/staff";
 
-export const metadata: Metadata = { title: "Sign-ups" };
+export const metadata: Metadata = { title: "Usage" };
 
 const pct = (part: number, whole: number) =>
   whole ? `${Math.round((part / whole) * 100)}%` : "No data";
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 export default async function SignupsPage() {
-  await requireStaff("view_analytics");
-  const a = await signupAnalytics();
+  const staff = await requireStaff("view_analytics");
+  const [a, usage, classes] = await Promise.all([
+    signupAnalytics(),
+    usageStats(),
+    classroomStats(),
+  ]);
   const max = Math.max(1, ...a.perDay.map((d) => d.count));
   const last30 = a.perDay.reduce((sum, d) => sum + d.count, 0);
   return (
     <>
-      <PageTitle title="Sign-ups">
-        New accounts per day for the last 30 days (UTC). Connect does not track where people came
-        from, so there is no referral data.
+      <PageTitle title="Usage">
+        How many people come, and what they do here. Counts only. Connect does not track where
+        people came from.
       </PageTitle>
-      <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-        <Stat label="New in 30 days" value={last30} />
-        <Stat
-          label="Email verified"
-          value={pct(a.verified, a.total)}
-          note={`${a.verified} of ${a.total}`}
-        />
-        <Stat
-          label="Finished sign-up"
-          value={pct(a.onboarded, a.total)}
-          note="Gave a name and birth month"
-        />
-        <Stat
-          label="Use Google"
-          value={pct(a.google, a.total)}
-          note={`${a.email} use an email code only`}
-        />
-      </div>
-      <Section title="Accounts created per day">
+      <Section title="From sign-up to first use">
+        <Table head={["Step", "People", "Of all accounts"]} label="From sign-up to first use">
+          {[
+            ["Made an account", a.total],
+            ["Finished sign-up", a.onboarded],
+            ["Hosted a meeting, joined a class or made a board", a.firstUse],
+          ].map(([step, n]) => (
+            <tr key={step}>
+              <td>{step}</td>
+              <td className="tabular-nums">{n}</td>
+              <td className="tabular-nums">{pct(Number(n), a.total)}</td>
+            </tr>
+          ))}
+        </Table>
+        <p className="mt-3 text-sm text-text-2">
+          {a.google} of {a.total} sign in with Google, the others with an emailed code.
+        </p>
+      </Section>
+      <Section title="What people made">
+        <Table head={["Kind", "Last 30 days"]} label="What people made">
+          <tr>
+            <td>Meetings</td>
+            <td className="tabular-nums">{usage.meetings}</td>
+          </tr>
+          <tr>
+            <td>Whiteboards</td>
+            <td className="tabular-nums">{usage.boards}</td>
+          </tr>
+          <tr>
+            <td>Messages</td>
+            <td className="tabular-nums">{usage.messages}</td>
+          </tr>
+          <tr>
+            <td>Recordings, kept on the host&apos;s computer</td>
+            <td className="tabular-nums">{usage.recordings}</td>
+          </tr>
+          <tr>
+            <td>Classes</td>
+            <td className="tabular-nums">{classes.newClasses}</td>
+          </tr>
+        </Table>
+        <p className="mt-3 text-sm text-text-2">
+          {classes.classes} classes are active and {classes.archived} archived. {classes.teachers}{" "}
+          teachers and {classes.students} students share {classes.assignments} assignments.{" "}
+          {classes.turnedIn} of {classes.submissions} started pieces of work were turned in.
+        </p>
+      </Section>
+      <Section title={`New accounts per day (${last30} in 30 days, UTC)`}>
         <ol className="space-y-1" aria-label="Accounts created per day, oldest first">
           {a.perDay.map((d) => (
             <li
@@ -57,12 +92,19 @@ export default async function SignupsPage() {
           ))}
         </ol>
       </Section>
-      <Section title="From sign-up to first use">
-        <p className="text-sm text-text-2">
-          Created an account: {a.total}. Finished sign-up: {a.onboarded}. Used Connect (hosted a
-          meeting, joined a class or made a board): {a.firstUse}.
-        </p>
-      </Section>
+      {canStaff(staff.role, "export_reports").allowed ? (
+        <Section title="Take the numbers with you">
+          <p className="mb-3 max-w-prose text-sm text-text-2">
+            Daily counts for the last 90 days, without names or emails. Downloads are logged.
+          </p>
+          <a
+            href="/admin/operations/usage-report"
+            className="inline-flex h-10 items-center rounded-md border border-border-strong px-4 text-sm font-medium hover:bg-surface"
+          >
+            Download as CSV
+          </a>
+        </Section>
+      ) : null}
     </>
   );
 }

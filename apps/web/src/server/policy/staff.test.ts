@@ -16,14 +16,14 @@ describe("staff permissions", () => {
   it("support agents see profiles but cannot suspend or change flags", () => {
     expect(allowed("support", "view_user_detail")).toBe(true);
     expect(allowed("support", "suspend_account")).toBe(false);
-    expect(allowed("support", "manage_flags")).toBe(false);
+    expect(allowed("support", "pull_brakes")).toBe(false);
     expect(allowed("support", "view_analytics")).toBe(false);
   });
 
   it("trust and safety can suspend but not delete or change flags", () => {
     expect(allowed("trust_safety", "suspend_account")).toBe(true);
     expect(allowed("trust_safety", "mark_for_deletion")).toBe(false);
-    expect(allowed("trust_safety", "manage_flags")).toBe(false);
+    expect(allowed("trust_safety", "pull_brakes")).toBe(false);
   });
 
   it("operations engineers never open the user directory", () => {
@@ -36,7 +36,7 @@ describe("staff permissions", () => {
       "suspend_account",
       "force_sign_out",
       "mark_for_deletion",
-      "manage_flags",
+      "pull_brakes",
       "manage_staff",
     ] as const)
       expect(allowed("auditor", action)).toBe(false);

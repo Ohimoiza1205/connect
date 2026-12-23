@@ -124,6 +124,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
   if ("error" in r) return r.error;
   const parsed = remove.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
+  if (await tooMany(r.access.me.id)) return json({ error: "too_many" }, 429);
   const done = await removeEntry(r.access, parsed.data.kind, parsed.data.id);
   return done === "ok"
     ? answer(r.access.meeting.code, r.access.me)

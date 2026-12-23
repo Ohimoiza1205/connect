@@ -155,4 +155,44 @@ Work done without the owner present, one section per track. Each entry says what
 | A test restore that could not start told nobody | It is recorded as failed, and a missing one is noticed |
 | A stopped copy stayed on the disk for good, and the restore steps would send old email again | Removed at the next run; the runbook says what to do |
 
-**Next.** Round 3: a new Admin.
+### Round 3: an Admin that says what needs you
+
+**What we found first.** The old first page was eight totals. An owner opening it on a phone at night learned how many accounts exist, not whether anything was wrong. Acting on a report meant opening another page and losing sight of the report. "Close" recorded nothing: not what was decided, or why. Erasing an account also erased every report about it. Nothing in the product used the feature flags page. Tables scrolled sideways on a phone, and about 20 audit events showed as codes.
+
+**Research**
+
+- [Moderators' work on Reddit](https://arxiv.org/html/2509.07314v2): 84 percent leave the queue to find context, and items that vanish after the first action break cases that need two. So evidence, history and actions are in one place, and a decided case stays where it was.
+- [What a dashboard should show](https://dev.to/miran969/the-dashboard-should-show-what-needs-attention-not-everything-545p): open items first, ordered by urgency, and not everything in red.
+- [Google's monitoring chapter](https://sre.google/sre-book/monitoring-distributed-systems/): every alert should ask for an action. Each of ours now says which.
+
+**Debate**
+
+| Question | For and against | Decision |
+| --- | --- | --- |
+| Tiles and charts on the first page | Designer: what every generated dashboard looks like. Skeptic: no number there changes what the owner does next | One sentence, then a list of things to do. Totals moved to Usage |
+| A status light for each service | Skeptic: green when nobody checked is a lie | A line for the last 24 hours, with dots where nothing was checked |
+| Keep feature flags | Architect: built and tested. Skeptic: nothing reads them, so every switch on that page is a dead button | Page removed, code and tables kept |
+| Let staff turn anything off | Security: each switch is a way to break the product | Two: new accounts, and guests in meetings. Both need a reason |
+| Ask for the authenticator code to pause something | Security: it is needed in a hurry and is easily undone | No, reason only |
+| "Mark as handled" for a service that is down | Skeptic: then Admin says that all is well while calls do not work | Not offered. It clears when the service is back |
+
+**A fresh reviewer then read the result** and found twelve problems. All are changed.
+
+| Finding | Now |
+| --- | --- |
+| "Nothing needs you" could be wrong: the page trusted a job that does not check the services | It trusts only the check itself, and says so when that stops or fails |
+| A scheduled or class meeting that staff ended could be opened again seconds later | The link stays shut for 24 hours, for the host too |
+| Guests who had left could come back while guests were paused | Only someone in the call at that moment counts |
+| A handled alert came back five minutes later and was emailed again | It stays handled while it is the same event |
+| The page that refreshes itself kept Admin signed in all day | It stops after ten minutes without use |
+| Security listed devices that were already signed out | The same rule decides both |
+| A second report about a paused person could only be closed as "no action" | "Keep paused" |
+| A wrong decision could not be taken back | "Take back this decision", in the audit log |
+| Five hundred older reports could hide a child's | Urgent reports are loaded on their own |
+| A slow video server held up the whole page | Three seconds, then "unknown" |
+| Signing up with Google while paused ended on a bare error page | Back to the sign-in page, with the reason |
+| "Fine, but unchecked", and a heading that screen readers did not see as one | Reworded, and a real heading |
+
+The website thread checked its own security claims against the code and found three more: staff could see whole call codes, which are also the way in; a test that would have let a meeting title through; and opening the people list or the reports left no trace. All three are closed.
+
+**Left open on purpose.** A host whose call was ended can start another one. Pausing the account is the answer to that, and the page says so.
