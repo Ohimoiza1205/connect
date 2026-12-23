@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/app/back-link";
-import { MeetingForm } from "@/components/meetings/meeting-form";
+import { PlannedForm } from "@/components/meetings/planned-form";
 import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
 import { nextFullHour, utcToZoned, zonedToUtc } from "@/server/meetings/time";
 import { requireActiveUser } from "@/server/session";
@@ -29,7 +29,7 @@ export default async function NewMeetingPage({
       <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
         Schedule a meeting
       </h1>
-      <MeetingForm
+      <PlannedForm
         people={people}
         timeZones={Intl.supportedValuesOf("timeZone")}
         values={{

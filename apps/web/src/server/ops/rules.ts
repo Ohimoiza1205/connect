@@ -11,6 +11,12 @@ export const ALERT_RULES = {
   exportsPerHour: 20,
   /** Failed background job runs in one hour. */
   jobFailuresPerHour: 3,
+  /** Unexpected server errors in one hour. */
+  errorsPerHour: 15,
+  /** A backup is made every day. This leaves room for a late one. */
+  backupHours: 30,
+  /** Minutes the oldest waiting email may be late. Past this, something is wrong. */
+  emailBehindMin: 20,
   /** New accounts in one hour, an unusual spike that may be automated sign-ups. */
   signupsPerHour: 200,
 } as const;
@@ -24,6 +30,14 @@ export type Signals = {
   newNetworkSignIns: { eventId: string; staffName: string; ipPrefix: string }[];
   /** Configured services that did not answer. */
   servicesDown: { name: string; label: string }[];
+  /** Email waiting to go out, and whether the newest attempts failed. */
+  email: { behindMin: number; failing: boolean; waiting: number };
+  /** Pages and requests that failed unexpectedly. */
+  errors1h: number;
+  /** Hours since the last good backup. Null where backups do not run. */
+  backupAgeHours: number | null;
+  /** The newest test restore did not work. */
+  restoreFailed: boolean;
 };
 
 export type AlertCandidate = {
@@ -75,6 +89,40 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
       message: `Background jobs failed ${s.jobFailures1h} times in the last hour.`,
     });
   }
+  if (s.errors1h >= ALERT_RULES.errorsPerHour) {
+    out.push({
+      kind: "server_errors",
+      key: "server_errors",
+      severity: "warning",
+      message: `${s.errors1h} pages or requests failed in the last hour.`,
+    });
+  }
+  if (backupLate(s)) {
+    out.push({
+      kind: "backup_late",
+      key: "backup_late",
+      severity: "critical",
+      message: `The last good backup is ${Math.round(s.backupAgeHours ?? 0)} hours old.`,
+    });
+  }
+  if (s.restoreFailed) {
+    out.push({
+      kind: "restore_failed",
+      key: "restore_failed",
+      severity: "critical",
+      message: "The newest backup could not be restored in the weekly test.",
+    });
+  }
+  if (emailTrouble(s)) {
+    out.push({
+      kind: "email_failing",
+      key: "email_failing",
+      severity: "critical",
+      message: s.email.failing
+        ? "Email is not going out, so people may not be able to sign in."
+        : `${s.email.waiting} emails are waiting, the oldest for ${s.email.behindMin} minutes.`,
+    });
+  }
   for (const d of s.servicesDown) {
     out.push({
       kind: "service_down",
@@ -86,10 +134,19 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
   return out;
 }
 
+const backupLate = (s: Signals) =>
+  s.backupAgeHours !== null && s.backupAgeHours >= ALERT_RULES.backupHours;
+
+const emailTrouble = (s: Signals) =>
+  s.email.failing || s.email.behindMin >= ALERT_RULES.emailBehindMin;
+
 /** Open alerts that clear by themselves once the condition is gone. */
 export function autoResolvable(key: string, s: Signals): boolean {
   if (key.startsWith("service_down:")) {
     return !s.servicesDown.some((d) => key === `service_down:${d.name}`);
   }
+  if (key === "email_failing") return !emailTrouble(s);
+  if (key === "backup_late") return !backupLate(s);
+  if (key === "restore_failed") return !s.restoreFailed;
   return false;
 }

@@ -262,3 +262,12 @@ The owner chose to see a hosting plan before anything goes live.
 - New settings, both optional: `TRUSTED_PROXY_COUNT` (web) and `WEB_INTERNAL_URL` (whiteboard server).
 - Optional at launch: in LiveKit Cloud, add a webhook to `https://<app>/api/livekit/webhook`.
 - Tests: `e2e/hardening.spec.ts`, plus unit tests for roles, account states, addresses, bodies and the whiteboard server.
+
+## 2026-12-23: Reliability, round 2 (D-048)
+
+- Email outbox (`src/server/email`, table `email_job`): saved, encrypted, retried, never sent twice, with a daily limit that keeps room for sign-in codes. New setting `EMAIL_DAILY_LIMIT`.
+- Each background job runs on its own and is retried when it fails. The worker never runs two at once and stops cleanly.
+- Error pages (`app/error.tsx`, `app/global-error.tsx`, Admin's own) and error counts (`error_count`, `src/instrumentation.ts`). Wrong settings stop the server at start.
+- New alerts: email not going out, failed pages, late backups, failed test restore.
+- `deploy/`: backups that check themselves and are restored weekly, memory and log limits, health checks for every service, internal addresses closed to the internet. Built and started in Docker.
+- Migrations: `20261223100000_email_outbox`, `20261223110000_error_count`.

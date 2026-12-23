@@ -7,7 +7,8 @@ import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail } from "../crypto";
 import { closeMeeting, revokeMeetingAccess } from "../calls/live";
 import { db } from "../db";
-import { meetingCancelledEmail, meetingInviteEmail, sendEmail } from "../mail";
+import { queueEmails } from "../email/outbox";
+import { meetingCancelledEmail, meetingInviteEmail } from "../mail";
 import { newMeetingCode } from "./code";
 import { describeWhen } from "./format";
 import { buildIcs } from "./ics";
@@ -131,15 +132,6 @@ async function blockersOf(hostId: string, emails: string[]): Promise<Set<string>
   return new Set(rows.map((r) => normaliseEmail(r.blocker.email)));
 }
 
-/** Email failures are logged, never thrown: the meeting is saved either way. */
-async function deliver(email: Parameters<typeof sendEmail>[0]) {
-  try {
-    await sendEmail(email);
-  } catch (error) {
-    console.error("meeting email could not be sent", error);
-  }
-}
-
 /**
  * Create or update a scheduled meeting, then send calendar invitations: new and existing
  * invitees get the updated invite, removed invitees get a cancellation.
@@ -221,19 +213,22 @@ export async function saveScheduledMeeting(
   const silent = await blockersOf(host.id, [...invitees, ...removed]);
 
   const when = whenOf(meeting);
-  for (const to of invitees.filter((e) => !silent.has(e))) {
-    await deliver(
-      meetingInviteEmail(to, {
-        title: meeting.title,
-        host: host.name,
-        when,
-        link: meetingLink(meeting.code),
-        code: meeting.code,
-        // Each person's file names only them: guests do not get each other's addresses.
-        ics: buildIcs(icsFor(meeting, host, [to], byName.has(to)), "REQUEST"),
-      }),
-    );
-  }
+  await queueEmails(
+    invitees
+      .filter((e) => !silent.has(e))
+      .map((to) => ({
+        kind: "meeting_invite" as const,
+        email: meetingInviteEmail(to, {
+          title: meeting.title,
+          host: host.name,
+          when,
+          link: meetingLink(meeting.code),
+          code: meeting.code,
+          // Each person's file names only them: guests do not get each other's addresses.
+          ics: buildIcs(icsFor(meeting, host, [to], byName.has(to)), "REQUEST"),
+        }),
+      })),
+  );
   // In-app notice for people with accounts who were newly invited (they also get the email).
   const added = invitees.filter((e) => !before.includes(e));
   const addedIds = added.map((e) => accounts.get(e)).filter((x): x is string => Boolean(x));
@@ -244,16 +239,19 @@ export async function saveScheduledMeeting(
     href: `/m/${meeting.code}`,
     actorId: host.id,
   });
-  for (const to of removed.filter((e) => !silent.has(e))) {
-    await deliver(
-      meetingCancelledEmail(to, {
-        title: meeting.title,
-        host: host.name,
-        when,
-        ics: buildIcs(icsFor(meeting, host, [to], byName.has(to)), "CANCEL"),
-      }),
-    );
-  }
+  await queueEmails(
+    removed
+      .filter((e) => !silent.has(e))
+      .map((to) => ({
+        kind: "meeting_cancelled" as const,
+        email: meetingCancelledEmail(to, {
+          title: meeting.title,
+          host: host.name,
+          when,
+          ics: buildIcs(icsFor(meeting, host, [to], byName.has(to)), "CANCEL"),
+        }),
+      })),
+  );
   return meeting;
 }
 
@@ -275,16 +273,19 @@ export async function cancelMeeting(host: Host, id: string): Promise<boolean> {
       meeting.invites.map((i) => i.email),
     );
     const when = whenOf(meeting);
-    for (const { email: to, byName } of meeting.invites.filter((i) => !silent.has(i.email))) {
-      await deliver(
-        meetingCancelledEmail(to, {
-          title: meeting.title,
-          host: host.name,
-          when,
-          ics: buildIcs(icsFor(updated, host, [to], byName), "CANCEL"),
-        }),
-      );
-    }
+    await queueEmails(
+      meeting.invites
+        .filter((i) => !silent.has(i.email))
+        .map(({ email: to, byName }) => ({
+          kind: "meeting_cancelled" as const,
+          email: meetingCancelledEmail(to, {
+            title: meeting.title,
+            host: host.name,
+            when,
+            ics: buildIcs(icsFor(updated, host, [to], byName), "CANCEL"),
+          }),
+        })),
+    );
   }
   return true;
 }

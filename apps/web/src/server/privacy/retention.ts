@@ -13,6 +13,10 @@ export const RETENTION = {
   sessionDays: 90,
   /** Security logs (audit events): "up to 12 months". */
   auditDays: 365,
+  /** That an email was sent (its kind and time, never the email): "7 days". */
+  emailRecordDays: 7,
+  /** Counts of server errors. Not about anyone. */
+  errorCountDays: 30,
   /** Meeting details: "12 months" after the meeting was last used. */
   meetingDays: 365,
   /** Direct call records, with the meeting details. */
@@ -76,6 +80,14 @@ export async function runRetention(now = new Date()) {
       prisma.staffLoginCode.deleteMany({ where: { expiresAt: { lt: cutoff(now, 1) } } }),
     ]);
 
+  const emails = await prisma.emailJob.deleteMany({
+    where: { finishedAt: { lt: cutoff(now, RETENTION.emailRecordDays) } },
+  });
+
+  const errors = await prisma.errorCount.deleteMany({
+    where: { hour: { lt: cutoff(now, RETENTION.errorCountDays) } },
+  });
+
   const candidates = await prisma.meeting.findMany({
     where: {
       updatedAt: { lt: cutoff(now, RETENTION.meetingDays) },
@@ -118,6 +130,8 @@ export async function runRetention(now = new Date()) {
     calls: calls.count,
     staffSessions: staffSessions.count,
     staffCodes: staffCodes.count,
+    emails: emails.count,
+    errors: errors.count,
     meetings,
   };
 }

@@ -67,7 +67,8 @@ nano deploy/.env
 Fill in, using the server IP with dashes:
 
 - `APP_DOMAIN=203-0-113-7.sslip.io` and `COLLAB_DOMAIN=collab.203-0-113-7.sslip.io`
-- four secrets, each made with `openssl rand -base64 32` (different each time)
+- the database password, made with `openssl rand -hex 32` (letters and digits only: it goes into an address)
+- three secrets, each made with `openssl rand -base64 32` (different each time)
 - `SMTP_URL=smtps://joinconnect.team%40gmail.com:APPPASSWORD@smtp.gmail.com:465` (app password without spaces)
 - the three LiveKit values from step 4
 
@@ -99,9 +100,9 @@ It prints a one-time link (valid 72 hours). Open it, sign in with the emailed co
 
 ## 9. Backups off the server (Owner, once; then automatic)
 
-The `backup` service writes a compressed database copy every day to `deploy/backups` and keeps 14. A copy on the same disk does not survive losing the server, so also copy them somewhere else:
+The `backup` service writes a compressed database copy every day to `deploy/backups` and keeps 14. Once a week it restores the newest copy into an empty database to prove that it works. Admin, Operations shows both, and you get an alert when backups stop. A copy on the same disk does not survive losing the server, so also copy them somewhere else:
 
-- Simplest: from your PC each week, `scp ubuntu@203.0.113.7:connect/deploy/backups/*.sql.gz .` (or WinSCP on Windows).
+- Simplest: from your PC each week, `scp ubuntu@203.0.113.7:connect/deploy/backups/*.dump .` (or WinSCP on Windows).
 - Automatic: install `rclone` on the server, connect it to your Google Drive once (`rclone config`), and add a daily cron line: `rclone copy ~/connect/deploy/backups gdrive:connect-backups`.
 
 Test a restore once (Claude can walk you through it on a second database) so you know the backups work.

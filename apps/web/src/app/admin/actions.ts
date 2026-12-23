@@ -20,7 +20,8 @@ import { audit, type AuditAction } from "@/server/audit";
 import { normaliseEmail, randomToken, sha256 } from "@/server/crypto";
 import { db } from "@/server/db";
 import { FLAG_KEY } from "@/server/flags";
-import { sendEmail, staffInviteEmail } from "@/server/mail";
+import { queueEmails } from "@/server/email/outbox";
+import { staffInviteEmail } from "@/server/mail";
 import { endMeetingById } from "@/server/ops/operations";
 import { canStaff, isStaffRole, STAFF_ROLE_NAMES, type StaffAction } from "@/server/policy/staff";
 import { unseal } from "@/server/seal";
@@ -146,7 +147,9 @@ export async function inviteStaff(_prev: AdminState, form: FormData): Promise<Ad
     },
   });
   const link = `${accountsEnv().APP_URL}/admin/invite/${token}`;
-  await sendEmail(staffInviteEmail(email, STAFF_ROLE_NAMES[role], link));
+  await queueEmails([
+    { kind: "staff_invite", email: staffInviteEmail(email, STAFF_ROLE_NAMES[role], link) },
+  ]);
   await audit("staff_invited", {
     actorKind: "staff",
     actorId: staff.id,

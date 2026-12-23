@@ -4,7 +4,8 @@ import type { Classroom, ClassMember } from "@/generated/prisma/client";
 import { serverEnv } from "@/lib/env";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { db } from "../db";
-import { classInviteEmail, sendEmail } from "../mail";
+import { queueEmails } from "../email/outbox";
+import { classInviteEmail } from "../mail";
 import { newMeetingCode } from "../meetings/code";
 import { canInClass, type ClassAction, type ClassRole } from "../policy";
 import { closeSubjectConnections } from "../boards/collab";
@@ -251,19 +252,18 @@ export async function inviteByEmail(
       update: { role, tokenHash: sha256(token), invitedById: inviter.id, expiresAt },
     });
     const link = new URL(`/classes/invite/${token}`, serverEnv().APP_URL).toString();
-    try {
-      await sendEmail(
-        classInviteEmail(email, {
+    await queueEmails([
+      {
+        kind: "class_invite",
+        email: classInviteEmail(email, {
           className: view.classroom.name,
           teacher: inviter.name,
           role,
           link,
         }),
-      );
-      sent++;
-    } catch (error) {
-      console.error("class invite email could not be sent", error);
-    }
+      },
+    ]);
+    sent++;
   }
   return sent;
 }

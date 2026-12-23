@@ -13,7 +13,13 @@ export function productionProblems(env) {
     try {
       return env[name] ? new URL(env[name]) : null;
     } catch {
-      problems.push(`${name} is not a valid address`);
+      // A "/" or "#" in a password breaks the address. Never print the value: it holds the password.
+      problems.push(
+        `${name} is not a valid address` +
+          (/^(DATABASE|SMTP)_URL$/.test(name)
+            ? ": use only letters and digits in the password, or write other characters as %XX"
+            : ""),
+      );
       return null;
     }
   };
@@ -26,6 +32,13 @@ export function productionProblems(env) {
   }
 
   need("DATABASE_URL", "the database");
+  const database = url("DATABASE_URL");
+  if (database && !/^postgres(ql)?:$/.test(database.protocol)) {
+    problems.push("DATABASE_URL must start with postgresql://");
+  }
+  if (database && DEV_VALUES.includes(decodeURIComponent(database.password))) {
+    problems.push("DATABASE_URL has a development password");
+  }
   for (const name of ["BETTER_AUTH_SECRET", "COLLAB_SECRET", "JOBS_SECRET"]) {
     need(name, "make one with: openssl rand -base64 32");
     const v = env[name];
@@ -39,6 +52,18 @@ export function productionProblems(env) {
 
   if (env.EMAIL_TRANSPORT === "outbox") problems.push("EMAIL_TRANSPORT=outbox sends no email");
   need("SMTP_URL", "sign-in codes are sent by email");
+  const smtp = url("SMTP_URL");
+  if (smtp && !["smtp:", "smtps:"].includes(smtp.protocol)) {
+    problems.push("SMTP_URL must start with smtps:// or smtp://");
+  }
+  if (smtp && ["localhost", "127.0.0.1"].includes(smtp.hostname)) {
+    problems.push("SMTP_URL points at this computer, not a mail server");
+  }
+  if (smtp?.hostname === "smtp.gmail.com" && !env.EMAIL_DAILY_LIMIT) {
+    problems.push(
+      "EMAIL_DAILY_LIMIT is not set: Gmail stops sending after 500 emails a day, use 450",
+    );
+  }
 
   const lk = ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"];
   for (const n of lk) need(n, "video calls need a LiveKit server");

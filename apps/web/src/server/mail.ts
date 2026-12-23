@@ -2,6 +2,7 @@ import "server-only";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import nodemailer, { type Transporter } from "nodemailer";
+import type SMTPPool from "nodemailer/lib/smtp-pool";
 import { serverEnv } from "@/lib/env";
 
 export type Email = {
@@ -21,7 +22,8 @@ export const OUTBOX_FILE = path.join(process.cwd(), ".outbox", "emails.jsonl");
 let transporter: Transporter | undefined;
 
 /**
- * Send an email. In development and tests EMAIL_TRANSPORT=outbox writes it to a local file
+ * Send an email and wait for the mail server's answer. Only src/server/email uses this: everything
+ * else hands its email to queueEmails there, or a sign-in code to sendNow. In development and tests EMAIL_TRANSPORT=outbox writes it to a local file
  * instead, so no real email is sent. Production must use SMTP (validated in env.ts).
  */
 export async function sendEmail(email: Email): Promise<void> {
@@ -35,7 +37,20 @@ export async function sendEmail(email: Email): Promise<void> {
     return;
   }
   if (!env.SMTP_URL) throw new Error("SMTP_URL is not set, so email cannot be sent.");
-  transporter ??= nodemailer.createTransport(env.SMTP_URL);
+  // A few connections kept open, and an answer in seconds when the mail server hangs: a sign-in
+  // waits for this.
+  transporter ??= nodemailer.createTransport({
+    url: env.SMTP_URL,
+    pool: true,
+    maxConnections: 3,
+    maxMessages: 50,
+    connectionTimeout: 8_000,
+    greetingTimeout: 8_000,
+    socketTimeout: 15_000,
+    dnsTimeout: 5_000,
+    disableFileAccess: true,
+    disableUrlAccess: true,
+  } as SMTPPool.Options);
   const { icalEvent, headers, ...rest } = email;
   await transporter.sendMail({
     from: env.EMAIL_FROM,

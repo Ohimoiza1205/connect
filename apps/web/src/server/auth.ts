@@ -6,7 +6,8 @@ import { emailOTP } from "better-auth/plugins";
 import { accountsEnv } from "@/lib/env";
 import { audit } from "./audit";
 import { db } from "./db";
-import { sendEmail, signInCodeEmail } from "./mail";
+import { sendNow } from "./email/outbox";
+import { signInCodeEmail } from "./mail";
 
 /** Sign-in codes: 6 digits, 10 minutes, 5 tries, stored hashed (SEC-07). */
 export const OTP_SECONDS = 600;
@@ -116,7 +117,7 @@ function createAuth() {
         async sendVerificationOTP({ email, otp, type }) {
           if (type !== "sign-in") return;
           // Not awaited, so response time does not reveal whether an email was sent.
-          void sendEmail(signInCodeEmail(email, otp)).catch((error: unknown) =>
+          void sendNow("sign_in_code", signInCodeEmail(email, otp)).catch((error: unknown) =>
             console.error("sign-in code email failed", error),
           );
         },

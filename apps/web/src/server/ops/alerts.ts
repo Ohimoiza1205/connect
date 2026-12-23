@@ -1,7 +1,8 @@
 import "server-only";
 import { accountsEnv } from "@/lib/env";
 import { db } from "../db";
-import { opsAlertEmail, sendEmail } from "../mail";
+import { emailState, queueEmails } from "../email/outbox";
+import { opsAlertEmail } from "../mail";
 import { checkCollab, checkMedia } from "./health";
 import { log } from "./log";
 import { autoResolvable, evaluateRules, type Signals } from "./rules";
@@ -15,21 +16,42 @@ const ALERT_ROLES = ["owner", "administrator"];
 export async function gatherSignals(now = new Date()): Promise<Signals> {
   const ago = (min: number) => new Date(now.getTime() - min * MIN);
   const prisma = db();
-  const [staffFailures15m, exports1h, jobFailures1h, signups1h, recentSignIns, media, collab] =
-    await Promise.all([
-      prisma.auditEvent.count({
-        where: { action: "staff_sign_in_failed", createdAt: { gte: ago(15) } },
-      }),
-      prisma.auditEvent.count({ where: { action: "data_exported", createdAt: { gte: ago(60) } } }),
-      prisma.jobRun.count({ where: { ok: false, startedAt: { gte: ago(60) } } }),
-      prisma.user.count({ where: { createdAt: { gte: ago(60) } } }),
-      prisma.auditEvent.findMany({
-        where: { action: "staff_signed_in", createdAt: { gte: ago(15) }, ipPrefix: { not: null } },
-        select: { id: true, actorId: true, ipPrefix: true, createdAt: true },
-      }),
-      checkMedia(),
-      checkCollab(),
-    ]);
+  const [
+    staffFailures15m,
+    exports1h,
+    jobFailures1h,
+    signups1h,
+    recentSignIns,
+    media,
+    collab,
+    email,
+    errors,
+    backup,
+    restore,
+  ] = await Promise.all([
+    prisma.auditEvent.count({
+      where: { action: "staff_sign_in_failed", createdAt: { gte: ago(15) } },
+    }),
+    prisma.auditEvent.count({ where: { action: "data_exported", createdAt: { gte: ago(60) } } }),
+    prisma.jobRun.count({ where: { ok: false, startedAt: { gte: ago(60) } } }),
+    prisma.user.count({ where: { createdAt: { gte: ago(60) } } }),
+    prisma.auditEvent.findMany({
+      where: { action: "staff_signed_in", createdAt: { gte: ago(15) }, ipPrefix: { not: null } },
+      select: { id: true, actorId: true, ipPrefix: true, createdAt: true },
+    }),
+    checkMedia(),
+    checkCollab(),
+    emailState(now),
+    prisma.errorCount.aggregate({
+      where: { lastAt: { gte: ago(60) }, hour: { gte: ago(120) } },
+      _sum: { count: true },
+    }),
+    prisma.jobRun.findFirst({
+      where: { name: "backup", ok: true },
+      orderBy: { startedAt: "desc" },
+    }),
+    prisma.jobRun.findFirst({ where: { name: "restore_check" }, orderBy: { startedAt: "desc" } }),
+  ]);
 
   const newNetworkSignIns: Signals["newNetworkSignIns"] = [];
   for (const e of recentSignIns) {
@@ -62,7 +84,19 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
   const servicesDown = [media, collab]
     .filter((c) => c.state === "down")
     .map((c) => ({ name: c.name, label: c.label }));
-  return { staffFailures15m, exports1h, jobFailures1h, signups1h, newNetworkSignIns, servicesDown };
+  return {
+    staffFailures15m,
+    exports1h,
+    jobFailures1h,
+    signups1h,
+    newNetworkSignIns,
+    servicesDown,
+    email,
+    errors1h: errors._sum.count ?? 0,
+    // Only where backups run at all: a development computer has none.
+    backupAgeHours: backup ? (now.getTime() - backup.startedAt.getTime()) / 3_600_000 : null,
+    restoreFailed: restore?.ok === false,
+  };
 }
 
 /**
@@ -127,23 +161,23 @@ async function notifyNewAlerts(now: Date): Promise<number> {
   if (pending.length === 0) return 0;
   const staff = await prisma.staffMember.findMany({
     where: { removedAt: null, role: { in: ALERT_ROLES } },
-    select: { email: true },
+    select: { id: true, email: true },
   });
   const link = `${accountsEnv().APP_URL}/admin/operations`;
-  for (const a of pending) {
-    // Claim first, so two ticks at once never email the same alert twice.
-    const claimed = await prisma.opsAlert.updateMany({
-      where: { id: a.id, notifiedAt: null },
-      data: { notifiedAt: now },
-    });
-    if (claimed.count !== 1) continue;
-    await Promise.all(
-      staff.map((s) =>
-        sendEmail(opsAlertEmail(s.email, a.message, link)).catch((error) =>
-          log("error", "alert_email_failed", { error: String(error).slice(0, 200) }),
-        ),
-      ),
-    );
-  }
+  // Queue first, then mark as told: a crash in between repeats the step, and the key stops a second
+  // copy. The other way round, an alert could be marked as told and never sent.
+  await queueEmails(
+    pending.flatMap((a) =>
+      staff.map((s) => ({
+        kind: "ops_alert" as const,
+        email: opsAlertEmail(s.email, a.message, link),
+        dedupeKey: `ops-alert:${a.id}:${s.id}`,
+      })),
+    ),
+  );
+  await prisma.opsAlert.updateMany({
+    where: { id: { in: pending.map((a) => a.id) }, notifiedAt: null },
+    data: { notifiedAt: now },
+  });
   return pending.length;
 }

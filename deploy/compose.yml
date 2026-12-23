@@ -7,10 +7,20 @@
 # Video calls use LiveKit Cloud (or a LiveKit server set up separately); email uses SMTP.
 name: connect
 
+# Logs cannot fill the disk, and a program that is broken into cannot gain more rights.
+x-safe: &safe
+  init: true
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
 x-app: &app
+  <<: *safe
   build: ..
   image: connect:latest
-  restart: unless-stopped
+  cap_drop: [ALL]
   env_file: .env
   environment:
     NODE_ENV: production
@@ -19,8 +29,13 @@ x-app: &app
 
 services:
   postgres:
+    <<: *safe
     image: postgres:17-alpine
-    restart: unless-stopped
+    mem_limit: 4g
+    shm_size: 256m
+    # Time to write everything down before the server is switched off.
+    stop_grace_period: 1m
+    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "log_min_duration_statement=2000"]
     environment:
       POSTGRES_USER: connect
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
@@ -44,6 +59,11 @@ services:
 
   web:
     <<: *app
+    working_dir: /app/apps/web
+    # Started directly, not through npm, so a stop signal reaches it and open requests finish.
+    command: ["node", "../../node_modules/next/dist/bin/next", "start", "--port", "3000"]
+    mem_limit: 3g
+    stop_grace_period: 30s
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:
@@ -60,13 +80,33 @@ services:
 
   collab:
     <<: *app
-    command: ["npm", "run", "start", "-w", "@connect/collab"]
+    working_dir: /app/apps/collab
+    command:
+      ["node", "--experimental-strip-types", "--no-warnings=ExperimentalWarning", "src/main.ts"]
+    mem_limit: 1g
+    # Saves every open whiteboard before it stops.
+    stop_grace_period: 1m
+    # Only the settings it needs: not the mail password, not the key that signs sessions.
+    env_file: []
     environment:
       NODE_ENV: production
+      APP_URL: https://${APP_DOMAIN}
+      COLLAB_SECRET: ${COLLAB_SECRET:?set COLLAB_SECRET in deploy/.env}
       DATABASE_URL: postgresql://connect:${POSTGRES_PASSWORD}@postgres:5432/connect
       COLLAB_HOST: 0.0.0.0
       COLLAB_PORT: "1234"
       WEB_INTERNAL_URL: http://web:3000
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:1234/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     depends_on:
       migrate: { condition: service_completed_successfully }
 
@@ -74,16 +114,30 @@ services:
   worker:
     <<: *app
     command: ["node", "apps/web/scripts/worker.mjs"]
+    mem_limit: 256m
+    env_file: []
     environment:
       NODE_ENV: production
       APP_URL: http://web:3000
+      JOBS_SECRET: ${JOBS_SECRET:?set JOBS_SECRET in deploy/.env}
+      WORKER_ALIVE_FILE: /tmp/worker-alive
+    healthcheck:
+      # The last run that reached the app is less than 6 minutes old.
+      test: ["CMD-SHELL", 'test -n "$$(find /tmp/worker-alive -mmin -6 2>/dev/null)"']
+      interval: 1m
+      timeout: 5s
+      retries: 3
+      start_period: 2m
     depends_on:
       web: { condition: service_healthy }
 
   # HTTPS with automatic certificates, in front of the app and the sync server.
   caddy:
+    <<: *safe
     image: caddy:2-alpine
-    restart: unless-stopped
+    mem_limit: 512m
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
     ports:
       - "80:80"
       - "443:443"
@@ -98,19 +152,27 @@ services:
     depends_on:
       web: { condition: service_healthy }
 
-  # A database backup every day, the last 14 kept in deploy/backups. Copy them off the server
-  # too (docs/GO_LIVE.md, step 9): a backup on the same disk does not survive losing the server.
+  # A database backup every day, the last 14 kept in deploy/backups, and a test restore every week.
+  # Admin, Operations shows both. Copy the files off the server too (docs/GO_LIVE.md, step 9): a
+  # backup on the same disk does not survive losing the server.
   backup:
+    <<: *safe
     image: postgres:17-alpine
-    restart: unless-stopped
+    mem_limit: 1g
     environment:
       PGPASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - ./backups:/backups
       - ./backup.sh:/backup.sh:ro
     entrypoint: ["/bin/sh", "/backup.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", 'test -n "$$(find /backups -name "connect-*.dump" -mmin -1560)"']
+      interval: 10m
+      timeout: 10s
+      retries: 3
+      start_period: 5m
     depends_on:
-      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
 
 volumes:
   postgres-data:

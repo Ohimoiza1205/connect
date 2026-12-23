@@ -360,8 +360,7 @@ function DeviceToggle(props: {
     >
       <button
         type="button"
-        aria-pressed={props.on}
-        aria-label={props.label}
+        aria-label={`${props.text}. ${props.label}`}
         onClick={props.onClick}
         className="flex h-full items-center gap-2 rounded-lg px-3.5 font-medium"
       >

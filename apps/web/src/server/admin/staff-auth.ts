@@ -10,7 +10,8 @@ import { audit } from "../audit";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { db } from "../db";
 import { clientIp, truncateIp } from "../ip";
-import { sendEmail, staffCodeEmail } from "../mail";
+import { sendNow } from "../email/outbox";
+import { staffCodeEmail } from "../mail";
 import { canStaff, type StaffAction } from "../policy/staff";
 import { errorText, log } from "../ops/log";
 import {
@@ -109,7 +110,7 @@ async function sendStaffCode(
       expiresAt: new Date(Date.now() + STAFF_CODE_MINUTES * 60 * 1000),
     },
   });
-  await sendEmail(staffCodeEmail(staff.email, code));
+  await sendNow("staff_code", staffCodeEmail(staff.email, code));
 }
 
 /** Check an authenticator code for a staff member and remember its step so it cannot be reused. */
