@@ -93,7 +93,7 @@ export function MissingPeople({
         {state === "sent"
           ? "They got an email with the link."
           : state === "later"
-            ? "They were told a few minutes ago."
+            ? "No email went out: you have sent these often. Please wait a while."
             : state === "failed"
               ? "That did not work. Please try again."
               : ""}
