@@ -45,6 +45,7 @@ export const footerNav: { heading: string; links: NavLink[] }[] = [
     heading: "Support",
     links: [
       { href: "/help", label: "Help Center" },
+      { href: "/practice", label: "A practice call for someone" },
       { href: "/check", label: "Check camera and sound" },
       { href: "/status", label: "System status" },
       { href: "/accessibility", label: "Accessibility" },

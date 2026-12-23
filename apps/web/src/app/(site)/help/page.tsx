@@ -184,6 +184,12 @@ export default function HelpPage() {
             Check your camera and sound
           </Link>
         </p>
+        <p className="mt-2 text-[1.0625rem] text-text-2">
+          Is someone else nervous about it?{" "}
+          <Link href="/practice" className="site-link">
+            Make a practice call for them
+          </Link>
+        </p>
         <p className="only-without-js text-text-2">
           Practising needs JavaScript, which is off in this browser. The answers below say the same.
         </p>

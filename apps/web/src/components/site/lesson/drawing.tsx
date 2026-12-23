@@ -43,6 +43,7 @@ export function Drawing({
   drawHere,
   compact,
   plain,
+  label,
 }: {
   scene: Scene;
   slices: Slices;
@@ -56,6 +57,8 @@ export function Drawing({
   compact?: boolean;
   /** A blank page: no circle, no words. */
   plain?: boolean;
+  /** Says what the picture is, when it is not a board of ours. */
+  label?: string;
 }) {
   const id = useId();
   const svg = useRef<SVGSVGElement>(null);
@@ -150,7 +153,10 @@ export function Drawing({
       className="drawing block size-full"
       {...(interactive
         ? { role: "group", "aria-label": plain ? "Blank page" : `Whiteboard: ${scene.board}` }
-        : { role: "img", "aria-label": describeDrawing(scene.board, slices, strokes.length) })}
+        : {
+            role: "img",
+            "aria-label": label ?? describeDrawing(scene.board, slices, strokes.length),
+          })}
     >
       <defs>
         {SLICE_PATHS.map((d, i) => (

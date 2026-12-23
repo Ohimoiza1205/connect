@@ -6,9 +6,12 @@ import type { Sent } from "./send-link";
 /** What happened to the link, said in place. When copying is blocked, the link itself. */
 export function SentNote({
   sent,
+  inside = "The drawing is",
   full = "There is too much on the board to fit in a link. Clear a little, or save a picture.",
 }: {
   sent: Sent | null;
+  /** What travels in the link. */
+  inside?: string;
   /** What to do when the drawing does not fit in a link. */
   full?: ReactNode;
 }) {
@@ -16,11 +19,11 @@ export function SentNote({
     <div role="status" className="mt-4 min-h-12 max-w-md text-text-2">
       {sent?.how === "copied" ? (
         <p>
-          <strong className="font-semibold text-text">Link copied.</strong> Paste it in a message.
-          The drawing is inside the link, so we never get a copy.
+          <strong className="font-semibold text-text">Link copied.</strong> Paste it in a message.{" "}
+          {inside} inside the link, so we never get a copy.
         </p>
       ) : null}
-      {sent?.how === "shared" ? <p>Sent. The drawing is inside the link itself.</p> : null}
+      {sent?.how === "shared" ? <p>Sent. {inside} inside the link itself.</p> : null}
       {sent?.how === "big" ? <p>{full}</p> : null}
       {sent?.how === "show" ? (
         <label className="block">

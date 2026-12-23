@@ -11,19 +11,21 @@ export async function sendLink(drawing: {
   slices: readonly PassQuarter[];
   strokes: readonly { points: readonly PassPoint[] }[];
 }): Promise<Sent> {
+  const code = encodePass(drawing);
+  return code ? handLink(`${window.location.origin}/draw#${code}`) : { how: "big" };
+}
+
+export async function handLink(link: string): Promise<Sent> {
   if (handing) return { how: "closed" };
   handing = true;
   try {
-    return await hand(drawing);
+    return await hand(link);
   } finally {
     handing = false;
   }
 }
 
-async function hand(drawing: Parameters<typeof sendLink>[0]): Promise<Sent> {
-  const code = encodePass(drawing);
-  if (!code) return { how: "big" };
-  const link = `${window.location.origin}/draw#${code}`;
+async function hand(link: string): Promise<Sent> {
   if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
     try {
       await navigator.share({ url: link });
