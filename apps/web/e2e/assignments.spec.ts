@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { finishWelcome, randomIp, signIn, sql, testEmail } from "./helpers";
 
 // Assignments (Phase 12): create with attachments, hand in, unsubmit, grade, return,
 // private comments, the gradebook with CSV export, closed late work and access rules.
@@ -185,12 +185,16 @@ test("students hand in work and teachers grade and return it", async ({ browser 
   ).toBe(404);
 
   // Work that is past due with late work turned off cannot be handed in.
-  await createAssignment(t.page, classUrl, {
+  const quiz = await createAssignment(t.page, classUrl, {
     title: "Closed quiz",
     points: "5",
-    dueDate: "2020-01-06",
+    dueDate: `${new Date().getUTCFullYear() + 1}-01-06`,
     allowLate: false,
   });
+  // Nobody can assign work that is already over, so its time passes here.
+  await sql(`UPDATE assignment SET "dueAt" = '2020-01-06' WHERE id = $1`, [
+    new URL(quiz).pathname.split("/").at(-1),
+  ]);
   await u.page.goto(`${classUrl}/classwork`);
   await expect(u.page.getByText("Missing", { exact: true })).toBeVisible();
   await u.page.getByRole("link", { name: "Closed quiz" }).click();

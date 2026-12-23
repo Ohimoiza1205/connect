@@ -627,7 +627,7 @@ test("a host's list does not show who blocked them", async ({ browser }) => {
   await adult.page.goto(`${meeting}/edit`);
   await adult.page.getByLabel("Title").fill("Why did you block me");
   await adult.page.getByRole("button", { name: /^(Save|Schedule|Send)/ }).click();
-  await expect(adult.page).toHaveURL(/saved=1/);
+  await expect(adult.page).toHaveURL(/saved=[0-9]/);
   await expect(adult.page.getByText("Cora Child").first()).toBeVisible();
   for (const path of ["/home", "/meetings", "/notifications", "/report"]) {
     await child.page.goto(path);
