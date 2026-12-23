@@ -67,6 +67,7 @@ Where to look first, for every incident: **Admin, Today** (`/admin`) lists what 
 | Job failures | Section 5. |
 | Email is not going out, or many emails waiting | People may not be able to sign in. Look for `email_failed` in the web logs. `EAUTH`: the app password was revoked, make a new one and set `SMTP_URL`. `5.4.5`: the provider's daily limit, wait and lower `EMAIL_DAILY_LIMIT`. `ECONNECTION`: the mail server is unreachable. Nothing is lost: waiting email goes out by itself. |
 | Pages or requests failed | Look for `request_failed` in the web logs: it has the route and the code people see on the error page. If it started with an update, go back to the version before. |
+| Browsers reported the same problem | Our server saw nothing wrong, so look at "Reported by browsers" in Operations: where, what, which browser. Open that kind of page in that browser. If it started with an update, go back to the version before. "A call did not connect" from many places: section 2. "A whiteboard did not connect": section 4. Anyone can send such a report, so a problem nobody can repeat may be made up. |
 | The last good backup is old, or could not be restored | `docker compose logs backup`. Usually a full disk. Make one now with `docker compose -f deploy/compose.yml --env-file deploy/.env exec backup /bin/sh /backup.sh once`. |
 | Service not answering | Sections 2 and 4. Clears by itself when the service answers again. |
 

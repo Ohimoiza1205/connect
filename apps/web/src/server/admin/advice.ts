@@ -40,6 +40,11 @@ export const ALERT_ADVICE: Record<
     advice: "People saw an error page. The list shows where, with the code from their screen.",
     link: { href: "/admin/operations", label: "Open Operations" },
   },
+  browser_reports: {
+    advice:
+      "Our own server saw nothing wrong, and such reports can be made up. Open that kind of page yourself, in the browser that the list names.",
+    link: { href: "/admin/operations", label: "Open Operations" },
+  },
   backup_late: {
     advice:
       "If the server is lost today, the newest work is lost with it. Usually the disk is full.",

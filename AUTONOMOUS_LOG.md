@@ -427,3 +427,17 @@ The other half was about people, and older than this round. Pages that refresh b
 
 **Left as it is:** someone who is made a viewer while they are offline loses what they drew in that time, because they may no longer change the board.
 
+### Round 10: would you know that something is broken for people?
+
+**Question.** Everything so far tells the owner what our own server sees. What if Connect does not work in one browser?
+
+**What others do.** Sentry and its like send the message, the address and the steps before the error to another company, and offer switches to take things out again. For a product used by 12-year-olds that is the wrong way round: decide what goes in, and let nothing else through.
+
+**Argued.** The architect wanted the full trace, the skeptic wanted nothing at all ("a list nobody can act on"). What settled it was a question for each field: what would the owner do with it? The kind of page, the type of error, our line of code and the browser each lead to a next step. The message and the person do not. The security engineer added that everyone can send a report, so the list must stay useful while somebody is lying to it: fixed lists, limits per network, an alert that one network cannot raise. The decision is D-061.
+
+**The best find of the debate:** the worst failures throw no error at all. A call where nobody hears anything looks perfect to the server and to the browser. Those are now looked for by name.
+
+**Taken apart by a new reviewer (10 findings).** The first version would have cried wolf: every update counted as a fault, and the runbook then said to undo the update. A lost connection was ignored only in Chrome, because Safari and Firefox use other words. A silent call was missed after all when the connection stood but no sound came through. The alert did not say what was broken. All of it is changed; a fault that only one school has still raises no alert, on purpose.
+
+**Found by reading what the tests had reported:** hanging up before a call has started counted as a failed call. The reports of a test run are now worth reading for themselves: nothing should be in them that no test broke on purpose.
+

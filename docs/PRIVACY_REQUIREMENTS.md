@@ -42,6 +42,7 @@
 | Support | Tickets, emails | Support | Legitimate interest | 24 months |
 | Abuse reports | Reported content, decisions | Safety | Legitimate interest | 24 months |
 | Analytics | Aggregated usage, signup source | Improve service, operate | Legitimate interest (or consent if cookies used) | Aggregates indefinitely; raw events 13 months |
+| Problem reports from browsers | Kind of page, type of error, line in our code, browser name and main version; no account, address or text (D-061) | Find and repair faults | Legitimate interest | Counts 30 days; hashed network address for limits, a few hours |
 | Email events | Delivery status | Deliverability | Legitimate interest | 12 months |
 | Audit logs | Admin actions | Security, accountability | Legitimate interest / legal obligation | 24 months minimum |
 

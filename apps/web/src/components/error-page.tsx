@@ -1,5 +1,7 @@
 "use client";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
+import { useEffect } from "react";
+import { reportError } from "@/lib/report-problem";
 
 /** A server error's code, which staff can find in the logs. Null for errors in the browser. */
 export const errorCode = (error: unknown): string | null =>
@@ -36,6 +38,8 @@ export function ErrorMessage({
 }) {
   const code = errorCode(error);
   const updated = wasUpdated(error);
+  // React hands errors in a page to this screen only, so the page's own listener never sees them.
+  useEffect(() => reportError(error), [error]);
   return (
     <div role="alert" className="max-w-md">
       <h1 className="text-xl font-semibold">{updated ? "Connect was just updated" : title}</h1>
