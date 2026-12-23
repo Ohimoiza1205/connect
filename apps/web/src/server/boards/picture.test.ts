@@ -47,3 +47,17 @@ test("nothing on a board can become a script, an address or broken markup", () =
   )!;
   expect(svg).not.toMatch(/<script|onload|url\(|example\.com|svg\+xml|<a/);
 });
+
+test("a picture that is given to people keeps big photos and every stroke", () => {
+  const photo = `data:image/png;base64,${"A".repeat(500_000)}`;
+  const elements = [
+    { ...box, type: "image", fileId: "a" },
+    ...Array.from({ length: 3100 }, (_, i) => ({ ...box, type: "rectangle", x: i })),
+    { ...box, type: "text", text: "erased", isDeleted: true },
+  ];
+  expect(boardPicture(elements, { a: { dataURL: photo } })).not.toContain(photo);
+  const full = boardPicture(elements, { a: { dataURL: photo } }, true)!;
+  expect(full).toContain(photo);
+  expect(full.match(/<rect/g)).toHaveLength(3100);
+  expect(full).not.toContain("erased");
+});

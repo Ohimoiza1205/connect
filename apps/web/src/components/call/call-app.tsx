@@ -11,6 +11,7 @@ import type { Other } from "./calling";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ChatLine } from "./chat-panel";
 import { InCall, type Admitted } from "./in-call";
+import { ShareLesson } from "@/components/classes/share-lesson";
 import { PreJoin, type JoinChoices } from "./prejoin";
 
 type Phase =
@@ -71,7 +72,8 @@ export function CallApp(props: {
   /** Where a signed-in person can look back at this meeting. */
   meetingId: string;
   /** For a class meeting: the class, to go back to. */
-  classroom: { id: string; name: string } | null;
+  /** The class this meeting belongs to, for someone who is in it. */
+  classroom: { id: string; name: string; teacher: boolean } | null;
   /** A call to one person: the other of the two. */
   other: Other | null;
   invited: number;
@@ -238,6 +240,14 @@ export function CallApp(props: {
               </Link>
             )}
           </div>
+          {props.classroom?.teacher && phase.inside ? (
+            <ShareLesson
+              classId={props.classroom.id}
+              className={props.classroom.name}
+              fresh
+              style="mt-10 border-t border-border-subtle pt-7"
+            />
+          ) : null}
           {props.isGuest ? (
             <div className="mt-8 border-t border-border-subtle pt-6">
               <p className="text-text-2">

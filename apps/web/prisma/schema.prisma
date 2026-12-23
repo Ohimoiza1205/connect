@@ -520,6 +520,8 @@ model Board {
   sizeBytes        Int       @default(0)
   /// Last time the sync server saved a change.
   editedAt         DateTime?
+  /// A class board: the change the teacher last shared with the class, or chose not to (D-055).
+  sharedAt         DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 

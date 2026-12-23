@@ -47,9 +47,10 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
     ? await db().user.findUnique({ where: { id: otherId }, select: { id: true, name: true } })
     : null;
   const c = m.classroom;
+  const inClass = c?.members.find((x) => x.userId === user?.id);
   const myClass =
-    c?.id && c.name && c.members.some((x) => x.userId === user?.id)
-      ? { id: c.id, name: c.name }
+    c?.id && c.name && inClass
+      ? { id: c.id, name: c.name, teacher: inClass.role !== "student" }
       : null;
   const backHere = `?next=${encodeURIComponent(`/m/${code}`)}`;
   // Uninvited people see only the title and host's name, never the invite list or settings.

@@ -537,6 +537,17 @@ Architecture and product decision records. Newest decisions take precedence over
 - **Rejected:** Copying whole tables both ways (it would bring back the damage a restore is meant to repair), and point-in-time recovery with archived logs (more to run and to go wrong on one server; worth another look with a hosted database).
 - **Consequence:** A new table that stores a decision about safety or access must be added to `WANTED` in the script. A restore keeps a second copy until `clean`, and needs room for it. Backups that leave the server should be encrypted (rclone `crypt`), which the owner sets up.
 
+### D-055 App round 5: true calls, large text, and the lesson's whiteboard as a picture
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`.
+- **Decision:**
+  1. A teacher can give the class a picture of what was drawn in a class meeting: a PNG made in their browser from the picture they see, stored as an ordinary class file. Never a copy of the board, because a copy keeps what was erased. `Board.sharedAt` holds the change that was last shared or put away. Code in `src/server/classes/lesson.ts` and `src/components/classes/share-lesson.tsx`.
+  2. Whether a meeting's whiteboard is open is kept in the room's data at the media server, written only by our server, so it survives people leaving and coming back.
+  3. Hands from breakout rooms go through our server to the hosts. In the main room they still go from person to person.
+  4. Sizes are in rem. Layouts for large text use the `tight:` variant (`globals.css`), which measures the width in the reader's own letters.
+  5. Deleting something for other people asks first (`ConfirmDelete`). `KeepPlace` keeps the focus near where it was when its element disappears.
+- **Dependencies:** none added.
+
 ### D-056 What a host decides counts for one session of a meeting
 - **Date:** 2026-12-23
 - **Status:** Accepted

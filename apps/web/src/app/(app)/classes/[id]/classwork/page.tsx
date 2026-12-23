@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
+import { ShareLesson } from "@/components/classes/share-lesson";
 import { AddMaterial } from "@/components/classes/material-forms";
 import { addBoardAction, addLinkAction, deleteMaterialAction } from "@/server/actions/classes";
 import { dueText, statusTone } from "@/server/assignments/format";
@@ -9,6 +10,7 @@ import { workStatus, type SubmissionState } from "@/server/assignments/rules";
 import { listAssignments } from "@/server/assignments/service";
 import { ALLOWED_TEXT, MAX_FILE_BYTES } from "@/server/classes/files";
 import { classForMember, materials } from "@/server/classes/service";
+import { lessonToShare } from "@/server/classes/lesson";
 import { db } from "@/server/db";
 import { canInClass } from "@/server/policy";
 import { requireActiveUser } from "@/server/session";
@@ -39,7 +41,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
   const teacher = role !== "student";
   const timeZone = user.timeZone ?? "UTC";
   const now = new Date();
-  const [items, boards, assignments, studentCount] = await Promise.all([
+  const [items, boards, assignments, studentCount, lesson] = await Promise.all([
     materials(c.id),
     canAdd
       ? db().board.findMany({
@@ -53,6 +55,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
     teacher
       ? db().classMember.count({ where: { classId: c.id, role: "student", state: "active" } })
       : 0,
+    canAdd ? lessonToShare(c.id) : null,
   ]);
   // What is due next comes first; what is over follows, newest first.
   const due = (a: (typeof assignments)[number]) => a.dueAt?.getTime() ?? Infinity;
@@ -143,6 +146,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
           maxMb={MAX_FILE_BYTES / 1024 / 1024}
         />
       ) : null}
+      {lesson ? <ShareLesson classId={c.id} className={c.name} offer={lesson} /> : null}
       <section aria-labelledby="mat-h">
         <h2 id="mat-h" className="text-lg font-semibold tracking-tight">
           Materials

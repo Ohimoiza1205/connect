@@ -152,7 +152,9 @@ test("a passcode is asked before the lobby, and wrong ones are refused", async (
   await page.getByLabel("Your name").fill("Gail Guest");
   await page.getByRole("button", { name: "Ask to join" }).click();
   await host.page.getByRole("button", { name: "Admit", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Raise hand" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("toolbar", { name: "Call controls" })).toBeVisible({
+    timeout: 20_000,
+  });
   await guest.close();
   await host.context.close();
 });
