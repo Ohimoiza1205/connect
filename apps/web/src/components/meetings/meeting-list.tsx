@@ -44,7 +44,7 @@ export function FaceRow({ faces, className }: { faces: Face[]; className?: strin
           id={f.id}
           name={f.name}
           size={34}
-          className={cn("ring-2 ring-bg", i > 0 && "-ml-2")}
+          className={cn(i > 0 && "ml-1")}
         />
       ))}
     </span>

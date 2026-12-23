@@ -43,7 +43,7 @@ export function Sidebar() {
   const { active, press } = useActive();
   const { messages } = usePulse();
   return (
-    <nav aria-label="Main" className="flex-1">
+    <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto">
       <ul className="space-y-0.5">
         {SIDEBAR.map((p) => {
           const on = active(p.href);

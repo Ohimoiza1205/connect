@@ -27,7 +27,7 @@ export default async function NewAssignmentPage({ params }: { params: Promise<{ 
   });
   return (
     <section aria-labelledby="new-h" className="space-y-4">
-      <h2 id="new-h" className="text-lg font-semibold">
+      <h2 id="new-h" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
         Create assignment
       </h2>
       <NewAssignment

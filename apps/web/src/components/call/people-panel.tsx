@@ -266,7 +266,6 @@ export function PeoplePanel(props: {
               type="button"
               onClick={() => void props.onModerate({ action: props.locked ? "unlock" : "lock" })}
               className="h-11 flex-1 rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
-              aria-pressed={props.locked}
             >
               {props.locked ? "Unlock meeting" : "Lock meeting"}
             </button>

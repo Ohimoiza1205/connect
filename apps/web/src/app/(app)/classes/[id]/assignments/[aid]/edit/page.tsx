@@ -30,7 +30,7 @@ export default async function EditAssignmentPage({
             Back to the assignment
           </Link>
         </p>
-        <h2 id="edit-h" className="text-lg font-semibold">
+        <h2 id="edit-h" className="text-[1.75rem] leading-tight font-semibold tracking-tight">
           Edit assignment
         </h2>
         <AssignmentForm

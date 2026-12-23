@@ -6,7 +6,10 @@ export type Tool = {
   icon: IconName;
   label: string;
   onClick: () => void;
+  /** On or off, for a button whose name stays the same. */
   pressed?: boolean;
+  /** The same look for a button whose name already says it: "Unmute, pressed" says two things. */
+  on?: boolean;
   /** Muted, camera off, recording: a state the person must not overlook. */
   warn?: boolean;
   badge?: number;
@@ -27,7 +30,7 @@ export function ToolButton(props: Tool & { className?: string }) {
       className={`${toolClass} min-w-12 flex-1 @3xl/bar:w-[4.75rem] @3xl/bar:flex-none ${
         props.warn
           ? "bg-[#5c2b29] text-[#f6aea9] hover:bg-[#6d3532]"
-          : props.pressed
+          : props.pressed || props.on
             ? "bg-[#33415c] text-[#c6dafc]"
             : ""
       } ${props.className ?? ""}`}

@@ -707,6 +707,24 @@ Architecture and product decision records. Newest decisions take precedence over
 
 **Known limits.** Taking an answer back after a block removes what the host saw of it. A kept form does not hold files, links or whiteboards of an assignment.
 
+### D-069: A door to the next meeting on every page, and two page widths
+
+**Status:** accepted, 2026-12-23 (round 10 of the app, decided without the owner present; the debate is in `AUTONOMOUS_LOG.md`)
+
+**Decision.**
+
+1. From ten minutes before a meeting until 15 minutes after it began, every page of the app except Home has one line and one button: "Meeting at 3:00 PM", Join (or Start for the host). For students also while their class is meeting. In the sidebar on a computer, in the top bar on a phone.
+2. It never shows a title, a name or a class, because others may be looking at the screen. The request behind it (`/api/me/next`) does not contain them either.
+3. No countdown, no red, no motion, and nothing at any other time.
+4. Pages have two widths: full for lists, 42rem for reading and forms.
+5. People have 16 looks (eight colour pairs, each also reversed).
+6. Removing a person or a material asks first.
+7. In a call, a button has either a name that changes or "pressed", never both.
+
+**Where.** `src/lib/soon.ts` (when and what, tested), `src/server/home/soon.ts`, `src/components/app/soon.tsx`, `src/components/classes/member-menu.tsx`. Tests in `e2e/soon.spec.ts`.
+
+**Known limits.** A meeting that was made or moved in the last minutes can appear up to five minutes late. The page of an open whiteboard has no sidebar, so nothing appears there.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

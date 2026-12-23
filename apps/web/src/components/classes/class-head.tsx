@@ -2,6 +2,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { ClassTile } from "@/components/app/avatar";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
 /**
@@ -59,6 +60,19 @@ export function ClassHead(props: {
   );
 }
 
+/** The main thing to do on Stream. On the other tabs something else is, and this steps back. */
+export function StartMeeting({ classId }: { classId: string }) {
+  const stream = usePathname() === `/classes/${classId}`;
+  return (
+    <button
+      type="submit"
+      className={buttonVariants({ size: "lg", variant: stream ? "primary" : "secondary" })}
+    >
+      Start class meeting
+    </button>
+  );
+}
+
 /**
  * What belongs to one tab and stands under them all: the class code where people are let in
  * (People, and Stream while nobody is), and what the class is about on Stream.
@@ -84,7 +98,7 @@ export function ClassIntro(props: {
       {stream && props.description ? (
         <p
           className={cn(
-            "max-w-3xl whitespace-pre-wrap text-text-2",
+            "max-w-2xl whitespace-pre-wrap text-text-2",
             props.settled && "max-sm:line-clamp-2",
           )}
         >
