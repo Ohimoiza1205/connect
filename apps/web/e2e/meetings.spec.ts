@@ -326,3 +326,92 @@ test("Home, Schedule and a meeting page pass accessibility checks", async ({ bro
   }
   await p.context.close();
 });
+
+test("someone who cannot come says so, from the email or signed in, and the host knows", async ({
+  browser,
+}) => {
+  const [host, ines, tom] = await Promise.all([
+    person(browser, "away-h", "Hope Host"),
+    person(browser, "away-i", "Ines Away"),
+    browser
+      .newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } })
+      .then((c) => c.newPage()),
+  ]);
+  const p = host.page;
+  const tomMail = testEmail("away-tom");
+  const first = new Date(Date.now() + 2 * 86_400_000);
+  const iso = (n: number) => new Date(first.getTime() + n * 86_400_000).toISOString().slice(0, 10);
+  const label = (n: number) =>
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    }).format(new Date(`${iso(n)}T12:00:00Z`));
+  let since = Date.now() - 1000;
+  await p.goto("/meetings/new");
+  await p.getByLabel("Title").fill("Book club");
+  await p.getByLabel("Date").fill(iso(0));
+  await p.getByLabel("Start time").fill("10:00");
+  await p.getByLabel("Repeat").selectOption("weekly");
+  await p.getByLabel("Invite people").fill(`${ines.email}, ${tomMail}`);
+  await p.getByRole("button", { name: "Schedule meeting" }).click();
+  await expect(p.getByText("2 people got an invitation.")).toBeVisible();
+  const url = p.url().split("?")[0]!;
+
+  // Without an account, from the email. Opening the address says nothing yet.
+  const mail = await latestEmail(tomMail, /^Invitation: Book club/, since);
+  const link = /Can't come\? Tell Hope Host: (\S+)/.exec(mail.text)![1]!;
+  await tom.goto(link);
+  await expect(tom.getByRole("heading", { name: "Book club" })).toBeVisible();
+  await p.goto(url);
+  await expect(p.getByText(/^Can't come/)).toHaveCount(0);
+  await tom.getByLabel("Which date?").selectOption({ label: label(7) });
+  await tom.getByRole("button", { name: "Tell Hope Host" }).click();
+  await expect(tom.getByText(`You said you can't come on ${label(7)}.`)).toBeVisible();
+  await tom.goto(link.replace(/s=[^&]+/, "s=forged"));
+  await expect(tom.getByRole("heading", { name: "This link has ended" })).toBeVisible();
+
+  // Signed in, on the meeting's page.
+  await ines.page.goto(url);
+  await ines.page.getByRole("button", { name: "I can't come" }).click();
+  await ines.page.getByRole("button", { name: "Tell Hope Host" }).click();
+  await expect(ines.page.getByText(`You said you can't come on ${label(0)}.`)).toBeVisible();
+  await ines.page.goto("/meetings");
+  await expect(ines.page.getByText(/you said you can't come/)).toBeVisible();
+
+  await p.goto(url);
+  await expect(p.getByText(`Can't come on ${label(7)}`)).toBeVisible();
+  await expect(p.getByText(`Can't come on ${label(0)}`)).toBeVisible();
+  await p.goto("/meetings");
+  await expect(p.getByText(new RegExp(`${ines.email} can't come`))).toBeVisible();
+  await p.goto("/notifications");
+  await expect(p.getByText(`${tomMail} can't come to Book club`)).toBeVisible();
+
+  // Taken back, and nothing is left of it.
+  await ines.page.goto(url);
+  await ines.page.getByRole("button", { name: "I can come after all" }).click();
+  await expect(ines.page.getByText(/You said you can't come/)).toHaveCount(0);
+  await p.goto(url);
+  await expect(p.getByText(`Can't come on ${label(0)}`)).toHaveCount(0);
+
+  // Another time is another question.
+  since = Date.now() - 1000;
+  await p.getByRole("link", { name: "Edit", exact: true }).click();
+  await p.getByLabel("Start time").fill("12:00");
+  await p.getByRole("button", { name: "Save changes" }).click();
+  await expect(p.getByText("2 people got an email about the change.")).toBeVisible();
+  await expect(p.getByText(/^Can't come/)).toHaveCount(0);
+  expect((await latestEmail(tomMail, /^New time: Book club/, since)).text).toContain(
+    "please say so again",
+  );
+
+  // The address ends with the invitation.
+  await p.getByRole("link", { name: "Edit", exact: true }).click();
+  await p.getByRole("button", { name: `Remove ${tomMail}` }).click();
+  await p.getByRole("button", { name: "Save changes" }).click();
+  await expect(p.getByText(/told not to come/)).toBeVisible();
+  await tom.goto(link);
+  await expect(tom.getByRole("heading", { name: "This link has ended" })).toBeVisible();
+  for (const c of [p, ines.page, tom]) await c.context().close();
+});
