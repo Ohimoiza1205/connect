@@ -850,7 +850,7 @@ Date: 2026-12-23. Status: accepted (technical).
 
 **Not done.** Several accounts together can still use up a day; making accounts can be paused in Admin. A cap on the video minutes of one host. A real teacher with three lessons a day would hit any number that also stops an attacker, so this stays an alert (D-068), the pause for guests and ending a live call in Admin.
 
-### D-071: Worksheets people write on, and nothing lost to a bad connection
+## D-071: Worksheets people write on, and nothing lost to a bad connection
 
 **Status:** accepted, 2026-12-23 (round 11 of the app, decided without the owner present; the debate is in `AUTONOMOUS_LOG.md`)
 
@@ -886,6 +886,22 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 **What it is not.** A wall. One member can let a second address of their own in by inviting it. It keeps a small test small; the pause is for abuse.
 
 **Turned down.** Letting a class code admit people (a teacher would like it, and it would be on the internet within a week). Starting switched on (somebody who installs Connect would meet a closed door before they have an Admin account, and every test would start by opening it).
+
+## D-073: Whiteboards with several pages, and looking before restoring
+
+**Status:** accepted, 2026-12-23 (round 12 of the app, decided without the owner present)
+
+**Decision.**
+
+1. A whiteboard with several imported pages opens on the first one, as wide as the screen, and says "Page 2 of 4" with a button to the page before and after. Pages are what was imported (`customData.page`) or what is locked. The order is down, then the next pile to the right.
+2. An earlier version is shown as a picture before anything changes. "Restore this version" is there, not in the list. The question that the browser asked before is gone, because the picture answers it.
+3. Nothing is restored before the whiteboard as it is now is saved. Before this, a restore went ahead when saving had failed.
+4. A picture that people read (marking, sharing a lesson, an earlier version) keeps the shape of a tall whiteboard instead of putting it as a strip into four by three. Small pictures in lists stay four by three.
+5. Somebody who may only watch and scrolled away gets "See what is being drawn" as soon as something is drawn outside their screen. Not for people who draw themselves: two people often draw in two places.
+
+**Where.** `src/components/board/page-arrows.tsx`, `view.ts`, `version-view.tsx`, `src/server/boards/picture.ts`, `?picture` at `/api/boards/[id]/versions/[versionId]`. Tests in `e2e/worksheet.spec.ts`, `e2e/board.spec.ts` and `e2e/authz.spec.ts`.
+
+**Known limit.** Marks are kept as places on the picture. Marks that were made on a tall whiteboard before this change stand in another place now. Nothing is online yet, so this touches test data only.
 
 ## Open decisions (owner input needed)
 

@@ -52,6 +52,44 @@ const page = (p: Page) =>
     return c.toDataURL("image/png").split(",")[1]!;
   });
 
+test("a worksheet with several pages opens on the first one, and is read page by page", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const p = await person(browser, "Pia Pages");
+  await newBoard(p);
+  const sheet = await browser.newPage();
+  await sheet.setContent(
+    [1, 2, 3].map((n) => `<h1 style="break-after:${n < 3 ? "page" : "auto"}">${n}</h1>`).join(""),
+  );
+  await p
+    .locator('input[type="file"][accept*="pdf"]')
+    .first()
+    .setInputFiles({
+      name: "worksheet.pdf",
+      mimeType: "application/pdf",
+      buffer: await sheet.pdf({ format: "A4" }),
+    });
+  const pages = p.getByRole("navigation", { name: "Pages" });
+  await expect(pages).toContainText("Page 1 of 3", { timeout: 20_000 });
+  await saved(p);
+  await p.reload();
+  await expect(pages).toContainText("Page 1 of 3", { timeout: 20_000 });
+  const next = pages.getByRole("button", { name: "Next page" });
+  await next.click();
+  await expect(pages).toContainText("Page 2 of 3");
+  await next.click();
+  await expect(pages).toContainText("Page 3 of 3");
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await expect(next).toBeFocused();
+  await pages.getByRole("button", { name: "Page before" }).click();
+  await expect(pages).toContainText("Page 2 of 3");
+  // Far away from everything, the way back is not covered by the pages.
+  for (let i = 0; i < 12; i++) await surface(p).dispatchEvent("wheel", { deltaX: 3000 });
+  await p.getByRole("button", { name: "Scroll back to content" }).click();
+  await expect(pages).toBeVisible();
+});
+
 test("one step back is one stroke, a text is not lost, and pages stay put", async ({
   browser,
 }, info) => {

@@ -232,7 +232,10 @@ test("a class that loses its last other teacher while its owner is going hears i
   // Leaving the class has the same end.
   await second.page.goto(`/classes/${c}/people`);
   await second.page.getByRole("button", { name: "Leave this class" }).click();
-  await second.page.getByRole("button", { name: "Leave", exact: true }).click();
+  await second.page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Leave/ })
+    .click();
   await expect.poll(news).toBe(1);
 });
 

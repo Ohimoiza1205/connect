@@ -4,6 +4,7 @@
  * D-029). Loaded only on board pages and when a board is opened in a call, because Excalidraw is
  * large. Fonts load from our own site (/vendor/excalidraw), never a CDN.
  */
+import { Button } from "@/components/ui/button";
 import { reportFailure } from "@/lib/report-problem";
 import { SignedOut } from "./types";
 import { CaptureUpdateAction, Excalidraw, MainMenu } from "@excalidraw/excalidraw";
@@ -16,7 +17,8 @@ import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
 import { fixPages, hasFixedPages } from "./pages";
-import { allInView, goTo, lookAt } from "./view";
+import { PageArrows, panelRoom } from "./page-arrows";
+import { allInView, goTo, lookAt, lookAtPage, pagesOf } from "./view";
 
 /** Pointer colours for other people, from the design system's data colours. */
 const COLORS = ["#1d5bd6", "#0f7b5f", "#b4540a", "#8a3ffc", "#c8302a", "#00708a", "#6b6b00"];
@@ -46,6 +48,9 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const binding = useRef<ExcalidrawBinding | null>(null);
   const [pages, setPages] = useState<"none" | "fixed" | "loose">("none");
+  /** Somebody who only watches looks elsewhere, and drawing goes on outside their screen. */
+  const [behind, setBehind] = useState(false);
+  const catchUp = useRef(() => {});
   const latest = useRef(props);
   useEffect(() => {
     latest.current = props;
@@ -171,7 +176,12 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           requestAnimationFrame(() => {
             if (closed || finish) return;
             const drawn = api.getSceneElements();
-            const place = lookAt(drawn, api.getAppState());
+            const v = api.getAppState();
+            const pages = pagesOf(drawn);
+            const place =
+              pages.length > 1
+                ? lookAtPage(pages[0]!, v, panelRoom(v.width, readOnly))
+                : lookAt(drawn, v);
             if (place) goTo(api, place);
             else if (drawn.length > 0) api.scrollToContent(drawn, { fitToContent: true });
             // An empty board waits for the first stroke, so the pen is ready.
@@ -201,19 +211,29 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
       own = true;
     };
     box.addEventListener("pointerdown", takeOver, true);
+    // Also a button that was pressed with the keyboard.
+    box.addEventListener("click", takeOver, true);
     box.addEventListener("wheel", takeOver, { capture: true, passive: true });
     let follow: ReturnType<typeof setTimeout> | undefined;
     const onRemote = (_: unknown, tr: Y.Transaction) => {
-      if (own || tr.local || !fitted) return;
+      if ((own && !readOnly) || tr.local || !fitted) return;
       clearTimeout(follow);
-      follow = setTimeout(() => {
-        const drawn = api.getSceneElements();
-        if (own || drawn.length === 0 || allInView(drawn, api.getAppState())) return;
-        const newest = drawn.reduce((a, b) => (b.updated > a.updated ? b : a));
-        const place = lookAt(drawn, api.getAppState(), newest.y + newest.height / 2);
-        if (place) goTo(api, place);
-        else api.scrollToContent(drawn, { fitToContent: true, animate: false });
-      }, 250);
+      follow = setTimeout(toNewest, 250);
+    };
+    const toNewest = () => {
+      const drawn = api.getSceneElements();
+      if (drawn.length === 0) return setBehind(false);
+      const newest = drawn.reduce((a, b) => (b.updated > a.updated ? b : a));
+      if (own) return setBehind(readOnly && !allInView([newest], api.getAppState()));
+      setBehind(false);
+      if (allInView(drawn, api.getAppState())) return;
+      const place = lookAt(drawn, api.getAppState(), newest.y + newest.height / 2);
+      if (place) goTo(api, place);
+      else api.scrollToContent(drawn, { fitToContent: true, animate: false });
+    };
+    catchUp.current = () => {
+      own = false;
+      toNewest();
     };
     yElements.observeDeep(onRemote);
 
@@ -243,6 +263,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
       clearTimeout(follow);
       yElements.unobserveDeep(onRemote);
       box.removeEventListener("pointerdown", takeOver, true);
+      box.removeEventListener("click", takeOver, true);
       box.removeEventListener("wheel", takeOver, true);
       b.destroy();
       binding.current = null;
@@ -273,7 +294,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
   return (
     <div
       ref={wrap}
-      className="h-full w-full"
+      className="relative h-full w-full"
       data-board-canvas
       onClick={(e) => {
         // On a phone the panel covers the drawing: with a color picked, it is done.
@@ -340,6 +361,16 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           {readOnly ? null : <MainMenu.DefaultItems.ChangeCanvasBackground />}
         </MainMenu>
       </Excalidraw>
+      {behind ? (
+        <Button
+          size="lg"
+          className="absolute top-3 left-1/2 z-10 -translate-x-1/2 shadow-md"
+          onClick={() => catchUp.current()}
+        >
+          See what is being drawn
+        </Button>
+      ) : null}
+      {api ? <PageArrows api={api} readOnly={readOnly} /> : null}
     </div>
   );
 }
