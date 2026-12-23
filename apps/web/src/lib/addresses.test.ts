@@ -23,6 +23,7 @@ describe("splitAddresses", () => {
     splitAddresses("a ".repeat(10_000));
     splitAddresses('"'.repeat(20_000));
     splitAddresses("<".repeat(20_000));
+    splitAddresses("<a@".repeat(7_000));
     expect(Date.now() - start).toBeLessThan(1500);
   });
 });
