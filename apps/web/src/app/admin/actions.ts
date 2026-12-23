@@ -16,13 +16,15 @@ import {
   startStaffSession,
   type Staff,
 } from "@/server/admin/staff-auth";
-import { audit, type AuditAction } from "@/server/audit";
+import { audit, auditFirst, type AuditAction } from "@/server/audit";
+import { isBrake, setBrake } from "@/server/brakes";
 import { normaliseEmail, randomToken, sha256 } from "@/server/crypto";
 import { db } from "@/server/db";
-import { FLAG_KEY } from "@/server/flags";
 import { queueEmails } from "@/server/email/outbox";
 import { staffInviteEmail } from "@/server/mail";
+import { decideReports, reopenReports } from "@/server/admin/reports";
 import { endMeetingById } from "@/server/ops/operations";
+import { clearsItself } from "@/server/ops/rules";
 import { canStaff, isStaffRole, STAFF_ROLE_NAMES, type StaffAction } from "@/server/policy/staff";
 import { unseal } from "@/server/seal";
 import { verifyTotp } from "@/server/totp";
@@ -313,14 +315,27 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
   if (!reason.success) return { error: reason.error.issues[0]?.message };
   const user = await db().user.findUnique({
     where: { id: userId },
-    select: { id: true },
+    select: { status: true, deletionRequestedAt: true, deletionByStaff: true },
   });
   if (!user) return { error: "That account no longer exists." };
+  const paused = user.status === "suspended";
+  if (kind === "suspend" && paused) return { error: "This account is already paused." };
+  if (kind === "reactivate" && !paused) return { error: "This account is not paused." };
+  if (kind === "cancel_deletion" && !(user.deletionRequestedAt && user.deletionByStaff)) {
+    return { error: "No deletion started by staff is waiting here." };
+  }
   if (spec.reauth) {
     const denied = await reauth(staff, form);
     if (denied) return { error: denied };
   }
 
+  await auditFirst(spec.audit, {
+    actorKind: "staff",
+    actorId: staff.id,
+    targetId: userId,
+    reason: reason.data,
+    headers: await headers(),
+  });
   const prisma = db();
   let done = spec.done;
   switch (kind) {
@@ -360,100 +375,79 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
       await cutConnections(userId);
       break;
   }
-  await audit(spec.audit, {
-    actorKind: "staff",
-    actorId: staff.id,
-    targetId: userId,
-    reason: reason.data,
-    headers: await headers(),
-  });
   revalidatePath(`/admin/users/${userId}`);
   return { ok: true, message: done };
-}
-
-// ---------------------------------------------------------------------------------------------
-// Feature flags (ADM 3.14)
-// ---------------------------------------------------------------------------------------------
-
-const flagSchema = z.object({
-  key: z.string().trim().regex(FLAG_KEY, "Use lowercase words joined by dots, such as meet.beta."),
-  description: z.string().trim().min(3, "Say what the flag controls.").max(200),
-  enabled: z.boolean(),
-  percentage: z.coerce.number().int().min(0).max(100),
-  userIds: z.array(z.string().trim().min(1)).max(200),
-});
-
-function readFlag(form: FormData) {
-  return flagSchema.safeParse({
-    key: form.get("key"),
-    description: form.get("description"),
-    enabled: form.get("enabled") === "on",
-    percentage: form.get("percentage") || 0,
-    userIds: String(form.get("userIds") ?? "")
-      .split(/[\s,]+/)
-      .filter(Boolean),
-  });
-}
-
-export async function saveFlag(_prev: AdminState, form: FormData): Promise<AdminState> {
-  const staff = await requireStaff("manage_flags");
-  const parsed = readFlag(form);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form." };
-  const { key, ...rest } = parsed.data;
-  const before = await db().featureFlag.findUnique({ where: { key } });
-  if (form.get("mode") === "create" && before) return { error: "A flag with that key exists." };
-  const snapshot = (f: {
-    enabled: boolean;
-    percentage: number;
-    userIds: string[];
-    description: string;
-  }) => ({
-    enabled: f.enabled,
-    percentage: f.percentage,
-    userIds: f.userIds,
-    description: f.description,
-  });
-  await db().$transaction([
-    db().featureFlag.upsert({ where: { key }, create: { key, ...rest }, update: rest }),
-    db().featureFlagChange.create({
-      data: {
-        flagKey: key,
-        staffId: staff.id,
-        before: before ? snapshot(before) : undefined,
-        after: snapshot(rest),
-      },
-    }),
-  ]);
-  await audit("admin_flag_changed", {
-    actorKind: "staff",
-    actorId: staff.id,
-    targetId: key,
-    meta: { enabled: rest.enabled, percentage: rest.percentage },
-  });
-  revalidatePath("/admin/flags");
-  return { ok: true, message: before ? "Flag saved." : "Flag created." };
 }
 
 // ---------------------------------------------------------------------------------------------
 // Reports about people (COM-05)
 // ---------------------------------------------------------------------------------------------
 
-export async function closeReport(id: string) {
+/** Decide everything open about one person at once, from the reports page. */
+export async function decideReportsAction(_prev: AdminState, form: FormData): Promise<AdminState> {
   const staff = await requireStaff("handle_reports");
-  if (!/^[0-9a-f-]{36}$/.test(id)) return;
-  const r = await db().userReport.updateMany({
-    where: { id, status: "open" },
-    data: { status: "closed", closedAt: new Date() },
+  const pause = text(form, "decision") === "pause";
+  if (pause && !canStaff(staff.role, "suspend_account").allowed) forbidden();
+  const reason = reasonSchema.safeParse(form.get("reason"));
+  if (!reason.success) return { error: reason.error.issues[0]?.message };
+  // Only the reports that were on the screen: one that arrived since has not been read yet.
+  const ids = form.getAll("report").map(String).slice(0, 200);
+  const result = await decideReports(
+    { ids, pause, note: reason.data, staffId: staff.id },
+    await headers(),
+  );
+  if ("error" in result) return { error: result.error };
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: result.message };
+}
+
+/** Take back a decision about reports. A paused account stays paused: that is its own decision. */
+export async function reopenReportsAction(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const staff = await requireStaff("handle_reports");
+  const ids = form.getAll("report").map(String).slice(0, 200);
+  const n = await reopenReports(ids, staff.id, await headers());
+  revalidatePath("/admin", "layout");
+  return n > 0 ? { ok: true, message: "Open again." } : { error: "Already open." };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Brakes (D-050)
+// ---------------------------------------------------------------------------------------------
+
+export async function setBrakeAction(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const staff = await requireStaff("pull_brakes");
+  const key = text(form, "key");
+  const on = text(form, "on") === "1";
+  if (!isBrake(key)) forbidden();
+  const reason = reasonSchema.safeParse(form.get("reason"));
+  if (!reason.success) return { error: reason.error.issues[0]?.message };
+  await auditFirst(on ? "admin_brake_on" : "admin_brake_off", {
+    actorKind: "staff",
+    actorId: staff.id,
+    targetId: key,
+    reason: reason.data,
+    headers: await headers(),
   });
-  if (r.count) {
-    await audit("admin_closed_report", {
-      actorKind: "staff",
-      actorId: staff.id,
-      targetId: id,
-      headers: await headers(),
-    });
-  }
-  revalidatePath("/admin/reports");
+  const changed = await setBrake(key, on, reason.data, staff.id);
+  revalidatePath("/admin", "layout");
+  return changed
+    ? { ok: true, message: on ? "Paused. It takes effect now." : "On again." }
+    : { error: "Someone changed this just now. Look again." };
+}
+
+/** End every other Admin session of the person who presses it: a lost laptop, a strange network. */
+export async function signOutOtherStaffSessions(): Promise<void> {
+  const staff = await requireStaff();
+  await auditFirst("staff_signed_out", {
+    actorKind: "staff",
+    actorId: staff.id,
+    headers: await headers(),
+    meta: { others: true },
+  });
+  await db().staffSession.deleteMany({
+    where: { staffId: staff.id, id: { not: staff.sessionId } },
+  });
+  revalidatePath("/admin/security");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -465,27 +459,32 @@ export async function endMeetingAsStaff(_prev: AdminState, form: FormData): Prom
   const reason = reasonSchema.safeParse(form.get("reason"));
   if (!reason.success) return { error: reason.error.issues[0]?.message };
   const meetingId = text(form, "meetingId");
-  if (!(await endMeetingById(meetingId))) return { error: "That meeting no longer exists." };
-  await audit("admin_ended_meeting", {
+  if (!/^[0-9a-f-]{36}$/.test(meetingId)) return { error: "That meeting no longer exists." };
+  await auditFirst("admin_ended_meeting", {
     actorKind: "staff",
     actorId: staff.id,
     targetId: meetingId,
     reason: reason.data,
     headers: await headers(),
   });
-  revalidatePath("/admin/operations");
+  if (!(await endMeetingById(meetingId))) return { error: "That meeting no longer exists." };
+  revalidatePath("/admin/live");
   return { ok: true, message: "The meeting was ended for everyone." };
 }
 
 export async function resolveAlert(_prev: AdminState, form: FormData): Promise<AdminState> {
   const staff = await requireStaff("resolve_alerts");
   const id = text(form, "alertId");
+  const alert = await db().opsAlert.findUnique({ where: { id }, select: { key: true } });
+  if (alert && clearsItself(alert.key)) {
+    return { error: "This one clears by itself when it works again." };
+  }
   const done = await db().opsAlert.updateMany({
     where: { id, resolvedAt: null },
     data: { resolvedAt: new Date(), resolvedBy: staff.id },
   });
   if (done.count !== 1) return { error: "This alert was already resolved." };
   await audit("admin_resolved_alert", { actorKind: "staff", actorId: staff.id, targetId: id });
-  revalidatePath("/admin/operations");
+  revalidatePath("/admin", "layout");
   return { ok: true, message: "Marked as handled." };
 }

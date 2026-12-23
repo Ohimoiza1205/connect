@@ -2,7 +2,7 @@
 
 > Status: Phase 17 draft, 2026-12-21. Connect is not hosted yet, so steps that name a hosting console are written generically. Fill in provider names and links once hosting is chosen (D-OPEN-08). Test each runbook once on staging before launch.
 
-Where to look first, for every incident: **Admin, Operations** (`/admin/operations`) shows services, background jobs, open alerts and live meetings. Uptime monitors call `GET /api/health/ready` (each service's state, 503 when the database is down). Application logs are one JSON object per line with `level` and `event` (`job_failed`, `alert_opened`, `not_ready`, ...), without personal data.
+Where to look first, for every incident: **Admin, Today** (`/admin`) lists what needs you and what to do. **Admin, Operations** (`/admin/operations`) shows services, background jobs, open alerts and pages that failed. Uptime monitors call `GET /api/health/ready` (each service's state, 503 when the database is down). Application logs are one JSON object per line with `level` and `event` (`job_failed`, `alert_opened`, `not_ready`, ...), without personal data.
 
 ## 1. The app is down or very slow
 
@@ -46,7 +46,7 @@ Where to look first, for every incident: **Admin, Operations** (`/admin/operatio
 | Alert | What to do |
 | --- | --- |
 | Failed Admin sign-ins | Check Admin, Security for the networks involved. If it is not you, consider setting `ADMIN_IP_ALLOWLIST`. Your account stays safe without your authenticator. |
-| Admin sign-in from a new network | If it was not you: sign out all staff sessions (Admin, Staff), rotate `BETTER_AUTH_SECRET` only if you suspect server compromise, and review the audit log. |
+| Admin sign-in from a new network | If it was not you: sign out your other devices (Admin, Security), rotate `BETTER_AUTH_SECRET` only if you suspect server compromise, and review the audit log. |
 | Many data downloads | Each download needed a fresh sign-in. Look for a pattern in the audit log (`data_exported`); a compromised account may be exporting. Pause it if needed. |
 | Many new accounts | Possibly automated sign-ups. Check Sign-ups; tighten rate limits or add a challenge before launch. |
 | Job failures | Section 5. |
@@ -65,7 +65,8 @@ Mark each alert as handled in Operations once dealt with.
 
 ## 8. Abuse in a live meeting
 
-1. Admin, Operations, Live meetings: find the meeting by its code (from the report), choose End meeting, give a reason. Everyone leaves every room; the reason is in the audit log.
+1. Admin, Live calls: find the meeting by its host or the last three letters of its code, choose End meeting, give a reason. Everyone leaves every room and the link stays shut for 24 hours; the reason is in the audit log.
+   If strangers are the problem in many meetings, Admin, Pause features stops guests, or new accounts, for everyone.
 2. Then handle the report in Admin, Reports, and pause the account if needed.
 
 ## 9. Data requests by email

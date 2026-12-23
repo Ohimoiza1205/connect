@@ -9,7 +9,10 @@ export type AttendeeState = "waiting" | "admitted" | "denied" | "removed" | "end
 export type EnterResult =
   | { kind: "admitted" }
   | { kind: "waiting" }
-  | { kind: "refused"; reason: "denied" | "removed" | Exclude<JoinRoute, "join" | "lobby"> };
+  | {
+      kind: "refused";
+      reason: "denied" | "removed" | "guests_paused" | Exclude<JoinRoute, "join" | "lobby">;
+    };
 
 /**
  * What happens when someone asks to enter a call, from the join rules (joinRoute) and their

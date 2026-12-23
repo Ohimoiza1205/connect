@@ -57,7 +57,7 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
   await joinFromInvite(page, await ownerInvitePath(ownerEmail), "Ola Ops");
 
   // Five failed Admin sign-ins in the last minutes, then the jobs run.
-  await sql(`UPDATE ops_alert SET "resolvedAt" = now() WHERE key = 'staff_sign_in_failures'`);
+  await sql(`DELETE FROM ops_alert WHERE key = 'staff_sign_in_failures'`);
   for (let i = 0; i < 5; i++) {
     await sql(
       `INSERT INTO audit_event (id, action, "actorKind", "createdAt") VALUES ($1, 'staff_sign_in_failed', 'staff', now())`,
@@ -91,7 +91,9 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
   await expect(host.getByRole("toolbar", { name: "Call controls" })).toBeVisible();
 
   await page.goto("/admin");
-  await expect(page.getByText(/open alerts?\./)).toBeVisible();
+  // Today puts it first, says what to do, and keeps the number in the menu.
+  await expect(page.getByRole("heading", { name: /failed Admin sign-ins/ })).toBeVisible();
+  await expect(page.getByText("They cannot get in without your authenticator app.")).toBeVisible();
   await page.goto("/admin/operations");
   await expect(page.getByRole("heading", { name: "Operations" })).toBeVisible();
   const services = page.getByRole("region", { name: "Services" });
@@ -110,11 +112,15 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
   expect(axe.violations).toEqual([]);
 
   // The live meeting shows with its host and one person; staff end it with a reason.
+  await page.goto("/admin/live");
   const meetingRow = page
     .getByRole("region", { name: "Live meetings" })
     .getByRole("row")
-    .filter({ hasText: code });
-  await expect(meetingRow).toContainText("Hana Host");
+    .filter({ hasText: "Hana Host" })
+    .filter({ hasText: `Code ends in ${code.slice(-3)}` });
+  await expect(meetingRow).toBeVisible();
+  // The whole code would let staff into the call.
+  await expect(page.getByText(code)).toHaveCount(0);
   await meetingRow.getByText("End meeting").click();
   await meetingRow.getByLabel("Reason").fill("Emergency test of the end button");
   await meetingRow.getByRole("button", { name: "End for everyone" }).click();
@@ -130,7 +136,7 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
   expect(ended.rows[0]?.reason).toBe("Emergency test of the end button");
 
   // Handling the alert.
-  await page.reload();
+  await page.goto("/admin/operations");
   const again = page
     .getByRole("region", { name: "Open alerts" })
     .getByRole("row")
@@ -142,6 +148,14 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
   await expect(
     page.getByRole("listitem").filter({ hasText: "failed Admin sign-ins" }).first(),
   ).toBeVisible();
+
+  // The same failures are still within the 15 minutes that the rule looks at: it stays handled.
+  await sql(`DELETE FROM reminder_sent WHERE key LIKE 'alerts:%'`);
+  await page.request.post("/api/jobs/tick", {
+    headers: { authorization: `Bearer ${jobsSecret()}` },
+  });
+  await page.reload();
+  await expect(again).toHaveCount(0);
 
   // Job history shows the tick, and the usage report downloads without personal data.
   await page.reload();

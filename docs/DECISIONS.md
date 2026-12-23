@@ -500,6 +500,19 @@ Architecture and product decision records. Newest decisions take precedence over
   6. AI summaries of meetings are not built: they cost money and would store speech.
 - **Dependencies:** none added.
 
+### D-050 Admin starts with what needs the owner
+
+- **Date:** 2026-12-23. **Status:** accepted (owner's overnight mandate). Debate in `AUTONOMOUS_LOG.md`. Replaces the overview of D-023 and the feature flags page.
+- **Decision:**
+  1. The first page ("Today") lists what needs a person, most urgent first, with what to do. Below it: the last 24 hours of each service, with gaps where nothing was checked, and what happened since the last visit. Totals are on Usage.
+  2. Reports are cases, one for each person reported. Staff decide where they read, with a reason, and can take a decision back. Reports survive the deletion of either account, for the 24 months in the Privacy Policy.
+  3. "Pause features" (`brake`, `src/server/brakes.ts`) stops new accounts, or guests in meetings, for everyone. Existing accounts are not affected.
+  4. A meeting ended by staff stays shut for 24 hours (`meeting.closedUntil`).
+  5. A staff action that cannot be written to the audit log does not happen (`auditFirst`). Opening the people list, the reports or the live calls is logged once in 15 minutes.
+  6. Staff see only the last part of a meeting code, because the whole code opens the meeting.
+  7. The feature flags page is removed because nothing used it. `flags.ts` and its tables stay for the first feature that needs one.
+- **Dependencies:** none added.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

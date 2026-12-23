@@ -129,18 +129,31 @@ describe("meetingIsOpen", () => {
   const active = { status: "active" };
   const paused = { status: "suspended" };
   it("needs the meeting to be on", () => {
-    expect(meetingIsOpen({ status: "scheduled", host: active })).toBe(true);
-    expect(meetingIsOpen({ status: "cancelled", host: active })).toBe(false);
+    expect(meetingIsOpen({ closedUntil: null, status: "scheduled", host: active })).toBe(true);
+    const at = (min: number) => new Date(Date.now() + min * 60_000);
+    expect(meetingIsOpen({ closedUntil: at(5), status: "scheduled", host: active })).toBe(false);
+    expect(meetingIsOpen({ closedUntil: at(-5), status: "scheduled", host: active })).toBe(true);
+    expect(meetingIsOpen({ closedUntil: null, status: "cancelled", host: active })).toBe(false);
   });
   it("closes with its host's account, but a class meeting belongs to the class", () => {
-    expect(meetingIsOpen({ status: "scheduled", host: paused })).toBe(false);
+    expect(meetingIsOpen({ closedUntil: null, status: "scheduled", host: paused })).toBe(false);
     expect(
-      meetingIsOpen({ status: "scheduled", host: paused, classroom: { archivedAt: null } }),
+      meetingIsOpen({
+        closedUntil: null,
+        status: "scheduled",
+        host: paused,
+        classroom: { archivedAt: null },
+      }),
     ).toBe(true);
   });
   it("closes when the class is archived", () => {
     expect(
-      meetingIsOpen({ status: "scheduled", host: active, classroom: { archivedAt: new Date() } }),
+      meetingIsOpen({
+        closedUntil: null,
+        status: "scheduled",
+        host: active,
+        classroom: { archivedAt: new Date() },
+      }),
     ).toBe(false);
   });
 });

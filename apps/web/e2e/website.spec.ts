@@ -189,12 +189,12 @@ test("Security shows one call as its people see it and as staff see it", async (
   await expect(views.getByRole("term")).toHaveCount(0);
   await views.getByRole("button", { name: "What our staff see" }).click();
   await expect(views.getByText("Fractions with Daniel")).toBeHidden();
-  // The columns of the live meetings table in Admin. Change both together.
+  // The columns of the live calls table in Admin. Change both together.
   await expect(views.getByRole("term")).toHaveText([
     "Host",
-    "Meeting",
+    "Code ends in",
+    "Kind",
     "People",
-    "Rooms",
     "Started",
     "Recording",
   ]);
@@ -278,4 +278,24 @@ test("without JavaScript nothing asks for what cannot work", async ({ browser })
   await expect(page.getByText("Practising needs JavaScript")).toBeVisible();
   await expect(page.locator(".practice")).toBeHidden();
   await context.close();
+});
+
+test("a sentence on Features becomes a to-do for the right person", async ({ page }) => {
+  await page.goto("/features");
+  const demo = page.locator(".todo");
+  const field = demo.getByLabel("Say who does what");
+  await demo.getByRole("button", { name: "Sam will bring the cake by Friday" }).click();
+  await expect(field).toBeFocused();
+  await expect(demo.getByText("To-do for Sam, by")).toBeVisible();
+  await field.press("Enter");
+  await expect(demo.getByRole("list", { name: "Sam's to-dos" })).toContainText("Bring the cake");
+  await field.fill("I'll call the school tomorrow");
+  await field.press("Enter");
+  await expect(demo.getByRole("list", { name: "Your to-dos" })).toContainText("by tomorrow");
+  await field.fill("The cake was great");
+  await field.press("Enter");
+  await expect(demo.getByText("Note: The cake was great")).toBeVisible();
+  await demo.getByRole("checkbox", { name: /Bring the cake/ }).check();
+  const axe = await new AxeBuilder({ page }).include(".todo").withTags(WCAG_TAGS).analyze();
+  expect(axe.violations).toEqual([]);
 });

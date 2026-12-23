@@ -5,7 +5,7 @@ import { emailState, queueEmails } from "../email/outbox";
 import { opsAlertEmail } from "../mail";
 import { checkCollab, checkMedia } from "./health";
 import { log } from "./log";
-import { autoResolvable, evaluateRules, type Signals } from "./rules";
+import { alreadyHandled, autoResolvable, evaluateRules, type Signals } from "./rules";
 
 const MIN = 60_000;
 /** The test restore runs every week. Two days of room. */
@@ -127,6 +127,14 @@ export async function runAlerts(now = new Date()) {
         data: { count: { increment: 1 }, lastAt: now, message: c.message },
       });
     } else {
+      const last = await prisma.opsAlert.findFirst({
+        where: { key: c.key },
+        orderBy: { firstAt: "desc" },
+      });
+      if (alreadyHandled(last, c.key, now)) {
+        await prisma.opsAlert.update({ where: { id: last!.id }, data: { lastAt: now } });
+        continue;
+      }
       await prisma.opsAlert.create({
         data: {
           kind: c.kind,

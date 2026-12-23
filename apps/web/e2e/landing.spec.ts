@@ -345,7 +345,7 @@ test.describe("features page samples (D-044)", () => {
     await page.goto("/features");
     const caption = page.locator(".demo-caption");
     await caption.scrollIntoViewIfNeeded();
-    await page.getByRole("button", { name: "Pause video" }).click();
+    await page.getByRole("button", { name: "Pause video" }).first().click();
     const before = await caption.innerText();
     await page.waitForTimeout(1200);
     expect(await caption.innerText()).toBe(before);

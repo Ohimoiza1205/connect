@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALERT_RULES, autoResolvable, evaluateRules, type Signals } from "./rules";
+import { alreadyHandled, ALERT_RULES, autoResolvable, evaluateRules, type Signals } from "./rules";
 
 const quiet: Signals = {
   staffFailures15m: 0,
@@ -91,5 +91,22 @@ describe("alert rules", () => {
     expect(autoResolvable("backup_late", late)).toBe(false);
     expect(autoResolvable("backup_late", quiet)).toBe(true);
     expect(autoResolvable("restore_failed", quiet)).toBe(true);
+  });
+
+  it("does not bring back what staff handled while it is still the same event", () => {
+    const now = new Date("2026-12-23T12:00:00Z");
+    const ago = (min: number) => new Date(now.getTime() - min * 60_000);
+    const handled = { resolvedAt: ago(4), resolvedBy: "staff1", lastAt: ago(5) };
+    expect(alreadyHandled(handled, "signup_spike", now)).toBe(true);
+    // It stopped and came back: that is new.
+    expect(alreadyHandled({ ...handled, lastAt: ago(60) }, "signup_spike", now)).toBe(false);
+    // It never stopped: say so again after a while.
+    expect(alreadyHandled({ ...handled, resolvedAt: ago(400) }, "signup_spike", now)).toBe(false);
+    // Cleared by itself, so it is news when it returns.
+    expect(alreadyHandled({ ...handled, resolvedBy: "system" }, "job_failures", now)).toBe(false);
+    expect(alreadyHandled(null, "signup_spike", now)).toBe(false);
+    // One sign-in never becomes news twice.
+    const old = { ...handled, lastAt: ago(9000), resolvedAt: ago(9000) };
+    expect(alreadyHandled(old, "staff_new_network:e1", now)).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { CaptionsDemo, MarkingDemo, PadDemo, RoomsDemo } from "@/components/site/feature-demos";
+import { TodoDemo } from "@/components/site/todo-demo";
 import { PageIntro } from "@/components/site/page";
 import { fairUseLimits, productAreas } from "@/content/features";
 
@@ -15,6 +16,9 @@ const demos: Record<string, ReactNode> = {
     <div className="grid gap-x-6 gap-y-12 md:grid-cols-2">
       <CaptionsDemo />
       <RoomsDemo />
+      <div className="md:col-span-2">
+        <TodoDemo />
+      </div>
     </div>
   ),
   whiteboard: <PadDemo />,

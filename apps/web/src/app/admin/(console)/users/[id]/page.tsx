@@ -8,8 +8,9 @@ import { ReasonField, TotpField } from "@/components/admin/fields";
 import { ACTION_LABEL, PageTitle, Section, statusLabel, Table, When } from "@/components/admin/ui";
 import { deviceName } from "@/lib/device";
 import { getUserDetail, userHistory } from "@/server/admin/queries";
+import { reportsAbout } from "@/server/admin/reports";
 import { requireStaff } from "@/server/admin/staff-auth";
-import { audit } from "@/server/audit";
+import { auditFirst } from "@/server/audit";
 import { canStaff } from "@/server/policy/staff";
 
 export const metadata: Metadata = { title: "Account" };
@@ -29,7 +30,7 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
   const user = await getUserDetail(id);
   if (!user) notFound();
   // Every look at a person's record is logged (ADM-AC-06).
-  await audit("admin_viewed_user", {
+  await auditFirst("admin_viewed_user", {
     actorKind: "staff",
     actorId: staff.id,
     targetId: user.id,
@@ -38,7 +39,10 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
   const can = (a: Parameters<typeof canStaff>[1]) => canStaff(staff.role, a).allowed;
   // Support agents see a limited profile (USER_ROLES.md section 3).
   const full = staff.role !== "support";
-  const history = full ? await userHistory(user.id) : [];
+  const [history, reports] = await Promise.all([
+    full ? userHistory(user.id) : [],
+    can("handle_reports") ? reportsAbout(user.id) : null,
+  ]);
   const google = user.accounts.some((a) => a.providerId === "google");
 
   return (
@@ -54,6 +58,17 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
       <dl>
         <Row label="Email">{user.email}</Row>
         <Row label="Status">{statusLabel(user.status, user.deletionRequestedAt)}</Row>
+        {reports && reports.open + reports.closed > 0 ? (
+          <Row label="Reports about them">
+            {reports.open > 0 ? (
+              <Link href="/admin/reports" className="font-medium text-danger underline">
+                {reports.open} to decide
+              </Link>
+            ) : null}
+            {reports.open > 0 && reports.closed > 0 ? ", " : ""}
+            {reports.closed > 0 ? `${reports.closed} decided` : ""}
+          </Row>
+        ) : null}
         <Row label="Joined">
           <When date={user.createdAt} />
         </Row>
@@ -128,21 +143,41 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
             </Section>
           ) : null}
           <Section title="Account history">
-            <ul className="space-y-1 text-sm">
-              {history.map((h) => (
-                <li key={h.id}>
-                  <When date={h.createdAt} />: {ACTION_LABEL[h.action] ?? h.action}
-                  {h.actorKind === "staff" ? " (by staff)" : ""}
-                  {h.reason ? `. Reason: ${h.reason}` : ""}
-                </li>
-              ))}
-            </ul>
+            {history.length === 0 ? (
+              <p className="text-sm text-text-2">Nothing recorded yet.</p>
+            ) : (
+              <Table head={["Event", "When", "By", "Reason"]} label="Account history">
+                {history.map((h) => (
+                  <tr key={h.id}>
+                    <td>{ACTION_LABEL[h.action] ?? h.action}</td>
+                    <td>
+                      <When date={h.createdAt} />
+                    </td>
+                    <td>
+                      {h.actorKind === "staff"
+                        ? "Staff"
+                        : h.actorKind === "system"
+                          ? "Connect"
+                          : "Them"}
+                    </td>
+                    <td className="max-w-sm break-words">{h.reason}</td>
+                  </tr>
+                ))}
+              </Table>
+            )}
+            {can("view_audit") ? (
+              <p className="mt-3 text-sm">
+                <Link href={`/admin/audit?target=${user.id}`} className="text-accent underline">
+                  Everything in the audit log
+                </Link>
+              </p>
+            ) : null}
           </Section>
         </>
       ) : null}
 
       {can("suspend_account") || can("force_sign_out") || can("mark_for_deletion") ? (
-        <Section title="Account actions">
+        <Section title="Account actions" id="actions">
           <p className="mb-6 max-w-2xl text-sm text-text-2">
             Each action needs a reason and is written to the audit log. Permanent deletion is not
             available here: marked accounts are deleted after the 30-day grace period.

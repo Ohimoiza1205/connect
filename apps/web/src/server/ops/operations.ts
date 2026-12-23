@@ -5,10 +5,14 @@ import { meetingIdOfRoom } from "../calls/rules";
 import { db } from "../db";
 
 const DAY = 86_400_000;
+const LIVE_TIMEOUT_MS = 3000;
+/** How long a meeting stays shut after staff ended it. */
+export const STAFF_CLOSE_HOURS = 24;
 
 export type LiveMeeting = {
   id: string;
-  code: string;
+  /** The end of the meeting code: enough to match what someone reports, not enough to join. */
+  codeEnd: string;
   kind: string;
   hostId: string;
   hostName: string;
@@ -24,6 +28,21 @@ export type LiveMeeting = {
  * are not configured or the media server does not answer.
  */
 export async function liveMeetings(): Promise<LiveMeeting[] | null> {
+  // An answer that takes longer is as good as none, and must not hold up the page.
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<null>((done) => {
+    timer = setTimeout(() => done(null), LIVE_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([askMediaServer(), late]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function askMediaServer(): Promise<LiveMeeting[] | null> {
   const service = roomService();
   if (!service) return null;
   let rooms;
@@ -70,7 +89,7 @@ export async function liveMeetings(): Promise<LiveMeeting[] | null> {
       const live = byMeeting.get(m.id)!;
       return {
         id: m.id,
-        code: m.code,
+        codeEnd: m.code.slice(-3),
         kind: m.kind,
         hostId: m.hostId,
         hostName: m.host.name,
@@ -161,12 +180,17 @@ export async function alertList() {
 }
 
 /**
- * Emergency end (ADM 3.6): the same "end" a host uses, so everyone leaves every room. Staff never
- * join or see the call. Returns false when the meeting no longer exists.
+ * Emergency end (ADM 3.6): the same "end" a host uses, so everyone leaves every room, and the link
+ * stays shut for a day, for the host too. Staff never join or see the call. Returns false when the meeting no longer exists.
  */
 export async function endMeetingById(meetingId: string): Promise<boolean> {
   const meeting = await db().meeting.findUnique({ where: { id: meetingId } });
   if (!meeting) return false;
+  // Closed first, so nobody can walk back in while the rooms are being emptied.
+  await db().meeting.update({
+    where: { id: meetingId },
+    data: { closedUntil: new Date(Date.now() + STAFF_CLOSE_HOURS * 3_600_000) },
+  });
   await moderate(meeting, "end");
   return true;
 }

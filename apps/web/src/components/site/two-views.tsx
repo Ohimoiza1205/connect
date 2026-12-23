@@ -10,7 +10,7 @@ import { PauseButton } from "./pause-button";
 
 /*
  * One call seen from two places (D-044): by the people in it, and by our own staff. The staff
- * side lists the columns of the live meetings table in Admin (admin/operations), no more and no
+ * side lists the columns of the live calls table in Admin (admin/live), no more and no
  * fewer. When that table changes, this must change with it.
  */
 
@@ -18,9 +18,9 @@ const PEOPLE = [clips.host, clips.lena, clips.sam, clips.ana];
 
 const ROW: { label: string; value: string }[] = [
   { label: "Host", value: clips.host.name },
-  { label: "Meeting", value: "kqm-hvtd-rzw" },
+  { label: "Code ends in", value: "rzw" },
+  { label: "Kind", value: "Meeting" },
   { label: "People", value: String(PEOPLE.length) },
-  { label: "Rooms", value: "1" },
   { label: "Started", value: "10:02" },
   { label: "Recording", value: "No" },
 ];
