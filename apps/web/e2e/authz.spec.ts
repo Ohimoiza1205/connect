@@ -206,6 +206,7 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(anon, "POST", `/api/boards/${boardId}/ticket`);
   await apiRefused(anon, "GET", `/api/boards/${boardId}/picture`);
   await apiRefused(anon, "GET", "/api/account/export");
+  await apiRefused(anon, "POST", "/api/me/busy", { date: "2027-01-04", time: "10:00" });
 
   await Promise.all([t.ctx.close(), s.ctx.close(), x.ctx.close(), anonCtx.close()]);
 });

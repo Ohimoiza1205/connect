@@ -138,10 +138,13 @@ function icsFor(
   };
 }
 
-/** The date a meeting is spoken of by: the one that is on or comes next, else its last known. */
+/**
+ * The date a meeting is spoken of by: the one that is on or comes next, else its last known.
+ * Beside "every week" only a date that is like the others tells the truth.
+ */
 function spokenOf(m: WithChanges, now = new Date()): Occurrence {
   return (
-    nextOf(m, now) ?? {
+    nextOf({ ...m, changes: m.changes?.map((c) => ({ ...c, startsAt: null })) }, now) ?? {
       day: "",
       start: m.startsAt ?? m.createdAt,
       durationMin: m.durationMin,

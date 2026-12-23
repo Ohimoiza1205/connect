@@ -691,6 +691,20 @@ Architecture and product decision records. Newest decisions take precedence over
 
 **Known limits.** Nobody is told about a block, but someone in the same class can work it out: the other is in the list of people and cannot be messaged. The only way around that would be to pretend that messages arrive. A guest leaves no trace once the session is over, so afterwards they can only be described in words. A second account with another address is a new person. A teacher who approves by hand sees a name, not an identity. Whether deleted messages may be kept for reports is D-OPEN-18.
 
+## D-065: One date of a repeating meeting, and honest emails about changes
+
+**Date:** 2026-12-23. **Status:** accepted (app round 8).
+
+1. A single date is named by the day the repeat puts it on, in the meeting's time zone (`meeting_change`). It holds a new time, or none when the date is left out. All reading of dates goes through `src/server/meetings/series.ts`; nothing else may work out dates of a repeating meeting.
+2. A new time for every date starts from the next one. Dates of the last 120 days that were held are kept as they were. Single changes to later dates go.
+3. An email about a change goes out only when the name or the time is different. People taken off the list are told that they are no longer invited, not that the meeting is cancelled.
+4. News about a time stores the time (`notification.aboutAt`), and is written out on the reader's clock.
+5. The host, and nobody else, sees who was asked and is not in the call. One reminder in ten minutes for a meeting, and 20 a day for a host.
+6. A host and someone they asked by name or address, who then came, count as people who know each other. A shared link does not make anyone known.
+7. Search shows a line from a plan, a note or a to-do only when the notebook itself would show that day to the person.
+
+**Rejected.** A copy of the meeting for the changed date (two links for one meeting, and notes apart). Free times of other people.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

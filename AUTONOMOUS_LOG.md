@@ -561,6 +561,39 @@ Turned down: letting absent pupils copy the board themselves (a teacher should l
 
 **Not shown yet:** marking with a real stylus on a real tablet.
 
+### Round 8, 2026-12-23: a week at work
+
+**Found by three fresh reviewers.** One tried to break round 7 (11 defects, all fixed), one worked a week in an office with it (12 worst moments), one judged the whole app as a designer (14 findings).
+
+| Finding | What was done |
+| --- | --- |
+| A weekly meeting could not be moved or cancelled for one week, only for good | "Just one date" when editing, "Only Mon, Dec 28" when cancelling, and "Put it back". Calendar files say the same (RECURRENCE-ID, EXDATE) |
+| After a new time for every week, the weeks before were gone from the calendar | The dates it was held on stay |
+| Someone taken off the list read that the meeting was cancelled | "No longer invited. You do not need to come." |
+| Every small change sent everyone an invitation again | Email only for a new time or a new name. The page says who got one, and says so when nobody did |
+| "It was Mon, Dec 21" named the first week, not the one people had in mind | The next date |
+| Notifications told times on the host's clock | The time itself is kept, and each reader sees their own clock. Emails too, for people with an account |
+| Notes, plans and to-dos could not be found, past weeks neither | Search reads them, by the same rule as the notebook. "Earlier" lists each day someone was there |
+| In a call nobody could see who was still missing | "Not here yet" for the host, one press tells them, and the link is at hand for everyone |
+| Two people who had met in a planned meeting were strangers to Connect afterwards | A host and someone they asked, who then came, find each other by name. Adults only, blocks count |
+| Nothing warned of a double booking | "You already have Physics club then" while the time is picked |
+| Someone waiting at the door was only a notification | Home says who is waiting, and the button is Join |
+| "Earlier" and "Coming up" said "you hosted" and "2 invited" | People by their colours and names, a line as long as the meeting, and the drawing for a meeting that left one |
+| The meeting page after a meeting still wanted to start it | The whiteboard first and large, when it last met and with whom, and Start is quiet until it is time |
+| A press on the menu showed nothing until the page came | The place lights up at once |
+| Class tabs jumped up and down | The head has the same height on every tab |
+| Pictures of wide whiteboards were specks | A small picture shows what was drawn last |
+| On a phone, signing in was a bare form. On a computer two rings turned at once | The ring with people is in the corner of a phone too, and only it moves |
+| One of the colours for people was the blue of buttons | Warm stone instead, and two more colours |
+
+**Decided without a debate, because each only repairs a promise already made:** all of the above. Who is missing goes to the host alone, because the list has addresses. The email to people who are missing says nothing of who has an account. "People you know" grows only by pairs who already had each other's address. A review by a security role follows in round 9.
+
+**Turned down:** showing who is already in a meeting before entering it (needs a security debate), free times of other people (a calendar tells a lot about someone), and motion between pages.
+
+**Left for later:** answering an invitation in Connect ("I can't come"), every two weeks or monthly, an end date, correcting a note, sending what was agreed.
+
+**Checked:** 520 unit tests. In the browser: meetings, classes, search, notes, calls, safety, access rules, accounts, whiteboards and accessibility on a computer, and the main pages on a phone.
+
 ## Security and admin
 
 ### Round 1, 2026-12-23: closing the holes
