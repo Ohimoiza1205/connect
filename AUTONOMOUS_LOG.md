@@ -143,7 +143,7 @@ The Security page follows the new staff table (D-050), which shows only the last
 2. A straight line that doubled back lost its far end. The distance is now measured to the piece of line, not past its ends.
 3. Drawing during the replay did not stop it, and the new line vanished until the end.
 4. A full drawing was a dead end. It now offers a new one.
-5. Screen readers were not told what had arrived. The pen itself still needs a pointer; shading works by keyboard.
+5. Screen readers were not told what had arrived. The pen itself still needed a pointer (fixed in round 10).
 6. "Sent" could show for an older drawing, and a second link could leave the old headline.
 7. A link can carry a rude drawing or a phone number. The page now says that anyone can make such a link, that we cannot see it, and what to do.
 
@@ -152,6 +152,16 @@ The Security page follows the new staff table (D-050), which shows only the last
 **Not taken:** a new headline ("The call ends. The board stays.") is the owner's choice. Merging the middle steps would lose the story.
 
 **Checks:** 463 unit tests, 173 website tests, accessibility, access and speed suites. The speed test failed once because it left the welcome page before Home had opened; the test now waits.
+
+### Round 10 (2026-12-23): phones, a blank page, and a pen for the keyboard
+
+**Looked at:** every website page at phone size, and the newest app work against what the site says. The Help practice still follows the real join screen.
+
+- "Draw something for someone" opened on a homework sheet. It now opens on a blank page. A drawing sent from the home page keeps its circle.
+- **The pen works by keyboard** on every board on the site: arrows move it (two together go diagonally, Shift goes faster), Space puts it down and lifts it. Freehand drawing is exempt in WCAG 2.1.1, so this is more than the rule asks for. It is the difference between watching and taking part.
+- **Left as it is:** the full list on Features is long on a phone. Folding it away would hide the one place that says exactly what is built.
+
+**Checks:** 475 unit tests, 173 website tests, accessibility, access and speed suites.
 
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 

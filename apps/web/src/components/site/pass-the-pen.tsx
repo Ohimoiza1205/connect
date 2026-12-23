@@ -13,7 +13,7 @@ import {
   type Slices,
   type Stroke,
 } from "./lesson/drawing-model";
-import { scenes, type SceneId } from "./lesson/scenes";
+import { scenes } from "./lesson/scenes";
 import { sendLink, type Sent } from "./send-link";
 import { SentNote } from "./sent-note";
 
@@ -30,7 +30,7 @@ export function PassThePen() {
   const reduced = usePrefersReducedMotion();
   /** Undefined until the link has been looked at, which only the browser can do. */
   const [got, setGot] = useState<Passed | "broken" | "none" | undefined>(undefined);
-  const [scene, setScene] = useState<SceneId>("family");
+  const [scene, setScene] = useState<Passed["scene"]>("blank");
   const [slices, setSlices] = useState<Slices>(BLANK);
   const [strokes, setStrokes] = useState<PassStroke[]>([]);
   const [tool, setTool] = useState<Tool>("pen");
@@ -47,7 +47,8 @@ export function PassThePen() {
       const code = window.location.hash.slice(1);
       const passed = code ? decodePass(code) : null;
       setGot(passed ?? (code ? "broken" : "none"));
-      setScene(passed?.scene ?? "family");
+      setScene(passed?.scene ?? "blank");
+      setTool("pen");
       setSlices(passed?.slices ?? BLANK);
       setStrokes(passed?.strokes ?? []);
       setSent(null);
@@ -77,6 +78,7 @@ export function PassThePen() {
     return () => cancelAnimationFrame(replay.current);
   }, [total, reduced, run]);
 
+  const plain = scene === "blank";
   const received = passed?.strokes.length ?? 0;
   const added =
     strokes.length > received || slices.some((s, i) => s !== (passed?.slices ?? BLANK)[i]);
@@ -132,7 +134,11 @@ export function PassThePen() {
           {title}
         </h1>
         {passed ? (
-          <p className="sr-only">{describeDrawing(scenes[scene].board, passed.slices, received)}</p>
+          <p className="sr-only">
+            {plain
+              ? `A page with ${received} pen ${received === 1 ? "line" : "lines"}.`
+              : describeDrawing(scenes[scene].board, passed.slices, received)}
+          </p>
         ) : null}
         <p className="mt-5 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
           {text}
@@ -200,7 +206,8 @@ export function PassThePen() {
         <div className="keepsake-board">
           {got === undefined ? null : (
             <Drawing
-              scene={scenes[scene]}
+              scene={scenes[plain ? "family" : scene]}
+              plain={plain}
               slices={slices}
               strokes={lines}
               drawHere={!added && !watching && total === 0}
@@ -220,22 +227,26 @@ export function PassThePen() {
           )}
         </div>
         <div role="group" aria-label="Board tools" className="mt-2 flex gap-1">
-          <button
-            type="button"
-            className="stage-tool"
-            aria-pressed={tool === "pen"}
-            onClick={() => setTool("pen")}
-          >
-            Pen
-          </button>
-          <button
-            type="button"
-            className="stage-tool"
-            aria-pressed={tool === "shade"}
-            onClick={() => setTool("shade")}
-          >
-            Shade
-          </button>
+          {plain ? null : (
+            <>
+              <button
+                type="button"
+                className="stage-tool"
+                aria-pressed={tool === "pen"}
+                onClick={() => setTool("pen")}
+              >
+                Pen
+              </button>
+              <button
+                type="button"
+                className="stage-tool"
+                aria-pressed={tool === "shade"}
+                onClick={() => setTool("shade")}
+              >
+                Shade
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="stage-tool"

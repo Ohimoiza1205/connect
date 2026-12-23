@@ -18,6 +18,13 @@ import type { Scene } from "./scenes";
 
 const SLICE_NAMES = ["Top right", "Bottom right", "Bottom left", "Top left"];
 
+const ARROWS: Record<string, readonly [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
 type Interactive = {
   tool: "shade" | "pen";
   onSlice: (i: number) => void;
@@ -39,6 +46,7 @@ export function Drawing({
   prompt,
   drawHere,
   compact,
+  plain,
 }: {
   scene: Scene;
   slices: Slices;
@@ -50,6 +58,8 @@ export function Drawing({
   /** Invites the pen into the empty corner. */
   drawHere?: boolean;
   compact?: boolean;
+  /** A blank page: no circle, no words. */
+  plain?: boolean;
 }) {
   const id = useId();
   const svg = useRef<SVGSVGElement>(null);
@@ -113,6 +123,49 @@ export function Drawing({
     }
   }, [pen]);
 
+  // The pen by keyboard: arrows move it, two together go diagonally, Space puts it down and up.
+  const [hand, setHand] = useState<{ at: Point; down: boolean } | null>(null);
+  const held = useRef(new Set<string>());
+  function penKey(e: KeyboardEvent) {
+    if (!hand || pointer.current !== null) return;
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (hand.down) return lift();
+      points.current = [hand.at];
+      setLive(penPath(points.current));
+      setHand({ ...hand, down: true });
+      return;
+    }
+    if (!(e.key in ARROWS) || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    held.current.add(e.key);
+    const step = e.shiftKey ? 24 : 8;
+    let { x, y } = hand.at;
+    for (const key of held.current) {
+      x += ARROWS[key]![0] * step;
+      y += ARROWS[key]![1] * step;
+    }
+    const at = {
+      x: Math.min(compact ? 368 : 542, Math.max(compact ? 32 : 38, x)),
+      y: Math.min(422, Math.max(18, y)),
+    };
+    if (hand.down) {
+      points.current.push(at);
+      setLive(penPath(points.current));
+    }
+    setHand({ at, down: hand.down });
+  }
+  function lift(leaving = false) {
+    if (hand?.down) {
+      interactive?.onStroke(points.current);
+      points.current = [];
+      setLive("");
+    }
+    held.current.clear();
+    setHand(leaving || !hand ? null : { at: hand.at, down: false });
+  }
+
   function onKey(e: KeyboardEvent, i: number) {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
@@ -126,7 +179,7 @@ export function Drawing({
       data-pen={pen || undefined}
       className="drawing block size-full"
       {...(interactive
-        ? { role: "group", "aria-label": `Whiteboard: ${scene.board}` }
+        ? { role: "group", "aria-label": plain ? "Blank page" : `Whiteboard: ${scene.board}` }
         : { role: "img", "aria-label": describeDrawing(scene.board, slices, strokes.length) })}
     >
       <defs>
@@ -137,93 +190,110 @@ export function Drawing({
         ))}
       </defs>
 
-      <g aria-hidden="true">
-        <text x={compact ? 48 : 62} y={62} className="drawing-hand" fontSize={compact ? 24 : 28}>
-          {scene.board}
-        </text>
-        {compact ? null : (
-          <g transform="rotate(2.5 446 130)">
-            <rect x={372} y={84} width={148} height={92} rx={3} fill="#fff3bf" />
-            <text className="drawing-hand" fontSize={18}>
-              {scene.note.map((line, i) => (
-                <tspan key={line} x={386} y={122 + i * 27}>
-                  {line}
-                </tspan>
-              ))}
-            </text>
-          </g>
-        )}
-      </g>
-
-      {SLICE_PATHS.map((d, i) => {
-        const who = slices[i];
-        return (
-          <g key={i} aria-hidden="true" className={who ? `ink-${who}` : undefined}>
-            {who ? (
-              <>
-                <path d={d} className="ink-fill" />
-                <g clipPath={`url(#${id}-s${i})`}>
-                  <path d={HATCH_PATHS[i]} pathLength={1} className="ink-hatch" />
-                </g>
-              </>
-            ) : null}
-          </g>
-        );
-      })}
-
-      <g aria-hidden="true" fill="none" stroke="#14171c" strokeWidth={2.6} strokeLinecap="round">
-        <path d={CIRCLE_PATH} />
-        {CROSS_PATHS.map((d) => (
-          <path key={d} d={d} />
-        ))}
-      </g>
-
-      {scene.labels ? (
-        <g aria-hidden="true" className="drawing-hand drawing-label" fontSize={21}>
-          {scene.labels.map((label, i) => (
+      {plain ? null : (
+        <>
+          <g aria-hidden="true">
             <text
-              key={label}
-              x={SLICE_CENTRES[i]!.x}
-              y={SLICE_CENTRES[i]!.y + 7}
-              textAnchor="middle"
+              x={compact ? 48 : 62}
+              y={62}
+              className="drawing-hand"
+              fontSize={compact ? 24 : 28}
             >
-              {label}
+              {scene.board}
             </text>
-          ))}
-        </g>
-      ) : null}
+            {compact ? null : (
+              <g transform="rotate(2.5 446 130)">
+                <rect x={372} y={84} width={148} height={92} rx={3} fill="#fff3bf" />
+                <text className="drawing-hand" fontSize={18}>
+                  {scene.note.map((line, i) => (
+                    <tspan key={line} x={386} y={122 + i * 27}>
+                      {line}
+                    </tspan>
+                  ))}
+                </text>
+              </g>
+            )}
+          </g>
 
-      {prompt ? (
-        <g aria-hidden="true" className="drawing-prompt">
-          {compact ? (
-            <>
-              <text x={86} y={410} className="drawing-hand" fontSize={19}>
-                Your turn. Shade one more.
-              </text>
-              <path d="M340 394C348 368 332 344 304 328M306 342L303 327L318 328" />
-            </>
-          ) : (
-            <>
-              <text className="drawing-hand" fontSize={20}>
-                <tspan x={378} y={300}>
-                  Your turn.
-                </tspan>
-                <tspan x={378} y={328}>
-                  Shade one more.
-                </tspan>
-              </text>
-              <path d="M376 304C356 312 336 312 312 304M322 296L310 303L320 313" />
-            </>
-          )}
-        </g>
-      ) : null}
+          {SLICE_PATHS.map((d, i) => {
+            const who = slices[i];
+            return (
+              <g key={i} aria-hidden="true" className={who ? `ink-${who}` : undefined}>
+                {who ? (
+                  <>
+                    <path d={d} className="ink-fill" />
+                    <g clipPath={`url(#${id}-s${i})`}>
+                      <path d={HATCH_PATHS[i]} pathLength={1} className="ink-hatch" />
+                    </g>
+                  </>
+                ) : null}
+              </g>
+            );
+          })}
 
-      {drawHere ? (
+          <g
+            aria-hidden="true"
+            fill="none"
+            stroke="#14171c"
+            strokeWidth={2.6}
+            strokeLinecap="round"
+          >
+            <path d={CIRCLE_PATH} />
+            {CROSS_PATHS.map((d) => (
+              <path key={d} d={d} />
+            ))}
+          </g>
+
+          {scene.labels ? (
+            <g aria-hidden="true" className="drawing-hand drawing-label" fontSize={21}>
+              {scene.labels.map((label, i) => (
+                <text
+                  key={label}
+                  x={SLICE_CENTRES[i]!.x}
+                  y={SLICE_CENTRES[i]!.y + 7}
+                  textAnchor="middle"
+                >
+                  {label}
+                </text>
+              ))}
+            </g>
+          ) : null}
+
+          {prompt ? (
+            <g aria-hidden="true" className="drawing-prompt">
+              {compact ? (
+                <>
+                  <text x={86} y={410} className="drawing-hand" fontSize={19}>
+                    Your turn. Shade one more.
+                  </text>
+                  <path d="M340 394C348 368 332 344 304 328M306 342L303 327L318 328" />
+                </>
+              ) : (
+                <>
+                  <text className="drawing-hand" fontSize={20}>
+                    <tspan x={378} y={300}>
+                      Your turn.
+                    </tspan>
+                    <tspan x={378} y={328}>
+                      Shade one more.
+                    </tspan>
+                  </text>
+                  <path d="M376 304C356 312 336 312 312 304M322 296L310 303L320 313" />
+                </>
+              )}
+            </g>
+          ) : null}
+        </>
+      )}
+
+      {drawHere && !live ? (
         <g aria-hidden="true" className="drawing-prompt">
-          <text x={392} y={318} className="drawing-hand" fontSize={24}>
-            Draw here
-          </text>
-          <path d="M392 332C420 326 462 334 498 327" />
+          <g transform={plain ? "translate(-373 -264) scale(1.5)" : undefined}>
+            <text x={392} y={318} className="drawing-hand" fontSize={24}>
+              Draw here
+            </text>
+            <path d="M392 332C420 326 462 334 498 327" />
+          </g>
         </g>
       ) : null}
 
@@ -255,10 +325,33 @@ export function Drawing({
           height={BOARD.height}
           fill="transparent"
           className="pen-surface"
+          role="application"
+          tabIndex={0}
+          aria-label={`Pen, ${hand?.down ? "drawing" : "lifted"}. Arrow keys move it, Space puts it down or lifts it.`}
+          onFocus={() =>
+            setHand({
+              at: { x: compact ? 200 : plain ? 290 : 440, y: plain ? 260 : 300 },
+              down: false,
+            })
+          }
+          onBlur={() => lift(true)}
+          onKeyDown={penKey}
+          onKeyUp={(e) => held.current.delete(e.key)}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={up}
+        />
+      ) : null}
+
+      {pen && hand ? (
+        <circle
+          aria-hidden="true"
+          cx={hand.at.x}
+          cy={hand.at.y}
+          r={hand.down ? 5 : 8}
+          className="pen-hand"
+          data-down={hand.down || undefined}
         />
       ) : null}
 

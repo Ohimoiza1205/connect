@@ -1,11 +1,10 @@
-import { encodePass, type PassPoint, type PassQuarter } from "@/lib/pass-drawing";
-import type { SceneId } from "./lesson/scenes";
+import { encodePass, type PassPoint, type PassQuarter, type Passed } from "@/lib/pass-drawing";
 
 export type Sent = { how: "copied" | "shared" | "closed" | "big" } | { how: "show"; link: string };
 
 /** Makes the link and hands it over: the share sheet on a phone, the clipboard elsewhere. */
 export async function sendLink(drawing: {
-  scene: SceneId;
+  scene: Passed["scene"];
   slices: readonly PassQuarter[];
   strokes: readonly { points: readonly PassPoint[] }[];
 }): Promise<Sent> {

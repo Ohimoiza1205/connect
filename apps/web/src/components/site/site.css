@@ -737,6 +737,27 @@ button.site-link {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.pen-surface:focus-visible {
+  outline: none;
+}
+.drawing:has(.pen-surface:focus-visible) {
+  outline: 3px solid #1d5bd6;
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+.pen-hand {
+  display: none;
+  fill: #fff;
+  stroke: #1d5bd6;
+  stroke-width: 2.5;
+}
+.pen-hand[data-down] {
+  fill: #1d5bd6;
+}
+.pen-surface:focus-visible ~ .pen-hand {
+  display: block;
+}
+
 .pen-surface {
   cursor: crosshair;
 }

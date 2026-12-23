@@ -24,6 +24,13 @@ describe("passing a drawing in a link", () => {
     expect(Object.keys(decodePass(back)!.strokes[1]!)).toEqual(["points"]);
   });
 
+  it("sends a blank page, on which nothing can be shaded", () => {
+    const none = [null, null, null, null];
+    const page = { scene: "blank" as const, strokes: [{ points: curve(9) }] };
+    expect(decodePass(encodePass({ ...page, slices: none })!)!.scene).toBe("blank");
+    expect(decodePass(encodePass({ ...page, slices })!)).toBeNull();
+  });
+
   it("keeps the tip of a line that doubles back", () => {
     const points = [100, 300, 500, 300, 110].map((x) => ({ x, y: 100 }));
     const got = decodePass(encodePass({ scene: "family", slices, strokes: [{ points }] })!)!;

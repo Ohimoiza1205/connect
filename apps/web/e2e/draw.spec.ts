@@ -71,8 +71,15 @@ test("a broken link says so, and still lets people draw", async ({ page }) => {
   await drawLine(page, page.locator(".keepsake"), 0.7);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("button", { name: "Send it to someone" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Shade" }).click();
-  await page.getByRole("button", { name: "Top right quarter, shade" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Shade" })).toHaveCount(0);
+
+  // The pen by keyboard: down, along, up.
+  const pen = page.getByRole("application", { name: /^Pen, lifted/ });
+  await pen.press("Space");
+  const drawing = page.getByRole("application", { name: /^Pen, drawing/ });
+  for (const key of ["ArrowRight", "ArrowRight", "Shift+ArrowUp"]) await drawing.press(key);
+  await drawing.press("Space");
+  await expect(page.locator(".pen-ink path")).toHaveCount(1);
   await page.getByRole("button", { name: "Send it to someone" }).click();
   expect(await sentLink(page)).toContain("/draw#");
   const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
