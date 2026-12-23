@@ -5,7 +5,7 @@ import { footerNav, site } from "@/lib/site";
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-border-subtle bg-white">
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-10 px-5 pt-16 pb-10 lg:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))] lg:px-8">
+      <div className="site-footer mx-auto grid w-full max-w-7xl grid-cols-2 gap-10 px-5 pt-16 pb-10 lg:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))] lg:px-8">
         <div className="col-span-2 space-y-4 lg:col-span-1">
           <Logo />
           <p className="max-w-xs text-sm text-muted">

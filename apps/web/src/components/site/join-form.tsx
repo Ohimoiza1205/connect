@@ -19,7 +19,7 @@ export function JoinForm({ className }: { className?: string }) {
           name="code"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="Paste the link or code"
+          placeholder="Link or code"
           autoComplete="off"
           spellCheck={false}
           aria-invalid={state.error ? true : undefined}

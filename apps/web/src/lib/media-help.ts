@@ -5,9 +5,11 @@
 export type Problem =
   "blocked" | "unanswered" | "system" | "inside-app" | "none" | "busy" | "stopped" | "unknown";
 
-export type Browser = "iphone" | "android" | "mac-safari" | "computer";
+export type Browser = "iphone" | "iphone-app" | "android" | "mac-safari" | "computer";
 
 export function whichBrowser(ua: string, touchPoints = 0): Browser {
+  // Chrome, Firefox and Edge on an iPhone ask Apple's Settings, not the web address bar.
+  if (/CriOS|FxiOS|EdgiOS/.test(ua)) return "iphone-app";
   // An iPad says that it is a Mac. Only its touch screen gives it away.
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)) return "iphone";
   if (/Android/.test(ua)) return "android";
@@ -25,6 +27,7 @@ export function insideAnotherApp(ua: string): boolean {
 export function settingsPlace(browser: Browser): string {
   return {
     iphone: "Tap the small button beside the web address",
+    "iphone-app": "Open your phone's Settings and find this browser in the list of apps",
     android: "Tap the small icon to the left of the web address",
     "mac-safari": "Open the Safari menu, then the settings for this website,",
     computer: "Click the small icon beside the web address",
@@ -37,6 +40,12 @@ export function unblockSteps(browser: Browser): string[] {
       return [
         "Tap the small button beside the web address, then the three dots if you see them.",
         "Find Camera and Microphone, and set both to Allow.",
+        "Come back here and press Try again.",
+      ];
+    case "iphone-app":
+      return [
+        "Open Settings on your iPhone or iPad, and find this browser in the list of apps.",
+        "Turn on Camera and Microphone.",
         "Come back here and press Try again.",
       ];
     case "android":

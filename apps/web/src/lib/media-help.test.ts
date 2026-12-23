@@ -24,7 +24,8 @@ describe("the camera and sound check", () => {
     expect(whichBrowser(mac)).toBe("mac-safari");
     expect(whichBrowser(android)).toBe("android");
     expect(whichBrowser(windows)).toBe("computer");
-    for (const b of ["iphone", "android", "mac-safari", "computer"] as const)
+    expect(whichBrowser(iphone.replace("Version/26.0", "CriOS/143.0"))).toBe("iphone-app");
+    for (const b of ["iphone", "iphone-app", "android", "mac-safari", "computer"] as const)
       expect(unblockSteps(b)).toHaveLength(3);
   });
   it("notices a window inside another app", () => {

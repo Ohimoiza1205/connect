@@ -219,13 +219,13 @@ A fresh reviewer, who had not seen the site or its code, played four first-time 
 
 **Debate.** A designer for older people argued for it, a browser and security engineer against it. They had not seen each other's answers.
 
-| Question | Position | Outcome |
-| --- | --- | --- |
-| A camera on the website, after D-044 said no | A no here also blocks the first real call | Only on its own page, for people who came to check, with nobody waiting. The page says "Choose Allow" before the browser asks, and how to undo a no. D-057 replaces that point |
-| On Help or on its own | Both: its own page. Practice says that the camera stays off, and that must stay true | `/check`, linked from Help and from the practice call |
-| One question or two | Designer: both devices at once. Engineer: one at a time, so that one failure does not sink both | At once, so there is one question. A missing camera falls back to sound, and "Check only my sound" is offered when it is blocked |
-| Play it back at once | iPhones play quietly while a microphone is on ([WebKit 218012](https://bugs.webkit.org/show_bug.cgi?id=218012)), and may refuse to play without a press | Devices go off first, then a button |
-| "Everything works" | A promise nobody can keep: the call may ask again | "Your camera and sound work. On the call your browser may ask once more" |
+| Question                                     | Position                                                                                                                                                | Outcome                                                                                                                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A camera on the website, after D-044 said no | A no here also blocks the first real call                                                                                                               | Only on its own page, for people who came to check, with nobody waiting. The page says "Choose Allow" before the browser asks, and how to undo a no. D-057 replaces that point |
+| On Help or on its own                        | Both: its own page. Practice says that the camera stays off, and that must stay true                                                                    | `/check`, linked from Help and from the practice call                                                                                                                          |
+| One question or two                          | Designer: both devices at once. Engineer: one at a time, so that one failure does not sink both                                                         | At once, so there is one question. A missing camera falls back to sound, and "Check only my sound" is offered when it is blocked                                               |
+| Play it back at once                         | iPhones play quietly while a microphone is on ([WebKit 218012](https://bugs.webkit.org/show_bug.cgi?id=218012)), and may refuse to play without a press | Devices go off first, then a button                                                                                                                                            |
+| "Everything works"                           | A promise nobody can keep: the call may ask again                                                                                                       | "Your camera and sound work. On the call your browser may ask once more"                                                                                                       |
 
 **Found by trying it in Safari's engine with a pretend camera.** The recording was empty. The exact MP4 format we asked for allows pictures up to 720 x 480 only, and ours was larger. Every Chromium test had passed. The browser now chooses for itself. If a recording still cannot be played, the page says what it did check.
 
@@ -246,6 +246,24 @@ A fresh reviewer, who had not seen the site or its code, played four first-time 
 **Passed on.** The app's own components still have about 20 sizes in pixels. The app track was told.
 
 **Checked.** `e2e/large-text.spec.ts` opens 13 pages at 150% and 200% through the browser's real setting, on a phone and a computer.
+
+### Round 17 (2026-12-23): someone else tries the camera check
+
+A tester who had not seen it built tried to break the newest pages, then walked the site as a 74-year-old with a link, a head teacher and a designer. Twelve findings.
+
+**Taken**
+
+- **Privacy: the camera could start on a hidden page**, if the yes came after the person had switched away. It now looks once more after the answer and lets go.
+- A blocked microphone said "Press Try again" for ever, because only the camera's permission was read. Both are read now, and the blocked one is named. A browser that refuses twice without asking gets the settings steps.
+- A blocked camera was called missing "and that is fine". Joseph would have been invisible on Sunday. It now says that it is blocked, and offers "Now my camera" after the sound.
+- A microphone in use was blamed on the camera. An interrupted playback stuck on "Playing". Chrome on an iPhone got Safari's steps.
+- "3, 2, 1" before the hello. Joseph can breathe in, and a screen reader has finished talking.
+- At 200% text: the marking table becomes one block for each pupil, the homework cards no longer run under each other, the footer has one column.
+- **"Ready for a school? Not yet."** Security now says what already protects pupils and what is missing: an agreement to sign, policies approved by a lawyer, where data is kept, a virus scan. Features links to it from the classroom part. Selling homework tools without saying this was the site's least honest silence.
+
+**Left for the owner.** The tester also named "Start a meeting" as the wrong first button for someone with a link, before Connect opens. That is the third reviewer to say so.
+
+**Checked.** 38 tests for the camera check (every finding that could be reproduced has one), the 150% and 200% suite.
 
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
@@ -290,16 +308,16 @@ A fresh reviewer, who had not seen the site or its code, played four first-time 
 
 **Debate.**
 
-| Proposal | Challenge | Outcome |
-| --- | --- | --- |
-| The call shows who is speaking with moving rings | The owner called an earlier call screen too playful | No motion. Two people fill the screen, more share it evenly, and people without a camera get their colour |
-| Tell people that others can hear them | Tester: that is the first question in every call | A quiet line, sent by the other person's own browser, so it is only said when it is true |
-| Save schoolwork while the student types | Security: then the teacher watches a child think | It saves by itself, and teachers see nothing at all until it is turned in |
+| Proposal                                                          | Challenge                                                                               | Outcome                                                                                                                                                     |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The call shows who is speaking with moving rings                  | The owner called an earlier call screen too playful                                     | No motion. Two people fill the screen, more share it evenly, and people without a camera get their colour                                                   |
+| Tell people that others can hear them                             | Tester: that is the first question in every call                                        | A quiet line, sent by the other person's own browser, so it is only said when it is true                                                                    |
+| Save schoolwork while the student types                           | Security: then the teacher watches a child think                                        | It saves by itself, and teachers see nothing at all until it is turned in                                                                                   |
 | Search over messages too                                          | Security: private text ends up in logs, and results from someone who blocked you hurt   | A person's own things and their own conversations, except with someone who blocked them or whom they blocked. Sent in the body of the request, never logged |
-| Understand "Algebra tomorrow 4pm with Maya" with a language model | Everything has to be free, and private | Plain rules that run on the person's own device |
-| Meeting summaries made by AI from the sound | Costs money, stores speech, and records children | Not built. People write down what matters, in one line |
-| Notes for everyone in the call | Security: guests come and go; a child must not get tasks from an adult they do not know | Accounts only. Only hosts give to-dos to others, only to someone they could also write to, and that person can say no |
-| Someone who came once to a weekly meeting reads all its notes | Security: they would see what was said before and after | They read the days they were there. Class members read from the day they joined |
+| Understand "Algebra tomorrow 4pm with Maya" with a language model | Everything has to be free, and private                                                  | Plain rules that run on the person's own device                                                                                                             |
+| Meeting summaries made by AI from the sound                       | Costs money, stores speech, and records children                                        | Not built. People write down what matters, in one line                                                                                                      |
+| Notes for everyone in the call                                    | Security: guests come and go; a child must not get tasks from an adult they do not know | Accounts only. Only hosts give to-dos to others, only to someone they could also write to, and that person can say no                                       |
+| Someone who came once to a weekly meeting reads all its notes     | Security: they would see what was said before and after                                 | They read the days they were there. Class members read from the day they joined                                                                             |
 
 **The idea worth keeping: a meeting that remembers.** The host writes a plan. In the call there is one line to write on, and "Samuel will bring the stopwatch by Friday" becomes a to-do for Samuel with the right day. It waits on Samuel's Home, where one press finishes it. The next time the same meeting starts, what is still open is on top.
 
@@ -316,14 +334,14 @@ A fresh reviewer, who had not seen the site or its code, played four first-time 
 
 **What was weighed.**
 
-| Question | Against the first idea | Decided |
-| --- | --- | --- |
-| Two windows save the same answer. Does the newest win? | The older window then removes newer work without a word | Every save names the version it started from. When two differ, the person sees both and chooses |
-| Keep unsent words on the computer? | The next pupil at a shared school computer could see them | In the tab only, under the account's id, cleared on signing out |
-| Should Answer be ready for the Enter key when a call comes in? | Someone who is typing would answer by accident | No button takes the keyboard. Decline, Voice only, Answer |
-| Email everyone when a class starts meeting? | The class has started before the email is read | A notification and a line on Home while it is on. No email |
-| Save a picture of each whiteboard? | A second copy of a drawing to protect and to erase | Drawn from the board when it is asked for, as plain shapes, after the same access check. No copy |
-| May someone who came once read all notes of a weekly meeting? | They would read days they were not there | The days a person was there are kept for 12 months, and those are the days they can read |
+| Question                                                       | Against the first idea                                    | Decided                                                                                          |
+| -------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Two windows save the same answer. Does the newest win?         | The older window then removes newer work without a word   | Every save names the version it started from. When two differ, the person sees both and chooses  |
+| Keep unsent words on the computer?                             | The next pupil at a shared school computer could see them | In the tab only, under the account's id, cleared on signing out                                  |
+| Should Answer be ready for the Enter key when a call comes in? | Someone who is typing would answer by accident            | No button takes the keyboard. Decline, Voice only, Answer                                        |
+| Email everyone when a class starts meeting?                    | The class has started before the email is read            | A notification and a line on Home while it is on. No email                                       |
+| Save a picture of each whiteboard?                             | A second copy of a drawing to protect and to erase        | Drawn from the board when it is asked for, as plain shapes, after the same access check. No copy |
+| May someone who came once read all notes of a weekly meeting?  | They would read days they were not there                  | The days a person was there are kept for 12 months, and those are the days they can read         |
 
 **Measured with a busy school.** The security track filled a copy with 20,000 people, 500 classes and a million messages. The list of coming meetings on Home went from 700 ms to 37 ms. A long class stream comes in pages. Whiteboard pictures are drawn one at a time, with a size limit, because drawing a big one held up the whole server.
 
@@ -335,11 +353,11 @@ A fresh reviewer, who had not seen the site or its code, played four first-time 
 
 **What was weighed.**
 
-| Idea | Against it | Built |
-| --- | --- | --- |
-| A handwritten note for someone who does not answer a call | Nobody can check a drawing for abuse without staff looking at private pictures, and children use Connect | A typed note, sent as an ordinary message that can be reported and blocked like any other |
-| Show on Home where the whiteboard was left at the last meeting | Someone invited today would see a drawing from before they came | Only the host sees the picture |
-| Show a missed call from anyone | A pupil would be asked to call an adult back, with the adult's words on the page | "Call back" is not offered to anyone under 18, and the words are hidden there |
+| Idea                                                           | Against it                                                                                               | Built                                                                                     |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| A handwritten note for someone who does not answer a call      | Nobody can check a drawing for abuse without staff looking at private pictures, and children use Connect | A typed note, sent as an ordinary message that can be reported and blocked like any other |
+| Show on Home where the whiteboard was left at the last meeting | Someone invited today would see a drawing from before they came                                          | Only the host sees the picture                                                            |
+| Show a missed call from anyone                                 | A pupil would be asked to call an adult back, with the adult's words on the page                         | "Call back" is not offered to anyone under 18, and the words are hidden there             |
 
 **What changed.**
 
@@ -360,31 +378,31 @@ A fresh reviewer, who had not seen the site or its code, played four first-time 
 
 **What the reviewers found, and what was done**
 
-| Found | Done |
-| --- | --- |
-| A hand raised in a breakout room reached nobody | The server tells the hosts, wherever they are, with one press to go there |
-| Turning off your own camera said that the host did it | The call knows who did what |
-| A lost connection looked like a frozen meeting | It says so, comes back, and the chat notes that you were away |
-| The whiteboard closed for a host who came back, and the chat was lost between rooms | Both survive |
-| The switches before a call looked on when the camera was blocked or in use | They show what is really happening, and how to fix it |
+| Found                                                                                        | Done                                                                                                           |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| A hand raised in a breakout room reached nobody                                              | The server tells the hosts, wherever they are, with one press to go there                                      |
+| Turning off your own camera said that the host did it                                        | The call knows who did what                                                                                    |
+| A lost connection looked like a frozen meeting                                               | It says so, comes back, and the chat notes that you were away                                                  |
+| The whiteboard closed for a host who came back, and the chat was lost between rooms          | Both survive                                                                                                   |
+| The switches before a call looked on when the camera was blocked or in use                   | They show what is really happening, and how to fix it                                                          |
 | At 24 px text the pupil's page and grading ran off a phone's screen, buttons cut their words | Sizes follow the reader's letters everywhere. A new `tight:` variant measures the width in letters, not pixels |
-| Removing or deleting something threw a keyboard user to the top of the page | `KeepPlace` keeps the focus in the part of the page they were in |
-| One press deleted a post or a message for everyone | It asks first |
-| Nothing told a screen reader about a new message or someone waiting in the lobby | Both are spoken |
-| The pupil's assignment page put the work in a narrow box at the side | The work is the page, with three buttons to add to it |
-| A class page was a list of notices | What is due next comes first, writing is one quiet line until needed |
+| Removing or deleting something threw a keyboard user to the top of the page                  | `KeepPlace` keeps the focus in the part of the page they were in                                               |
+| One press deleted a post or a message for everyone                                           | It asks first                                                                                                  |
+| Nothing told a screen reader about a new message or someone waiting in the lobby             | Both are spoken                                                                                                |
+| The pupil's assignment page put the work in a narrow box at the side                         | The work is the page, with three buttons to add to it                                                          |
+| A class page was a list of notices                                                           | What is due next comes first, writing is one quiet line until needed                                           |
 
 **Debate: "Share this lesson"**
 
 The idea: after a class meeting, one button gives the class what was drawn. A sceptic (also asked to think as a teacher) and a security engineer each read the code and argued separately.
 
-| Question | Views | Decided |
-| --- | --- | --- |
-| Is it needed at all? | Sceptic: only for pupils who were away. "Keep a copy" works only for people who were in the call. A teacher can do it today in five steps, which nobody does with the next class at the door | Build it, small |
-| A frozen copy of the board? | Security: no. A copy keeps photos that were deleted from the board, the owner can still draw on it, and removing it from the class leaves it behind. It needs a new kind of board | Neither copy nor board: **a picture**. It is made in the teacher's browser from what is on the screen, so the class gets exactly what the teacher saw. It goes in as an ordinary file: no erased strokes, nobody can draw on it, it counts towards the space, and Remove removes it |
-| Where? | Sceptic: the screen after the call misses the teacher who closes the tab | There, and on Classwork until it is shared, put away, or 18 hours old |
-| Old drawings from earlier lessons | Both: a class has one board for ever | Offered only after a new change, the picture shows everything, and the text says so |
-| Two teachers, two presses, a change in between | Security: the database must decide | One row is marked with the exact change that was shared. Anyone late gets "The whiteboard has changed. Look at it again" |
+| Question                                       | Views                                                                                                                                                                                        | Decided                                                                                                                                                                                                                                                                             |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is it needed at all?                           | Sceptic: only for pupils who were away. "Keep a copy" works only for people who were in the call. A teacher can do it today in five steps, which nobody does with the next class at the door | Build it, small                                                                                                                                                                                                                                                                     |
+| A frozen copy of the board?                    | Security: no. A copy keeps photos that were deleted from the board, the owner can still draw on it, and removing it from the class leaves it behind. It needs a new kind of board            | Neither copy nor board: **a picture**. It is made in the teacher's browser from what is on the screen, so the class gets exactly what the teacher saw. It goes in as an ordinary file: no erased strokes, nobody can draw on it, it counts towards the space, and Remove removes it |
+| Where?                                         | Sceptic: the screen after the call misses the teacher who closes the tab                                                                                                                     | There, and on Classwork until it is shared, put away, or 18 hours old                                                                                                                                                                                                               |
+| Old drawings from earlier lessons              | Both: a class has one board for ever                                                                                                                                                         | Offered only after a new change, the picture shows everything, and the text says so                                                                                                                                                                                                 |
+| Two teachers, two presses, a change in between | Security: the database must decide                                                                                                                                                           | One row is marked with the exact change that was shared. Anyone late gets "The whiteboard has changed. Look at it again"                                                                                                                                                            |
 
 Turned down: letting absent pupils copy the board themselves (a teacher should look first), a title box, a choice of pupils, a post in the stream as well, a reminder.
 
@@ -492,31 +510,31 @@ Turned down: letting absent pupils copy the board themselves (a teacher should l
 
 **Debate**
 
-| Question | For and against | Decision |
-| --- | --- | --- |
-| Tiles and charts on the first page | Designer: what every generated dashboard looks like. Skeptic: no number there changes what the owner does next | One sentence, then a list of things to do. Totals moved to Usage |
-| A status light for each service | Skeptic: green when nobody checked is a lie | A line for the last 24 hours, with dots where nothing was checked |
-| Keep feature flags | Architect: built and tested. Skeptic: nothing reads them, so every switch on that page is a dead button | Page removed, code and tables kept |
-| Let staff turn anything off | Security: each switch is a way to break the product | Two: new accounts, and guests in meetings. Both need a reason |
-| Ask for the authenticator code to pause something | Security: it is needed in a hurry and is easily undone | No, reason only |
-| "Mark as handled" for a service that is down | Skeptic: then Admin says that all is well while calls do not work | Not offered. It clears when the service is back |
+| Question                                          | For and against                                                                                                | Decision                                                          |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Tiles and charts on the first page                | Designer: what every generated dashboard looks like. Skeptic: no number there changes what the owner does next | One sentence, then a list of things to do. Totals moved to Usage  |
+| A status light for each service                   | Skeptic: green when nobody checked is a lie                                                                    | A line for the last 24 hours, with dots where nothing was checked |
+| Keep feature flags                                | Architect: built and tested. Skeptic: nothing reads them, so every switch on that page is a dead button        | Page removed, code and tables kept                                |
+| Let staff turn anything off                       | Security: each switch is a way to break the product                                                            | Two: new accounts, and guests in meetings. Both need a reason     |
+| Ask for the authenticator code to pause something | Security: it is needed in a hurry and is easily undone                                                         | No, reason only                                                   |
+| "Mark as handled" for a service that is down      | Skeptic: then Admin says that all is well while calls do not work                                              | Not offered. It clears when the service is back                   |
 
 **A fresh reviewer then read the result** and found twelve problems. All are changed.
 
-| Finding | Now |
-| --- | --- |
+| Finding                                                                                     | Now                                                                   |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | "Nothing needs you" could be wrong: the page trusted a job that does not check the services | It trusts only the check itself, and says so when that stops or fails |
-| A scheduled or class meeting that staff ended could be opened again seconds later | The link stays shut for 24 hours, for the host too |
-| Guests who had left could come back while guests were paused | Only someone in the call at that moment counts |
-| A handled alert came back five minutes later and was emailed again | It stays handled while it is the same event |
-| The page that refreshes itself kept Admin signed in all day | It stops after ten minutes without use |
-| Security listed devices that were already signed out | The same rule decides both |
-| A second report about a paused person could only be closed as "no action" | "Keep paused" |
-| A wrong decision could not be taken back | "Take back this decision", in the audit log |
-| Five hundred older reports could hide a child's | Urgent reports are loaded on their own |
-| A slow video server held up the whole page | Three seconds, then "unknown" |
-| Signing up with Google while paused ended on a bare error page | Back to the sign-in page, with the reason |
-| "Fine, but unchecked", and a heading that screen readers did not see as one | Reworded, and a real heading |
+| A scheduled or class meeting that staff ended could be opened again seconds later           | The link stays shut for 24 hours, for the host too                    |
+| Guests who had left could come back while guests were paused                                | Only someone in the call at that moment counts                        |
+| A handled alert came back five minutes later and was emailed again                          | It stays handled while it is the same event                           |
+| The page that refreshes itself kept Admin signed in all day                                 | It stops after ten minutes without use                                |
+| Security listed devices that were already signed out                                        | The same rule decides both                                            |
+| A second report about a paused person could only be closed as "no action"                   | "Keep paused"                                                         |
+| A wrong decision could not be taken back                                                    | "Take back this decision", in the audit log                           |
+| Five hundred older reports could hide a child's                                             | Urgent reports are loaded on their own                                |
+| A slow video server held up the whole page                                                  | Three seconds, then "unknown"                                         |
+| Signing up with Google while paused ended on a bare error page                              | Back to the sign-in page, with the reason                             |
+| "Fine, but unchecked", and a heading that screen readers did not see as one                 | Reworded, and a real heading                                          |
 
 The website thread checked its own security claims against the code and found three more: staff could see whole call codes, which are also the way in; a test that would have let a meeting title through; and opening the people list or the reports left no trace. All three are closed.
 
@@ -528,24 +546,24 @@ The website thread checked its own security claims against the code and found th
 
 **Found in the new app features** (sent to that track, fixed there):
 
-| Finding | Shown by |
-| --- | --- |
-| Meeting notes: someone who came a month ago and came back today could read every day in between | Replay: the secret note of a day they missed was returned |
-| Asking to join again made a person's earlier notes disappear, for good once the host ended the meeting | Replay: 200, then 404 |
-| A co-host could delete entries of days they may not read | Reading the code |
-| Two addresses had no limit | 300 writes in 1.4 seconds |
-| Work could change in the moment it was handed in | Reading the code |
+| Finding                                                                                                | Shown by                                                  |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Meeting notes: someone who came a month ago and came back today could read every day in between        | Replay: the secret note of a day they missed was returned |
+| Asking to join again made a person's earlier notes disappear, for good once the host ended the meeting | Replay: 200, then 404                                     |
+| A co-host could delete entries of days they may not read                                               | Reading the code                                          |
+| Two addresses had no limit                                                                             | 300 writes in 1.4 seconds                                 |
+| Work could change in the moment it was handed in                                                       | Reading the code                                          |
 
 Search, invites by name (addresses stay hidden both ways), private drafts and board copies held.
 
 **Found in our own code:**
 
-| Finding | Before | Now |
-| --- | --- | --- |
-| Zero character in any text | Error page, and enough of them would send the owner an alert | Dropped, saved normally |
-| Files sent at the same moment | Each counted the same free space, so the 500 MB limit could be passed | Two of four fit, two are refused, as they should be |
-| "Download my data" | The whole account in memory several times over, and requests sent together all passed the limit | A 400 MB account adds about 300 MB at the peak and finishes in 6 seconds here; the second request is refused |
-| A report from a child | Waited until the owner opened Admin | Emailed within about 5 minutes, without names or content |
+| Finding                       | Before                                                                                          | Now                                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Zero character in any text    | Error page, and enough of them would send the owner an alert                                    | Dropped, saved normally                                                                                      |
+| Files sent at the same moment | Each counted the same free space, so the 500 MB limit could be passed                           | Two of four fit, two are refused, as they should be                                                          |
+| "Download my data"            | The whole account in memory several times over, and requests sent together all passed the limit | A 400 MB account adds about 300 MB at the peak and finishes in 6 seconds here; the second request is refused |
+| A report from a child         | Waited until the owner opened Admin                                                             | Emailed within about 5 minutes, without names or content                                                     |
 
 **Debate: how to tell the owner about reports.** Three ways were weighed. An alert for each report could be used to flood the owner. An alert on the Today page would show the same thing twice, because reports are already there. Chosen: an email only, at most one an hour for reports to read first and one a day for the rest. A report that had to wait is sent when its turn comes.
 
@@ -555,14 +573,14 @@ Search, invites by name (addresses stay hidden both ways), private drafts and bo
 
 **How.** A copy of both branches with 20,000 people, 500 classes of 200, 800,000 pieces of work, 1 million messages and 100,000 meetings. Every main page was opened five times as a teacher, a student and the owner, and the database wrote down each slow question.
 
-| Finding | Before | Now |
-| --- | --- | --- |
-| Home and Meetings counted the invitations of every meeting in the database, because Prisma turns `_count` on a relation into a count of the whole table | 0.7 seconds, growing with every meeting anyone makes | 0.04 to 0.13 seconds |
-| A class page sent 100 posts with all their comments, and older posts could not be reached at all | 1.6 MB | 0.4 MB, 25 posts at a time |
-| Under a post with more than 200 comments, new ones did not show | Newest hidden | Newest shown |
-| The list of handed-in work loaded every student's whole answer | All answers | Only what the list shows |
-| Admin, Reports: one page with every case | 36,000 pixels tall with 40 people reported | Ten people on a page, three reports for each and the rest folded, a child's report never folded |
-| Drawing a small picture of a very big whiteboard stops the server | 0.36 seconds for everyone, each time | Sent to the app track |
+| Finding                                                                                                                                                 | Before                                               | Now                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Home and Meetings counted the invitations of every meeting in the database, because Prisma turns `_count` on a relation into a count of the whole table | 0.7 seconds, growing with every meeting anyone makes | 0.04 to 0.13 seconds                                                                            |
+| A class page sent 100 posts with all their comments, and older posts could not be reached at all                                                        | 1.6 MB                                               | 0.4 MB, 25 posts at a time                                                                      |
+| Under a post with more than 200 comments, new ones did not show                                                                                         | Newest hidden                                        | Newest shown                                                                                    |
+| The list of handed-in work loaded every student's whole answer                                                                                          | All answers                                          | Only what the list shows                                                                        |
+| Admin, Reports: one page with every case                                                                                                                | 36,000 pixels tall with 40 people reported           | Ten people on a page, three reports for each and the rest folded, a child's report never folded |
+| Drawing a small picture of a very big whiteboard stops the server                                                                                       | 0.36 seconds for everyone, each time                 | Sent to the app track                                                                           |
 
 The first four are in files of the app track and were handed over as a tested patch. **Rule for later:** no `_count` on relations in lists. Ask `groupBy` about the rows on the page.
 
@@ -592,11 +610,11 @@ The first four are in files of the app track and were handed over as a tested pa
 
 **The cause (D-056).** One meeting row serves every Monday of a weekly meeting and every lesson of a class, and what a host decided in one call stayed for ever. A student removed once was banned from all later lessons. A lock from last week kept people out this week. "Everyone waits in the lobby" stopped working after the first time. And opening breakout rooms in a locked meeting threw everyone out.
 
-| Question | Views | Decided |
-| --- | --- | --- |
-| When is a call over, if nobody presses End? | When the last person leaves; after a gap | After 15 minutes with nobody there. A shorter gap would forget a class during a network failure |
-| Someone removed last week | Security: stays out. Teacher: a lesson is not a ban | They wait in the lobby until the host lets them in, whatever the settings, and see nothing of the meeting until then |
-| Who may pass a lock? | Nobody; people let in already | People already let in. A lock is about new people |
+| Question                                    | Views                                               | Decided                                                                                                              |
+| ------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| When is a call over, if nobody presses End? | When the last person leaves; after a gap            | After 15 minutes with nobody there. A shorter gap would forget a class during a network failure                      |
+| Someone removed last week                   | Security: stays out. Teacher: a lesson is not a ban | They wait in the lobby until the host lets them in, whatever the settings, and see nothing of the meeting until then |
+| Who may pass a lock?                        | Nobody; people let in already                       | People already let in. A lock is about new people                                                                    |
 
 **Reviewed before handing over.** Seven findings, all fixed: the notes opened again for someone removed, leaving the class and joining again was a way around asking first, a person who was denied could copy a board from the day they were kept out, and opening an old link moved the date of everyone's past meeting to today.
 
@@ -613,10 +631,11 @@ The first four are in files of the app track and were handed over as a tested pa
 **Worst finding:** pausing someone, taking it back and closing the report left the person paused, and the page said "Closed without action". The owner would have believed it was fixed.
 
 **Debate (security engineer against skeptic):**
-- *Backup codes.* The engineer wanted eight printed codes that replace only the emailed code, so the owner can act while email is down. The skeptic pointed at the server command, which already signs in without email. Decided: no codes. The runbook now names that case.
-- *A line of weekly active people.* The skeptic checked: there is no data for it, and collecting it needs a policy change. Dropped. This month beside last month instead.
-- *What staff may see about one person.* The first idea was counts of classes and messages, to answer a parent. The policy says staff never see those. Dropped for a text to copy that tells people how to download everything themselves.
-- *Optional reason.* Only for pausing a feature, where seconds matter. Accounts and calls still need one.
+
+- _Backup codes._ The engineer wanted eight printed codes that replace only the emailed code, so the owner can act while email is down. The skeptic pointed at the server command, which already signs in without email. Decided: no codes. The runbook now names that case.
+- _A line of weekly active people._ The skeptic checked: there is no data for it, and collecting it needs a policy change. Dropped. This month beside last month instead.
+- _What staff may see about one person._ The first idea was counts of classes and messages, to answer a parent. The policy says staff never see those. Dropped for a text to copy that tells people how to download everything themselves.
+- _Optional reason._ Only for pausing a feature, where seconds matter. Accounts and calls still need one.
 
 **Also changed:** last emails on an account page, emails to people about what staff did to their account, an Admin page for addresses that do not exist (it was the public one with "Start free"), sign-in with "Send a new code", first setup on the phone itself, half as long lists on a phone.
 

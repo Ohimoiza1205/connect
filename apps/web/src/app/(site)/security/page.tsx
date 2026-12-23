@@ -33,6 +33,28 @@ const inPlace = [
   "Every change to our code is scanned for known weaknesses.",
 ];
 
+/** What a head teacher asks first. Keep in step with docs/SECURITY_REVIEW.md and D-012. */
+const schools = [
+  {
+    title: "Already there",
+    items: [
+      "Under 18, messages come only from people in the same class.",
+      "At 12, a parent or guardian approves the account first.",
+      "Guests cannot join a class call.",
+      "Our staff tools cannot open classwork, files or boards.",
+    ],
+  },
+  {
+    title: "Still missing",
+    items: [
+      "An agreement a school can sign",
+      "Policies approved by a lawyer",
+      "A public answer to where data is kept",
+      "A virus scan for files that pupils hand in",
+    ],
+  },
+];
+
 const planned = [
   "Optional passkeys for your account, and passkeys or security keys for staff",
   "Encryption of stored data and backups",
@@ -83,6 +105,30 @@ export default function SecurityPage() {
             </li>
           ))}
         </ul>
+      </Section>
+      <Section id="schools" className="scroll-mt-16 pt-16">
+        <div className="page-split border-t border-border pt-10">
+          <div>
+            <h2 className="site-h2-stop">Ready for a school? Not yet.</h2>
+            <p className="mt-4 max-w-sm text-[1.0625rem] leading-relaxed text-text-2">
+              Please do not put pupils on Connect until what is missing is done.
+            </p>
+          </div>
+          <div className="grid gap-x-12 gap-y-10 text-[1.0625rem] sm:grid-cols-2">
+            {schools.map((part) => (
+              <div key={part.title}>
+                <h3 className="font-semibold">{part.title}</h3>
+                <ul className="mt-2">
+                  {part.items.map((item) => (
+                    <li key={item} className="border-b border-border-subtle py-3 text-text-2">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
       </Section>
       <Section title="Planned before launch" className="pt-16">
         <ul className="max-w-3xl space-y-3">

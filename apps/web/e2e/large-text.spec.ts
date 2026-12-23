@@ -56,7 +56,27 @@ for (const percent of [150, 200]) {
       page.locator(".practice-picture").boundingBox(),
     ]);
     expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y + b!.height);
+    // Samples keep their words inside their frame, and their parts beside each other.
+    await page.goto("/features");
+    const frame = (await page.locator(".marking").boundingBox())!;
+    for (const cell of await page.locator(".marking td, .marking-work p").all()) {
+      const box = (await cell.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
+    }
     await page.goto("/");
+    const work = page.locator('.stage:not([data-wide])[data-stop="2"]').first();
+    // Where the board is pinned to the top of a phone, there is no second one here.
+    if (await work.locator(".stage-board").isVisible()) {
+      const [board, side] = await Promise.all([
+        work.locator(".stage-board").boundingBox(),
+        work.locator(".stage-side").boundingBox(),
+      ]);
+      const apart =
+        board!.x + board!.width <= side!.x ||
+        board!.y + board!.height <= side!.y + 1 ||
+        side!.y + side!.height <= board!.y + 1;
+      expect(apart).toBe(true);
+    }
     await page
       .getByLabel(/Someone invited you/)
       .first()

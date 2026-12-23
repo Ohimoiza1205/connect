@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { CaptionsDemo, MarkingDemo, PadDemo, RoomsDemo } from "@/components/site/feature-demos";
 import { TodoDemo } from "@/components/site/todo-demo";
@@ -52,6 +53,14 @@ export default function FeaturesPage() {
                 </p>
               </div>
               <div className="mt-10">{demos[area.id]}</div>
+              {area.id === "classroom" ? (
+                <p className="mt-6 text-[1.0625rem] text-text-2">
+                  Asking for a school?{" "}
+                  <Link href="/security#schools" className="site-link">
+                    What is there, and what is missing
+                  </Link>
+                </p>
+              ) : null}
             </div>
           </section>
         ))}

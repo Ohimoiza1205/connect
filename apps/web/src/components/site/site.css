@@ -655,6 +655,11 @@ button.site-link {
   .stage:not([data-wide]):is([data-stop="2"], [data-stop="3"]) .stage-side {
     order: 2;
   }
+  .stage:not([data-wide]):is([data-stop="2"], [data-stop="3"]) .stage-board {
+    width: 100%;
+    min-width: 0;
+    align-self: start;
+  }
 }
 /* A phone on its side: the whole board has to fit on the screen. */
 @media (max-height: 29.9375rem) and (max-width: 59.9375rem) {
@@ -1346,6 +1351,26 @@ button.site-link {
 .check-picture .check-sound-only {
   opacity: 0;
 }
+.check-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: clamp(5rem, 14vw, 9rem);
+  font-weight: 650;
+  text-shadow: 0 2px 24px rgb(20 23 28 / 0.55);
+  animation: check-count 750ms ease-out both;
+}
+.check-picture[data-live="false"] .check-count {
+  color: var(--c-accent);
+  text-shadow: 0 0 24px #fff;
+}
+@keyframes check-count {
+  from {
+    transform: scale(1.18);
+  }
+}
 .check-countdown {
   position: absolute;
   inset: auto 0 0;
@@ -1720,6 +1745,7 @@ button.site-link {
 }
 .marking {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--c-border-subtle);
   border-radius: 16px;
@@ -1853,11 +1879,33 @@ button.site-link {
   .practice-message {
     overflow-wrap: anywhere;
   }
-  .marking {
-    overflow-x: auto;
+  .site-footer {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .marking :is(caption, thead th, tbody th, tbody td) {
-    padding-inline: 0.5rem;
+  .site-footer > div {
+    grid-column: auto;
+  }
+  /* A row becomes a name with its points and status below. */
+  .marking thead {
+    display: none;
+  }
+  .marking tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0.5rem 20px;
+    border-top: 1px solid var(--c-border-subtle);
+    gap: 0 0.75rem;
+  }
+  .marking tbody :is(th, td) {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+  .marking tbody th {
+    flex-basis: 100%;
+  }
+  .marking tbody td:first-of-type::before {
+    content: "Points: ";
   }
 }
 

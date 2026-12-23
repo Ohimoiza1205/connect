@@ -57,7 +57,7 @@ test("someone checks camera, microphone and speaker with the keyboard, and nothi
   await page.goto("/check");
   expect(await asked(page)).toBe(0);
   await button(page, "Start").press("Enter");
-  await expect(heading(page)).toHaveText("There you are. Say hello");
+  await expect(heading(page)).toHaveText("There you are. Say hello.");
   await expect(heading(page)).toBeFocused();
   expect(await asked(page)).toBe(1);
   // The picture really runs.
@@ -65,6 +65,8 @@ test("someone checks camera, microphone and speaker with the keyboard, and nothi
     .poll(() => page.locator(".check-live").evaluate((v: HTMLVideoElement) => v.videoWidth))
     .toBeGreaterThan(0);
   await button(page, "Record my hello").press("Enter");
+  await expect(heading(page)).toHaveText("Get ready to say hello");
+  await expect(heading(page)).toBeFocused();
   await expect(heading(page)).toHaveText("Say hello now");
   await expect(heading(page)).toHaveText("Now see it as they will", { timeout: 10_000 });
   // Off before it is played back.
@@ -157,7 +159,13 @@ for (const [name, state, message, title, help] of [
     /Privacy/,
   ],
   ["NotFoundError", undefined, "", "We found no camera or microphone", /cable/],
-  ["NotReadableError", undefined, "", "Something else is using your camera", /Close other apps/],
+  [
+    "NotReadableError",
+    undefined,
+    "",
+    "Another app is using your camera and microphone",
+    /Close other calls/,
+  ],
 ] as const) {
   test(`says what to do: ${title}`, async ({ page }) => {
     await refuse(page, name, state, message);
@@ -235,4 +243,95 @@ test("each step passes accessibility checks", async ({ page }) => {
   // Nothing is wider than a small phone.
   await page.setViewportSize({ width: 320, height: 640 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+/** One device answers and the other fails, with the stored permissions a browser would report. */
+async function oneFails(
+  page: Page,
+  what: "audio" | "video",
+  name: string,
+  states: { camera: PermissionState; microphone: PermissionState },
+) {
+  await page.addInitScript(
+    ({ what, name, states }) => {
+      const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = (c) =>
+        c?.[what] ? Promise.reject(new DOMException("", name)) : real(c);
+      navigator.permissions.query = async (q) =>
+        ({ state: states[q.name as unknown as "camera"] }) as PermissionStatus;
+    },
+    { what, name, states },
+  );
+}
+
+test("a blocked microphone is named, and pressing Try again is not the only advice", async ({
+  page,
+}) => {
+  await oneFails(page, "audio", "NotAllowedError", { camera: "prompt", microphone: "denied" });
+  await page.goto("/check");
+  await button(page, "Start").click();
+  await expect(heading(page)).toHaveText("The microphone is blocked");
+  await expect(page.locator(".check-steps li")).toHaveCount(3);
+  await expect(button(page, "Check only my sound")).toHaveCount(0);
+});
+
+test("a browser that never asks again gets the steps the second time", async ({ page }) => {
+  await refuse(page, "NotAllowedError", "prompt");
+  await page.goto("/check");
+  await button(page, "Start").click();
+  await expect(heading(page)).toHaveText("The question was closed");
+  await button(page, "Try again").click();
+  await expect(page.locator(".check-steps li")).toHaveCount(3);
+});
+
+test("a blocked camera is never called missing, and is checked after the sound", async ({
+  page,
+}) => {
+  await oneFails(page, "video", "NotAllowedError", { camera: "denied", microphone: "granted" });
+  await page.goto("/check");
+  await button(page, "Start").click();
+  await expect(heading(page)).toHaveText("The camera is blocked");
+  await button(page, "Check only my sound").click();
+  await expect(page.getByText("Your camera comes after.")).toBeVisible();
+  await button(page, "Record my hello").click();
+  await button(page, "Play my hello").click({ timeout: 10_000 });
+  await button(page, "Yes").click({ timeout: 10_000 });
+  await expect(page.getByText("your camera is still blocked")).toBeVisible();
+  await button(page, "Now my camera").click();
+  await expect(heading(page)).toHaveText("The camera is blocked");
+});
+
+test("a microphone in use is not blamed on the camera", async ({ page }) => {
+  await oneFails(page, "audio", "NotReadableError", { camera: "granted", microphone: "granted" });
+  await page.goto("/check");
+  await button(page, "Start").click();
+  await expect(heading(page)).toHaveText("Another app is using your microphone");
+});
+
+test("a yes given to a hidden page does not turn the camera on", async ({ page }) => {
+  await watchDevices(page);
+  await page.goto("/check");
+  await page.evaluate(() => {
+    const now = navigator.mediaDevices.getUserMedia;
+    navigator.mediaDevices.getUserMedia = async (c) => {
+      const stream = await now(c);
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      return stream;
+    };
+  });
+  await button(page, "Start").click();
+  await expect.poll(() => asked(page)).toBe(1);
+  await expect(button(page, "Start")).toBeVisible();
+  await expect.poll(() => running(page)).toBe(0);
+});
+
+test("playing that is interrupted can be started again", async ({ page }) => {
+  await page.goto("/check");
+  await button(page, "Start").click();
+  await button(page, "Record my hello").click();
+  await button(page, "Play my hello").click({ timeout: 10_000 });
+  await expect(button(page, "Playing")).toBeVisible();
+  await page.locator(".check video").evaluate((v: HTMLVideoElement) => v.pause());
+  await button(page, "Play my hello").click();
+  await expect(heading(page)).toHaveText("Did you hear yourself?", { timeout: 10_000 });
 });

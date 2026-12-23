@@ -361,3 +361,9 @@ The owner chose to see a hosting plan before anything goes live.
 - `src/server/admin/audit-log.ts`: filters by day in the owner's time zone, pages, complete CSV.
 - `src/server/email/account-notice.ts` and `history.ts`. New email kind `account_notice`. No migration.
 - Test: `e2e/admin-answers.spec.ts`.
+
+## 2026-12-23: Website, round 17
+
+- `/check`: names the blocked or busy device, counts in, never starts on a hidden page, recovers from interrupted playback.
+- Security has a "Ready for a school? Not yet." section (`/security#schools`). Update it when an item is done.
+- No migration, no new dependency. Tests extended in `e2e/check.spec.ts` and `e2e/large-text.spec.ts`.

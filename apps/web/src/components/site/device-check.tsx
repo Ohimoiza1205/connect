@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   insideAnotherApp,
   problemFrom,
@@ -20,20 +20,31 @@ import { You } from "./you";
  * this page's memory and goes away with it. Nothing is sent or stored.
  */
 
-type Step = "start" | "asking" | "ready" | "recording" | "listen" | "done" | "problem";
+type Step = "start" | "asking" | "ready" | "soon" | "recording" | "listen" | "done" | "problem";
 const order: Step[] = ["start", "ready", "listen", "done"];
+const liveSteps: Step[] = ["ready", "soon", "recording"];
 const HELLO_MS = 4000;
 /** Average loudness (0 to 255) that counts as somebody talking. */
 const HEARD = 4;
 /** Average brightness (0 to 255) under which the picture is as good as black. */
 const DARK = 10;
 
+/** Time to breathe in before the hello, and for a screen reader to finish speaking. */
+const COUNT_MS = 750;
+
 type Have = { cam: boolean; mic: boolean };
+/** Why one of the two is not there, when the other is. */
+type Without = "none" | "busy" | "skipped";
 
 export function DeviceCheck() {
   const [step, setStep] = useState<Step>("start");
   const [have, setHave] = useState<Have>({ cam: false, mic: false });
+  const [without, setWithout] = useState<Without>("none");
   const [problem, setProblem] = useState<Problem>("unknown");
+  /** What was asked for when it went wrong, and which of it the browser refuses. */
+  const [wanted, setWanted] = useState<Have>({ cam: true, mic: true });
+  const [refused, setRefused] = useState<Have>({ cam: false, mic: false });
+  const [count, setCount] = useState(3);
   const [silent, setSilent] = useState(false);
   const [dark, setDark] = useState(false);
   const [played, setPlayed] = useState<"no" | "playing" | "yes">("no");
@@ -53,6 +64,7 @@ export function DeviceCheck() {
   /** Goes up whenever everything is let go, so that a late answer cannot turn a camera on. */
   const run = useRef(0);
   const moved = useRef(false);
+  const unanswered = useRef(false);
 
   const letGo = useCallback(() => {
     run.current += 1;
@@ -111,7 +123,8 @@ export function DeviceCheck() {
   }, [letGo, forget]);
 
   useEffect(() => {
-    if (!moved.current) return;
+    // Not once the recording runs: a screen reader would talk over the hello.
+    if (!moved.current || step === "recording") return;
     heading.current?.focus({ preventScroll: true });
     root.current?.scrollIntoView({ block: "nearest" });
   }, [step]);
@@ -119,7 +132,7 @@ export function DeviceCheck() {
   // The picture appears together with its step.
   useEffect(() => {
     const video = live.current;
-    if (!video || !stream.current || (step !== "ready" && step !== "recording")) return;
+    if (!video || !stream.current || !liveSteps.includes(step)) return;
     if (video.srcObject !== stream.current) video.srcObject = stream.current;
     void video.play().catch(() => undefined);
   }, [step]);
@@ -136,6 +149,7 @@ export function DeviceCheck() {
     setDark(false);
     setUnheard(false);
     setPlayed("no");
+    setWanted(want);
     const mine = run.current;
     const insideApp = insideAnotherApp(navigator.userAgent);
     if (!navigator.mediaDevices?.getUserMedia) return fail("inside-app");
@@ -146,18 +160,35 @@ export function DeviceCheck() {
     go("asking");
     let got: MediaStream;
     try {
-      got = await ask(want);
+      const answer = await ask(want);
+      got = answer.stream;
+      setWithout(want.cam ? answer.without : "skipped");
     } catch (error) {
+      const [cam, mic] = await Promise.all([
+        want.cam ? permission("camera") : null,
+        want.mic ? permission("microphone") : null,
+      ]);
       if (mine !== run.current) return;
-      return fail(
-        problemFrom(error, {
-          insideApp,
-          permission: await permission(want.cam ? "camera" : "microphone"),
-        }),
-      );
+      const no = { cam: cam === "denied", mic: mic === "denied" };
+      let what = problemFrom(error, {
+        insideApp,
+        permission: no.cam || no.mic ? "denied" : cam === "prompt" ? cam : mic,
+      });
+      // Some browsers refuse without asking again. The second time, "choose Allow" is no help.
+      if (what === "unanswered" && unanswered.current) what = "blocked";
+      unanswered.current = what === "unanswered";
+      setRefused(no);
+      return fail(what);
     }
+    unanswered.current = false;
     // They left while the browser was still asking.
     if (mine !== run.current) return got.getTracks().forEach((t) => t.stop());
+    // The question itself can hide the page for a moment, so this looks only once it is answered.
+    if (document.visibilityState === "hidden") {
+      got.getTracks().forEach((t) => t.stop());
+      letGo();
+      return go("start");
+    }
     stream.current = got;
     got.getTracks().forEach((t) => (t.onended = () => fail("stopped")));
     const found = { cam: got.getVideoTracks().length > 0, mic: got.getAudioTracks().length > 0 };
@@ -205,6 +236,16 @@ export function DeviceCheck() {
     );
   }
 
+  function countIn() {
+    setSilent(false);
+    setCount(3);
+    go("soon");
+    [2, 1].forEach((n, i) =>
+      timers.current.push(window.setTimeout(() => setCount(n), COUNT_MS * (i + 1))),
+    );
+    timers.current.push(window.setTimeout(record, COUNT_MS * 3));
+  }
+
   function record() {
     const from = stream.current;
     if (!from) return;
@@ -215,7 +256,7 @@ export function DeviceCheck() {
       made = new MediaRecorder(from, type ? { mimeType: type } : undefined);
     } catch {
       setCanRecord(false);
-      return;
+      return go("ready");
     }
     const pieces: Blob[] = [];
     made.ondataavailable = (e) => {
@@ -257,16 +298,13 @@ export function DeviceCheck() {
   }
 
   const both = have.cam && have.mic;
+  /** Without a camera there is nothing left to check. With a blocked one there is. */
+  const complete = have.cam || without === "none";
   const title = {
     start: "Ready when you are",
     asking: "Now choose Allow",
-    ready: silent
-      ? "We did not hear you"
-      : have.cam
-        ? both
-          ? "There you are. Say hello"
-          : "We see you, but there is no microphone"
-        : "Say hello",
+    ready: silent ? "We did not hear you" : readyTitle(have, without),
+    soon: "Get ready to say hello",
     recording: "Say hello now",
     listen:
       played === "yes"
@@ -275,10 +313,10 @@ export function DeviceCheck() {
           ? "Now see it as they will"
           : "Now hear it as they will",
     done: both ? "Your camera and sound work" : "Your sound works",
-    problem: problemTitle[problem],
+    problem: titleFor(problem, wanted, refused),
   }[step];
 
-  const showLive = have.cam && (step === "ready" || step === "recording");
+  const showLive = have.cam && liveSteps.includes(step);
   const showReplay = step === "listen";
 
   return (
@@ -288,7 +326,7 @@ export function DeviceCheck() {
           <span className="font-semibold max-sm:hidden">This is only you.</span> Nothing is sent or
           kept.
         </p>
-        {step === "ready" || step === "recording" ? (
+        {liveSteps.includes(step) ? (
           <button
             type="button"
             className="stage-tool whitespace-nowrap"
@@ -319,6 +357,10 @@ export function DeviceCheck() {
               aria-label="Your hello, played back"
               className={have.cam ? undefined : "check-sound-only"}
               onEnded={() => setPlayed("yes")}
+              onPause={(e) => {
+                // A phone call or unplugged headphones can stop it half way.
+                if (!e.currentTarget.ended) setPlayed("no");
+              }}
               onError={() => {
                 // Camera and microphone have shown that they work by now. Only this part did not.
                 setCanRecord(false);
@@ -329,6 +371,11 @@ export function DeviceCheck() {
             <You waving={step === "done"} />
           )}
           {showReplay && !have.cam ? <You /> : null}
+          {step === "soon" ? (
+            <span key={count} className="check-count" aria-hidden="true">
+              {count}
+            </span>
+          ) : null}
           {step === "recording" ? <span className="check-countdown" aria-hidden="true" /> : null}
         </div>
 
@@ -372,7 +419,12 @@ export function DeviceCheck() {
           {step === "ready" ? (
             <>
               {!have.mic ? (
-                <p>People would see you but not hear you. If yours plugs in, plug it in now.</p>
+                <p>
+                  People would see you but not hear you.{" "}
+                  {without === "busy"
+                    ? "Close other calls first."
+                    : "If yours plugs in, plug it in."}
+                </p>
               ) : silent ? (
                 <p>
                   Come a little closer and speak up. If you use headphones, try once without them.
@@ -380,7 +432,7 @@ export function DeviceCheck() {
               ) : dark ? (
                 <p>Your picture is very dark. Is something covering the camera?</p>
               ) : !have.cam ? (
-                <p>We found no camera, so people will hear you but not see you. That is fine.</p>
+                <p>{soundOnly[without]}</p>
               ) : canRecord ? (
                 <p>We play it back, so you see and hear what they will.</p>
               ) : (
@@ -399,7 +451,7 @@ export function DeviceCheck() {
                 <button
                   type="button"
                   className="site-button site-button-lg w-full"
-                  onClick={record}
+                  onClick={countIn}
                 >
                   {silent ? "Say hello again" : "Record my hello"}
                 </button>
@@ -418,7 +470,7 @@ export function DeviceCheck() {
             </>
           ) : null}
 
-          {step === "recording" ? (
+          {step === "soon" || step === "recording" ? (
             <>
               <p>Four seconds. Anything you like.</p>
               <Level />
@@ -474,12 +526,25 @@ export function DeviceCheck() {
                 {canRecord
                   ? ""
                   : "We could not play it back in this browser, so check that your sound is turned up. "}
-                Everything is off now. On the call your browser may ask once more. Choose Allow
-                again.
+                {complete
+                  ? "Everything is off now. On the call your browser may ask once more. Choose Allow again."
+                  : without === "busy"
+                    ? "Nobody would see you yet. Close other apps that show video, then try your camera."
+                    : "Nobody would see you yet, because your camera is still blocked."}
               </p>
-              <Link href="/help#practice" className="site-button site-button-lg">
-                Practise joining a call
-              </Link>
+              {complete ? (
+                <Link href="/help#practice" className="site-button site-button-lg">
+                  Practise joining a call
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className="site-button site-button-lg"
+                  onClick={() => void start()}
+                >
+                  Now my camera
+                </button>
+              )}
               <button
                 type="button"
                 className="site-button site-button-lg site-button-quiet"
@@ -507,7 +572,7 @@ export function DeviceCheck() {
                   Try again
                 </button>
               )}
-              {problem === "blocked" || problem === "busy" ? (
+              {wanted.cam && !refused.mic && (problem === "blocked" || problem === "busy") ? (
                 <button
                   type="button"
                   className="site-button site-button-lg site-button-quiet w-full"
@@ -535,7 +600,7 @@ export function DeviceCheck() {
 }
 
 function reached(step: Step): number {
-  if (step === "recording") return order.indexOf("ready");
+  if (step === "soon" || step === "recording") return order.indexOf("ready");
   if (step === "asking" || step === "problem") return 0;
   return order.indexOf(step);
 }
@@ -554,10 +619,41 @@ const problemTitle: Record<Problem, string> = {
   system: "Your device is saying no",
   "inside-app": "Open this in your browser",
   none: "We found no camera or microphone",
-  busy: "Something else is using your camera",
+  busy: "Another app is using your camera and microphone",
   stopped: "Your camera or microphone stopped",
   unknown: "That did not work",
 };
+
+const soundOnly: Record<Without, string> = {
+  none: "We found no camera. People will hear you but not see you, and that is fine.",
+  busy: "Another app is using your camera, so this checks only your sound.",
+  skipped: "This checks only your sound. Your camera comes after.",
+};
+
+function readyTitle(have: Have, without: Without): ReactNode {
+  if (!have.cam) return "Say hello";
+  if (!have.mic)
+    return without === "busy"
+      ? "Another app is using your microphone"
+      : "We see you, but there is no microphone";
+  return (
+    <>
+      There you are. <br />
+      Say hello.
+    </>
+  );
+}
+
+function titleFor(problem: Problem, wanted: Have, refused: Have): string {
+  if (problem === "blocked" && refused.cam !== refused.mic)
+    return `The ${refused.cam ? "camera" : "microphone"} is blocked`;
+  if (!wanted.cam) {
+    if (problem === "blocked") return "The microphone is blocked";
+    if (problem === "busy") return "Another app is using your microphone";
+    if (problem === "none") return "We found no microphone";
+  }
+  return problemTitle[problem];
+}
 
 function ProblemHelp({ problem }: { problem: Problem }) {
   if (problem === "blocked")
@@ -575,26 +671,30 @@ function ProblemHelp({ problem }: { problem: Problem }) {
     "inside-app":
       "This page cannot use the camera where it is now. Copy the link, open Safari or Chrome, and paste it at the top.",
     none: "If yours plugs in, check the cable. Then try again.",
-    busy: "Close other apps that show video, then try again.",
+    busy: "Close other calls and apps that show video, then try again.",
     stopped: "It may have been unplugged, or used by another app.",
     unknown: "Load this page again. If it still fails, try Chrome, Edge, Firefox or Safari.",
   };
   return <p>{text[problem]}</p>;
 }
 
-/** Both at once, so there is one question. If a device is missing, whatever is there. */
-async function ask(want: Have): Promise<MediaStream> {
+/** Both at once, so there is one question. If one is missing or in use, the other alone. */
+async function ask(want: Have): Promise<{ stream: MediaStream; without: Without }> {
   const get = (cam: boolean, mic: boolean) =>
     navigator.mediaDevices.getUserMedia({
       video: cam ? { width: { ideal: 1280 }, height: { ideal: 720 } } : false,
       audio: mic ? { echoCancellation: true, noiseSuppression: true } : false,
     });
   try {
-    return await get(want.cam, want.mic);
+    return { stream: await get(want.cam, want.mic), without: "none" };
   } catch (error) {
     const name = error instanceof Error || error instanceof DOMException ? error.name : "";
-    if (!want.cam || name !== "NotFoundError") throw error;
-    return await get(false, true).catch(() => get(true, false));
+    const without = name === "NotReadableError" ? "busy" : "none";
+    if (!want.cam || (name !== "NotFoundError" && without !== "busy")) throw error;
+    const stream = await get(false, true)
+      .catch(() => get(true, false))
+      .catch(() => Promise.reject(error));
+    return { stream, without };
   }
 }
 
