@@ -60,6 +60,14 @@ export class Authenticator {
   }
 }
 
+/** On an account page: open one of the things that can be done, unless it is open already. */
+export async function openAct(page: Page, title: string) {
+  const act = page.locator("details").filter({
+    has: page.locator("summary").filter({ hasText: title }),
+  });
+  if ((await act.getAttribute("open")) === null) await act.locator("summary").click();
+}
+
 /** Open an invitation, set up the authenticator and land in Admin. */
 export async function joinFromInvite(page: Page, invitePath: string, name: string) {
   await page.goto(invitePath);
@@ -77,7 +85,7 @@ export async function joinFromInvite(page: Page, invitePath: string, name: strin
 export async function staffSignIn(page: Page, email: string, auth: Authenticator, base = "") {
   const started = Date.now();
   await page.goto(`${base}/admin/sign-in`);
-  await page.getByLabel("Staff email").fill(email);
+  await page.getByLabel("Your Admin email").fill(email);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Two codes" })).toBeVisible();
   const mail = await latestEmail(email, /is your Connect Admin code/, started);

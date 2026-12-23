@@ -4,7 +4,7 @@ import Link from "next/link";
 import { reopenReportsAction } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { CaseDecision } from "@/components/admin/case-decision";
-import { PageTitle, Pages, statusLabel, Table, When } from "@/components/admin/ui";
+import { Empty, PageTitle, Pages, statusLabel, Table, When } from "@/components/admin/ui";
 import { closedReports, openCases, type ReportCase } from "@/server/admin/reports";
 import { requireStaff } from "@/server/admin/staff-auth";
 import { auditView } from "@/server/audit";
@@ -16,6 +16,13 @@ export const metadata: Metadata = { title: "Reports" };
 /** More than this and the page is too long to work through. */
 const CASES = 10;
 const REPORTS_SHOWN = 3;
+
+const OUTCOMES: Record<string, string> = {
+  paused: "Paused the account",
+  kept_paused: "Kept the account paused",
+  let_in: "Let them back in",
+  no_action: "No action",
+};
 
 const reasonText = (r: string) => REPORT_REASONS[r as ReportReason] ?? r;
 
@@ -123,7 +130,7 @@ function Case({ c, link, canPause }: { c: ReportCase; link: boolean; canPause: b
             name={c.person?.name ?? null}
             canPause={canPause && c.person !== null}
             paused={c.person?.status === "suspended"}
-            personId={link ? (c.person?.id ?? null) : null}
+            gone={c.person === null}
             decided={c.decided}
           />
         </div>
@@ -168,7 +175,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         </Link>
       </nav>
       {closed ? (
-        <Closed link={link} />
+        <Closed link={link} page={Number(page) || 1} />
       ) : (
         <Open link={link} canPause={can("suspend_account")} page={Number(page) || 1} />
       )}
@@ -179,7 +186,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
 async function Open(props: { link: boolean; canPause: boolean; page: number }) {
   const cases = await openCases({ settled: true });
   if (cases.length === 0) {
-    return <p className="text-text-2">Nobody has been reported. New reports appear here.</p>;
+    return <Empty>Nobody has been reported. New reports appear here and are emailed to you.</Empty>;
   }
   const pages = Math.ceil(cases.length / CASES);
   const page = Math.min(Math.max(1, Math.floor(props.page)), pages);
@@ -200,47 +207,46 @@ async function Open(props: { link: boolean; canPause: boolean; page: number }) {
   );
 }
 
-async function Closed({ link }: { link: boolean }) {
-  const reports = await closedReports();
-  if (reports.length === 0) return <p className="text-text-2">Nothing decided yet.</p>;
+async function Closed({ link, page: asked }: { link: boolean; page: number }) {
+  const { reports, page, pages } = await closedReports(asked);
+  if (reports.length === 0) return <Empty>Nothing decided yet.</Empty>;
   return (
-    <Table head={["About", "Reason", "Decision", "Decided", ""]} label="Decided reports">
-      {reports.map((r) => (
-        <tr key={r.id}>
-          <td>
-            <PersonLink person={r.target} link={link} />
-          </td>
-          <td>
-            {reasonText(r.reason)}
-            {r.details ? (
-              <span className="block max-w-sm break-words text-text-2">{r.details}</span>
-            ) : null}
-          </td>
-          <td>
-            {r.outcome === "paused"
-              ? "Paused the account"
-              : r.outcome === "no_action"
-                ? "No action"
-                : "Closed"}
-            {r.note ? (
-              <span className="block max-w-sm break-words text-text-2">{r.note}</span>
-            ) : null}
-          </td>
-          <td>
-            <When date={r.closedAt} />
-          </td>
-          <td>
-            <ActionForm
-              action={reopenReportsAction}
-              submitLabel="Open again"
-              variant="secondary"
-              className="max-md:mt-2"
-            >
-              <input type="hidden" name="report" value={r.id} />
-            </ActionForm>
-          </td>
-        </tr>
-      ))}
-    </Table>
+    <>
+      <Table head={["About", "Reason", "Decision", "Decided", ""]} label="Decided reports">
+        {reports.map((r) => (
+          <tr key={r.id}>
+            <td>
+              <PersonLink person={r.target} link={link} />
+            </td>
+            <td>
+              {reasonText(r.reason)}
+              {r.details ? (
+                <span className="block max-w-sm break-words text-text-2">{r.details}</span>
+              ) : null}
+            </td>
+            <td>
+              {OUTCOMES[r.outcome ?? ""] ?? "Closed"}
+              {r.note ? (
+                <span className="block max-w-sm break-words text-text-2">{r.note}</span>
+              ) : null}
+            </td>
+            <td>
+              <When date={r.closedAt} />
+            </td>
+            <td>
+              <ActionForm
+                action={reopenReportsAction}
+                submitLabel="Open again"
+                variant="secondary"
+                className="max-md:mt-2"
+              >
+                <input type="hidden" name="report" value={r.id} />
+              </ActionForm>
+            </td>
+          </tr>
+        ))}
+      </Table>
+      <Pages page={page} pages={pages} link={(n) => `/admin/reports?show=closed&page=${n}`} />
+    </>
   );
 }

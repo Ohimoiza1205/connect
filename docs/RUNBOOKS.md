@@ -103,12 +103,12 @@ You need what was kept somewhere else (`docs/GO_LIVE.md`, step 9): the newest ba
 
 What is lost: everything since the backup, at most a day if the copies are made daily.
 
-## 11. You lost your authenticator, or Admin no longer accepts it
+## 11. You cannot get into Admin: lost authenticator, or no email code arrives
 
-For a lost or new phone, or after `BETTER_AUTH_SECRET` changed (the web logs then say `authenticator_unreadable`). On the server:
+For a lost or new phone, when email is down so no sign-in code reaches you, or after `BETTER_AUTH_SECRET` changed (the web logs then say `authenticator_unreadable`). On the server:
 
 ```sh
 docker compose -f deploy/compose.yml --env-file deploy/.env exec web npm run admin:invite-owner -w @connect/web -- YOUR-ADMIN-EMAIL --force
 ```
 
-Open the link it prints and set up the authenticator again. The old one stops working at that moment and every open Admin session ends. Use exactly the address of your Admin account: another address makes a second owner. If someone else may have the phone, do this first and then read the audit log.
+Open the link it prints and set up the authenticator again. The link signs you in by itself, without an emailed code. It opens Admin to whoever has it, so do not send it to anyone. The old one stops working at that moment and every open Admin session ends. Use exactly the address of your Admin account: another address makes a second owner. If someone else may have the phone, do this first and then read the audit log.

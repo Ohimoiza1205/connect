@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { count, Pages, PageTitle, statusLabel, Table, When } from "@/components/admin/ui";
+import { count, Empty, Pages, PageTitle, statusLabel, Table, When } from "@/components/admin/ui";
 import { listUsers } from "@/server/admin/queries";
 import { requireStaff } from "@/server/admin/staff-auth";
 import { auditView } from "@/server/audit";
@@ -61,31 +61,39 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
           </>
         ) : null}
       </p>
-      <Table head={["Name", "Email", "Status", "Joined", "Last sign-in"]}>
-        {result.rows.map((u) => (
-          <tr key={u.id}>
-            <td>
-              <Link
-                href={`/admin/users/${u.id}`}
-                className="font-medium underline decoration-border-strong"
-              >
-                {u.name || "(no name yet)"}
-              </Link>
-            </td>
-            <td className="break-all">{u.email}</td>
-            <td>
-              {statusLabel(u.status, u.deletionRequestedAt)}
-              {u.emailVerified ? "" : ", email not checked"}
-            </td>
-            <td>
-              <When date={u.createdAt} day />
-            </td>
-            <td>
-              <When date={u.lastSignIn} />
-            </td>
-          </tr>
-        ))}
-      </Table>
+      {result.rows.length === 0 ? (
+        <Empty>
+          {q
+            ? `Nobody matches "${q}"${status ? " with this status" : ""}. Try a part of the name or address, or ask which address they sign in with.`
+            : "Nobody has this status right now."}
+        </Empty>
+      ) : (
+        <Table head={["Name", "Email", "Status", "Joined", "Last sign-in"]} compact>
+          {result.rows.map((u) => (
+            <tr key={u.id}>
+              <td>
+                <Link
+                  href={`/admin/users/${u.id}`}
+                  className="font-medium underline decoration-border-strong"
+                >
+                  {u.name || "(no name yet)"}
+                </Link>
+              </td>
+              <td className="break-all">{u.email}</td>
+              <td>
+                {statusLabel(u.status, u.deletionRequestedAt)}
+                {u.emailVerified ? "" : ", email not checked"}
+              </td>
+              <td className="max-md:!hidden">
+                <When date={u.createdAt} day />
+              </td>
+              <td>
+                <When date={u.lastSignIn} />
+              </td>
+            </tr>
+          ))}
+        </Table>
+      )}
       <Pages page={result.page} pages={result.pages} link={(p) => link(p)} />
     </>
   );

@@ -322,3 +322,16 @@ The owner chose to see a hosting plan before anything goes live.
 - Redrawn: the pupil's assignment page, the class page, the first Home, a meeting's page.
 - New: "Share with <class>" gives a class a picture of the lesson's whiteboard. Migration `20261223180000_board_shared`.
 - Open: calls in Safari on a real device; a policy line about drawings in shared pictures (lawyer).
+
+## 2026-12-23: Sessions of a meeting, round 7 (D-056)
+
+- Meetings with a passcode let in nobody but the host: the cookie had the wrong path. Fixed.
+- What a host decides now counts for one session. Handed to the app track, whose branch has the calls code. Migration `20261223170000_meeting_session`.
+
+## 2026-12-23: Admin answers, round 8 (D-058)
+
+- `src/components/admin/result.tsx` and `useAdminForm`: results that outlive their form, and typed text that survives an error.
+- `src/server/admin/audit-log.ts`: filters by day in the owner's time zone, pages, complete CSV.
+- `src/server/email/account-notice.ts` and `history.ts`. New email kind `account_notice`. No migration.
+- Test: `e2e/admin-answers.spec.ts`.
+

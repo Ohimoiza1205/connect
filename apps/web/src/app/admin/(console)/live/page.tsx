@@ -8,6 +8,7 @@ import { LiveRefresh } from "@/components/admin/live-refresh";
 import { PageTitle, Table, When } from "@/components/admin/ui";
 import { requireStaff } from "@/server/admin/staff-auth";
 import { auditView } from "@/server/audit";
+import { brakeOn } from "@/server/brakes";
 import { liveMeetings, STAFF_CLOSE_HOURS } from "@/server/ops/operations";
 import { canStaff } from "@/server/policy/staff";
 
@@ -19,7 +20,7 @@ export default async function LivePage() {
   const staff = await requireStaff("view_operations");
   const can = (a: Parameters<typeof canStaff>[1]) => canStaff(staff.role, a).allowed;
   await auditView("admin_viewed_live", staff.id, await headers());
-  const live = await liveMeetings();
+  const [live, guestsPaused] = await Promise.all([liveMeetings(), brakeOn("guests")]);
   const people = live?.reduce((n, m) => n + m.participants, 0) ?? 0;
   return (
     <>
@@ -31,6 +32,26 @@ export default async function LivePage() {
             ? "Nobody is in a call right now."
             : `${people} ${people === 1 ? "person" : "people"} in ${live.length} ${live.length === 1 ? "call" : "calls"}. You cannot join or listen from here.`}
       </PageTitle>
+      {can("pull_brakes") ? (
+        <p className="mb-6 border-l-4 border-border pl-4">
+          {guestsPaused ? (
+            <>
+              Guests are paused: only people with an account can join.{" "}
+              <Link href="/admin/brakes" className="font-medium underline">
+                Let them in again
+              </Link>
+            </>
+          ) : (
+            <>
+              Strangers getting into calls?{" "}
+              <Link href="/admin/brakes" className="font-medium underline">
+                Keep new guests out everywhere
+              </Link>
+              , then end the calls they are in.
+            </>
+          )}
+        </p>
+      ) : null}
       {live && live.length > 0 ? (
         <Table head={["Host", "Kind", "People", "Started", "Recording", ""]} label="Live meetings">
           {live.map((m) => (

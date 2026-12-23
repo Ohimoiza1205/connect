@@ -4,7 +4,7 @@ export const privacyPolicy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
   summary: "What we collect, why, how long we keep it, and your rights.",
-  version: "0.14 (draft)",
+  version: "0.15 (draft)",
   reacceptFrom: "0.14",
   changes: [
     "Meetings can now keep notes: the host's plan, what people wrote and to-dos. They are kept for 12 months and only people who belong to the meeting can read them.",
@@ -102,7 +102,7 @@ export const privacyPolicy: LegalDoc = {
         "We will use a small number of service providers (sub-processors) to host the app, store files, send email and, at first, run meeting media servers. None have been chosen yet. The full list, with what each one does and where it is based, will be published here before anyone can sign up, and kept up to date.",
         "We will share data with authorities only when the law requires it, and will tell you when we are allowed to.",
         "Inside a meeting or class, other participants see what you share with them, such as your name, video and messages.",
-        "Connect staff: a small team can see account details (name, email, account status, sign-up date, signed-in devices and policy versions accepted) to run the service and help you. Each person gets only the access their job needs, and every time staff open an account, the list of people or the reports it is recorded. Staff who choose to can get an email when someone new signs up, with that person's name and email address only. Staff never see your meetings, recordings, messages, whiteboards, files or classwork. The one exception is a report you send: staff who handle reports see what you chose to include in it.",
+        "Connect staff: a small team can see account details (name, email, account status, sign-up date, signed-in devices, policy versions accepted, and the kind and time of the last emails to you and whether they were accepted) to run the service and help you. Each person gets only the access their job needs, and every time staff open an account, the list of people or the reports it is recorded. Staff who choose to can get an email when someone new signs up, with that person's name and email address only. When staff pause your account or mark it for deletion, we email you. Staff never see your meetings, recordings, messages, whiteboards, files or classwork. The one exception is a report you send: staff who handle reports see what you chose to include in it.",
       ],
     },
     {

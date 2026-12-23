@@ -24,6 +24,7 @@ export type AuditAction =
   | "staff_sign_in_failed"
   | "staff_confirm_failed"
   | "staff_signed_out"
+  | "staff_signed_out_others"
   | "staff_role_changed"
   | "staff_removed"
   | "staff_notifications_changed"
@@ -46,6 +47,7 @@ export type AuditAction =
   | "admin_access_denied"
   | "admin_ended_meeting"
   | "admin_resolved_alert"
+  | "admin_reopened_alert"
   | "admin_exported_report"
   // Meetings (Phase 07). Titles and invitee addresses are never stored in the audit log.
   | "meeting_created"

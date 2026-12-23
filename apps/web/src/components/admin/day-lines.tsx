@@ -49,8 +49,20 @@ function Note({ line }: { line: Line }) {
  */
 export function DayLines({ lines, now }: { lines: Line[]; now: Date }) {
   const start = startOf(now);
+  // The same few words beside every line would hide the one that differs, so say them once.
+  const unknown = Math.max(0, ...lines.map((l) => l.unknownMin));
+  const calm = lines.every(
+    (l) => !l.cells.includes("bad") && l.cells.at(-1) === "ok" && l.unknownMin === unknown,
+  );
   return (
     <div>
+      {calm ? (
+        <p className="mb-3 text-text-2">
+          {unknown === 0
+            ? "Everything worked."
+            : `Everything worked when it was checked. For ${hours(unknown)} nobody checked: the dots.`}
+        </p>
+      ) : null}
       <ul className="space-y-1">
         {lines.map((l) => (
           <li
@@ -59,7 +71,7 @@ export function DayLines({ lines, now }: { lines: Line[]; now: Date }) {
           >
             <span className="font-medium">{l.label}</span>
             <span className="text-text-2 max-sm:text-right sm:order-3">
-              <Note line={l} />
+              {calm ? null : <Note line={l} />}
             </span>
             <svg
               viewBox={`0 0 ${CELLS} 10`}
