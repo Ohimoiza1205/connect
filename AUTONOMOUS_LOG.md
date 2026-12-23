@@ -285,6 +285,16 @@ The app now links to Help from its menus, and Help only covered joining. Added a
 
 **Checked.** Website and large text suites, 127 passed. A new test opens one answer by its link.
 
+### Round 20 (2026-12-23): Firefox
+
+Chrome's and Safari's engines had been tried, Firefox never. A current Firefox (153, from conda-forge) was run here with its pretend camera: 13 pages at two widths, the lesson, drawing, the camera check with playback, the 404. All the same as in Chrome, except one.
+
+**Found and fixed.** On a computer without a speaker, Firefox does not let a page measure sound, though the microphone works. The camera check then said "We did not hear you". It now judges silence only when it could measure, and otherwise goes on to the playback, where the person hears for themselves. The same if a headset and the speaker run at different rates.
+
+**Looked into.** GitGuardian reports two secrets in `src/server/push/encrypt.test.ts`. They are the example keys of RFC 8291, printed in thousands of public files. Nothing leaked. The code and the scanner are left as they are; the owner can mark them as test values.
+
+**Checked.** Camera check suite 40 passed, with a test for this case.
+
 ## App experience (sign-in, dashboard, meetings, whiteboards, classes, messages, calendar, settings)
 
 ### Round 1, 2026-12-23

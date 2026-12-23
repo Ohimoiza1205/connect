@@ -132,6 +132,18 @@ test("a yes that comes after leaving does not turn the camera on", async ({ page
   await expect(button(page, "Start")).toBeVisible();
 });
 
+test("a computer without a speaker is not told that its microphone is silent", async ({ page }) => {
+  // As Firefox does there: the microphone records, but nothing can be measured.
+  await page.addInitScript(() => {
+    Object.defineProperty(AudioContext.prototype, "state", { get: () => "suspended" });
+    AudioContext.prototype.resume = () => new Promise(() => {});
+  });
+  await page.goto("/check");
+  await button(page, "Start").click();
+  await button(page, "Record my hello").click();
+  await expect(button(page, "Play my hello")).toBeVisible({ timeout: 12_000 });
+});
+
 test("silence is noticed before anyone listens to nothing", async ({ page }) => {
   await page.addInitScript(() => {
     const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);

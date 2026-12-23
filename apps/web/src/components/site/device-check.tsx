@@ -60,6 +60,8 @@ export function DeviceCheck() {
   const recorder = useRef<MediaRecorder | null>(null);
   const clip = useRef<string | null>(null);
   const loudest = useRef(0);
+  /** Whether this browser let us measure at all. Without that, silence says nothing. */
+  const measured = useRef(false);
   const timers = useRef<number[]>([]);
   /** Goes up whenever everything is let go, so that a late answer cannot turn a camera on. */
   const run = useRef(0);
@@ -203,10 +205,18 @@ export function DeviceCheck() {
     void context.resume().catch(() => undefined);
     const ear = context.createAnalyser();
     ear.fftSize = 256;
-    context.createMediaStreamSource(new MediaStream(from.getAudioTracks())).connect(ear);
+    try {
+      context.createMediaStreamSource(new MediaStream(from.getAudioTracks())).connect(ear);
+    } catch {
+      // A headset can run at another rate than the speaker, which some browsers refuse to join.
+      return;
+    }
     const data = new Uint8Array(ear.frequencyBinCount);
     timers.current.push(
       window.setInterval(() => {
+        // Firefox keeps this waiting on a computer without a speaker, though the microphone works.
+        if (context.state !== "running") return;
+        measured.current = true;
         ear.getByteFrequencyData(data);
         const loud = data.reduce((a, b) => a + b, 0) / data.length;
         loudest.current = Math.max(loudest.current, loud);
@@ -265,7 +275,7 @@ export function DeviceCheck() {
     made.onerror = () => fail("unknown");
     made.onstop = () => {
       if (mine !== run.current) return;
-      if (loudest.current < HEARD) {
+      if (measured.current && loudest.current < HEARD) {
         recorder.current = null;
         setSilent(true);
         go("ready");
@@ -278,6 +288,7 @@ export function DeviceCheck() {
     };
     recorder.current = made;
     loudest.current = 0;
+    measured.current = false;
     setSilent(false);
     made.start();
     go("recording");

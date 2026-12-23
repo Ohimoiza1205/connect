@@ -382,3 +382,9 @@ The owner chose to see a hosting plan before anything goes live.
 - `apps/web/src/components/early`: presses and typing before the scripts arrive are remembered and carried out once. In the root layout, so on every page.
 - Features: its first picture loads first. `AutoVideo` with `eager` now also asks for priority.
 - No migration, no new dependency. Test: `e2e/early-press.spec.ts`.
+
+## 2026-12-23: Website, rounds 19 and 20
+
+- Help: calls, missed calls, codes that never come, text size. Answers with an `id` can be linked to.
+- `/check` tried in Firefox: silence is only judged when the browser could measure it.
+- No migration, no new dependency.
