@@ -428,4 +428,59 @@ form[aria-busy="true"] button[type="submit"] {
     :is(label, button):has(> [data-testid="toolbar-line"], > [data-testid="toolbar-ellipse"]) {
     display: none;
   }
+  /* A phone offers a color and a thickness, as large as a finger. The rest stays on a computer. */
+  [data-board-canvas]
+    .excalidraw
+    .App-mobile-menu
+    :is(
+      .panelColumn > div:has([data-testid="color-top-pick-transparent"]),
+      .active-color,
+      .color-picker__top-picks + div,
+      .control-label,
+      fieldset:has(.zIndexButton)
+    ) {
+    display: none;
+  }
+  [data-board-canvas] .excalidraw .App-mobile-menu .color-picker-container {
+    display: block;
+  }
+  [data-board-canvas] .excalidraw .App-mobile-menu .color-picker__top-picks {
+    justify-content: flex-start;
+    gap: 0.75rem;
+  }
+  [data-board-canvas] .excalidraw .App-mobile-menu .color-picker__top-picks .color-picker__button {
+    --default-button-size: 2.75rem;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  [data-board-canvas] .excalidraw .App-mobile-menu .buttonList label {
+    width: 3.5rem;
+    height: 2.75rem;
+  }
+  [data-board-canvas] .excalidraw .App-mobile-menu .panelColumn > div:first-child h3,
+  [data-board-canvas]
+    .excalidraw
+    .App-mobile-menu
+    fieldset:has([data-testid^="strokeWidth"])
+    legend {
+    font-size: 0;
+  }
+  [data-board-canvas] .excalidraw .App-mobile-menu .panelColumn > div:first-child h3::before,
+  [data-board-canvas]
+    .excalidraw
+    .App-mobile-menu
+    fieldset:has([data-testid^="strokeWidth"])
+    legend::before {
+    content: "Color";
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  [data-board-canvas]
+    .excalidraw
+    .App-mobile-menu
+    fieldset:has([data-testid^="strokeWidth"])
+    legend::before {
+    content: "Thickness";
+  }
 }

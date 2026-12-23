@@ -410,11 +410,27 @@ model MeetingInvite {
   /// The host picked this person by name and never saw their address, so it is never shown.
   byName    Boolean  @default(false)
   createdAt DateTime @default(now())
+  absences  MeetingAbsence[]
 
   @@unique([meetingId, email])
   @@index([userId])
   @@index([email])
   @@map("meeting_invite")
+}
+
+/// Someone who was invited said "I can't come" (D-067). There is no "yes" and no "maybe": saying
+/// nothing means that nothing was said. Only the host sees it.
+model MeetingAbsence {
+  inviteId  String
+  invite    MeetingInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  /// The day the repeat puts it on, as in MeetingChange. Empty: every date, or a one-off meeting.
+  day       String
+  /// When that date was to begin. Moved since, the answer counts no more.
+  aboutAt   DateTime?
+  createdAt DateTime      @default(now())
+
+  @@id([inviteId, day])
+  @@map("meeting_absence")
 }
 
 /// What people wrote down about one day of a meeting (D-047): the plan, notes and to-dos. A repeating

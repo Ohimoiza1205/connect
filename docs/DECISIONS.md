@@ -726,6 +726,23 @@ Architecture and product decision records. Newest decisions take precedence over
 
 **Known limits.** An email address does not prove who somebody is: a child with a second mailbox can say yes to themselves. That is why D-OPEN-21 is open. Strangers can still get up to 10 such emails a day in one mailbox.
 
+### D-067: One answer to an invitation, and forms that are kept
+
+**Status:** accepted, 2026-12-23 (round 9 of the app, decided without the owner present; the debate is in `AUTONOMOUS_LOG.md`)
+
+**Decision.**
+
+1. The only answer to an invitation is "I can't come", for one date or for all. No yes, no maybe, no reason. Only the host sees it. It works signed in and from the email, without an account.
+2. The address in the email is signed for one invitation and does nothing when it is opened. It ends with the invitation or the meeting.
+3. An answer is about a start time. When that moves, the answer is gone and the email about the new time asks to say it again.
+4. A block is never revealed: what the host knew before stays as it is, nothing new is shown.
+5. Forms that make something new are kept in the browser tab, by account, until they are sent or the person signs out. Never a passcode, never a file.
+6. During a call, Back closes what is open and then asks. After a call it works as everywhere else.
+
+**Where.** `src/server/meetings/absence.ts`, page `(auth)/invitation/[id]`, table `meeting_absence` (migration `20261223250000_cant_come`), `src/lib/keep-form.tsx`, `src/components/call/back-button.tsx`, `src/lib/spell.ts`. Tests in `e2e/first-hour.spec.ts` and `e2e/meetings.spec.ts`.
+
+**Known limits.** Taking an answer back after a block removes what the host saw of it. A kept form does not hold files, links or whiteboards of an assignment.
+
 ## Open decisions (owner input needed)
 
 | ID | Question | Recommendation |

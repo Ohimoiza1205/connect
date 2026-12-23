@@ -23,7 +23,7 @@ export const productAreas: ProductArea[] = [
       "Repeating calls, with single dates you can move",
       "Ring one person, and leave a note if they miss it",
       "Lobby, passcode and co-hosts",
-      "Who is not here yet",
+      "Who is not here yet, and who said they can\u2019t come",
       "Breakout rooms",
       "Screen sharing, with drawing on top",
       "Chat and raised hands",

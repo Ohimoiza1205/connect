@@ -9,3 +9,7 @@ export function withPeople(names: string[], count = names.length): string {
   const rest = count - shown.length;
   return `${shown.join(", ")} and ${rest} ${rest === 1 ? "other" : "others"}`;
 }
+
+/** "December 27", "December 27 and January 3": all of them, unlike people. */
+export const listed = (words: string[]) =>
+  words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;

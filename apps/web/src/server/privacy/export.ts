@@ -113,7 +113,11 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     }),
     prisma.meetingInvite.findMany({
       where: { OR: [{ userId }, { email: user.email }] },
-      select: { meeting: { select: { title: true, code: true, startsAt: true } } },
+      select: {
+        meeting: { select: { title: true, code: true, startsAt: true } },
+        // The dates they said they cannot come on; no day stands for every date.
+        absences: { select: { day: true, createdAt: true } },
+      },
     }),
     prisma.meetingAttendee.findMany({
       where: { userId },

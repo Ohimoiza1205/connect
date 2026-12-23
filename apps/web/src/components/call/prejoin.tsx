@@ -11,6 +11,8 @@ import { Avatar } from "@/components/app/avatar";
 import { CopyButton } from "@/components/meetings/copy-button";
 import { settingsPlace, whichBrowser } from "@/lib/media-help";
 import { problemText } from "./device-problem";
+import { cn } from "@/lib/cn";
+import { firstName } from "@/lib/names";
 import { CallIcon } from "./icons";
 
 export interface JoinChoices {
@@ -159,12 +161,212 @@ export function PreJoin(props: {
     return () => navigator.mediaDevices?.removeEventListener?.("devicechange", load);
   }, [failed, camOn, micOn]);
 
+  // The browser is about to ask: said before, so that its question is no surprise.
+  const [asks, setAsks] = useState(false);
+  useEffect(() => {
+    let current = true;
+    navigator.permissions
+      ?.query({ name: "camera" as PermissionName })
+      .then((p) => {
+        if (current) setAsks(p.state === "prompt");
+        p.onchange = () => {
+          if (current) setAsks(p.state === "prompt");
+        };
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, []);
+
   const nameOk = !props.isGuest || name.trim().length > 0;
+  const [nameless, setNameless] = useState(false);
+  const nameBox = useRef<HTMLInputElement>(null);
 
   const join = () => {
+    if (!nameOk) {
+      setNameless(true);
+      nameBox.current?.focus();
+      return;
+    }
     if (props.isGuest) keepName(name.trim());
     if (!props.busy && nameOk) props.onJoin({ micOn, camOn, micId, camId, name: name.trim() });
   };
+  const who = props.hostName ? firstName(props.hostName) : "the others";
+  const blocked = /blocking|did not let/.test(problem ?? "");
+  const preview = (
+    <div key="picture" className="md:col-start-1 md:row-span-2 md:row-start-1 md:self-center">
+      {asks && !problem ? (
+        <p className="mb-3 text-text-2">
+          Your {onPhone() ? "phone" : "browser"} may ask to use the camera and microphone. Choose
+          Allow, so that {who} can see and hear you.
+        </p>
+      ) : null}
+      <div className="mx-auto grid aspect-video place-items-center overflow-hidden rounded-xl bg-surface flat:h-[calc(100dvh-10.25rem)] flat:max-h-60 flat:max-w-full">
+        {camOn ? (
+          <video
+            ref={videoRef}
+            className="size-full -scale-x-100 object-cover"
+            muted
+            playsInline
+            aria-label="Your camera preview"
+          />
+        ) : (
+          <>
+            {name.trim() ? (
+              <Avatar id={props.userId ?? "guest"} name={name} size={112} />
+            ) : (
+              <span className="text-muted">
+                <CallIcon name="camOff" size={56} />
+              </span>
+            )}
+          </>
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <DeviceToggle
+          on={micOn}
+          label={micOn ? "Turn off microphone" : "Turn on microphone"}
+          text={micOn ? "Mic on" : "Mic off"}
+          icon={micOn ? "mic" : "micOff"}
+          onClick={() => setMicOn((v) => !v)}
+        >
+          {micOn ? <Level value={level} /> : null}
+        </DeviceToggle>
+        <DeviceToggle
+          on={camOn}
+          label={camOn ? "Turn off camera" : "Turn on camera"}
+          text={camOn ? "Camera on" : "Camera off"}
+          icon={camOn ? "cam" : "camOff"}
+          onClick={() => setCamOn((v) => !v)}
+        />
+        <details className="group ml-auto max-sm:w-full">
+          <summary className="flex h-12 cursor-pointer list-none items-center rounded-md px-3 text-text-2 underline-offset-4 hover:underline max-sm:px-0 [&::-webkit-details-marker]:hidden">
+            Change<span className="flat:sr-only">&nbsp;microphone or camera</span>
+          </summary>
+          <div className="grid gap-2 sm:absolute sm:z-10 sm:w-80 sm:rounded-xl sm:border sm:border-border sm:bg-raised sm:p-4 sm:shadow-[0_8px_28px_rgba(20,23,28,0.14)]">
+            <DeviceSelect
+              label="Microphone"
+              value={micId}
+              onChange={setMicId}
+              devices={devices.mics}
+            />
+            <DeviceSelect label="Camera" value={camId} onChange={setCamId} devices={devices.cams} />
+          </div>
+        </details>
+      </div>
+      {quiet && micOn && !problem ? (
+        <p role="status" className="mt-2 text-text-2">
+          We can&apos;t hear you yet. Say something, or change the microphone.
+        </p>
+      ) : null}
+    </div>
+  );
+  // A guest types a name first, so on a phone that stands above the picture.
+  const form = (
+    <div key="form" className="space-y-5 md:col-start-2">
+      {problem ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-warning/40 bg-warning-subtle px-4 py-3"
+        >
+          <p>
+            {attempt > 0 && blocked ? "Still blocked. " : ""}
+            {problem}
+          </p>
+          {unsupported() || noCalls() ? (
+            <CopyButton
+              text={typeof window === "undefined" ? "" : window.location.href}
+              className="mt-3 h-11"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (failed.mic) setMicOn(true);
+                if (failed.cam) setCamOn(true);
+                setFailed({});
+                setAttempt((n) => n + 1);
+              }}
+              className="mt-1 h-11 font-medium text-accent underline"
+            >
+              Try again
+            </button>
+          )}
+        </div>
+      ) : null}
+      {props.recordingBy ? (
+        <p role="alert" className="rounded-lg border border-danger bg-danger-subtle px-4 py-3">
+          <span className="font-semibold">This meeting is being recorded</span> by{" "}
+          {props.recordingBy}. If you join, you will be in the recording. You can leave at any time.
+        </p>
+      ) : null}
+      {waiting ? (
+        <>
+          <p role="status" className="text-lg font-semibold">
+            {waiting.text}
+          </p>
+          <button
+            type="button"
+            onClick={waiting.onLeave}
+            className="h-13 w-full rounded-lg border border-border-strong text-lg font-medium hover:bg-surface"
+          >
+            Leave
+          </button>
+        </>
+      ) : (
+        <form
+          className="space-y-5"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            join();
+          }}
+        >
+          {props.isGuest ? (
+            <div className="space-y-1.5">
+              <label htmlFor="guest-name" className="block font-medium">
+                Your name
+              </label>
+              <input
+                id="guest-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                ref={nameBox}
+                aria-required="true"
+                aria-invalid={(nameless && !nameOk) || undefined}
+                aria-describedby={nameless && !nameOk ? "guest-name-e" : undefined}
+                maxLength={60}
+                autoComplete="name"
+                className="h-13 w-full rounded-lg border border-border-strong bg-raised px-3.5 text-lg outline-none focus:border-accent focus:ring-3 focus:ring-accent/20"
+              />
+              {nameless && !nameOk ? (
+                <p id="guest-name-e" role="alert" className="text-danger">
+                  First type your name, so {who} {props.hostName ? "knows" : "know"} that it is you.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          <div
+            className={cn(
+              "space-y-2",
+              !isGuest &&
+                "max-md:sticky max-md:bottom-0 max-md:-mx-5 max-md:bg-bg max-md:px-5 max-md:pt-2 max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]",
+            )}
+          >
+            <button
+              type="submit"
+              disabled={props.busy || (problem !== null && noCalls())}
+              className="h-13 w-full rounded-lg bg-accent text-lg font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+            >
+              {props.busy ? "Joining..." : props.buttonLabel}
+            </button>
+            {props.note ? <p className="text-text-2">{props.note}</p> : null}
+          </div>
+        </form>
+      )}
+    </div>
+  );
   return (
     <div className="mx-auto grid w-full max-w-[62.5rem] gap-x-10 gap-y-5 px-5 py-6 md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-[1fr_1fr] md:py-10 flat:gap-y-2 flat:py-3">
       {/* One heading, first in reading order: above the picture on a phone, beside it on a computer. */}
@@ -175,159 +377,13 @@ export function PreJoin(props: {
         {props.hostName ? <p className="mt-1 text-text-2">With {props.hostName}</p> : null}
         {props.when ? <p className="mt-1 text-text-2">Begins {props.when}</p> : null}
       </div>
-      <div className="md:col-start-1 md:row-span-2 md:row-start-1 md:self-center">
-        <div className="mx-auto grid aspect-video place-items-center overflow-hidden rounded-xl bg-surface flat:h-[calc(100dvh-10.25rem)] flat:max-h-60 flat:max-w-full">
-          {camOn ? (
-            <video
-              ref={videoRef}
-              className="size-full -scale-x-100 object-cover"
-              muted
-              playsInline
-              aria-label="Your camera preview"
-            />
-          ) : (
-            <>
-              {name.trim() ? (
-                <Avatar id={props.userId ?? "guest"} name={name} size={112} />
-              ) : (
-                <span className="text-muted">
-                  <CallIcon name="camOff" size={56} />
-                </span>
-              )}
-            </>
-          )}
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <DeviceToggle
-            on={micOn}
-            label={micOn ? "Turn off microphone" : "Turn on microphone"}
-            text={micOn ? "Mic on" : "Mic off"}
-            icon={micOn ? "mic" : "micOff"}
-            onClick={() => setMicOn((v) => !v)}
-          >
-            {micOn ? <Level value={level} /> : null}
-          </DeviceToggle>
-          <DeviceToggle
-            on={camOn}
-            label={camOn ? "Turn off camera" : "Turn on camera"}
-            text={camOn ? "Camera on" : "Camera off"}
-            icon={camOn ? "cam" : "camOff"}
-            onClick={() => setCamOn((v) => !v)}
-          />
-          <details className="group ml-auto max-sm:w-full">
-            <summary className="flex h-12 cursor-pointer list-none items-center rounded-md px-3 text-text-2 underline-offset-4 hover:underline max-sm:px-0 [&::-webkit-details-marker]:hidden">
-              Change<span className="flat:sr-only">&nbsp;microphone or camera</span>
-            </summary>
-            <div className="grid gap-2 sm:absolute sm:z-10 sm:w-80 sm:rounded-xl sm:border sm:border-border sm:bg-raised sm:p-4 sm:shadow-[0_8px_28px_rgba(20,23,28,0.14)]">
-              <DeviceSelect
-                label="Microphone"
-                value={micId}
-                onChange={setMicId}
-                devices={devices.mics}
-              />
-              <DeviceSelect
-                label="Camera"
-                value={camId}
-                onChange={setCamId}
-                devices={devices.cams}
-              />
-            </div>
-          </details>
-        </div>
-        {quiet && micOn && !problem ? (
-          <p role="status" className="mt-2 text-text-2">
-            We can&apos;t hear you yet. Say something, or change the microphone.
-          </p>
-        ) : null}
-      </div>
-      <div className="space-y-5 md:col-start-2">
-        {problem ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-warning/40 bg-warning-subtle px-4 py-3"
-          >
-            <p>{problem}</p>
-            {unsupported() || noCalls() ? (
-              <CopyButton
-                text={typeof window === "undefined" ? "" : window.location.href}
-                className="mt-3 h-11"
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  if (failed.mic) setMicOn(true);
-                  if (failed.cam) setCamOn(true);
-                  setFailed({});
-                  setAttempt((n) => n + 1);
-                }}
-                className="mt-1 h-11 font-medium text-accent underline"
-              >
-                Try again
-              </button>
-            )}
-          </div>
-        ) : null}
-        {props.recordingBy ? (
-          <p role="alert" className="rounded-lg border border-danger bg-danger-subtle px-4 py-3">
-            <span className="font-semibold">This meeting is being recorded</span> by{" "}
-            {props.recordingBy}. If you join, you will be in the recording. You can leave at any
-            time.
-          </p>
-        ) : null}
-        {waiting ? (
-          <>
-            <p role="status" className="text-lg font-semibold">
-              {waiting.text}
-            </p>
-            <button
-              type="button"
-              onClick={waiting.onLeave}
-              className="h-13 w-full rounded-lg border border-border-strong text-lg font-medium hover:bg-surface"
-            >
-              Leave
-            </button>
-          </>
-        ) : (
-          <form
-            className="space-y-5"
-            onSubmit={(e) => {
-              e.preventDefault();
-              join();
-            }}
-          >
-            {props.isGuest ? (
-              <div className="space-y-1.5">
-                <label htmlFor="guest-name" className="block font-medium">
-                  Your name
-                </label>
-                <input
-                  id="guest-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                  maxLength={60}
-                  autoComplete="name"
-                  className="h-13 w-full rounded-lg border border-border-strong bg-raised px-3.5 text-lg outline-none focus:border-accent focus:ring-3 focus:ring-accent/20"
-                />
-              </div>
-            ) : null}
-            <div className="space-y-2 max-md:sticky max-md:bottom-0 max-md:-mx-5 max-md:bg-bg max-md:px-5 max-md:pt-2 max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-              <button
-                type="submit"
-                disabled={props.busy || (problem !== null && noCalls())}
-                className="h-13 w-full rounded-lg bg-accent text-lg font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
-              >
-                {props.busy ? "Joining..." : props.buttonLabel}
-              </button>
-              {props.note ? <p className="text-text-2">{props.note}</p> : null}
-            </div>
-          </form>
-        )}
-      </div>
+      {isGuest ? [form, preview] : [preview, form]}
     </div>
   );
 }
+
+const onPhone = () =>
+  typeof navigator !== "undefined" && /Android|iPhone/.test(navigator.userAgent);
 
 /** Some apps open links in a browser of their own that cannot use a camera or microphone. */
 function unsupported(): boolean {

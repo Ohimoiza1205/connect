@@ -65,6 +65,7 @@ import {
   permissionAllowsShare,
   screenShareSupported,
 } from "./share";
+import { BackInCall } from "./back-button";
 import type { JoinChoices } from "./prejoin";
 
 const PANEL_TITLES = {
@@ -1199,6 +1200,16 @@ export function InCall(props: {
               ) : null}
             </p>
           ) : null}
+          <BackInCall
+            direct={props.direct !== null}
+            close={() => {
+              const open = panel !== "none" || document.querySelector("[data-menu]") !== null;
+              // Escape closes whichever of them is on top.
+              if (open) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+              return open;
+            }}
+            leave={() => void (props.direct ? hangUp() : room.disconnect())}
+          />
           {recordNotice ? (
             <div
               role="alertdialog"

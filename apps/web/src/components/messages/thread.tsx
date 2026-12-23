@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import {
   startTransition,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useOptimistic,
   useRef,
   useState,
   type ReactNode,
+  type Ref,
 } from "react";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { firstName } from "@/lib/names";
@@ -75,6 +77,8 @@ export function Thread({
   const scroller = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
   const newest = shown.at(-1)?.id;
+  const lastMine = shown.findLast((m) => m.mine && !m.call)?.id;
+  const box = useRef<{ put: (text: string) => void }>(null);
 
   // What just came in, for a screen reader. Nothing is said about what was already there.
   const latest = shown.at(-1);
@@ -157,6 +161,9 @@ export function Thread({
                 after={shown[i + 1]}
                 otherName={other.name}
                 remove={remove}
+                takeBack={
+                  m.id === lastMine && !closed ? (body) => box.current?.put(body) : undefined
+                }
               />
             ))}
           </ol>
@@ -170,6 +177,7 @@ export function Thread({
         <div className="border-t border-border-subtle py-4 text-text-2">{closed}</div>
       ) : (
         <Composer
+          handle={box}
           send={send}
           uploadUrl={uploadUrl}
           maxMb={maxMb}
@@ -203,12 +211,15 @@ function Bubble({
   after,
   otherName,
   remove,
+  takeBack,
 }: {
   m: ThreadMessage;
   before: ThreadMessage | undefined;
   after: ThreadMessage | undefined;
   otherName: string;
   remove: (id: string) => Promise<void>;
+  /** For the newest message of one's own: its words go back into the box, to be put right. */
+  takeBack?: (body: string) => void;
 }) {
   const first = !together(before, m);
   const last = !after || !together(m, after);
@@ -237,7 +248,7 @@ function Bubble({
             first ? "mt-3" : "mt-0.5",
           )}
         >
-          {m.mine && !m.deleted && !m.sending ? (
+          {m.mine && !m.deleted && !m.sending && !takeBack ? (
             <div
               className={cn(
                 "group-focus-within:visible group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100",
@@ -302,8 +313,31 @@ function Bubble({
                 </>
               )}
             </div>
-            {last ? (
-              <p className="mt-1 px-1 text-xs text-muted">{m.sending ? "Sending" : m.time}</p>
+            {last || takeBack ? (
+              <div className="mt-1 flex items-center gap-3 px-1 text-xs text-muted">
+                {m.sending ? "Sending" : m.time}
+                {takeBack && !m.deleted && !m.sending ? (
+                  <ConfirmDelete
+                    action={async () => {
+                      await remove(m.id);
+                      if (m.body && !m.file) takeBack(m.body);
+                    }}
+                    label="Take back this message"
+                    question="Take this message back?"
+                    detail={
+                      m.file
+                        ? `It is gone for you and ${firstName(otherName)}.`
+                        : `It is gone for you and ${firstName(otherName)}, and your words are in the box again.`
+                    }
+                    verb="Take back"
+                    doing="Taking back"
+                    failure="It was not taken back."
+                    className="-my-3 min-h-11 text-sm font-medium text-text-2 hover:text-text hover:underline"
+                  >
+                    Take back
+                  </ConfirmDelete>
+                ) : null}
+              </div>
             ) : null}
           </div>
         </li>
@@ -332,6 +366,7 @@ function FileCard({ file, mine }: { file: NonNullable<ThreadMessage["file"]>; mi
 }
 
 function Composer({
+  handle,
   send,
   uploadUrl,
   maxMb,
@@ -340,6 +375,7 @@ function Composer({
   unsentKey,
   onSending,
 }: {
+  handle: Ref<{ put: (text: string) => void }>;
   send: Send;
   uploadUrl: string;
   maxMb: number;
@@ -351,6 +387,12 @@ function Composer({
   const router = useRouter();
   const box = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useUnsent(unsentKey);
+  useImperativeHandle(handle, () => ({
+    put: (words) => {
+      setText((now) => (now ? `${words}\n${now}` : words));
+      box.current?.focus();
+    },
+  }));
   const [problem, setProblem] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
 

@@ -14,6 +14,7 @@ import { JoinBox } from "@/components/meetings/join-box";
 import { TipCard } from "@/components/meetings/tip-card";
 import { buttonVariants } from "@/components/ui/button";
 import { ClassRow, byNews } from "@/components/classes/class-row";
+import { RefreshOnMessage } from "@/components/app/pulse";
 import { RefreshOnLive } from "@/components/classes/live";
 import { firstName } from "@/lib/names";
 import { cn } from "@/lib/cn";
@@ -83,6 +84,7 @@ export default async function HomePage() {
         <div>
           <KeepFresh until={home.staleAt} />
           <RefreshOnLive />
+          <RefreshOnMessage />
           <h1 className="mb-6 text-base font-medium text-text-2">
             <time dateTime={now.toISOString()}>{date}</time>
           </h1>
@@ -366,8 +368,8 @@ function NeedRow({ n, now, timeZone }: { n: Need; now: Date; timeZone: string })
   }
   if (n.callBack) {
     return (
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
+      <div className="flex items-center gap-3 tight:flex-wrap">
+        <div className="min-w-0 flex-1 tight:basis-full">
           <NeedRow n={{ ...n, callBack: undefined }} now={now} timeZone={timeZone} />
         </div>
         <CallButton
@@ -394,7 +396,12 @@ function NeedRow({ n, now, timeZone }: { n: Need; now: Date; timeZone: string })
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 font-medium">{n.title}</span>
         {n.detail || due ? (
-          <span className="line-clamp-2 text-sm text-text-2">
+          <span
+            className={cn(
+              "text-sm text-text-2",
+              n.kind === "call" ? "block wrap-anywhere" : "line-clamp-2",
+            )}
+          >
             {/* On a phone the day goes under the title, so the title keeps the whole width. */}
             {due ? <span className={cn("sm:hidden", tone)}>{due}. </span> : null}
             {n.detail}

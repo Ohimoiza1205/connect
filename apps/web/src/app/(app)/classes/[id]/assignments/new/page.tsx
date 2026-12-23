@@ -32,6 +32,7 @@ export default async function NewAssignmentPage({ params }: { params: Promise<{ 
       </h2>
       <NewAssignment
         classId={id}
+        me={user.id}
         timeZone={user.timeZone ?? "UTC"}
         boards={boards}
         allowedText={ALLOWED_TEXT}

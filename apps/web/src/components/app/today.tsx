@@ -170,11 +170,11 @@ export function DayLine({
                     row.state === "now" && "row-open bg-accent-subtle hover:bg-accent-subtle",
                   )}
                 >
-                  <span className="truncate font-medium">
+                  <span className="line-clamp-2 font-medium wrap-anywhere">
                     {row.item.kind === "due" ? "Due: " : ""}
                     {row.item.title}
                   </span>
-                  <span className="truncate text-sm text-text-2">
+                  <span className="line-clamp-2 text-sm text-text-2">
                     {row.state === "now" && row.item.end
                       ? `Happening now, until ${clock(new Date(row.item.end), timeZone)}`
                       : row.item.detail}

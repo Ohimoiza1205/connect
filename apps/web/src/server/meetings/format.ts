@@ -39,6 +39,21 @@ export function describeWhen(
   return `${day}, ${time.format(start)} to ${endText}${repeat ? `, ${repeat}` : ""}`;
 }
 
+/** "Mon, Dec 28, 1:30 PM": when something began, where its length is not known. */
+export function describeStart(d: Date, timeZone: string, now?: Date): string {
+  const yearOf = (x: Date) =>
+    new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric" }).format(x);
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    ...(now && yearOf(now) === yearOf(d) ? {} : { year: "numeric" }),
+  }).format(d);
+}
+
 /** "Mon, Dec 28": a date to point at. */
 export function describeDay(d: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("en-US", {

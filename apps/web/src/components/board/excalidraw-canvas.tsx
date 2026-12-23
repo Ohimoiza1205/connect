@@ -228,7 +228,23 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
   }, [api]);
 
   return (
-    <div ref={wrap} className="h-full w-full" data-board-canvas>
+    <div
+      ref={wrap}
+      className="h-full w-full"
+      data-board-canvas
+      onClick={(e) => {
+        // On a phone the panel covers the drawing: with a color picked, it is done.
+        const picked = (e.target as Element).closest(
+          '.App-mobile-menu :is([data-testid^="color-top-pick"], input[data-testid^="strokeWidth"])',
+        );
+        if (picked)
+          setTimeout(() =>
+            wrap.current
+              ?.querySelector<HTMLElement>('.App-toolbar-content button[aria-label="Edit"]')
+              ?.click(),
+          );
+      }}
+    >
       <Excalidraw
         excalidrawAPI={setApi}
         isCollaborating

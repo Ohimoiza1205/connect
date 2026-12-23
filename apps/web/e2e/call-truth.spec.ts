@@ -145,6 +145,10 @@ test("the host sees who is still missing, and tells them once", async ({ browser
   await host.goto("/meetings/new");
   await host.getByLabel("Title").fill("Budget hour");
   await host.getByLabel("Invite people").fill(`${inesMail}, ${lateMail}`);
+  // Only once it is time can anyone be missing.
+  const soon = new Date(Date.now() + 5 * 60_000).toISOString();
+  await host.getByLabel("Date").fill(soon.slice(0, 10));
+  await host.getByLabel("Start time").fill(soon.slice(11, 16));
   await host.getByRole("button", { name: "Schedule meeting" }).click();
   await expect(host.getByText("Saved", { exact: true })).toBeVisible();
   await host.getByRole("link", { name: "Start meeting" }).click();

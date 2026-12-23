@@ -4,7 +4,7 @@ import { Field, Select, TextInput } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
 import { steady } from "@/lib/steady";
 import { saveOneDate, type MeetingFormState } from "@/server/actions/meetings";
-import { AlreadyBusy, timeIn, type Time } from "./busy";
+import { AlreadyBusy, InWords, timeIn, type Time } from "./busy";
 import { DURATIONS, durationLabel } from "./durations";
 
 export type OneDate = {
@@ -72,7 +72,7 @@ export function OneDateForm({
       {/* Another date starts from its own time. */}
       <div
         key={day}
-        className="grid grid-cols-2 gap-4 sm:grid-cols-3 [&>:last-child]:max-sm:col-span-2"
+        className="grid grid-cols-2 gap-4 sm:grid-cols-3 tight:grid-cols-1 [&>:last-child]:max-sm:col-span-2 [&>:last-child]:tight:col-span-1"
       >
         <Field label="Move it to" htmlFor="date">
           <TextInput
@@ -104,6 +104,7 @@ export function OneDateForm({
           </Select>
         </Field>
       </div>
+      <InWords at={at} />
       <AlreadyBusy at={at} except={id} />
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" size="lg" disabled={pending}>

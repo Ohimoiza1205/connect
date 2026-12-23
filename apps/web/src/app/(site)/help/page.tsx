@@ -20,11 +20,16 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
     faqs: [
       {
         q: "Someone sent me a link. What do I do?",
-        a: "Open it. Check your camera, type your name and choose Ask to join. Someone in the call lets you in. Some calls also ask for a passcode, or for an account, if the host chose that.",
+        a: "Open it, type your name and choose Ask to join. Someone in the call lets you in. Some calls also ask for a passcode, or for an account, if the host chose that.",
       },
       {
         q: "I have no link. How do I join?",
         a: "Ask the person who invited you to send it again, by text message or email. Every call has its own link, and there is no other way in.",
+      },
+      {
+        id: "cant-come",
+        q: "I can\u2019t make it. How do I say so?",
+        a: "Press I can\u2019t come in the invitation email, then the button on the page that opens. You need no account. Only the host sees it, and nobody asks why.",
       },
       {
         q: "Is it safe to open the link?",

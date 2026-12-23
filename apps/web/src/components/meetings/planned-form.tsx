@@ -43,6 +43,7 @@ export function PlannedForm({
         {...rest}
         values={{
           ...values,
+          keep: values.keep && { ...values.keep, fresh: "*" },
           title: plan.title,
           date: plan.date,
           time: plan.time,

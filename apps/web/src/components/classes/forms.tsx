@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
 import { useUnsent } from "@/lib/unsent";
 import { Button } from "@/components/ui/button";
+import { KeepForm } from "@/lib/keep-form";
 import { ActionForm, type FormResult } from "./action-form";
 
 type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
@@ -10,9 +11,10 @@ type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
 const area =
   "w-full rounded-lg border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20";
 
-export function CreateClassForm({ action }: { action: Action }) {
+export function CreateClassForm({ action, me }: { action: Action; me: string }) {
   return (
     <ActionForm action={action} className="max-w-xl space-y-5">
+      <KeepForm id="class" me={me} />
       <Field label="Class name" htmlFor="name">
         <TextInput id="name" name="name" required maxLength={100} placeholder="Biology 101" />
       </Field>

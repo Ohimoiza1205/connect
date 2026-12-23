@@ -7,19 +7,23 @@ import { Avatar } from "@/components/app/avatar";
 import { AppIcon } from "@/components/app/icons";
 import { BackLink } from "@/components/app/back-link";
 import { PageNotebook } from "@/components/meetings/notebook";
+import { CantCome, SaidNo } from "@/components/meetings/cant-come";
 import { ShareLink } from "@/components/meetings/share-link";
 import { Notice } from "@/components/site/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogButton } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
+import { spelled } from "@/lib/spell";
 import { withPeople } from "@/lib/with-people";
+import { answerInvitation } from "@/server/actions/absence";
 import { cancelMeetingAction, keepBoardAction, leaveOutDate } from "@/server/actions/meetings";
 import { copyableBoards, keptBoard } from "@/server/boards/service";
 import { db } from "@/server/db";
 import { meetingForViewer } from "@/server/meetings/access";
 import { describeDay, describeWhen } from "@/server/meetings/format";
-import { nextOf, occurrenceOn, plainStart } from "@/server/meetings/series";
+import { nextOf, occurrenceOn, occurrencesOf, plainStart } from "@/server/meetings/series";
 import { notebookAccess, readNotebook } from "@/server/meetings/notebook";
+import { answerView, invitationOf, isAway, saidToHost } from "@/server/meetings/absence";
 import { cameTo } from "@/server/meetings/faces";
 import { meetingLink } from "@/server/meetings/service";
 import { utcToZoned, type Recurrence } from "@/server/meetings/time";
@@ -53,9 +57,9 @@ export default async function MeetingPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string; late?: string }>;
+  searchParams: Promise<{ saved?: string; late?: string; day?: string; answer?: string }>;
 }) {
-  const [{ id }, { saved, late }] = await Promise.all([params, searchParams]);
+  const [{ id }, { saved, late, day, answer }] = await Promise.all([params, searchParams]);
   const { user } = await requireActiveUser();
   const found = await meetingForViewer(id, user);
   if (!found) notFound();
@@ -93,7 +97,9 @@ export default async function MeetingPage({
         })
       : [],
     m.board?.editedAt && !isHost ? copyableBoards(user.id) : [],
-    notebookAccess(m.code, user).then((a) => (a ? readNotebook(a) : null)),
+    notebookAccess(m.code, user).then((a) =>
+      a ? readNotebook(a, typeof day === "string" ? day : undefined) : null,
+    ),
     isHost ? keptBoard(m.id) : null,
     isHost
       ? db().meetingVisit.findFirst({
@@ -113,6 +119,20 @@ export default async function MeetingPage({
   const todayNoon = new Date(`${utcToZoned(now, m.timeZone).date}T12:00:00Z`);
   // Days before it begins, starting it is not what the page is for.
   const near = !next || next.start.getTime() - now.getTime() < 15 * 60_000;
+  const invitation = isHost || over ? null : await invitationOf(m.id, user);
+  const view = invitation ? answerView(invitation, "", viewerZone) : null;
+  const act = answerInvitation.bind(null, m.id);
+  const said = isHost ? await saidToHost(user.id, m.invites) : null;
+  // What the host has to know about someone they asked: the dates that are still to come.
+  const cannot = (inviteId: string) => {
+    const all = said?.get(inviteId) ?? [];
+    if (all.some((a) => a.day === ""))
+      return recurrence === "none" ? "Can't come" : "Can't come on any date";
+    const days = occurrencesOf(m, now, new Date(now.getTime() + 90 * 86_400_000), 20)
+      .filter((o) => isAway(all, o))
+      .map((o) => describeDay(o.start, viewerZone));
+    return days.length ? `Can't come on ${days.join(" and ")}` : null;
+  };
   const nameOf = new Map(names.map((n) => [n.id, n.name]));
   const asked = m.invites.some((i) => i.userId === user.id || i.email === user.email);
   const others = m.invites.length - (asked ? 1 : 0);
@@ -211,6 +231,18 @@ export default async function MeetingPage({
             ))}
           </ul>
         ) : null}
+        {view && view.said.length > 0 ? (
+          <div className="mt-4">
+            <SaidNo view={view} action={act} />
+          </div>
+        ) : null}
+        {answer ? (
+          <p role="alert" className="mt-4">
+            {answer === "often"
+              ? "This was changed very often today. Please try again tomorrow."
+              : "The time has just changed. Please look at it once more."}
+          </p>
+        ) : null}
         {!over ? (
           <div className="mt-6 flex flex-wrap gap-2.5">
             <Link
@@ -227,6 +259,7 @@ export default async function MeetingPage({
                 Add to calendar
               </a>
             ) : null}
+            {view ? <CantCome view={view} action={act} /> : null}
             {isHost && m.kind === "scheduled" ? (
               <Link
                 href={`/meetings/${m.id}/edit`}
@@ -294,6 +327,23 @@ export default async function MeetingPage({
               Code: <span className="font-medium text-text">{m.code}</span>
               {m.passcodeHash ? ". People also need the passcode." : ""}
             </p>
+            <details className="group">
+              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-sm font-medium text-accent hover:underline [&::-webkit-details-marker]:hidden">
+                Read it out over the phone
+              </summary>
+              <div className="flex flex-wrap gap-x-8 gap-y-4 pb-2">
+                {spelled(m.code).map((group, i) => (
+                  <ul key={i}>
+                    {group.map((x, j) => (
+                      <li key={j}>
+                        <span className="inline-block w-6 font-semibold">{x.letter}</span>
+                        <span className="text-text-2">{x.word}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+              </div>
+            </details>
           </section>
         ) : null}
 
@@ -314,7 +364,12 @@ export default async function MeetingPage({
                   return (
                     <li key={i.id} className="flex min-h-12 items-center gap-3">
                       <Avatar id={(known && i.userId) || i.email} name={name} size={32} />
-                      <span className="min-w-0 truncate">{name}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate">{name}</span>
+                        {cannot(i.id) ? (
+                          <span className="block text-sm text-text-2">{cannot(i.id)}</span>
+                        ) : null}
+                      </span>
                     </li>
                   );
                 })}

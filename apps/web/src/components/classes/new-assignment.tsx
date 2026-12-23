@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { startTransition, useRef, useState } from "react";
+import { KeepForm } from "@/lib/keep-form";
 import { AppIcon } from "@/components/app/icons";
 import { TextInput } from "@/components/auth/parts";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -24,6 +25,7 @@ const way = buttonVariants({
  */
 export function NewAssignment({
   classId,
+  me,
   timeZone,
   boards,
   allowedText,
@@ -34,6 +36,7 @@ export function NewAssignment({
   assign,
 }: {
   classId: string;
+  me: string;
   timeZone: string;
   boards: { id: string; title: string }[];
   allowedText: string;
@@ -145,6 +148,12 @@ export function NewAssignment({
         void run(new FormData(e.currentTarget), button?.value !== "later");
       }}
     >
+      <KeepForm
+        id={`assignment:${classId}`}
+        me={me}
+        answer={error}
+        also="Files, links and whiteboards have to be added again."
+      />
       <AssignmentFields timeZone={timeZone}>
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2.5">

@@ -15,6 +15,8 @@ export function JoinBox() {
         <input
           id="join-code"
           name="code"
+          // What was typed stays, so that one letter can be put right.
+          defaultValue={state.typed}
           placeholder="Code or link"
           autoComplete="off"
           aria-invalid={state.error ? true : undefined}
