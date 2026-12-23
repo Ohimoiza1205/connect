@@ -29,13 +29,21 @@ export function cleanName(text: string): string {
   return name;
 }
 
+/** Words that make a "name" sound like the people who run something. */
+const NOT_A_NAME =
+  /^(support|helpdesk|help|service|services|security|account|accounts|admin|administrator|team|official|staff|locked|suspended|verify|urgent)$/u;
+
 /** A name that can be shown: it starts with a letter, in one alphabet, and is not our own. */
 export function isName(text: string): boolean {
   if (cleanName(text) !== text || text.trim() !== text || !/^\p{L}/u.test(text)) return false;
   if (text.endsWith("\u200c")) return false;
   const latin = /\p{Script=Latin}/u.test(text);
   if (latin && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(text)) return false;
-  return !/^connect(?!\p{L})/iu.test(text);
+  // Wide letters, spaces and marks do not make our name somebody else's.
+  const plain = text.normalize("NFKC").toLowerCase();
+  if (plain.replace(/[^\p{L}]/gu, "").includes("connect")) return false;
+  const words = plain.split(/[^\p{L}\p{M}]+/u).filter(Boolean);
+  return words.length <= 7 && !words.some((w) => NOT_A_NAME.test(w));
 }
 
 export function encodePractice(p: {

@@ -99,7 +99,7 @@ export async function runReminders(now = new Date()) {
         };
         // Named as coming from the host, so people who blocked them are left alone.
         await notify([...people], { ...reminder, actorId: m.hostId });
-        await notify([m.hostId], reminder);
+        await notify([m.hostId], reminder, { chargeTo: m.hostId });
       });
       if (told) meetings++;
     }
@@ -132,6 +132,7 @@ export async function runReminders(now = new Date()) {
           body: `${a.classroom.name}. You have not turned it in yet.`,
           href: `/classes/${a.classId}/assignments/${a.id}`,
         },
+        { chargeTo: a.authorId },
       ),
     );
     if (told) due++;

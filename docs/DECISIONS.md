@@ -828,6 +828,28 @@ Architecture and product decision records. Newest decisions take precedence over
 
 **Known limits.** A meeting that was made or moved in the last minutes can appear up to five minutes late. The page of an open whiteboard has no sidebar, so nothing appears there.
 
+## D-070: One person gets a share, not everything
+
+Date: 2026-12-23. Status: accepted (technical).
+
+**Context.** On free plans everybody shares one mailbox (450 emails a day), one video plan (5,000 minutes a month) and one disk. An attacker with an ordinary account used them up for all: a replayed "Return" emailed a student each time, invitations alone allowed 400 a day where 360 exist, and saved whiteboard versions had a limit in number (50) but not in size. A walk through the go-live guide found the other half: a server that says "online" while nobody can reach it.
+
+**Decision.**
+
+1. All email that one person causes comes out of allowances of 40% of a day's ordinary email (144 of 360), in `src/server/email/allowance.ts`. There are three apart: meetings (invitations and changes), cancelling, and the email that goes with notifications (reminders are charged to the host, due work to its author). New invitations over it are refused, with the number that still fits. A change or a cancelled meeting always goes through, and the host reads how many people got no email. A notification always arrives in the app.
+2. Between ordinary email (80% of the day) and sign-in codes there is a second reserve of 10% for parent approvals, account notices and alerts.
+3. The same news is told once: returning a grade with nothing new in it, or handing in again and again, does not add news.
+4. 20 invitations a day from one person to one address. 40 new guests an hour from one network in one meeting.
+5. Saved versions of a whiteboard: 100 MB for the owner's and 100 MB for everyone else's, the newest always stays. 1 GB for all whiteboards of one owner. Automatic versions do not count in that. The copy made before a restore is never refused: over the total, the oldest such copies go. The page says how many older versions made room.
+6. `tellIfClassEnds` is the only way a class hears that it ends. It looks at how things are and makes the news match: it also covers the last co-teacher leaving, staff pausing or deleting a teacher, and takes the news back when someone can take over.
+7. `deploy/update.sh` ends by opening both addresses with their certificates. Certificates are only given out when the server can be reached from outside, so this is the check that "online" was missing.
+
+8. A parent can take permission back at any time, and give it again 5 times a day: those emails go before everyone else's.
+
+**Changed after review.** At first there was one allowance for everything. A day of a teacher with 28 students used it up: invitations, an assignment, a reminder and 28 returned papers, and then moving a lesson was refused. That is why there are three, and why a change is never refused.
+
+**Not done.** Several accounts together can still use up a day; making accounts can be paused in Admin. A cap on the video minutes of one host. A real teacher with three lessons a day would hit any number that also stops an attacker, so this stays an alert (D-068), the pause for guests and ending a live call in Admin.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

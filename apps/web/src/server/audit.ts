@@ -66,6 +66,7 @@ export type AuditAction =
   | "board_deleted"
   | "board_sharing_changed"
   | "board_version_restored"
+  | "feedback_withdrawn"
   // Classes (Phase 11). Names, posts and files are never stored in the audit log.
   | "class_created"
   | "class_deleted"

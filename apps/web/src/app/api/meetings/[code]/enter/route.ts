@@ -4,8 +4,10 @@ import { enterMeeting, meetingByCode } from "@/server/calls/attendees";
 import { readJson } from "@/server/body";
 import { guestCookieName, json, sameOrigin } from "@/server/calls/http";
 import { cleanDisplayName } from "@/server/calls/steps";
+import { clientIp } from "@/server/ip";
 import { isMeetingCode } from "@/server/meetings/code";
 import { passCookieName } from "@/server/meetings/pass";
+import { networkKey } from "@/server/rate";
 import { destinationFor, getSession } from "@/server/session";
 
 const body = z.object({ name: z.string().max(200).optional() });
@@ -30,6 +32,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     viewer: session ? session.user : null,
     guestKey: jar.get(guestCookieName(meeting.id))?.value,
     guestName,
+    network: networkKey(clientIp(req.headers)),
     sessionId: session?.session.id,
     passCookie: jar.get(passCookieName(meeting.id))?.value,
   });

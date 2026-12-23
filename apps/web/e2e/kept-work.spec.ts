@@ -192,6 +192,49 @@ test("before a class goes, its teacher and its students are told", async ({ brow
   await expect(student.page.getByText(/will be deleted on/)).toHaveCount(0);
 });
 
+test("a class that loses its last other teacher while its owner is going hears it", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const [owner, second, student] = await Promise.all([
+    person(browser, "goowner", "Olga Owner"),
+    person(browser, "gosecond", "Cora Coteacher"),
+    person(browser, "gostudent", "Sam Student"),
+  ]);
+  const c = await classWith(owner.id, second.id, student.id);
+  await sql(`UPDATE "user" SET "deletionRequestedAt" = now() WHERE id = $1`, [owner.id]);
+  const news = async () =>
+    (
+      await sql(
+        `SELECT id FROM notification WHERE "userId" = $1 AND title LIKE '%be deleted on%'`,
+        [student.id],
+      )
+    ).length;
+
+  // The co-teacher asks as well, twice over: the class hears it once.
+  for (let i = 0; i < 2; i++) {
+    await second.page.goto("/settings/privacy");
+    await second.page.getByRole("button", { name: "Delete my account" }).click();
+    await second.page.getByLabel('Type "delete" to confirm').fill("delete");
+    await second.page.getByRole("button", { name: "Delete my account" }).click();
+    await expect(second.page).toHaveURL(/\/goodbye$/);
+    expect(
+      await second.page.evaluate(() => sessionStorage.getItem("connect.draft:left")),
+    ).toBeNull();
+    expect(await news()).toBe(1);
+    await signIn(second.page, second.email);
+    await second.page.getByRole("button", { name: "Keep my account" }).first().click();
+    await expect(second.page.getByRole("button", { name: "Keep my account" })).toHaveCount(0);
+    // They stay, so they can take it over.
+    expect(await news()).toBe(0);
+    await second.page.evaluate(() => sessionStorage.setItem("connect.draft:left", "words"));
+  }
+  // Leaving the class has the same end.
+  await second.page.goto(`/classes/${c}/people`);
+  await second.page.getByRole("button", { name: "Leave this class" }).click();
+  await expect.poll(news).toBe(1);
+});
+
 test("two teachers cannot replace each other's grade without seeing it", async ({ browser }) => {
   test.setTimeout(90_000);
   const [ada, ben, student] = await Promise.all([

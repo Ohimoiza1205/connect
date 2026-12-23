@@ -6,7 +6,7 @@ import { z } from "zod";
 import { accountsEnv } from "@/lib/env";
 import { deviceName } from "@/lib/device";
 import { adminNext } from "@/lib/safe-next";
-import { cutConnections, reactivateUser, suspendUser } from "@/server/account-state";
+import { classesHear, cutConnections, reactivateUser, suspendUser } from "@/server/account-state";
 import { askAnotherParent } from "@/server/guardian";
 import { lockUser } from "@/server/lock-user";
 import { STAFF_INVITE_HOURS, STAFF_INVITES_ENABLED, TOTP_PURPOSE } from "@/server/admin/constants";
@@ -439,6 +439,7 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
         data: { deletionRequestedAt: null, deletionByStaff: false },
       });
       if (kept.count !== 1) return { error: "There is no deletion to stop here." };
+      await classesHear(userId);
       await tellAccount(userId, "kept");
       break;
     }
@@ -453,6 +454,7 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
         prisma.session.deleteMany({ where: { userId } }),
       ]);
       await cutConnections(userId);
+      await classesHear(userId);
       await tellAccount(userId, "deletion");
       break;
   }

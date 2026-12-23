@@ -83,6 +83,29 @@ export function productionProblems(env) {
   const collab = url("COLLAB_URL");
   if (collab && collab.protocol !== "wss:") problems.push("COLLAB_URL must start with wss://");
 
+  for (const name of ["APP_DOMAIN", "COLLAB_DOMAIN"]) {
+    if (env[name] && !/^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/i.test(env[name])) {
+      problems.push(
+        `${name} must be only a name, like 203-0-113-7.sslip.io: no https://, no slash`,
+      );
+    }
+  }
+  if (app && ["http", "https"].includes(app.hostname)) {
+    problems.push("APP_URL has https:// twice: APP_DOMAIN must be only the name");
+  }
+  if (app && collab && app.host === collab.host) {
+    problems.push("APP_DOMAIN and COLLAB_DOMAIN must be two different names");
+  }
+  if (smtp && /^APP_?PASSWORD$/i.test(smtp.password)) {
+    problems.push("SMTP_URL has no real password yet: it still has the example");
+  }
+  const [open, closed] = [env.PUSH_PUBLIC_KEY, env.PUSH_PRIVATE_KEY];
+  if (Boolean(open) !== Boolean(closed)) {
+    problems.push("set PUSH_PUBLIC_KEY and PUSH_PRIVATE_KEY together, or neither");
+  } else if (open && !(/^[\w-]{87}$/.test(open) && /^[\w-]{43}$/.test(closed))) {
+    problems.push("the two PUSH keys must be copied whole from: npm run push:keys");
+  }
+
   if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
     problems.push("set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET together, or neither");
   }

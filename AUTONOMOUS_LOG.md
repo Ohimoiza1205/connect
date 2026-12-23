@@ -1032,3 +1032,20 @@ The app thread asked for four things to be attacked: "who is missing" emails, bu
 **Left.** Meeting notes that others wrote go with the host's account (the page says so). A class owner's space includes files they were left with.
 
 **What a test forced.** Every kind of alert must have advice in Admin. The test for that failed until the three new ones had it.
+
+### Round 15: before the first real server
+
+**Two questions to two fresh people.** One followed `docs/GO_LIVE.md` as a beginner, with every command checked against the files or run. One got an ordinary account and was asked to take everything from everybody.
+
+**The attacker** found no way to read or change another person's data. Grades, invitation links, blocks and the new join button held. What did not hold is what everyone shares (D-070): with one account the day's email, the month's video or the disk could be used up. Also: a class could hear "will be deleted" about a class that stays, or hear nothing about one that goes, when the co-teacher left after the owner.
+
+**The beginner** got stuck or was misled in 12 places. The worst: "version X is online" was printed when no one outside could open it, a domain typed with https:// passed the check, the backups belonged to somebody else so copying them failed every night, email looked green before one was ever sent, and changing the database password as the runbook said would have taken Connect offline.
+
+**Argued.** Should one host have a daily limit of video minutes? The attacker says yes. The teacher says: three lessons of 25 people are a normal day, and a call that ends by itself in the middle of a lesson is worse than the attack. No limit. Alerts, and a pause in Admin.
+Should email over the allowance wait instead of being left out? No: it would arrive the next day as old news, and the app already has it.
+
+**Found on the way.** The HTTPS server refused uploads over 25 MB, and the app allows saved whiteboards of 50 MB: large ones could never have been saved in production, only here. That is what having two places for one limit does.
+
+**Left.** A flood of invitations could push real meetings out of the newest 500 that Home reads. With 20 a day from one person this takes many accounts. An invitation email that is forwarded lets the receiver answer for the person invited, which its page says.
+
+**Taken apart by a third person (10 faults, all repaired).** They were asked to argue from three chairs. From the teacher's: the new allowance would have stopped a teacher with 28 students from moving a lesson, after grading. The safety of everybody's email was paid for by the person it was meant to protect. From the attacker's: reminders to oneself, due work and cancelled meetings did not count, and one parent and child could empty the reserve made for parents. From the engineer's at night: news for a class was sent before a removed member lost access, so a fault there would have left them in. The lesson is the first one: work out an ordinary busy day in numbers before choosing a limit.

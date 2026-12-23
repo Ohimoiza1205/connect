@@ -321,7 +321,12 @@ export async function saveGrade(
     /** The grade their page started from. Another teacher's newer one is not written over. */
     stamp?: string | null;
   } = {},
-): Promise<{ result: "saved" | "returned" | "taken_back" | "changed"; notes: number }> {
+): Promise<{
+  result: "saved" | "returned" | "taken_back" | "changed";
+  notes: number;
+  /** Returned again without anything new: nothing to tell the student. */
+  same?: boolean;
+}> {
   const s = await ensureSubmission(assignmentId, studentId);
   const now = stampOf(gradeDraft(s));
   if (opts.stamp && now !== opts.stamp && now !== stampOf(gradeDraft({ grade, feedback })))
@@ -344,21 +349,24 @@ export async function saveGrade(
       where: { submissionId: s.id },
       orderBy: { at: "desc" },
     });
-    if (last && last.grade === grade && (last.feedback ?? "") === (feedback ?? "")) return;
+    if (last && last.grade === grade && (last.feedback ?? "") === (feedback ?? "")) return false;
     await tx.returnedGrade.create({
       data: { id: randomUUID(), submissionId: s.id, byId: by, grade, feedback },
     });
+    return true;
   };
-  const notes = await db().$transaction(async (tx) => {
-    const done = await tx.submission.updateMany({
+  const again = s.state === "returned";
+  const done = await db().$transaction(async (tx) => {
+    const moved = await tx.submission.updateMany({
       where: { id: s.id, state: { not: "draft" } },
       data: back,
     });
-    if (done.count !== 1) return null;
-    await writeDown(tx);
-    return returnMarks(tx, s.id);
+    if (moved.count !== 1) return null;
+    const wrote = await writeDown(tx);
+    const { notes, fresh } = await returnMarks(tx, s.id);
+    return { notes, same: again && !wrote && fresh === 0 };
   });
-  if (notes !== null) return { result: "returned", notes };
+  if (done) return { result: "returned", ...done };
   if (opts.sawWork) return { result: "taken_back", notes: 0 };
   // Work on paper, or a grade for nothing: what the student is still writing stays private, so
   // it does not count as turned in (see mayTeacherSee).

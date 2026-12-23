@@ -3,6 +3,7 @@ import { DELETION_GRACE_DAYS } from "../account";
 import { longDate } from "@/lib/relative-time";
 import { db } from "../db";
 import { notify } from "../notify/service";
+import { consume } from "../rate";
 
 /** A class lives on when its owner goes, if another teacher is there to take it over. */
 export const CAN_TAKE_OVER = {
@@ -60,37 +61,66 @@ export async function classEndsOn(classId: string): Promise<Date | null> {
 
 const ENDS = " will be deleted on ";
 
-/** Everyone in a class that will end hears it in time to save their work, not only if they look. */
-export async function tellClassesTheyEnd(userId: string, asked: Date) {
-  const day = longDate(new Date(asked.getTime() + DELETION_GRACE_DAYS * 86_400_000), "UTC");
-  for (const c of await classesWithout(userId)) {
-    if (c.next) continue;
-    const members = await db().classMember.findMany({
-      where: { classId: c.id, state: "active", userId: { not: userId } },
-      select: { userId: true },
-    });
-    await notify(
-      members.map((m) => m.userId),
-      {
-        type: "class_post",
-        title: `${c.name}${ENDS}${day}`,
-        body: "Nobody will be teaching it any more. Download your data in Settings to keep your own work and grades.",
-        href: `/classes/${c.id}`,
-      },
-    );
+/** Times a class may be told in a day: someone could ask and cancel again and again. */
+const TOLD_PER_DAY = 5;
+
+const newsOf = (classId: string) => ({
+  type: "class_post",
+  href: `/classes/${classId}`,
+  title: { contains: ENDS },
+});
+
+/**
+ * Makes the news about a class's end true, whatever just changed: its owner or its last other
+ * teacher goes, or one of them stays, joins or takes over. Everyone hears it in time to save their
+ * work, not only if they look, and it is taken back when the class goes on.
+ */
+export async function tellIfClassEnds(classId: string): Promise<void> {
+  const ends = await classEndsOn(classId);
+  if (!ends) {
+    await db().notification.deleteMany({ where: newsOf(classId) });
+    return;
+  }
+  const c = await db().classroom.findUnique({
+    where: { id: classId },
+    select: {
+      name: true,
+      ownerId: true,
+      members: { where: { state: "active" }, select: { userId: true } },
+    },
+  });
+  if (!c) return;
+  const title = `${c.name}${ENDS}${longDate(ends, "UTC")}`;
+  const told = new Set(
+    (
+      await db().notification.findMany({
+        where: { ...newsOf(classId), title },
+        select: { userId: true },
+      })
+    ).map((n) => n.userId),
+  );
+  const who = c.members.map((m) => m.userId).filter((id) => id !== c.ownerId && !told.has(id));
+  if (who.length === 0) return;
+  if (!(await consume(`class-ends:${classId}`, TOLD_PER_DAY, 86_400))) return;
+  await notify(who, {
+    type: "class_post",
+    title,
+    body: "Nobody will be teaching it any more. Download your data in Settings to keep your own work and grades.",
+    href: `/classes/${classId}`,
+  });
+  // They changed their mind while this was being written.
+  if (!(await classEndsOn(classId))) {
+    await db().notification.deleteMany({ where: newsOf(classId) });
   }
 }
 
-/** They stay after all: the news about their classes is not true any more. */
-export async function classesStay(userId: string) {
-  const owned = await db().classroom.findMany({ where: { ownerId: userId }, select: { id: true } });
-  await db().notification.deleteMany({
-    where: {
-      type: "class_post",
-      href: { in: owned.map((c) => `/classes/${c.id}`) },
-      title: { contains: ENDS },
-    },
+/** Every class this person teaches, when they ask to be deleted or stay after all. */
+export async function tellClassesOf(userId: string): Promise<void> {
+  const teaches = await db().classMember.findMany({
+    where: { userId, state: "active", role: { in: ["owner", "coteacher"] } },
+    select: { classId: true },
   });
+  for (const { classId } of teaches) await tellIfClassEnds(classId);
 }
 
 /** Meetings the person hosts that hold what others wrote: those go with the account too. */

@@ -6,10 +6,12 @@ import { blockersOf } from "../messages/service";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { db } from "../db";
 import { notify } from "../notify/service";
+import { tellIfClassEnds } from "./leaving";
 import { liveClassesFor } from "./live";
 import { queueEmails } from "../email/outbox";
 import { classInviteEmail } from "../mail";
 import { newMeetingCode } from "../meetings/code";
+import { errorText, log } from "../ops/log";
 import { canInClass, type ClassAction, type ClassRole } from "../policy";
 import { closeBoardConnections, closeSubjectConnections } from "../boards/collab";
 import { copyForClass } from "../boards/service";
@@ -379,6 +381,7 @@ export async function acceptInvite(
     });
   }
   await prisma.classInvite.delete({ where: { id: invite.id } });
+  if (invite.role === "coteacher") await tellIfClassEnds(invite.classId).catch(notTold);
   return { kind: "joined", classId: invite.classId };
 }
 
@@ -487,7 +490,12 @@ export async function removeMember(classId: string, userId: string, how: "remove
     // Class boards they have open; anything they may still see reconnects by itself.
     closeSubjectConnections(userId),
   ]);
+  // The last other teacher, while the owner is going: now the class ends. Last, because a fault
+  // here must not leave them with access.
+  await tellIfClassEnds(classId).catch(notTold);
 }
+
+const notTold = (e: unknown) => log("error", "class_end_not_told", { error: errorText(e) });
 
 /**
  * The owner of a whiteboard can always draw on it. When a co-teacher goes, the class gets a copy
@@ -553,6 +561,7 @@ export async function transferOwnership(c: Classroom, toUserId: string): Promise
     return true;
   });
   if (done && c.meetingId) await closeMeetingBoards(c.meetingId);
+  if (done) await tellIfClassEnds(c.id).catch(notTold);
   return done;
 }
 

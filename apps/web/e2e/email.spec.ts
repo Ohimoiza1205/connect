@@ -116,13 +116,18 @@ test("email is kept, retried and never sent twice when the mail server fails", a
       });
       return (await res.json()) as { email: { sent: number; failed: number; waiting: number } };
     };
-    const queue = async (to: string, expiresMin = 60) => {
+    const queue = async (to: string, expiresMin = 60, kind = "notification") => {
       const email = { to, subject: "Hello", text: "Private words", html: "<p>Private words</p>" };
       await db.query(
         `INSERT INTO email_job (id, kind, payload, "toHash", "nextAt", "expiresAt", "createdAt")
-         VALUES ($1, 'notification', $2, 'x', now() AT TIME ZONE 'UTC' - interval '1 second',
+         VALUES ($1, $4, $2, 'x', now() AT TIME ZONE 'UTC' - interval '1 second',
            now() AT TIME ZONE 'UTC' + $3 * interval '1 minute', now() AT TIME ZONE 'UTC')`,
-        [`${to}:${randomUUID()}`, seal(JSON.stringify(email), SECRET, "email-outbox"), expiresMin],
+        [
+          `${to}:${randomUUID()}`,
+          seal(JSON.stringify(email), SECRET, "email-outbox"),
+          expiresMin,
+          kind,
+        ],
       );
     };
     const dueNow = () =>
@@ -221,6 +226,11 @@ test("email is kept, retried and never sent twice when the mail server fails", a
     await dueNow();
     await tick();
     expect(delivered.length).toBe(before);
+    // A parent's approval does not wait behind them.
+    await queue("parent@example.com", 60, "guardian");
+    await dueNow();
+    await tick();
+    expect(delivered.slice(before)).toEqual(["parent@example.com"]);
     await request.post(`${app}/api/auth/email-otp/send-verification-otp`, {
       data: { email: "three@example.com", type: "sign-in" },
       headers: { origin: app },

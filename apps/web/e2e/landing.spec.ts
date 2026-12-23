@@ -394,17 +394,21 @@ test.describe("404 page (D-037, light since D-041)", () => {
     test.skip(isMobile, "mouse drag; phones use touch, covered by the button test");
     await page.goto("/no-such-page");
     const dot = page.getByRole("button", { name: "Put the dot back into the ring" });
-    await page.waitForTimeout(400);
-    const box = await dot.boundingBox();
-    const ring = await page.locator('svg[viewBox="6 6 52 52"]').boundingBox();
-    if (!box || !ring) throw new Error("layout missing");
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(ring.x + (44 / 52) * ring.width, ring.y + (26 / 52) * ring.height, {
-      steps: 20,
-    });
-    await page.mouse.up();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Back online.");
+    // On a busy machine the page may not listen to the first drag yet.
+    await expect(async () => {
+      const box = await dot.boundingBox();
+      const ring = await page.locator('svg[viewBox="6 6 52 52"]').boundingBox();
+      if (!box || !ring) throw new Error("layout missing");
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(ring.x + (44 / 52) * ring.width, ring.y + (26 / 52) * ring.height, {
+        steps: 20,
+      });
+      await page.mouse.up();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Back online.", {
+        timeout: 1500,
+      });
+    }).toPass();
   });
 
   for (const scheme of ["light", "dark"] as const) {

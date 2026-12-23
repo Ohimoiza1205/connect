@@ -29,7 +29,7 @@ type EnterReply =
   | ({ kind: "admitted" } & Admitted)
   | { kind: "waiting"; hostHere: boolean }
   | { kind: "refused"; reason: string }
-  | { kind: "full" }
+  | { kind: "full"; network?: true }
   | { kind: "not_configured" }
   | { error: string };
 
@@ -162,7 +162,11 @@ export function CallApp(props: {
             });
             return;
           case "full":
-            setError("The lobby is full right now. Please try again in a few minutes.");
+            setError(
+              reply.network
+                ? "Many guests have joined from your network in the last hour. Sign in to join now, or try again later."
+                : "The lobby is full right now. Please try again in a few minutes.",
+            );
             setPhase({ kind: "prejoin" });
             return;
           case "not_configured":

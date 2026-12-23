@@ -485,3 +485,12 @@ The owner chose to see a hosting plan before anything goes live.
 - `docs/GO_LIVE.md`: the server keeps using its deploy key, so `deploy/update.sh` can fetch.
 - Migration `20261223260000_nothing_silent` (`returned_grade`, `call_minutes`). New optional setting `LIVEKIT_MONTHLY_MINUTES`.
 - Tests: `e2e/kept-work.spec.ts`, `apps/collab/src/server.test.ts`, `src/lib/backup-script.test.ts`, more in `src/server/ops/rules.test.ts`.
+
+## 2026-12-23: Round 15, before the first real server (D-070)
+
+**Summary**
+
+- One person gets a share of the day's email, saved whiteboard versions have a size, guests from one network a number. Parent approvals and alerts have a reserve of their own.
+- News about a class that ends is always true, whoever leaves or stays.
+- `docs/GO_LIVE.md` corrected in 12 places, `npm run preflight` finds the usual first mistakes, and `deploy/update.sh` says whether both addresses can really be opened.
+- Tests: `e2e/shares.spec.ts`, more in `e2e/kept-work.spec.ts` and `e2e/email.spec.ts`. No database change.

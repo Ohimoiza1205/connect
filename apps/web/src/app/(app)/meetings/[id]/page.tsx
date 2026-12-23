@@ -57,9 +57,15 @@ export default async function MeetingPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string; late?: string; day?: string; answer?: string }>;
+  searchParams: Promise<{
+    saved?: string;
+    late?: string;
+    day?: string;
+    answer?: string;
+    unsent?: string;
+  }>;
 }) {
-  const [{ id }, { saved, late, day, answer }] = await Promise.all([params, searchParams]);
+  const [{ id }, { saved, late, day, answer, unsent }] = await Promise.all([params, searchParams]);
   const { user } = await requireActiveUser();
   const found = await meetingForViewer(id, user);
   if (!found) notFound();
@@ -152,9 +158,22 @@ export default async function MeetingPage({
           <div className="mb-6">
             <Notice tone="success" title="Saved">
               {savedText(saved) ??
-                (m.invites.length > 0
-                  ? "Nothing changed for the people you invited, so nobody got an email."
-                  : "Send the link to the people you want to join.")}
+                (unsent
+                  ? "Your change is saved."
+                  : m.invites.length > 0
+                    ? "Nothing changed for the people you invited, so nobody got an email."
+                    : "Send the link to the people you want to join.")}
+            </Notice>
+          </div>
+        ) : null}
+        {isHost && /^[1-9]\d{0,2}$/.test(unsent ?? "") ? (
+          <div className="mb-6">
+            <Notice
+              tone="warning"
+              title={`${unsent} ${unsent === "1" ? "person" : "people"} got no email`}
+            >
+              You have written to a lot of people today, so not everyone could get one. People with
+              an account see it in Connect. Please tell the others yourself.
             </Notice>
           </div>
         ) : null}

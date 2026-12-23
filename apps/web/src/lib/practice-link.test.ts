@@ -64,6 +64,11 @@ describe("a practice call in a link", () => {
       "Dad\n\u0301",
       "Dad\nAn\u200cna",
       "Dad\nConnect support",
+      "Dad\nC onnect",
+      "Dad\nThe Connect Team",
+      "Dad\n\uff23\uff2f\uff2e\uff2e\uff25\uff23\uff34",
+      "Dad\nMicrosoft Support",
+      "Your account is locked\nAma",
       "Dad\n\u0410nna",
       "Dad\n\u202eAma",
     ])
