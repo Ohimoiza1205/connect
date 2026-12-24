@@ -16,10 +16,16 @@ import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from
 import { firstName } from "@/lib/names";
 import { stayAwake } from "@/lib/stay-awake";
 import { reportFailure } from "@/lib/report-problem";
+import { ActivitiesPanel, type ActivityTab } from "./activities-panel";
 import { AlonePanel } from "./alone-panel";
 import { Calling, type Other } from "./calling";
 import { ChatPanel, type ChatLine } from "./chat-panel";
 import { applyEffect, effectsSupported, saveEffect, savedEffect, type EffectId } from "./effects";
+import { Countdown } from "./countdown";
+import { FloatingCall, canFloat, openFloating } from "./floating";
+import { PollCard } from "./poll-parts";
+import { REACTIONS, ReactionRow, ReactionsShown, type Reaction } from "./reactions";
+import { useActivities } from "./use-activities";
 import { EffectsPanel } from "./effects-panel";
 import { OtherCall } from "./other-call";
 import { Gallery, ROOM_FOR } from "./gallery";
@@ -58,6 +64,7 @@ import {
   startRecorder,
   type Recorder,
 } from "./recorder";
+import { CAPTION_LANGUAGES, canTranslate, languageName, shortLang, translator } from "./translate";
 import { ShareStage } from "./share-stage";
 import {
   currentPresenter,
@@ -75,6 +82,7 @@ const PANEL_TITLES = {
   effects: "Background and sound",
   rooms: "Breakout rooms",
   notes: "Notes",
+  activities: "Polls and questions",
 } as const;
 type PanelId = keyof typeof PANEL_TITLES;
 
@@ -208,6 +216,30 @@ export function InCall(props: {
   /** Someone drew attention to the chat while it was closed: their words, for a moment. */
   const [said, setSaid] = useState<{ from: string; text: string } | null>(null);
   const [drawing, setDrawing] = useState(false);
+  // Polls, questions and the countdown (D-081).
+  const [actTab, setActTab] = useState<ActivityTab>("polls");
+  const [closedPoll, setClosedPoll] = useState("");
+  const [askedPolls, setAskedPolls] = useState<ReadonlySet<string>>(new Set());
+  const [newQuestions, setNewQuestions] = useState(false);
+  const activities = useActivities(
+    props.code,
+    props.direct === null,
+    panel === "activities" && actTab !== "timer",
+  );
+  const [reactions, setReactions] = useState<Reaction[]>([]);
+  /** Shown large: by a host for everyone, or by this person for themselves. */
+  const [spot, setSpot] = useState<string | null>(null);
+  const [pin, setPin] = useState<string | null>(null);
+  const spotRef = useRef<string | null>(null);
+  useEffect(() => {
+    spotRef.current = spot;
+  }, [spot]);
+  const picked = useRef(new Set<string>());
+  /** The language captions are translated into, or "" for as they were said. */
+  const [ccLang, setCcLang] = useState("");
+  const ccLangRef = useRef("");
+  const spoken = useRef(new Set<string>());
+  const [small, setSmall] = useState<Window | null>(null);
   const [layout, setLayout] = useState<"gallery" | "speaker">("gallery");
   // When each person started sharing, so the newest share takes the stage.
   const [shareStarted, setShareStarted] = useState<ReadonlyMap<string, number>>(new Map());
@@ -259,6 +291,7 @@ export function InCall(props: {
         if (ccRef.current) void sendMessage(room, { t: "cc", on: true });
         // The host tells newcomers that the whiteboard is open.
         if (isHost && boardRef.current) void sendMessage(room, { t: "board", open: true });
+        if (isHost && spotRef.current) void sendMessage(room, { t: "spot", id: spotRef.current });
       })
       .on(RoomEvent.ParticipantDisconnected, (p) => {
         setCcWanted((w) => {
@@ -378,6 +411,8 @@ export function InCall(props: {
           if (!sm) return;
           if (sm.t === "perm") {
             setPerms({ chat: sm.chat, unmute: sm.unmute, camera: sm.camera, share: sm.share });
+          } else if (sm.t === "act") {
+            heardOf(sm.what);
           } else if (sm.t === "hand") {
             setRoomHands((h) => {
               const rest = h.filter((x) => x.id !== sm.id);
@@ -458,7 +493,13 @@ export function InCall(props: {
             return next;
           });
         } else if (msg.t === "cap") {
-          addCaption(participant.name ?? "Someone", msg.id, msg.text, msg.final);
+          addCaption(participant.name ?? "Someone", msg.id, msg.text, msg.final, msg.l);
+        } else if (msg.t === "react") {
+          showReaction(participant.name ?? "Someone", msg.e);
+        } else if (msg.t === "spot") {
+          if (isModRole(participant.attributes.role)) setSpot(msg.id);
+        } else if (msg.t === "pick") {
+          if (isModRole(participant.attributes.role)) showPicked(msg.id);
         } else if (msg.t === "notes") {
           setNotesVersion((n) => n + 1);
           if (panelRef.current !== "notes") setNewNotes(true);
@@ -614,6 +655,62 @@ export function InCall(props: {
     // The room is created once per call; props are fixed for its lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room]);
+
+  const heardOf = useEffectEvent((what: "poll" | "question" | "timer") => {
+    const open = panel === "activities";
+    if (what !== "question") return activities.refresh();
+    if (open) activities.refresh();
+    if (isMod && !(open && actTab === "questions")) {
+      setNewQuestions(true);
+      setNotice("There is a new question.");
+    }
+  });
+  function showReaction(who: string, e: number) {
+    const id = crypto.randomUUID();
+    setReactions((r) => [...r.slice(-5), { id, e, who }]);
+    setTimeout(() => setReactions((r) => r.filter((x) => x.id !== id)), 4000);
+    setAnnounce(`${who}: ${REACTIONS[e]![1]}`);
+  }
+  const lastReaction = useRef(0);
+  function react(e: number) {
+    if (Date.now() - lastReaction.current < 400) return;
+    lastReaction.current = Date.now();
+    showReaction("You", e);
+    void sendMessage(room, { t: "react", e }).catch(() => undefined);
+  }
+  function showPicked(id: string) {
+    const lp = room.localParticipant;
+    const name = room.remoteParticipants.get(id)?.name;
+    if (id === lp.identity) setNotice("You were picked. It is your turn.");
+    else if (name) setNotice(`${name} was picked.`);
+  }
+  /** Everyone has a turn before anyone has a second one. */
+  function pickSomeone() {
+    const all = [...room.remoteParticipants.values()].filter((p) => !isModRole(p.attributes.role));
+    if (all.length === 0) return setNotice("There is nobody to pick yet.");
+    let left = all.filter((p) => !picked.current.has(p.identity));
+    if (left.length === 0) {
+      picked.current.clear();
+      left = all;
+    }
+    const one = left[Math.floor(Math.random() * left.length)]!;
+    picked.current.add(one.identity);
+    showPicked(one.identity);
+    void sendMessage(room, { t: "pick", id: one.identity }).catch(() => undefined);
+  }
+  function spotlight(id: string | null) {
+    setSpot(id);
+    void sendMessage(room, { t: "spot", id }).catch(() => undefined);
+  }
+  async function float() {
+    if (small) return small.close();
+    const opened = await openFloating();
+    if (!opened) return setNotice("The small window could not open.");
+    opened.addEventListener("pagehide", () => setSmall(null));
+    setSmall(opened);
+  }
+  // The small window goes when the call does.
+  useEffect(() => () => small?.close(), [small]);
 
   // The keyboard follows a panel in and out. On a touch screen no keyboard pops up for it.
   useEffect(() => {
@@ -781,12 +878,16 @@ export function InCall(props: {
   const sharingNow = local.isScreenShareEnabled;
   /** We share our own screen and do not draw on it. */
   const presenting = presenter?.isLocal === true && !drawing;
+  /** Someone chosen to be large, by a host or by this person. */
+  const large = everyone.find((p) => p.identity === (pin ?? spot)) ?? null;
   const speaker =
-    layout === "speaker" && everyone.length > 1
-      ? (everyone.find((p) => p.identity === lastSpeaker && !p.isLocal) ??
-        everyone.find((p) => !p.isLocal) ??
-        null)
-      : null;
+    everyone.length > 1 && large
+      ? large
+      : layout === "speaker" && everyone.length > 1
+        ? (everyone.find((p) => p.identity === lastSpeaker && !p.isLocal) ??
+          everyone.find((p) => !p.isLocal) ??
+          null)
+        : null;
 
   function sharingIds() {
     return [room.localParticipant, ...room.remoteParticipants.values()]
@@ -926,10 +1027,22 @@ export function InCall(props: {
     refresh();
   }
 
-  function addCaption(who: string, id: string, text: string, final: boolean) {
+  function addCaption(who: string, id: string, text: string, final: boolean, from?: string) {
     const at = Date.now();
     setCaptions((lines) => mergeCaption(lines, { id, who, text, final, at }, at));
     if (final && recorderRef.current) transcriptRef.current.push({ who, text, at });
+    const said = from && shortLang(from);
+    if (!said) return;
+    spoken.current.add(said);
+    const to = ccLangRef.current;
+    if (!to || to === said) return;
+    void translator(said, to)
+      .then((t) => t?.translate(text))
+      .then((translated) => {
+        if (translated === undefined || ccLangRef.current !== to) return;
+        setCaptions((lines) => lines.map((l) => (l.id === id ? { ...l, translated } : l)));
+      })
+      .catch(() => undefined);
   }
 
   // Caption my own speech while anyone in the room (me included) wants captions.
@@ -938,7 +1051,7 @@ export function InCall(props: {
     if (!wantCaptions || !micOn || ccSupport !== "available") return;
     const stop = startCaptions(lang, (id, text, final) => {
       addCaption("You", id, text, final);
-      void sendMessage(room, { t: "cap", id, text, final });
+      void sendMessage(room, { t: "cap", id, text, final, l: lang });
     });
     return stop;
   }, [wantCaptions, micOn, ccSupport, lang, room]);
@@ -967,6 +1080,17 @@ export function InCall(props: {
         "This browser cannot caption your speech on your device. You will still see captions from others.",
       );
     }
+  }
+
+  async function chooseCaptionLanguage(to: string) {
+    setCcLang(to);
+    ccLangRef.current = to;
+    setCaptions((lines) => lines.map((l) => ({ ...l, translated: undefined })));
+    if (!to) return;
+    // Now, while the press counts: the browser may have to download the language first.
+    const from = [...spoken.current].filter((l) => l !== to);
+    const got = await Promise.all(from.map((l) => translator(l, to)));
+    if (got.some((t) => !t)) setNotice("This browser cannot translate from every language here.");
   }
 
   async function startRecording() {
@@ -1147,6 +1271,66 @@ export function InCall(props: {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
+  // Hold the space bar to talk while muted, as in Zoom and Teams. Never while something has the
+  // keyboard: there a space is a space, or a press.
+  const talking = useRef(false);
+  const holdToTalk = useEffectEvent(async (e: KeyboardEvent) => {
+    if (e.code !== "Space" || e.repeat || talking.current || micOn) return;
+    const at = document.activeElement;
+    if (at && at !== document.body && at !== main.current) return;
+    e.preventDefault();
+    if (!permissionAllows(local.permissions, "microphone")) return toggleMic();
+    talking.current = true;
+    setNotice("You can be heard while you hold the space bar.");
+    await local.setMicrophoneEnabled(true).catch(() => setNotice(blocked("microphone")));
+    // Let go before the microphone had started.
+    if (!talking.current) await local.setMicrophoneEnabled(false).catch(() => undefined);
+    refresh();
+  });
+  const letGo = useEffectEvent(() => {
+    if (!talking.current) return;
+    talking.current = false;
+    void local
+      .setMicrophoneEnabled(false)
+      .catch(() => undefined)
+      .then(() => refresh());
+  });
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => void holdToTalk(e);
+    const up = (e: KeyboardEvent) => {
+      if (e.code === "Space") letGo();
+    };
+    const away = () => letGo();
+    document.addEventListener("keydown", down);
+    document.addEventListener("keyup", up);
+    window.addEventListener("blur", away);
+    return () => {
+      document.removeEventListener("keydown", down);
+      document.removeEventListener("keyup", up);
+      window.removeEventListener("blur", away);
+    };
+  }, []);
+
+  const polls = activities.data?.polls ?? [];
+  const openPoll = polls.find((p) => p.state === "open");
+  // Results are shown to people who saw the question, not to someone who joined after it.
+  if (openPoll && !askedPolls.has(openPoll.id))
+    setAskedPolls(new Set([...askedPolls, openPoll.id]));
+  const lastPoll = openPoll ?? polls.find((p) => p.state === "closed");
+  const pollNow =
+    !isMod &&
+    panel !== "activities" &&
+    lastPoll &&
+    closedPoll !== `${lastPoll.id} ${lastPoll.state}` &&
+    (lastPoll.state === "open" ? lastPoll.mine === null : askedPolls.has(lastPoll.id))
+      ? lastPoll
+      : null;
+  const timer = activities.data?.timer ?? null;
+  const showActivities = () => {
+    setPanel((p) => (p === "activities" ? "none" : "activities"));
+    if (newQuestions) setActTab("questions");
+    setNewQuestions(false);
+  };
 
   return (
     <div className="flex h-dvh flex-col bg-[#1b1c1f] text-[#e8eaed]">
@@ -1189,6 +1373,35 @@ export function InCall(props: {
                 <span className="text-[#bdc1c6]">, closes in {timeLeft(breakout.endsAt, now)}</span>
               ) : null}
             </p>
+          ) : null}
+          {timer ? (
+            <Countdown
+              key={timer.endsAt}
+              timer={timer}
+              ahead={activities.ahead}
+              onOver={() => setAnnounce("Time is up")}
+            />
+          ) : null}
+          {pollNow ? (
+            <PollCard
+              key={`${pollNow.id} ${pollNow.state}`}
+              poll={pollNow}
+              onAnswer={(choices) => activities.send({ do: "vote", id: pollNow.id, choices })}
+              onClose={() => setClosedPoll(`${pollNow.id} ${pollNow.state}`)}
+            />
+          ) : null}
+          <ReactionsShown list={reactions} />
+          {small ? (
+            <FloatingCall
+              to={small}
+              who={presenter ?? speaker ?? remotes[0] ?? local}
+              hand={false}
+              micOn={micOn}
+              camOn={camOn}
+              onMic={() => void toggleMic()}
+              onCam={() => void toggleCam()}
+              onLeave={() => void (props.direct ? hangUp() : room.disconnect())}
+            />
           ) : null}
           {recording ? (
             <p
@@ -1349,8 +1562,20 @@ export function InCall(props: {
                   }
                 />
               ) : speaker ? (
-                <section className="flex min-h-0 min-w-0 flex-1" aria-label="Speaker">
+                <section
+                  className="relative flex min-h-0 min-w-0 flex-1"
+                  aria-label={large ? "Shown large" : "Speaker"}
+                >
                   <Tile participant={speaker} hand={hands.has(speaker.identity)} />
+                  {large && (pin || isMod) ? (
+                    <button
+                      type="button"
+                      onClick={() => (pin ? setPin(null) : spotlight(null))}
+                      className="absolute right-3 bottom-3 min-h-11 rounded-md bg-black/70 px-4 text-sm font-medium hover:bg-black/85"
+                    >
+                      {pin ? "Show everyone again" : "Stop showing large"}
+                    </button>
+                  ) : null}
                 </section>
               ) : null}
               {presenting ? (
@@ -1437,6 +1662,23 @@ export function InCall(props: {
                   : `${firstName(heardBy[0]!)} can hear you`}
               </p>
             ) : null}
+            {ccOn && canTranslate() ? (
+              <label className="pointer-events-auto flex items-center gap-2 rounded-md bg-black/75 py-1 pr-1 pl-3 text-sm">
+                Captions in
+                <select
+                  value={ccLang}
+                  onChange={(e) => void chooseCaptionLanguage(e.target.value)}
+                  className="h-11 rounded-md bg-[#2d2f33] px-2"
+                >
+                  <option value="">The language spoken</option>
+                  {CAPTION_LANGUAGES.map((l) => (
+                    <option key={l} value={l} lang={l}>
+                      {languageName(l)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             {ccOn && captions.length > 0 ? (
               <div
                 className="w-fit max-w-3xl space-y-0.5 rounded-md bg-black/75 px-4 py-2 text-lg leading-snug"
@@ -1444,9 +1686,9 @@ export function InCall(props: {
                 role="region"
               >
                 {captions.map((c) => (
-                  <p key={c.id}>
+                  <p key={c.id} lang={ccLang && c.translated ? ccLang : undefined}>
                     <span className="font-semibold text-[#bdc1c6]">{c.who}: </span>
-                    {c.text}
+                    {(ccLang && c.translated) || c.text}
                   </p>
                 ))}
               </div>
@@ -1493,6 +1735,15 @@ export function InCall(props: {
                   else if (action === "close") setRoomsOpen(false);
                 }}
               />
+            ) : panel === "activities" ? (
+              <ActivitiesPanel
+                data={activities.data}
+                send={activities.send}
+                problem={activities.problem}
+                isMod={isMod}
+                tab={actTab}
+                onTab={setActTab}
+              />
             ) : panel === "effects" ? (
               <EffectsPanel
                 effect={effect}
@@ -1525,6 +1776,10 @@ export function InCall(props: {
                 locked={locked}
                 perms={perms}
                 choosePens={boardOpen && !everyoneDraws}
+                large={{ spot, pin }}
+                onSpot={spotlight}
+                onPin={setPin}
+                onPick={pickSomeone}
                 onDecide={decide}
                 onModerate={async (body) => {
                   const before = { locked, perms };
@@ -1673,12 +1928,18 @@ export function InCall(props: {
               onClick={openChat}
               className={direct ? undefined : "@3xl/bar:hidden"}
             />
+            {direct ? null : (
+              <ToolMenu icon="smile" label="React" className="@max-5xl/bar:hidden">
+                <ReactionRow onReact={react} />
+              </ToolMenu>
+            )}
             <ToolMenu
               icon="more"
               label="More"
               badge={isMod && !direct ? waiting.length : 0}
               badgeClass="@3xl/bar:hidden"
             >
+              {direct ? null : <ReactionRow onReact={react} className="mb-1 @5xl/bar:hidden" />}
               {canTurn ? (
                 <MenuItem
                   icon="turn"
@@ -1731,6 +1992,14 @@ export function InCall(props: {
                   className="@5xl/bar:hidden"
                 />
               ) : null}
+              {direct ? null : (
+                <MenuItem
+                  icon="poll"
+                  label="Polls and questions"
+                  badge={newQuestions ? 1 : 0}
+                  onClick={showActivities}
+                />
+              )}
               <MenuItem
                 icon="cc"
                 label="Captions"
@@ -1750,6 +2019,15 @@ export function InCall(props: {
                   onClick={() => setLayout((l) => (l === "speaker" ? "gallery" : "speaker"))}
                 />
               )}
+              {canFloat() ? (
+                <MenuItem
+                  icon="float"
+                  label="Small window"
+                  detail="Stays on top while you do something else."
+                  pressed={small !== null}
+                  onClick={() => void float()}
+                />
+              ) : null}
               {isMod && recordingSupported(navigator) && !recording ? (
                 <MenuItem
                   icon="rec"

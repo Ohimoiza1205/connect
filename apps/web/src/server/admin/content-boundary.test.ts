@@ -42,6 +42,11 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   MeetingAbsence: "content",
   MeetingNote: "content",
   MeetingTodo: "content",
+  // Polls, answers and questions in calls (D-081).
+  MeetingPoll: "content",
+  MeetingPollVote: "content",
+  MeetingQuestion: "content",
+  MeetingQuestionVote: "content",
   // Whiteboards (Phase 09): drawings, versions and who a board is shared with.
   Board: "content",
   BoardMember: "content",

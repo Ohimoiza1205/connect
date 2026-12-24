@@ -8,6 +8,7 @@ import { AppIcon } from "@/components/app/icons";
 import { BackLink } from "@/components/app/back-link";
 import { PageNotebook } from "@/components/meetings/notebook";
 import { CantCome, SaidNo } from "@/components/meetings/cant-come";
+import { AskedInCall } from "@/components/meetings/asked";
 import { ShareLink } from "@/components/meetings/share-link";
 import { Notice } from "@/components/site/page";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { withPeople } from "@/lib/with-people";
 import { answerInvitation } from "@/server/actions/absence";
 import { cancelMeetingAction, keepBoardAction, leaveOutDate } from "@/server/actions/meetings";
 import { copyableBoards, keptBoard } from "@/server/boards/service";
+import { activitiesOf } from "@/server/activities/service";
 import { db } from "@/server/db";
 import { meetingForViewer } from "@/server/meetings/access";
 import { describeDay, describeWhen } from "@/server/meetings/format";
@@ -87,7 +89,7 @@ export default async function MeetingPage({
       : [];
   const cancelled = m.status === "cancelled";
   const over = cancelled || m.status === "ended" || (m.kind === "scheduled" && m.startsAt && !next);
-  const [names, boards, notebook, kept, held] = await Promise.all([
+  const [names, boards, notebook, kept, held, inCall] = await Promise.all([
     isHost
       ? db().user.findMany({
           where: {
@@ -114,6 +116,7 @@ export default async function MeetingPage({
           select: { day: true },
         })
       : null,
+    isHost ? activitiesOf(m.id) : [],
   ]);
   // Days it was held on, from what this person may know: their own days, or all of the host's.
   const lastMet = isHost ? held?.day : m.visits[0]?.day;
@@ -327,6 +330,7 @@ export default async function MeetingPage({
           </section>
         ) : null}
         {notebook ? <PageNotebook code={m.code} initial={notebook} /> : null}
+        <AskedInCall days={inCall} today={todayNoon} />
       </div>
 
       <div

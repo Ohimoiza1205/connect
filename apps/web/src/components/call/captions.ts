@@ -105,7 +105,15 @@ export function startCaptions(
   };
 }
 
-export type CaptionLine = { id: string; who: string; text: string; final: boolean; at: number };
+export type CaptionLine = {
+  id: string;
+  who: string;
+  text: string;
+  final: boolean;
+  at: number;
+  /** The same in the reader's language, once this device has translated it. */
+  translated?: string;
+};
 
 /** Most caption lines on screen at once (as in Meet): older ones scroll away. */
 export const MAX_CAPTION_LINES = 3;
@@ -121,7 +129,11 @@ export function mergeCaption(
   ttl = 8000,
 ): CaptionLine[] {
   const kept = lines.filter((l) => l.id !== next.id && now - l.at < ttl);
-  return [...kept, next].slice(-MAX_CAPTION_LINES);
+  // Until the longer sentence is translated, the shorter one stays: no jumping between languages.
+  const translated = next.translated ?? lines.find((l) => l.id === next.id)?.translated;
+  return [...kept, translated === undefined ? next : { ...next, translated }].slice(
+    -MAX_CAPTION_LINES,
+  );
 }
 
 /** A transcript as plain text, one line per finished phrase: "[10:04] Ada: Hello". */

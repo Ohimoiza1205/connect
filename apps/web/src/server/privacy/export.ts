@@ -30,7 +30,8 @@ This archive holds the data Connect keeps about you, as of the date in account.j
 account.json         Your profile, sign-in sessions, policies you accepted, settings and blocks.
 notes.json           Notes you wrote in meetings, plans of meetings you host, your to-dos, and
                      the days you were in each meeting.
-meetings.json        Meetings you host or were invited to or joined, and recordings you made.
+meetings.json        Meetings you host or were invited to or joined, recordings you made,
+                     and polls and questions in calls.
 classes.json         Your classes, posts, comments and materials you added.
 assignments.json     Assignments you set, and your own work, grades and private comments.
 messages.json        Your conversations, including the other person's messages to you.
@@ -300,6 +301,28 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     }),
   ]);
 
+  // An answer to an anonymous poll is kept without the person, so it cannot be found for them.
+  const [pollsAsked, pollAnswers, questionsAsked] = await Promise.all([
+    prisma.meetingPoll.findMany({
+      where: { authorId: userId },
+      select: {
+        day: true,
+        question: true,
+        options: true,
+        correct: true,
+        meeting: { select: { title: true } },
+      },
+    }),
+    prisma.meetingPollVote.findMany({
+      where: { userId },
+      select: { choices: true, poll: { select: { day: true, question: true, options: true } } },
+    }),
+    prisma.meetingQuestion.findMany({
+      where: { authorId: userId },
+      select: { day: true, text: true, createdAt: true, meeting: { select: { title: true } } },
+    }),
+  ]);
+
   const now = new Date();
   const { calendarTokenHash, sessions, ...profile } = user;
   const visits = await prisma.meetingVisit.findMany({
@@ -333,6 +356,13 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
         joined: attended,
         recordingsYouMade: recordings,
         calls,
+        pollsYouAsked: pollsAsked,
+        pollsYouAnswered: pollAnswers.map((v) => ({
+          day: v.poll.day,
+          question: v.poll.question,
+          answer: v.choices.map((c) => v.poll.options[c]),
+        })),
+        questionsYouAsked: questionsAsked,
       }),
     },
     {

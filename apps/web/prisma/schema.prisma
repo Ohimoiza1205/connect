@@ -71,6 +71,9 @@ model User {
   meetingVisits     MeetingVisit[]
   meetingTodos      MeetingTodo[]         @relation("todoOwner")
   todosGiven        MeetingTodo[]         @relation("todoGiver")
+  meetingPolls      MeetingPoll[]
+  pollVotes         MeetingPollVote[]
+  meetingQuestions  MeetingQuestion[]
 
   /// SHA-256 of the secret in the person's private calendar feed address (CAL-03). Null when off.
   calendarTokenHash String? @unique
@@ -383,9 +386,14 @@ model Meeting {
   /// When someone was last known to be in the call. A longer gap with nobody there starts a new
   /// session (D-056): lock, removals and admissions of the last one no longer count.
   seenLiveAt     DateTime?
+  /// The countdown everyone in the call sees, and how long it was set for.
+  timerEndsAt    DateTime?
+  timerSeconds   Int?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
+  polls     MeetingPoll[]
+  questions MeetingQuestion[]
   invites    MeetingInvite[]
   attendees  MeetingAttendee[]
   recordings MeetingRecording[]
@@ -519,6 +527,81 @@ model MeetingTodo {
   @@index([ownerId, doneAt])
   @@index([giverId])
   @@map("meeting_todo")
+}
+
+/// A poll or a quiz question that a host asks everyone in a call (D-081).
+model MeetingPoll {
+  id        String    @id
+  meetingId String
+  meeting   Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  /// The day it was asked, as for notes. A draft has the day it was written.
+  day       String
+  authorId  String?
+  author    User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  question  String
+  options   String[]
+  multiple  Boolean   @default(false)
+  /// Nobody, the host included, can see who answered what. Fixed once it was asked.
+  anonymous Boolean   @default(true)
+  /// The right answers, as places in `options`. Empty for a poll.
+  correct   Int[]     @default([])
+  /// "draft", "open" or "closed".
+  state     String    @default("draft")
+  createdAt DateTime  @default(now())
+  openedAt  DateTime?
+
+  votes MeetingPollVote[]
+
+  @@index([meetingId, day])
+  @@index([authorId])
+  @@map("meeting_poll")
+}
+
+/// One person's answer. voterKey is a keyed hash, so that one person answers once. The name and the
+/// account are kept only when the poll was not anonymous.
+model MeetingPollVote {
+  pollId   String
+  poll     MeetingPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  voterKey String
+  userId   String?
+  user     User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name     String?
+  choices  Int[]
+
+  @@id([pollId, voterKey])
+  @@index([userId])
+  @@map("meeting_poll_vote")
+}
+
+/// A question somebody asked in a call, for the others to vote up (D-081).
+model MeetingQuestion {
+  id         String    @id
+  meetingId  String
+  meeting    Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  day        String
+  authorId   String?
+  author     User?     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  /// As voterKey: also a guest can take back their own question.
+  askerKey   String
+  name       String
+  text       String
+  answeredAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  votes MeetingQuestionVote[]
+
+  @@index([meetingId, day])
+  @@index([authorId])
+  @@map("meeting_question")
+}
+
+model MeetingQuestionVote {
+  questionId String
+  question   MeetingQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  voterKey   String
+
+  @@id([questionId, voterKey])
+  @@map("meeting_question_vote")
 }
 
 /// Feature tips a person has closed (D-026). Turning tips off is User.tipsOff.

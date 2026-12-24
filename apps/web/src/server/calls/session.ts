@@ -93,9 +93,16 @@ export async function closeSession(
     where: { meetingId, endedAt: null },
     data: { endedAt: new Date() },
   });
+  // Nobody can answer a poll of a call that is over.
+  await tx.meetingPoll.updateMany({
+    where: { meetingId, state: "open" },
+    data: { state: "closed" },
+  });
   await tx.meeting.update({
     where: { id: meetingId },
     data: {
+      timerEndsAt: null,
+      timerSeconds: null,
       locked: false,
       breakoutCount: 0,
       breakoutEndsAt: null,

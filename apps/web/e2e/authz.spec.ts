@@ -155,6 +155,7 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
     who: "00000000-0000-4000-8000-000000000000",
     reason: "spam",
   });
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/activities`, { do: "read" });
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/missing`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/missing`);
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/notes`);
