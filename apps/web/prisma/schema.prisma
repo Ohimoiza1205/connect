@@ -71,6 +71,7 @@ model User {
   meetingVisits     MeetingVisit[]
   meetingTodos      MeetingTodo[]         @relation("todoOwner")
   todosGiven        MeetingTodo[]         @relation("todoGiver")
+  feedback          Feedback[]
 
   /// SHA-256 of the secret in the person's private calendar feed address (CAL-03). Null when off.
   calendarTokenHash String? @unique
@@ -1278,4 +1279,29 @@ model Brake {
   changedAt DateTime @default(now())
 
   @@map("brake")
+}
+
+/// What someone wrote with "Send feedback" (D-090), for staff to read and answer.
+model Feedback {
+  id         String    @id
+  /// Null for guests, and once the account is erased.
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// "problem" or "idea"
+  kind       String
+  text       String
+  /// The kind of page, such as /m/[id]: never a code, a name or an id.
+  page       String
+  /// Such as "Safari 18".
+  browser    String
+  createdAt  DateTime  @default(now())
+  /// What staff wrote back by email.
+  answer     String?
+  /// Set when staff are done with it.
+  closedAt   DateTime?
+  closedById String?
+
+  @@index([closedAt, createdAt])
+  @@index([userId])
+  @@map("feedback")
 }

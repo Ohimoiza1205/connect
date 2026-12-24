@@ -39,6 +39,8 @@ export type StaffAction =
   | "manage_staff"
   /** Read and close reports people send about others (COM-05). */
   | "handle_reports"
+  /** Read and answer what people send with "Send feedback" (D-090). */
+  | "handle_feedback"
   /** Operations page: service health, jobs, alerts, live meeting counts, storage (Phase 17). */
   | "view_operations"
   /** End a live meeting in an emergency, with a reason (ADM 3.6). */
@@ -69,6 +71,7 @@ const MATRIX: Record<StaffRole, readonly StaffAction[]> = {
     "view_legal",
     "manage_staff",
     "handle_reports",
+    "handle_feedback",
     "view_operations",
     "end_meeting",
     "resolve_alerts",
@@ -87,12 +90,13 @@ const MATRIX: Record<StaffRole, readonly StaffAction[]> = {
     "pull_brakes",
     "view_legal",
     "handle_reports",
+    "handle_feedback",
     "view_operations",
     "end_meeting",
     "resolve_alerts",
     "export_reports",
   ],
-  support: ["view_users", "view_user_detail"],
+  support: ["view_users", "view_user_detail", "handle_feedback"],
   trust_safety: [
     "view_users",
     "view_user_detail",

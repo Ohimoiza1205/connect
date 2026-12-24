@@ -75,6 +75,8 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   DirectMessage: "content",
   UserBlock: "content",
   UserReport: "metadata",
+  // Written to staff on purpose (D-090).
+  Feedback: "metadata",
   DirectCall: "content",
   // Device addresses and keys for call alerts (D-059): never shown to staff.
   PushSubscription: "secret",

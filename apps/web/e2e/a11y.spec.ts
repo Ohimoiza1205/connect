@@ -192,6 +192,7 @@ test("every Admin page passes WCAG 2.2 AA checks in light and dark", async ({ br
     ...(userHref ? [userHref] : []),
     "/admin/signups",
     "/admin/reports",
+    "/admin/feedback",
     "/admin/operations",
     "/admin/security",
     "/admin/audit",

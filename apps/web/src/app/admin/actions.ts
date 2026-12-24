@@ -30,6 +30,7 @@ import { tellAccount } from "@/server/email/account-notice";
 import { queueEmails } from "@/server/email/outbox";
 import { staffInviteEmail } from "@/server/mail";
 import { MAX_ADDRESSES, invitePeople, setInviteOnly, uninvite } from "@/server/admin/joining";
+import { answerFeedback, closeFeedback, reopenFeedback } from "@/server/admin/feedback";
 import { decideReports, reopenReports } from "@/server/admin/reports";
 import { endMeetingById, liveMeetings, STAFF_CLOSE_HOURS } from "@/server/ops/operations";
 import { clearsItself } from "@/server/ops/rules";
@@ -500,6 +501,25 @@ export async function reopenReportsAction(_prev: AdminState, form: FormData): Pr
   revalidatePath("/admin", "layout");
   const open = result.reopened === 1 ? "The report is open again." : "The reports are open again.";
   return { ok: true, message: `${result.account} ${open}`.trim() };
+}
+
+/** Answer feedback by email, or only put it aside (D-090). */
+export async function feedbackAction(_prev: AdminState, form: FormData): Promise<AdminState> {
+  const staff = await requireStaff("handle_feedback");
+  const id = text(form, "feedback");
+  const what = text(form, "do");
+  const by = { staffId: staff.id, headers: await headers() };
+  const answer = text(form, "answer").slice(0, 4000);
+  if (what === "answer" && answer.length < 2) return { error: "Write your answer first." };
+  const result =
+    what === "answer"
+      ? await answerFeedback(id, answer, by)
+      : what === "reopen"
+        ? await reopenFeedback(id, by)
+        : await closeFeedback(id, by);
+  if ("error" in result) return { error: result.error };
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: result.message };
 }
 
 // ---------------------------------------------------------------------------------------------

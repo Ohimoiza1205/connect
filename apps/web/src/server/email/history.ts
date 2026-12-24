@@ -7,6 +7,7 @@ import type { EmailKind } from "./rules";
 const NAMED: Partial<Record<EmailKind, string>> = {
   sign_in_code: "Sign-in code",
   account_notice: "Notice about the account",
+  feedback_answer: "Answer to their feedback",
 };
 /** Kinds that go to staff, who may use the same address. */
 const STAFF: EmailKind[] = ["staff_code", "staff_invite", "ops_alert", "signup"];

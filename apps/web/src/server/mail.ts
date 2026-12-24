@@ -415,6 +415,28 @@ export function reportWaitingEmail(to: string, first: boolean, link: string): Em
   };
 }
 
+/** Says no more than that there is something: the words are only shown in Admin. */
+export function feedbackWaitingEmail(to: string, link: string): Email {
+  const what = "Someone sent feedback about Connect.";
+  return {
+    to,
+    subject: "Connect: new feedback",
+    text: `${what}\n\nRead it in Connect Admin:\n${link}`,
+    html: withLink(layout([what]), link, "Read the feedback"),
+  };
+}
+
+export function feedbackAnswerEmail(to: string, answer: string, asked: string): Email {
+  const intro = "Thank you for your feedback. Here is our answer:";
+  const quote = `You wrote: ${asked.length > 300 ? `${asked.slice(0, 300).trimEnd()}...` : asked}`;
+  return {
+    to,
+    subject: "An answer to your feedback about Connect",
+    text: [intro, answer, quote].join("\n\n"),
+    html: layout([intro, ...answer.split(/\n+/).filter((l) => l.trim()), quote]),
+  };
+}
+
 export function meetingInviteEmail(
   to: string,
   m: {

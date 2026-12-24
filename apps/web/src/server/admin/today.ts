@@ -8,6 +8,7 @@ import { lastDay, madeSince, perDay } from "../ops/watch";
 import { canStaff } from "../policy/staff";
 import { ALERT_ADVICE } from "./advice";
 import { USER_LIST_FIELDS } from "./fields";
+import { feedbackWaiting } from "./feedback";
 import { reportQueue } from "./reports";
 
 export type NeedsYou = {
@@ -122,6 +123,19 @@ export async function today(staff: { id: string; role: string }, now = new Date(
       alertId: can("resolve_alerts") && !clearsItself(a.key) ? a.id : undefined,
     });
   }
+  const feedback = can("handle_feedback") ? await feedbackWaiting() : null;
+  if (feedback?.count) {
+    items.push({
+      key: "feedback",
+      urgent: false,
+      area: "Feedback",
+      title:
+        feedback.count === 1 ? "1 person sent feedback" : `${feedback.count} messages of feedback`,
+      advice: "Read it, and answer if you like.",
+      since: feedback.oldest,
+      link: { href: "/admin/feedback", label: "Read" },
+    });
+  }
   const invited =
     can("admit_people") && !(await inviteOnly()) ? await db().signupInvite.count() : 0;
   if (invited > 0) {
@@ -159,7 +173,7 @@ export type Today = Awaited<ReturnType<typeof today>>;
 
 /** Small numbers beside the menu items, so what waits is visible from every page. */
 export async function menuCounts(role: string) {
-  const [alerts, reports, staff, invites] = await Promise.all([
+  const [alerts, reports, staff, invites, feedback] = await Promise.all([
     canStaff(role, "view_operations").allowed
       ? db().opsAlert.count({ where: { resolvedAt: null } })
       : 0,
@@ -172,7 +186,10 @@ export async function menuCounts(role: string) {
     db().staffInvite.count({
       where: { acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
     }),
+    canStaff(role, "handle_feedback").allowed
+      ? db().feedback.count({ where: { closedAt: null } })
+      : 0,
   ]);
   // Who else can open Admin, or could: the page about staff is of no use while there is one owner.
-  return { alerts, reports, team: staff + invites };
+  return { alerts, reports, feedback, team: staff + invites };
 }

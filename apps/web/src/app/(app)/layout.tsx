@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { AccountMenu, Bell, MenuSubmit, Sidebar, TabBar } from "@/components/app/nav";
+import {
+  AccountMenu,
+  Bell,
+  FeedbackButton,
+  MenuSubmit,
+  Sidebar,
+  TabBar,
+} from "@/components/app/nav";
 import { OfflineLinks } from "@/components/app/offline-links";
 import { KeepPlace } from "@/components/app/keep-place";
 import { KeepAlerts } from "@/components/app/call-alerts";
@@ -47,6 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </Link>
             <Sidebar />
             <SoonSide />
+            <FeedbackButton />
             <AccountMenu user={{ id: user.id, name: user.name }} signOut={<SignOut />} />
           </aside>
           <div className="flex min-w-0 flex-1 flex-col">

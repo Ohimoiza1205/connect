@@ -2,7 +2,7 @@ import "server-only";
 import { accountsEnv, serverEnv } from "@/lib/env";
 import { db } from "../db";
 import { emailState, queueEmails } from "../email/outbox";
-import { opsAlertEmail, reportWaitingEmail } from "../mail";
+import { feedbackWaitingEmail, opsAlertEmail, reportWaitingEmail } from "../mail";
 import { URGENT } from "../admin/reports";
 import { consume } from "../rate";
 import { callMinutes } from "./call-minutes";
@@ -196,6 +196,7 @@ export async function runAlerts(now = new Date()) {
 
   const notified = await notifyNewAlerts(now);
   await notifyNewReports(now);
+  await notifyNewFeedback(now);
   return { checked: candidates.length, opened, resolved, notified };
 }
 
@@ -234,6 +235,29 @@ async function notifyNewReports(now: Date): Promise<void> {
       })),
     );
   }
+}
+
+/** Feedback is emailed at most once an hour, and the email does not repeat what it says (D-090). */
+async function notifyNewFeedback(now: Date): Promise<void> {
+  const prisma = db();
+  const newest = await prisma.feedback.findFirst({
+    where: { closedAt: null, createdAt: { gte: new Date(now.getTime() - 48 * 60 * MIN) } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true },
+  });
+  if (!newest) return;
+  const staff = await alertedStaff();
+  const keys = staff.map((s) => `feedback:${newest.id}:${s.id}`);
+  if (await prisma.emailJob.count({ where: { dedupeKey: { in: keys } } })) return;
+  if (!(await consume("feedback-email", 1, 3600))) return;
+  const link = `${accountsEnv().APP_URL}/admin/feedback`;
+  await queueEmails(
+    staff.map((s, i) => ({
+      kind: "ops_alert" as const,
+      email: feedbackWaitingEmail(s.email, link),
+      dedupeKey: keys[i],
+    })),
+  );
 }
 
 async function notifyNewAlerts(now: Date): Promise<number> {
