@@ -15,14 +15,10 @@ export default function ContactPage() {
   const address = serverEnv().CONTACT_EMAIL;
   return (
     <>
-      <PageIntro
-        title="Talk to us."
-
-        mark={<Sketch of="contact" />}
-      />
+      <PageIntro title="Talk to us." mark={<Sketch of="contact" />} />
       <Section className="pt-0 pb-28">
-        <div className="border-y border-border py-10">
-          <p className="text-[clamp(1.125rem,0.6rem+2.2vw,2.25rem)] leading-snug font-semibold tracking-tight break-words">
+        <div className="tint tint-blue px-6 py-10 sm:p-12 lg:p-14">
+          <p className="text-[clamp(1.125rem,0.6rem+2.2vw,2.25rem)] leading-snug font-semibold tracking-tight wrap-anywhere">
             <ContactAddress kind="general" />
           </p>
           {address ? (
