@@ -120,7 +120,8 @@ Black #14171C, blue #1D5BD6, red #C8302A, green #1E7F4F, orange #A35400, purple 
 
 | Role | Typeface | Why |
 | --- | --- | --- |
-| Interface and website | **Inter** (SIL Open Font License, free) | Very readable on screens at small sizes, wide language support, tabular numbers for times and grades, free and self-hostable |
+| Website headings | **Schibsted Grotesk** (SIL Open Font License, free) | Gives the public website a voice of its own (D-081). Never used in the app |
+| Interface and website text | **Inter** (SIL Open Font License, free) | Very readable on screens at small sizes, wide language support, tabular numbers for times and grades, free and self-hostable |
 | Meeting codes, class codes | **JetBrains Mono** or system monospace (free) | Clearly tells apart 0/O and 1/l/I |
 
 Scale (rem at 16 px base): 0.75 / 0.875 / 1 / 1.125 / 1.25 / 1.5 / 2. Body text 14 to 16 px. Weights: 400 regular, 500 medium for labels, 600 semibold for headings. No display sizes above 32 px inside the app. The website hero can use up to 48 px.

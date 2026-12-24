@@ -29,28 +29,49 @@ html.letters-larger {
 html:has(.site-light) {
   scroll-padding-block: 0;
 }
+.site-light {
+  --font-display: "Schibsted Grotesk Variable", var(--font-sans);
+}
 .site-h1 {
   overflow-wrap: break-word;
   /* The vw limits keep the longest word on a phone's screen when text is set very large. */
-  font-size: min(clamp(2.375rem, 1.6rem + 3.2vw, 3.5rem), 14vw);
-  line-height: 1.05;
-  font-weight: 650;
-  letter-spacing: -0.032em;
+  font-family: var(--font-display);
+  font-size: min(clamp(2.5rem, 1.6rem + 3.6vw, 4rem), 13.4vw);
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -0.035em;
   text-wrap: balance;
+}
+/* The front page opens larger than any other page. */
+.site-h1-home {
+  font-size: min(clamp(2.625rem, 1.4rem + 5vw, 5.25rem), 13.4vw);
 }
 .site-h2 {
-  font-size: min(clamp(1.875rem, 1.4rem + 2vw, 2.75rem), 12vw);
-  line-height: 1.1;
-  font-weight: 650;
-  letter-spacing: -0.026em;
+  font-family: var(--font-display);
+  font-size: min(clamp(2rem, 1.4rem + 2.4vw, 3.25rem), 12vw);
+  line-height: 1.06;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
+/* The second half of a heading: the same size, quieter. */
+.site-soft {
+  color: var(--soft, #5b6472);
+}
 .site-h2-stop {
-  font-size: min(clamp(1.625rem, 1.3rem + 1.3vw, 2.125rem), 11vw);
-  line-height: 1.18;
-  font-weight: 650;
-  letter-spacing: -0.021em;
+  font-family: var(--font-display);
+  font-size: min(clamp(1.625rem, 1.3rem + 1.3vw, 2.25rem), 11vw);
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.024em;
   text-wrap: balance;
+}
+.site-h3 {
+  font-family: var(--font-display);
+  font-size: min(1.5rem, 8vw);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.018em;
 }
 .site-button {
   display: inline-flex;
@@ -152,11 +173,11 @@ button.site-link {
   color: var(--c-text-2);
 }
 .showcase-tabs button:hover {
-  background: var(--c-surface);
+  background: rgb(255 255 255 / 0.5);
 }
 .showcase-tabs button[aria-pressed="true"] {
-  background: var(--c-accent-subtle);
-  color: #123f99;
+  background: #fff;
+  color: var(--c-text);
 }
 @media (max-width: 29.9375rem) {
   .showcase-tabs {
@@ -192,38 +213,281 @@ button.site-link {
   background: var(--c-surface);
 }
 .tint-blue {
-  background: #eaf1fe;
+  --soft: #3f5680;
+  background: #cfe1ff;
 }
 .tint-green {
-  background: #e8f4ed;
+  --soft: #37604a;
+  background: #c6e9d3;
 }
 .tint-yellow {
-  background: #fdf4d9;
+  --soft: #6b5619;
+  background: #ffe59a;
 }
 .product {
+  position: relative;
   display: flex;
+  height: 100%;
   flex-direction: column;
   overflow: hidden;
-  padding: 1.75rem 1.75rem 0;
+  border-radius: inherit;
   color: var(--c-text);
 }
-.product-picture {
+.product-title {
+  padding: 1.75rem 5rem 0 1.75rem;
+  font-family: var(--font-display);
+  font-size: min(1.625rem, 8vw);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.product-arrow {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.75rem;
+  border-radius: 50%;
+  background: #fff;
+  fill: none;
+  stroke: var(--c-text);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    background-color 160ms,
+    stroke 160ms;
+}
+.product:hover .product-arrow {
+  background: var(--c-text);
+  stroke: #fff;
+}
+
+/* A picture of the product: pieces of it in layers, some of them cut off by the edge. */
+.art {
   position: relative;
   flex: 1;
+  height: 21rem;
+  min-height: 21rem;
   margin-top: 1.75rem;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: 0.75rem 0.75rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.layer {
+  border-radius: 0.875rem;
   background: #fff;
-  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow:
+    0 1px 2px rgb(20 23 28 / 0.08),
+    0 18px 36px -16px rgb(20 23 28 / 0.32);
 }
-.product:hover .product-picture {
-  transform: translateY(-6px);
+.art > .layer,
+.art > .layer-late {
+  position: absolute;
 }
-.product:hover h3 {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.18em;
+.layer-card {
+  padding: 1rem 1.125rem;
+}
+.art-meet .art-big {
+  bottom: 0;
+  left: 1.75rem;
+  width: 62%;
+  height: 100%;
+  border-radius: 0.875rem 0.875rem 0 0;
+}
+.art-meet .art-second {
+  top: 0;
+  right: 1.75rem;
+  width: calc(38% - 4.25rem);
+  height: 44%;
+}
+@media (max-width: 39.9375rem) {
+  .art-meet .art-big {
+    width: 54%;
+  }
+  .art-meet .art-second {
+    width: calc(46% - 4rem);
+  }
+}
+.art .stage-name {
+  font-size: 0.75rem;
+}
+/* Very large text on a small phone: the words of the card are enough. */
+@media (max-width: 19.5rem) {
+  .art {
+    display: none;
+  }
+  .product .product-title {
+    padding: 4.75rem 1.25rem 1.5rem;
+  }
+}
+.art-notes {
+  right: 1.75rem;
+  bottom: 1.75rem;
+  width: min(19rem, 72%);
+}
+.art-tick {
+  display: grid;
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  place-items: center;
+  border: 1.5px solid var(--c-border-strong);
+  border-radius: 0.3125rem;
+}
+.art-tick[data-done="true"] {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+}
+.art-tick path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+}
+.art > .art-board {
+  top: 0;
+  left: 1.75rem;
+  width: 34rem;
+  max-width: none;
+  aspect-ratio: 512 / 412;
+  overflow: hidden;
+}
+.art-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+.art-grades {
+  right: 1.25rem;
+  bottom: 1.25rem;
+  width: min(17rem, calc(100% - 2.5rem));
+}
+.avatar {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.art > .art-agenda {
+  top: 0;
+  bottom: 0;
+  left: 1.75rem;
+  right: 1.75rem;
+  padding: 1.5rem;
+  border-radius: 0.875rem 0.875rem 0 0;
+}
+.agenda-event {
+  flex: 1;
+  padding: 1rem 1.125rem;
+  border-radius: 0.5rem;
+  font-weight: 550;
+}
+.agenda-blue {
+  background: #cfe1ff;
+}
+.agenda-yellow {
+  background: #ffe59a;
+}
+.agenda-green {
+  background: #c6e9d3;
+}
+.art-chat {
+  right: 3.25rem;
+  bottom: 1.75rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.625rem;
+}
+.art-chat .avatar {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.layer-bubble {
+  padding: 0.75rem 1.125rem;
+  border-radius: 1.25rem 1.25rem 1.25rem 0.3125rem;
+  font-size: 1.0625rem;
+}
+@media (min-width: 64rem) {
+  .product-title {
+    padding: 2rem 5.5rem 0 2rem;
+    font-size: 1.75rem;
+  }
+  .art {
+    height: 24rem;
+    min-height: 24rem;
+  }
+}
+/* The piece in front arrives a moment after the rest, while the picture scrolls into view. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .layer-late {
+      animation: layer-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 24%;
+    }
+  }
+}
+@keyframes layer-in {
+  from {
+    transform: translateY(3.5rem);
+  }
+}
+
+/* The sample call stands on a band of colour as wide as the window. */
+.hero-stage {
+  margin-top: 3.5rem;
+  padding: 1.5rem 1.25rem 2rem;
+  background: #cfe1ff;
+}
+@media (min-width: 64rem) {
+  .hero-stage {
+    margin-top: 5rem;
+    padding: 2rem 2rem 2.5rem;
+  }
+}
+
+/* One photo from edge to edge, with its words on a panel. */
+.wide-photo {
+  position: relative;
+  margin-top: 5.5rem;
+}
+.wide-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+.wide-photo-text {
+  position: relative;
+  width: min(30rem, 100% - 2.5rem);
+  margin: -3rem 1.25rem 0;
+  padding: 1.75rem;
+  border-radius: 1.25rem;
+  background: #fff;
+}
+@media (min-width: 48rem) {
+  .wide-photo {
+    margin-top: 7.5rem;
+  }
+  .wide-photo img {
+    height: clamp(32rem, 52vw, 52rem);
+    aspect-ratio: auto;
+  }
+  .wide-photo-text {
+    position: absolute;
+    bottom: 2.5rem;
+    right: max(2rem, calc(50% - 38rem));
+    width: 27rem;
+    margin: 0;
+    padding: 2.25rem;
+  }
 }
 
 /* The stage ------------------------------------------------------------------------------- */
@@ -1063,11 +1327,8 @@ button.site-link {
   overflow: hidden;
   place-items: center;
   border-radius: 0.75rem;
-  background: var(--c-accent-subtle);
+  background: #cfe1ff;
   aspect-ratio: 16 / 10;
-}
-.practice[data-step="link"] .practice-picture {
-  background: var(--c-surface);
 }
 .practice-message {
   display: flex;
@@ -1737,6 +1998,9 @@ button.site-link {
   border-radius: 1rem;
   background-color: var(--c-surface);
 }
+.tint .demo-bar .stage-tool:not(:disabled):hover {
+  background: rgb(255 255 255 / 0.5);
+}
 .demo-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1748,7 +2012,7 @@ button.site-link {
 .demo figcaption {
   max-width: 44rem;
   margin-top: 0.875rem;
-  color: var(--c-text-2);
+  color: var(--soft, var(--c-text-2));
 }
 .demo-caption {
   position: absolute;
@@ -1874,6 +2138,7 @@ button.site-link {
   overflow: hidden;
   border: 1px solid var(--c-border-subtle);
   border-radius: 1rem;
+  background: #fff;
 }
 .marking table {
   align-self: start;

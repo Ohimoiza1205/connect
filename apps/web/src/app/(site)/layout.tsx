@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/schibsted-grotesk";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader, SiteNotice } from "@/components/site/header";
 import { SkipLink } from "@/components/site/skip-link";
