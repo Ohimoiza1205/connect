@@ -45,9 +45,7 @@ async function tick(page: Page) {
   expect(res.status()).toBe(200);
 }
 
-test("a quiz marks itself, and a longer answer waits for the teacher", async ({
-  browser,
-}, info) => {
+test("a quiz marks itself, and a longer answer waits for the teacher", async ({ browser }) => {
   const { t, s, url } = await pair(browser);
   await t.goto(`${url}/assignments/new`);
   await t.getByLabel("Title", { exact: true }).fill("Forces quiz");
@@ -78,7 +76,6 @@ test("a quiz marks itself, and a longer answer waits for the teacher", async ({
   await expect(t.getByText("We kept what you wrote.")).toBeVisible();
   await expect(t.getByLabel("Text of question 3")).toHaveValue("Why do we not feel it?");
   await expect(t.getByLabel("Right number")).toHaveValue("9.81");
-  await t.screenshot({ path: `/tmp/shots/quiz-make-${info.project.name}.png`, fullPage: true });
   await t.getByRole("button", { name: "Assign", exact: true }).click();
   await expect(t.getByRole("heading", { level: 2, name: "Forces quiz" })).toBeVisible();
   const quizUrl = t.url();
@@ -96,7 +93,6 @@ test("a quiz marks itself, and a longer answer waits for the teacher", async ({
   await expect(s.getByRole("radio", { name: "Gravity" })).toBeChecked();
   await expect(s.getByRole("button", { name: "Turn in, 1 not answered" })).toBeVisible();
   await s.getByRole("textbox", { name: /Why do we not/ }).fill("Because we fall with it.");
-  await s.screenshot({ path: `/tmp/shots/quiz-take-${info.project.name}.png`, fullPage: true });
   await s.getByRole("button", { name: "Turn in", exact: true }).click();
   await expect(s.getByText("2 of 2")).toBeVisible();
   await expect(s.getByText("1 of 1")).toBeVisible();
@@ -114,7 +110,6 @@ test("a quiz marks itself, and a longer answer waits for the teacher", async ({
   await t.getByLabel("Feedback").fill("Say what falling freely means.");
   await t.getByRole("button", { name: "Save this comment" }).click();
   await expect(t.getByText("Saved for next time.")).toBeVisible();
-  await t.screenshot({ path: `/tmp/shots/quiz-mark-${info.project.name}.png`, fullPage: true });
   await expect(t.getByText(/Kept as a draft/)).toBeVisible();
   await t.getByRole("button", { name: "Return", exact: true }).click();
   await expect(t.getByText("Returned to the student.")).toBeVisible();
@@ -151,7 +146,7 @@ const idOf = async (name: string, quizUrl: string) =>
 
 test("a grading table, work and posts for later, topics, copies and attendance", async ({
   browser,
-}, info) => {
+}) => {
   const { t, s, url } = await pair(browser);
   const other = await newClass(t, "Chemistry");
   await t.goto(`${url}/assignments/new`);
@@ -168,7 +163,6 @@ test("a grading table, work and posts for later, topics, copies and attendance",
   await t.getByRole("button", { name: "Assign then" }).click();
   await expect(t.getByText(/Your class gets this .+8:00/)).toBeVisible();
   const essay = t.url();
-  await t.screenshot({ path: `/tmp/shots/later-${info.project.name}.png`, fullPage: true });
   expect((await s.goto(essay))?.status()).toBe(404);
 
   // The same for a post. Only its writer sees it before.
@@ -214,7 +208,6 @@ test("a grading table, work and posts for later, topics, copies and attendance",
     .getByRole("button", { name: /Getting there/ })
     .click();
   await expect(t.getByLabel("Grade (out of 8)")).toHaveValue("6");
-  await t.screenshot({ path: `/tmp/shots/rubric-${info.project.name}.png`, fullPage: true });
   await expect(t.getByText(/Kept as a draft/)).toBeVisible();
   await s.reload();
   await expect(s.getByText("(yours)")).toHaveCount(0);

@@ -418,7 +418,7 @@ function Bubble({
               )}
             </div>
             {onIt.length > 0 ? (
-              <ul className="relative z-1 -mt-1.5 flex gap-1 px-2">
+              <ul className="relative z-1 -mt-1.5 mb-0.5 flex gap-1 px-2">
                 {onIt.map((r) => (
                   <li
                     key={r.who}
@@ -442,10 +442,11 @@ function Bubble({
               <div
                 role="group"
                 aria-label="What to do with this message"
-                className="mt-1.5 flex flex-wrap items-center gap-x-1 rounded-lg border border-border-subtle bg-raised px-1.5"
+                className="mt-1.5 rounded-lg border border-border-subtle bg-raised px-1.5"
               >
-                {react
-                  ? REACTIONS.map(([emoji, label], e) => (
+                {react ? (
+                  <div className="flex tight:flex-wrap">
+                    {REACTIONS.map(([emoji, label], e) => (
                       <button
                         key={label}
                         type="button"
@@ -453,37 +454,40 @@ function Bubble({
                         aria-pressed={reactions.mine === e}
                         onClick={() => choose(e)}
                         className={cn(
-                          "grid h-11 w-10 place-items-center rounded-md text-xl hover:bg-surface",
+                          "grid h-11 min-w-9 flex-1 place-items-center rounded-md text-xl hover:bg-surface",
                           reactions.mine === e && "bg-accent-subtle",
                         )}
                       >
                         {emoji}
                       </button>
-                    ))
-                  : null}
-                {answer ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPicked(false);
-                      answer();
-                    }}
-                    className="flex min-h-11 items-center gap-1.5 rounded-md px-2.5 font-medium hover:bg-surface"
-                  >
-                    <AppIcon name="reply" size={18} />
-                    Answer
-                  </button>
+                    ))}
+                  </div>
                 ) : null}
-                {m.mine && !takeBack ? (
-                  <ConfirmDelete
-                    action={remove.bind(null, m.id)}
-                    label="Delete this message"
-                    question={`Delete this message for you and ${firstName(otherName)}?`}
-                    className="min-h-11 rounded-md px-2.5 font-medium text-danger hover:bg-surface"
-                  >
-                    Delete
-                  </ConfirmDelete>
-                ) : null}
+                <div className="flex">
+                  {answer ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPicked(false);
+                        answer();
+                      }}
+                      className="flex min-h-11 items-center gap-1.5 rounded-md px-2.5 font-medium hover:bg-surface"
+                    >
+                      <AppIcon name="reply" size={18} />
+                      Answer
+                    </button>
+                  ) : null}
+                  {m.mine && !takeBack ? (
+                    <ConfirmDelete
+                      action={remove.bind(null, m.id)}
+                      label="Delete this message"
+                      question={`Delete this message for you and ${firstName(otherName)}?`}
+                      className="min-h-11 rounded-md px-2.5 font-medium text-danger hover:bg-surface"
+                    >
+                      Delete
+                    </ConfirmDelete>
+                  ) : null}
+                </div>
               </div>
             ) : null}
             {last || takeBack ? (
@@ -758,7 +762,7 @@ function Composer({
             required
             value={later.time}
             onChange={(e) => setLater({ ...later, time: e.target.value })}
-            className="w-32"
+            className="w-38"
           />
           <button
             type="button"

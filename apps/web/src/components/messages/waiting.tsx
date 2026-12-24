@@ -39,7 +39,7 @@ export function Waiting({
       <ul>
         {rows.map((w) => (
           <li key={w.id} className="flex flex-wrap items-center gap-x-3">
-            <p className="min-w-40 flex-1 truncate">
+            <p className="min-w-40 flex-1 truncate max-sm:basis-full max-sm:pt-1.5">
               <span className={w.refused ? "font-medium text-danger" : "font-medium"}>
                 {w.refused ? "Not sent" : w.when}
               </span>{" "}

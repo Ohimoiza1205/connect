@@ -48,7 +48,7 @@ export function LaterFields({
         aria-label="At"
         required
         defaultValue={time}
-        className="w-32"
+        className="w-38"
       />
       <button
         type="button"

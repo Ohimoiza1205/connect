@@ -72,7 +72,6 @@ test("a poll, a question, a timer and a reaction in one call", async ({ browser 
   expect(before.polls[0]).toMatchObject({ mine: null, state: "open" });
   expect(before.polls[0].correct ?? null).toBeNull();
   expect(before.polls[0].counts ?? null).toBeNull();
-  await mia.screenshot({ path: `/tmp/shots/poll-${info.project.name}.png` });
   await card.getByRole("button", { name: "56" }).click();
   await expect(card).toHaveCount(0);
   await expect(host.getByText("Open, 1 answer, with a right answer")).toBeVisible();
@@ -111,7 +110,6 @@ test("a poll, a question, a timer and a reaction in one call", async ({ browser 
   await expect(host.getByRole("timer")).toContainText(/4:5\d|5:00/);
   await mia.getByRole("button", { name: "Close panel" }).click();
   await expect(mia.getByRole("timer")).toContainText(/4:[45]\d|5:00/);
-  await host.screenshot({ path: `/tmp/shots/timer-${info.project.name}.png` });
   await host.getByRole("button", { name: "Stop the timer" }).click();
   await expect(mia.getByRole("timer")).toHaveCount(0);
   await host.getByRole("button", { name: "Close panel" }).click();

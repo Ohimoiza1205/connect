@@ -89,8 +89,6 @@ test("answer one message, react to it and send your voice", async ({ browser }, 
 
   // Anna deletes the question: it is gone from Ben's answer too.
   await open(a.page, "And who brings the cake?", phone);
-  if (!phone) await a.page.screenshot({ path: "/tmp/shots/messages-desktop.png" });
-  else await a.page.screenshot({ path: "/tmp/shots/messages-phone.png" });
   await a.page.getByRole("button", { name: "Delete this message" }).click();
   await a.page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
   await expect(feed(a.page).getByText("And who brings the cake?")).toHaveCount(0);
@@ -110,7 +108,7 @@ test("answer one message, react to it and send your voice", async ({ browser }, 
   expect(status).toBe(415);
 });
 
-test("a message waits for its time, and a block stops it", async ({ browser }, info) => {
+test("a message waits for its time, and a block stops it", async ({ browser }) => {
   const { a, b, url } = await pair(browser);
   const waiting = a.page.getByRole("region", { name: "Waiting to be sent" });
   const wait = async (words: string) => {
@@ -122,7 +120,6 @@ test("a message waits for its time, and a block stops it", async ({ browser }, i
   };
   await wait("Happy birthday, Ben!");
   await wait("Are you home?");
-  await a.page.screenshot({ path: `/tmp/shots/waiting-${info.project.name}.png` });
   await b.page.goto(url);
   await expect(b.page.getByText("Happy birthday, Ben!")).toHaveCount(0);
 

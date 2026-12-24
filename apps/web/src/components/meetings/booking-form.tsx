@@ -64,7 +64,7 @@ export function BookingForm({
                       aria-label={`${day} from`}
                       defaultValue={from}
                       required={on.has(d)}
-                      className="w-32"
+                      className="w-38"
                     />
                     <span aria-hidden="true">to</span>
                     <TextInput
@@ -73,7 +73,7 @@ export function BookingForm({
                       aria-label={`${day} to`}
                       defaultValue={to}
                       required={on.has(d)}
-                      className="w-32"
+                      className="w-38"
                     />
                   </span>
                 </span>

@@ -539,3 +539,9 @@ The owner chose to see a hosting plan before anything goes live.
 
 - Home: sample call on a band of blue, a mosaic of product pictures in layers, one large photo, one sentence of promises. Features, About and Contact follow. Headings in Schibsted Grotesk.
 - New dependency `@fontsource-variable/schibsted-grotesk`. Three new photos, one removed (`docs/MEDIA_CREDITS.md`). No migration.
+
+## 2026-12-24: App round 13, premium features for everyone (D-083)
+
+- Meetings: more ways to repeat, booking pages. Calls: polls, questions, timer, reactions, one person large, translated captions, small window. Classes: quizzes, grading tables, saved comments, topics, copies, later, attendance. Messages: answers, reactions, voice, later.
+- Four migrations, no new dependency. New jobs `class_later` and `message_later` in the minute tick.
+- Tests: `e2e/activities.spec.ts`, `class-tools.spec.ts`, `messages-more.spec.ts`, `booking.spec.ts`; unit tests for `repeat`, `quiz`, `rubric`, `booking` and the call rules.

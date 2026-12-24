@@ -30,7 +30,7 @@ async function pick(p: Page, path: string) {
   return at;
 }
 
-test("a time is booked once, and given back", async ({ browser }, info) => {
+test("a time is booked once, and given back", async ({ browser }) => {
   const [host, ada, bo] = await Promise.all([
     person(browser, "bookhost", "Hana Host"),
     person(browser, "bookada", "Ada Early"),
@@ -46,10 +46,6 @@ test("a time is booked once, and given back", async ({ browser }, info) => {
   await host.page.getByLabel("Saturday to").fill("12:00");
   await host.page.getByRole("button", { name: "Make the page" }).click();
   await expect(host.page.getByRole("region", { name: "Your link" })).toBeVisible();
-  await host.page.screenshot({
-    path: `/tmp/shots/booking-host-${info.project.name}.png`,
-    fullPage: true,
-  });
   const path = (await host.page.getByRole("link", { name: "See it" }).getAttribute("href"))!;
   await host.page.goto(path);
   await expect(host.page.getByText("This is what others see.")).toBeVisible();
@@ -59,7 +55,6 @@ test("a time is booked once, and given back", async ({ browser }, info) => {
   const [one, two] = await Promise.all([pick(ada.page, path), pick(bo.page, path)]);
   expect(one).toBe(two);
   await ada.page.getByLabel("What is it about? (optional)").fill("Which piano to buy");
-  await ada.page.screenshot({ path: `/tmp/shots/booking-${info.project.name}.png` });
   await Promise.all([
     ada.page.getByRole("button", { name: /^Book / }).click(),
     bo.page.getByRole("button", { name: /^Book / }).click(),

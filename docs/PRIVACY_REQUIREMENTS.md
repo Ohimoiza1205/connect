@@ -33,11 +33,13 @@
 | Meeting metadata | Meeting IDs, host, participant IDs, join and leave times | Service, host history, operations | Contract / legitimate interest | 12 months |
 | Meeting notes | Plan, notes, to-dos, who wrote them | Service, chosen by people in the meeting | Contract | 12 months after the day they belong to |
 | Days in a meeting | Which days an account was in a meeting (no times, no durations) | Decides which days' notes the person can read (D-049) | Contract | 12 months |
+| Polls and questions in calls | Question, choices, who chose what, questions and votes (D-083) | Service, chosen by people in the meeting | Contract | With the meeting |
+| Booking page | Name, free hours, time zone; who booked a meeting (D-083) | Lets others pick a time | Contract | Until changed or the account is deleted |
 | Meeting media | Audio, video, screen | Real-time delivery only | Contract | Not stored unless recorded |
 | Recordings and transcripts | Video files, captions | User-requested feature | Contract plus participant notice | Local recordings stay on the recorder's computer (D-035); Connect keeps only who recorded and when. Cloud recording retention to decide with REC-02 |
-| Chat and messages | Message text, attachments | Communication | Contract | Meeting chat: with meeting unless saved; DMs: until deleted |
+| Chat and messages | Message text, attachments, voice messages, reactions, messages waiting for their time (D-083) | Communication | Contract | Meeting chat: with meeting unless saved; DMs: until deleted |
 | Whiteboards | Board content, versions | Collaboration | Contract | Until deleted; versions pruned after 90 days |
-| Classroom data | Classes, posts, materials, assignments, submissions, grades | Education features | Contract | Until class deleted; owner and student export available |
+| Classroom data | Classes, posts, materials, assignments, submissions, quiz answers, grading tables, saved comments, grades | Education features | Contract | Until class deleted; owner and student export available |
 | Files | Uploaded files | Storage | Contract | Until deleted |
 | Support | Tickets, emails | Support | Legitimate interest | 24 months |
 | Abuse reports | Reported content (last 30 messages if the reporter agrees), where the two met, the name a guest used, decisions (D-063) | Safety | Legitimate interest | 24 months |

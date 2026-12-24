@@ -21,7 +21,7 @@
 | Meetings | Instant meetings | MEET-01 | P0 | 07 / 08 | Built |
 | Meetings | Join by link or code, pre-join check | MEET-02 | P0 | 08 | Built (camera preview, device choice, microphone level, permission help) |
 | Meetings | Scheduling | MEET-03 | P0 | 07 | Built (create, edit, cancel, time zones) |
-| Meetings | Recurring meetings | MEET-04 | P1 | 07 | Built (daily, weekdays, weekly; one date can be moved or left out, D-065) |
+| Meetings | Recurring meetings | MEET-04 | P1 | 07 | Built (daily, weekdays, weekly, every 2 weeks, monthly by date or weekday, chosen days, until a date; one date can be moved or left out, D-065, D-083) |
 | Meetings | Invitations with .ics | MEET-05 | P0 | 07 | Built (email with calendar invite, updates and cancellations, .ics download, invite by name D-045) |
 | Meetings | Meeting history | MEET-06 | P1 | 07 / 08 | Built (each day someone was there, with who came and the drawing, D-065) |
 | Meetings | Say "I can't come" to an invitation, signed in or from the email | MEET-05 | P1 | 07 | Built (one date or all, only the host sees it, D-067) |
@@ -34,6 +34,10 @@
 | Meetings | Lobby: uninvited people and guests wait to be admitted (D-025) | MEET-11 | P0 | 07 / 08 | Built |
 | Meetings | Feature tips with OK and don't show again (D-026) | MEET-12 | P1 | 07 / 08 | Built (Home and in-call tips, Settings switch) |
 | Meetings | Plan, shared notes and to-dos that follow people home (D-047) | MEET-13 | P1 | 07 | Built (repeating meetings carry open to-dos forward; guests excluded) |
+| Meetings | Polls, polls with right answers, questions with votes | MEET-14 | P2 | App round 13 | Built (results stay on the host's meeting page, D-083) |
+| Meetings | Timer, reactions, one person large for everyone, hold space to talk, small window | MEET-15 | P2 | App round 13 | Built (D-083) |
+| Meetings | Captions translated on the reader's own device | MEET-15 | P2 | App round 13 | Built (Chrome and Edge on computers only, D-083). Not tried with real speech |
+| Meetings | Booking page | MEET-16 | P2 | App round 13 | Built (adults only, D-083) |
 | Home | Search across a person's own things, and planning a meeting by typing it (D-047) | HOME-01 | P1 | 07 | Built (Ctrl+K or the search box; messages are not searched) |
 | Home | A class that is meeting now shows on Home, in Classes and as a notification (D-049) | HOME-02 | P1 | 11 | Built |
 | Home | Missed calls with the caller's note and Call back (D-051) | HOME-02 | P2 | 13 | Built |
@@ -72,11 +76,18 @@
 | Assignments | Grading and feedback | ASG-04 | P0 | 12 | Built (D-032); comments, ticks and pen on the page itself (D-064) |
 | Assignments | Private comments | ASG-05 | P1 | 12 | Built (D-032) |
 | Assignments | Gradebook and export | ASG-06 | P1 | 12 | Built (D-032), CSV export |
-| Assignments | Rubrics | ASG-07 | P2 | 20 | Deferred (D-032) |
+| Assignments | Grading tables (rubrics) | ASG-07 | P2 | App round 13 | Built (D-083) |
+| Assignments | Quizzes that mark themselves | ASG-08 | P2 | App round 13 | Built (one or several right answers, short answers, longer ones for the teacher, tries, D-083) |
+| Assignments | Give out work and posts at a later time | ASG-01 | P2 | App round 13 | Built (needs the worker, D-083) |
+| Assignments | Saved comments, topics, copy to another class | ASG-04 | P2 | App round 13 | Built (D-083) |
+| Classrooms | Attendance of class meetings, with a CSV file | CLS-06 | P2 | App round 13 | Built (days only, never times, D-083) |
 | Communication | Meeting chat | COM-01 | P0 | 08 / 13 | Built (in-call chat, not saved by design; direct messages cover saved conversations, D-033) |
 | Communication | Class discussions | COM-02 | P0 | 11 | Built (class comments on announcements) |
 | Communication | Direct messages | COM-03 | P1 | 13 | Built (D-033, two panes and live updates D-045) |
 | Communication | Attachments | COM-04 | P1 | 13 | Built (D-033), with the virus scan of FILE-02 |
+| Communication | Answer one message, reactions | COM-03 | P2 | App round 13 | Built (D-083) |
+| Communication | Voice messages | COM-04 | P2 | App round 13 | Built (3 minutes at most, played in the page, D-083). Not tried on a real iPhone |
+| Communication | Send a message later | COM-03 | P2 | App round 13 | Built (needs the worker; contact rules are asked again when it goes out, D-083) |
 | Communication | Report and block | COM-05 | P0 | 13 | Built (D-033): block, report with optional message excerpt, Admin report queue |
 | Host controls | Waiting room | HOST-01 | P0 | 08 | Built (lobby with admit, deny, admit all) |
 | Host controls | Mute, stop video, remove | HOST-02 | P0 | 08 / 14 | Built (mute, mute all, stop video, remove) |

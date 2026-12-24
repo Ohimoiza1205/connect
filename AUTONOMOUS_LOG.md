@@ -751,6 +751,12 @@ Turned down: letting absent pupils copy the board themselves (a teacher should l
 
 **Left.** Formulas, drawing with only a keyboard.
 
+### Round 13: what others charge for, 2026-12-24 (D-083)
+
+- **Asked:** bring in everything that comparable products sell as premium. **Rule:** free for everyone, nothing that costs money to run, nothing that watches people.
+- **Chosen:** see D-083. **Turned down:** AI summaries, group conversations before a safety debate, length of stay in attendance, cloud recording.
+- **Found on the way:** a page redrawn after a refusal can take the reason away with it (a booking page that closed), so it is not redrawn then. A deleted message has to vanish from its answers too, so an answer looks its question up instead of copying it. A message that goes out by itself must not mark the other person's words as read.
+
 ## Security and admin
 
 ### Round 1, 2026-12-23: closing the holes
