@@ -40,4 +40,12 @@ describe("request size limits (SEC-31)", () => {
   it("treats malformed JSON as nothing", async () => {
     expect(await readJson(new Request("http://x/", { method: "POST", body: "{" }))).toBeNull();
   });
+  it("treats a sender who left half way as nothing, not as a fault", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start: (c) => c.enqueue(new Uint8Array(4)),
+      pull: (c) => c.error(new Error("ECONNRESET")),
+    });
+    const left = { method: "POST", body, duplex: "half" } as RequestInit;
+    expect(await readBytes(new Request("http://x/", left), 100)).toBeNull();
+  });
 });

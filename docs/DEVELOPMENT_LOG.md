@@ -534,3 +534,9 @@ The owner chose to see a hosting plan before anything goes live.
 
 - ClamAV checks every file before it is stored. `src/server/scan`, `deploy/clamav`, service `clamav` in `deploy/compose.yml`, state and alerts in Admin, Operations.
 - No migration, no npm dependency. Tests: `src/server/scan/clamd.test.ts`, `e2e/virus-scan.spec.ts` (also run against the real scanner).
+
+## 2026-12-24: Feedback, Google sign-in, profile photos (D-090, D-091, D-092)
+
+- Send feedback from any page, answered in Admin. Sign-in with Google, ready for keys. Photos for adults, with a crop tool, staff removal and an address nobody can guess.
+- Migrations `20261224120000_feedback` and `20261224121000_profile_photo`. `sharp` is now a direct dependency (it came with Next.js before).
+- Tests: `e2e/feedback.spec.ts`, `e2e/google.spec.ts`, `e2e/photos.spec.ts`, `src/server/photos/make.test.ts`, more in `src/lib/env.test.ts`, `e2e/authz.spec.ts` and `e2e/a11y.spec.ts`.

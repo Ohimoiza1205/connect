@@ -174,5 +174,11 @@ Afterwards open `https://<app domain>/api/health/ready`.
 ## Optional later
 
 - **Domain:** buy one (D-OPEN-15), point an A record for the app name and `collab.` at the server IP, change `APP_DOMAIN` and `COLLAB_DOMAIN`, then `sh deploy/update.sh settings`. A plain restart does not read the file again; the same goes for the next two.
-- **Google sign-in:** create an OAuth client in Google Cloud with redirect `https://<app domain>/api/auth/callback/google`, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+- **Google sign-in** (free, about 10 minutes, no card). It needs an address that stays the same: with a link that changes at every start (Cloudflare quick tunnel) the button stays hidden.
+  1. Open [console.cloud.google.com](https://console.cloud.google.com) with the Google account that Connect should belong to, and create a project named "Connect".
+  2. In the menu open **Google Auth Platform** and press **Get started**. App name: Connect. Support email: yours. Audience: **External**. Do not add a logo: that starts a check by Google.
+  3. Under **Audience**, press **Publish app**. Otherwise only test users that you list can sign in. Connect asks only for name and email address, so there is nothing to have checked.
+  4. Under **Clients**, press **Create client**, type **Web application**. Under **Authorized redirect URIs** add exactly `https://<app domain>/api/auth/callback/google`.
+  5. Copy the client ID and the client secret into `deploy/.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The secret goes nowhere else, also not into a chat.
+  6. Run `sh deploy/update.sh settings`. The button "Continue with Google" is now on the sign-in page. When the address changes later, change the redirect in step 4 too.
 - **Better email:** with a domain, switch `SMTP_URL` to Resend.
