@@ -16,9 +16,16 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
-import { fixPages, hasFixedPages } from "./pages";
+import { fixPages, hasFixedPages, isPage } from "./pages";
 import { PageArrows, panelRoom } from "./page-arrows";
 import { allInView, goTo, lookAt, lookAtPage, pagesOf } from "./view";
+import { Dock } from "./tools/dock";
+import { Live } from "./tools/live";
+import { PaperSheet } from "./tools/paper";
+import { Presenting } from "./tools/present";
+import { tidyLast } from "./tools/tidy-pen";
+import { follow as followPerson, LiveBar, OnBoard, useFollowing } from "./tools/together";
+import { useLiveState } from "./tools/use-live";
 
 /** Pointer colours for other people, from the design system's data colours. */
 const COLORS = ["#1d5bd6", "#0f7b5f", "#b4540a", "#8a3ffc", "#c8302a", "#00708a", "#6b6b00"];
@@ -50,6 +57,9 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
   const [pages, setPages] = useState<"none" | "fixed" | "loose">("none");
   /** Somebody who only watches looks elsewhere, and drawing goes on outside their screen. */
   const [behind, setBehind] = useState(false);
+  const [live, setLive] = useState<Live | null>(null);
+  const [presenting, setPresenting] = useState(false);
+  const [tidy, setTidy] = useState(readTidy);
   const catchUp = useRef(() => {});
   const latest = useRef(props);
   useEffect(() => {
@@ -210,6 +220,8 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     const takeOver = () => {
       own = true;
     };
+    const together = new Live(doc, provider.awareness!, firstTicket.ahead ?? 0);
+    setLive(together);
     box.addEventListener("pointerdown", takeOver, true);
     // Also a button that was pressed with the keyboard.
     box.addEventListener("click", takeOver, true);
@@ -222,7 +234,8 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     };
     const toNewest = () => {
       const drawn = api.getSceneElements();
-      if (drawn.length === 0) return setBehind(false);
+      // Whoever follows somebody looks where they look.
+      if (drawn.length === 0 || api.getAppState().userToFollow) return setBehind(false);
       const newest = drawn.reduce((a, b) => (b.updated > a.updated ? b : a));
       if (own) return setBehind(readOnly && !allInView([newest], api.getAppState()));
       setBehind(false);
@@ -233,6 +246,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     };
     catchUp.current = () => {
       own = false;
+      followPerson(api, null);
       toNewest();
     };
     yElements.observeDeep(onRemote);
@@ -248,6 +262,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     latest.current.onReady?.({
       api,
       encodeState: () => Y.encodeStateAsUpdate(doc),
+      paper: () => together.state().paper,
       elementsOf: (state: Uint8Array) => {
         const d = new Y.Doc();
         Y.applyUpdate(d, state);
@@ -265,6 +280,8 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
       box.removeEventListener("pointerdown", takeOver, true);
       box.removeEventListener("click", takeOver, true);
       box.removeEventListener("wheel", takeOver, true);
+      together.destroy();
+      setLive(null);
       b.destroy();
       binding.current = null;
       undoManager.destroy();
@@ -291,11 +308,14 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
 
+  useFollowing(api, live, readOnly);
+
   return (
     <div
       ref={wrap}
-      className="relative h-full w-full"
+      className="@container relative h-full w-full"
       data-board-canvas
+      data-presenting={presenting || undefined}
       onClick={(e) => {
         // On a phone the panel covers the drawing: with a color picked, it is done.
         const picked = (e.target as Element).closest(
@@ -309,11 +329,17 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           );
       }}
     >
+      {api && live ? <SharedPaper api={api} live={live} /> : null}
       <Excalidraw
         excalidrawAPI={setApi}
         isCollaborating
         viewModeEnabled={readOnly}
         onPointerUpdate={(p) => binding.current?.onPointerUpdate(p)}
+        onPointerUp={(tool) => {
+          // A moment later, when the stroke is finished.
+          if (tidy && !readOnly && api && tool.type === "freedraw")
+            setTimeout(() => tidyLast(api), 80);
+        }}
         onChange={(elements) => {
           // Element count for screen readers' summary and for tests; set directly, no re-render.
           wrap.current?.setAttribute(
@@ -324,7 +350,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
             setPages(
               hasFixedPages(api)
                 ? "fixed"
-                : elements.some((e) => e.type === "image" && !e.isDeleted)
+                : elements.some((e) => isPage(e) && !e.isDeleted)
                   ? "loose"
                   : "none",
             );
@@ -370,10 +396,59 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           See what is being drawn
         </Button>
       ) : null}
-      {api ? <PageArrows api={api} readOnly={readOnly} /> : null}
+      {api && !presenting ? <PageArrows api={api} readOnly={readOnly} /> : null}
+      {api && live ? (
+        <>
+          <OnBoard api={api} live={live} lead={props.mayClear} readOnly={readOnly} />
+          {presenting ? (
+            <Presenting
+              api={api}
+              live={live}
+              name={props.userName}
+              onEnd={() => setPresenting(false)}
+            />
+          ) : (
+            <LiveBar api={api} live={live} lead={props.mayClear && !readOnly} />
+          )}
+          {readOnly || presenting ? null : (
+            <Dock
+              api={api}
+              live={live}
+              lead={props.mayClear}
+              tidy={tidy}
+              onTidy={(on) => {
+                setTidy(on);
+                keepTidy(on);
+              }}
+              onPresent={() => setPresenting(true)}
+            />
+          )}
+        </>
+      ) : null}
     </div>
   );
 }
+
+function SharedPaper({ api, live }: { api: ExcalidrawImperativeAPI; live: Live }) {
+  return <PaperSheet api={api} paper={useLiveState(live).paper} />;
+}
+
+/** Tidy shapes, on this device. */
+const TIDY = "connect:tidy";
+const readTidy = () => {
+  try {
+    return localStorage.getItem(TIDY) === "1";
+  } catch {
+    return false;
+  }
+};
+const keepTidy = (on: boolean) => {
+  try {
+    localStorage.setItem(TIDY, on ? "1" : "0");
+  } catch {
+    // For as long as the board is open.
+  }
+};
 
 function hash(s: string): number {
   let h = 0;

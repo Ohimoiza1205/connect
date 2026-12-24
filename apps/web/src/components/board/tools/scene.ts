@@ -1,0 +1,224 @@
+"use client";
+import { CaptureUpdateAction, convertToExcalidrawElements } from "@excalidraw/excalidraw";
+import type { ExcalidrawElement, FileId } from "@excalidraw/excalidraw/element/types";
+import type { DataURL, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+
+export type Skeletons = NonNullable<Parameters<typeof convertToExcalidrawElements>[0]>;
+export type Skeleton = Skeletons[number];
+export type Box = { x: number; y: number; width: number; height: number };
+
+/** What was put here by a tool, and what it was made from, so that it can be changed again. */
+export type Made =
+  | { kind: "note" }
+  | { kind: "cover" }
+  | { kind: "formula"; text: string; color: string }
+  | { kind: "graph"; curves: string[]; reach: number }
+  | { kind: "mind"; text: string; id: string };
+
+export const madeOf = (e: { customData?: Record<string, unknown> } | undefined) =>
+  e?.customData?.made as Made | undefined;
+
+const nonce = () => Math.floor(Math.random() * 2 ** 31);
+
+/** What can be seen now, clear of the tools above and below. */
+export function viewBox(api: ExcalidrawImperativeAPI): Box {
+  const v = api.getAppState();
+  const zoom = v.zoom.value;
+  return {
+    x: -v.scrollX,
+    y: -v.scrollY,
+    width: v.width / zoom,
+    height: v.height / zoom,
+  };
+}
+
+export const boundsOf = (all: readonly Box[]): Box => {
+  const x = Math.min(...all.map((e) => Math.min(e.x, e.x + e.width)));
+  const y = Math.min(...all.map((e) => Math.min(e.y, e.y + e.height)));
+  return {
+    x,
+    y,
+    width: Math.max(...all.map((e) => Math.max(e.x, e.x + e.width))) - x,
+    height: Math.max(...all.map((e) => Math.max(e.y, e.y + e.height))) - y,
+  };
+};
+
+const meet = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** The part of the view that no tools stand in front of. */
+function clearView(api: ExcalidrawImperativeAPI): Box {
+  const v = viewBox(api);
+  const { zoom, width } = api.getAppState();
+  const [left, right, top, bottom] = [width >= 1000 ? 232 : 12, 12, 84, 76].map(
+    (n) => n / zoom.value,
+  ) as [number, number, number, number];
+  return {
+    x: v.x + left,
+    y: v.y + top,
+    width: v.width - left - right,
+    height: v.height - top - bottom,
+  };
+}
+
+/** The nearest free place to the middle of what can be seen, or null when there is none. */
+function freeSpot(api: ExcalidrawImperativeAPI, size: { width: number; height: number }) {
+  const v = clearView(api);
+  const taken = api
+    .getSceneElements()
+    .filter((e) => !e.locked && e.type !== "frame")
+    .map((e) => boundsOf([e]));
+  const middle = { x: v.x + (v.width - size.width) / 2, y: v.y + (v.height - size.height) / 2 };
+  const step = { x: size.width + 24, y: size.height + 24 };
+  const tries: { x: number; y: number }[] = [];
+  for (let i = -4; i <= 4; i++)
+    for (let j = -3; j <= 3; j++)
+      tries.push({ x: middle.x + i * step.x, y: middle.y + j * step.y });
+  const far = (p: { x: number; y: number }) => Math.hypot(p.x - middle.x, p.y - middle.y);
+  const inside = tries
+    .filter(
+      (p) =>
+        p.x >= v.x &&
+        p.y >= v.y &&
+        p.x + size.width <= v.x + v.width &&
+        p.y + size.height <= v.y + v.height,
+    )
+    .sort((a, b) => far(a) - far(b));
+  return inside.find((p) => !taken.some((t) => meet({ ...p, ...size }, t))) ?? null;
+}
+
+/** Where something new goes: a free place on the screen, or else beside everything. */
+export function freePlace(api: ExcalidrawImperativeAPI, size: { width: number; height: number }) {
+  const spot = freeSpot(api, size);
+  if (spot) return spot;
+  const all = api.getSceneElements();
+  if (all.length > 0) {
+    const b = boundsOf(all);
+    return { x: b.x + b.width + 40, y: b.y };
+  }
+  const v = clearView(api);
+  return {
+    x: v.x + (v.width - size.width) / 2,
+    y: v.y + Math.max(0, (v.height - size.height) / 2),
+  };
+}
+
+/** Goes to something new that landed outside the screen. */
+export function see(api: ExcalidrawImperativeAPI, made: readonly ExcalidrawElement[]) {
+  const [b, v] = [boundsOf(made), viewBox(api)];
+  const seen =
+    b.x >= v.x && b.y >= v.y && b.x + b.width <= v.x + v.width && b.y + b.height <= v.y + v.height;
+  if (!seen) api.scrollToContent(made, { fitToContent: true });
+}
+
+/** Turns plans into drawn things. Slides are made from boxes, because a frame needs no contents. */
+export function make(skeletons: Skeletons): ExcalidrawElement[] {
+  return convertToExcalidrawElements(skeletons, { regenerateIds: false }) as ExcalidrawElement[];
+}
+
+/** Adds things on top, picks them, and gives the arrow so that they can be moved at once. */
+export function add(
+  api: ExcalidrawImperativeAPI,
+  made: readonly ExcalidrawElement[],
+  opts: { select?: boolean | "nothing"; instead?: (e: ExcalidrawElement) => boolean } = {},
+) {
+  const { select = true, instead } = opts;
+  const kept = api.getSceneElements().filter((e) => !instead?.(e));
+  if (select === true) api.setActiveTool({ type: "selection" });
+  api.updateScene({
+    elements: [...kept, ...made],
+    appState: select
+      ? {
+          selectedElementIds: Object.fromEntries(
+            (select === "nothing" ? [] : made)
+              .filter((e) => !("containerId" in e && e.containerId))
+              .map((e) => [e.id, true]),
+          ),
+        }
+      : undefined,
+    captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+  });
+}
+
+/** Changes one thing for everybody. */
+export function change(
+  api: ExcalidrawImperativeAPI,
+  id: string,
+  to: Partial<Record<keyof ExcalidrawElement | "fileId", unknown>>,
+) {
+  api.updateScene({
+    elements: api.getSceneElements().map((e) =>
+      e.id === id
+        ? ({
+            ...e,
+            ...to,
+            version: e.version + 1,
+            versionNonce: nonce(),
+            updated: Date.now(),
+          } as ExcalidrawElement)
+        : e,
+    ),
+    captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+  });
+}
+
+function base64(text: string): string {
+  let bytes = "";
+  for (const b of new TextEncoder().encode(text)) bytes += String.fromCharCode(b);
+  return btoa(bytes);
+}
+
+/** Puts a drawn picture (SVG) on the board, or in the place of one that is changed. */
+export async function addPicture(
+  api: ExcalidrawImperativeAPI,
+  pic: { svg: string; width: number; height: number },
+  made: Made,
+  instead?: ExcalidrawElement,
+) {
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(pic.svg));
+  const id = [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("") as FileId;
+  api.addFiles([
+    {
+      id,
+      dataURL: `data:image/svg+xml;base64,${base64(pic.svg)}` as DataURL,
+      mimeType: "image/svg+xml",
+      created: Date.now(),
+    },
+  ]);
+  if (instead) {
+    // As large as it was made by hand, around the same left edge and middle.
+    const before = instead.customData?.size as { width: number } | undefined;
+    const scale = before ? instead.width / before.width : 1;
+    const height = pic.height * scale;
+    return change(api, instead.id, {
+      fileId: id,
+      width: pic.width * scale,
+      height,
+      y: instead.y + (instead.height - height) / 2,
+      customData: { made, size: { width: pic.width } },
+    });
+  }
+  const zoom = api.getAppState().zoom.value;
+  const room = clearView(api);
+  // Never larger than the screen, and on a board seen from far away not a speck.
+  const scale = Math.min(
+    Math.max(1, 0.8 / zoom),
+    (room.width * 0.9) / pic.width,
+    (room.height * 0.95) / pic.height,
+  );
+  const size = { width: pic.width * scale, height: pic.height * scale };
+  const drawn = make([
+    {
+      type: "image",
+      fileId: id,
+      status: "saved",
+      ...freePlace(api, size),
+      ...size,
+      customData: { made, size: { width: pic.width } },
+    } as Skeleton,
+  ]);
+  add(api, drawn);
+  see(api, drawn);
+}
