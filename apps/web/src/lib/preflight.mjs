@@ -79,6 +79,10 @@ export function productionProblems(env) {
     if (DEV_VALUES.includes(env[n])) problems.push(`${n} is the development value`);
   }
 
+  need("CLAMAV_URL", "uploads must be checked for viruses");
+  const scanner = url("CLAMAV_URL");
+  if (scanner && scanner.protocol !== "tcp:") problems.push("CLAMAV_URL must start with tcp://");
+
   need("COLLAB_URL", "whiteboards need the sync server");
   const collab = url("COLLAB_URL");
   if (collab && collab.protocol !== "wss:") problems.push("COLLAB_URL must start with wss://");

@@ -6,7 +6,7 @@ import { opsAlertEmail, reportWaitingEmail } from "../mail";
 import { URGENT } from "../admin/reports";
 import { consume } from "../rate";
 import { callMinutes } from "./call-minutes";
-import { checkCollab, checkMedia, diskFree } from "./health";
+import { checkCollab, checkMedia, checkScanner, diskFree } from "./health";
 import { BROWSER } from "./errors";
 import { log } from "./log";
 import { alreadyHandled, autoResolvable, evaluateRules, mostReported, type Signals } from "./rules";
@@ -41,6 +41,7 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
     backupTries,
     disk,
     minutes,
+    scanner,
   ] = await Promise.all([
     prisma.auditEvent.count({
       where: { action: "staff_sign_in_failed", createdAt: { gte: ago(15) } },
@@ -73,6 +74,7 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
     prisma.jobRun.count({ where: { name: "backup" } }),
     diskFree(),
     callMinutes(now),
+    checkScanner(now),
   ]);
 
   const newNetworkSignIns: Signals["newNetworkSignIns"] = [];
@@ -103,7 +105,7 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
     });
   }
 
-  const servicesDown = [media, collab]
+  const servicesDown = [media, collab, scanner]
     .filter((c) => c.state === "down")
     .map((c) => ({ name: c.name, label: c.label }));
   // A development computer has no backups. On a server that should have them, none at all counts from
@@ -124,6 +126,7 @@ export async function gatherSignals(now = new Date()): Promise<Signals> {
     diskFree: disk,
     boardsUnsaved: collab.state === "down" ? null : (collab.unsaved ?? 0),
     callMinutes: minutes.limit === null ? null : { used: minutes.used, limit: minutes.limit },
+    virusListDays: scanner.listDays ?? null,
     restoreFailed: restore ? !restore.ok || hoursSince(restore.startedAt) > RESTORE_HOURS : false,
   };
 }

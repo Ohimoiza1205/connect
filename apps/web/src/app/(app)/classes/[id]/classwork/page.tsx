@@ -224,9 +224,9 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
             ))}
           </ul>
         )}
-        {items.some((m) => m.kind === "file") ? (
+        {items.some((m) => m.file && m.file.scan !== "clean") ? (
           <p className="mt-2 text-xs text-muted">
-            Files are not scanned for viruses yet. Open only files from people you trust.
+            Not every file here was checked for viruses. Open only files from people you trust.
           </p>
         ) : null}
       </section>

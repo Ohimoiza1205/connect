@@ -271,7 +271,7 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     }),
     prisma.storedFile.findMany({
       where: { ownerId: userId },
-      select: { id: true, name: true, mime: true, sizeBytes: true, createdAt: true },
+      select: { id: true, name: true, mime: true, sizeBytes: true, createdAt: true, scan: true },
     }),
   ]);
 
@@ -375,6 +375,8 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     };
   }
   for (const f of files) {
+    // Listed in the data, but the virus itself is not handed out.
+    if (f.scan === "infected") continue;
     const blob = await prisma.fileBlob.findUnique({ where: { fileId: f.id } });
     if (blob) yield { path: `files/${f.name}`, data: blob.data, modified: f.createdAt };
   }

@@ -84,7 +84,7 @@ Tested in the build container on 2026-12-21: the image builds, migrations apply 
 2. **Single server.** If it fails, Connect is down until it is rebuilt from a backup (target: within a few hours). Acceptable for a private beta, not for schools at scale.
 3. **Files inside Postgres.** Simple now; move to object storage (Cloudflare R2 free tier, 10 GB) before files grow past roughly 50 GB.
 4. **LiveKit free minutes.** Admin, Operations shows our own count and warns at 60% and 85% (D-068). One class of 25 for 45 minutes uses 1,125 of the 5,000 minutes, so four such lessons use up a month. The LiveKit dashboard is exact; switch to self-hosted LiveKit if needed.
-5. **No malware scanning of uploads yet** (D-031). Keep the beta invite-only.
+5. **The virus scanner takes about 1 GB of memory** (D-080), free and on the same server. It misses what its list does not know yet, so keep the beta invite-only.
 6. **Legal.** Policies are drafts. A lawyer must review them before anyone outside the family uses Connect (ROADMAP Phase 19 exit criterion), especially the under-13 parental consent flow.
 
 ## 9. Recommendation

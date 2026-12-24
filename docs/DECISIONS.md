@@ -956,6 +956,26 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Trade-off.** Without JavaScript, Home shows the call only, not all four parts.
 
+## D-080: Virus scan of uploads with ClamAV
+
+**Date.** 2026-12-24. **Status.** Built. The owner asked for it. It must cost nothing.
+
+**What.**
+
+1. Every upload (class files, lesson pictures, assignment files, schoolwork, files in messages) goes past ClamAV in `receiveUpload`, before it is stored. A file with a virus is refused, and the audit log keeps the name of the virus, never the file's name.
+2. No answer is not a yes: while the scanner does not answer, files cannot be added. A file with too many layers to look at everything is refused too. Password-protected files are let through, because nobody can look inside them.
+3. Files stored without a scan are checked by a job. One with a virus stays in the list but cannot be opened, and is left out of downloads of one's data.
+4. Admin, Operations shows the scanner and the date of its list. It is an alert when it does not answer or when the list is 7 days old.
+5. The scanner runs beside the app, on a network without the database, as an ordinary user. Nothing leaves the server. Without `CLAMAV_URL` (development) files are marked as not checked, and Classwork says so; preflight refuses to go live without it.
+
+**Why ClamAV.** Free and open source, and runs on the Windows laptop (Docker) and on the free Arm server. Its `clamav-debian` image is the one with an Arm version; 1.4 has long-term support. Measured: about 1 GB of memory, 1 second for a 20 MB text file, 7 seconds of waiting while a new list loads. One list in memory at a time, because two would need twice as much.
+
+**Turned down.** VirusTotal and other online scanners: people's schoolwork would leave the server. A scanner as a JavaScript package: they only start ClamAV too, and talking to it takes 100 lines.
+
+**Known limits.** ClamAV finds known viruses, not every new one. Files found clean are not scanned again later. Pictures placed on whiteboards are not scanned.
+
+**New.** Docker image `clamav/clamav-debian:1.4`. No npm dependency, no migration. The new browser test takes about 12 seconds.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

@@ -43,6 +43,7 @@ test("readiness reports each service without details", async ({ request }) => {
     "email",
     "jobs",
     "media",
+    "scanner",
   ]);
   expect(JSON.stringify(body)).not.toMatch(/participants|connections|@/);
 });

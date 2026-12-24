@@ -58,6 +58,7 @@ export async function jobStatus(now = new Date()) {
     "alerts",
     "signup_digest",
     "call_minutes",
+    "file_scan",
     "backup",
     "restore_check",
   ];

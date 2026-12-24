@@ -145,7 +145,7 @@ Practise it once before you invite people: bring back yesterday's backup with `d
 
 Invite people in Admin, Who can join: each gets an email with your name and the link, and the list shows whom the email did not reach. A teacher among them brings in their class by inviting the students by email on the People page of the class; the class code alone is not enough for someone without an account.
 
-Keep it to people you know until the lawyer review is done and malware scanning of uploads exists. Ask testers to tell you about anything odd; an in-app feedback button is part of the Phase 19 build.
+Keep it to people you know until the lawyer review is done. Uploads are checked for viruses (Admin, Operations, "Virus scanner"). Ask testers to tell you about anything odd; an in-app feedback button is part of the Phase 19 build.
 
 ## Updating later
 

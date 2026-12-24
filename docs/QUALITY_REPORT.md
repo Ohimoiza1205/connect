@@ -74,7 +74,7 @@ Video: 10 people joined one call with cameras on, each in under 2 seconds (`LOAD
 | Manual screen reader and keyboard pass with real users | High before launch | Owner (with testers) |
 | Lighthouse on staging, real network and phone | Medium | Owner task with hosting |
 | External penetration test | High before public launch | Owner |
-| Malware scanning for uploads (SEC-32) | High before public sign-ups | Owner task with hosting |
+| Malware scanning for uploads (SEC-32) | Done | ClamAV in `deploy/compose.yml` (D-080) |
 | User MFA and passkeys (ACC-07) | Medium | Later phase |
 
 No open critical issues found by the automated checks.

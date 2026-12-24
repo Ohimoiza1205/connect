@@ -24,6 +24,7 @@ import {
 import { roomService } from "../calls/media";
 import { newClassCode } from "./code";
 import { USER_QUOTA_BYTES } from "./files";
+import type { ScanState } from "../scan/service";
 
 export const MAX_INVITES_PER_SEND = 150;
 const INVITE_DAYS = 14;
@@ -703,7 +704,7 @@ export async function materials(classId: string) {
     take: 300,
     include: {
       author: { select: { name: true } },
-      file: { select: { id: true, name: true, mime: true, sizeBytes: true } },
+      file: { select: { id: true, name: true, mime: true, sizeBytes: true, scan: true } },
       board: { select: { id: true, title: true } },
     },
   });
@@ -748,7 +749,7 @@ export async function addFileMaterial(
   classId: string,
   authorId: string,
   input: { title: string | null; description: string | null },
-  file: { name: string; mime: string; bytes: Uint8Array },
+  file: { name: string; mime: string; bytes: Uint8Array; scan: ScanState },
 ): Promise<boolean> {
   const fileId = await storeFile(authorId, file);
   if (!fileId) return false;
@@ -856,7 +857,7 @@ export async function fileForMember(fileId: string, userId: string) {
 /** Stores an uploaded file (already checked) and returns its id, or null when it does not fit. */
 export async function storeFile(
   ownerId: string,
-  file: { name: string; mime: string; bytes: Uint8Array },
+  file: { name: string; mime: string; bytes: Uint8Array; scan: ScanState },
 ): Promise<string | null> {
   const id = randomUUID();
   const data = Buffer.from(file.bytes);
@@ -873,6 +874,7 @@ export async function storeFile(
           mime: file.mime,
           sizeBytes: data.length,
           sha256: sha256Bytes(data),
+          scan: file.scan,
           blob: { create: { data } },
         },
       });

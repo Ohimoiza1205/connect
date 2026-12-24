@@ -70,6 +70,8 @@ services:
       DATABASE_URL: postgresql://connect:${POSTGRES_PASSWORD}@postgres:5432/connect
       COLLAB_INTERNAL_URL: http://collab:1234
       BACKUPS_EXPECTED: "1"
+      CLAMAV_URL: tcp://clamav:3310
+    networks: [default, scan]
     working_dir: /app/apps/web
     # Started directly, not through npm, so a stop signal reaches it and open requests finish.
     # First it puts back the files that pages opened before an update may still ask for.
@@ -94,6 +96,29 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+
+  # Checks every file people add for viruses (D-080). Free, and nothing leaves the server. While it
+  # does not answer, files cannot be added; everything else goes on. It reads files from strangers,
+  # so it sits on a network of its own, without the database, and runs as an ordinary user.
+  clamav:
+    <<: *safe
+    # The debian one: the other image has no version for Arm servers. 1.4 gets fixes for years.
+    image: clamav/clamav-debian:1.4
+    user: clamav
+    cap_drop: [ALL]
+    entrypoint: ["/bin/sh", "/etc/clamav/start.sh"]
+    # It needs about 1 GB, a little more while a new list loads.
+    mem_limit: 2g
+    networks: [scan]
+    volumes:
+      - ./clamav:/etc/clamav:ro
+      - virus-list:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 5m
 
   collab:
     <<: *app
@@ -199,6 +224,10 @@ volumes:
   caddy-data:
   caddy-config:
   kept-files:
+  virus-list:
+
+networks:
+  scan:
 
 secrets:
   # The same for every version, so a page that was open during an update still works after it.

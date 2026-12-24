@@ -96,6 +96,10 @@ After pulling changes that add a migration, run `npm run db:migrate -w @connect/
 
 **Writing a migration:** put `BEGIN;` on the first line and `COMMIT;` on the last, because Prisma otherwise leaves the first half behind when the second fails. And only add. The version before still runs on the new database for a moment, and is what the server goes back to when an update fails. To remove or rename something, first put out a version that does not use it, then remove it in a later one. A new required column needs a default. A unit test checks both (D-060).
 
+### Virus scan of uploads (D-080)
+
+`npm run scanner:up` starts the ClamAV scanner in Docker (about 1 GB of memory, ready after about a minute). Then add `CLAMAV_URL=tcp://localhost:3310` to `apps/web/.env.local`. Without it uploads still work and are marked as not checked. `e2e/virus-scan.spec.ts` brings a small stand-in; with `CLAMAV_TEST_URL=tcp://localhost:3310` it uses the real scanner.
+
 ## Everyday commands (run from the repo folder)
 
 | Command | What it does |

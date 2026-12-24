@@ -47,5 +47,20 @@ services:
       - "127.0.0.1:7881:7881"
       - "127.0.0.1:7882:7882/udp"
 
+  # The virus scanner for uploads (D-080). Takes about 1 GB of memory, so it only starts when asked:
+  # `npm run scanner:up`, and CLAMAV_URL=tcp://localhost:3310 in apps/web/.env.local.
+  clamav:
+    profiles: [scanner]
+    image: clamav/clamav-debian:1.4
+    user: clamav
+    init: true
+    entrypoint: ["/bin/sh", "/etc/clamav/start.sh"]
+    ports:
+      - "127.0.0.1:3310:3310"
+    volumes:
+      - ./deploy/clamav:/etc/clamav:ro
+      - virus-list:/var/lib/clamav
+
 volumes:
+  virus-list:
   postgres-data:

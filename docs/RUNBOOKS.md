@@ -72,7 +72,8 @@ Where to look first, for every incident: **Admin, Today** (`/admin`) lists what 
 | The disk is filling up | On the server: `df -h`, then `docker system df` and `du -sh deploy/backups`. `docker builder prune -f` empties what builds left. Backups thin themselves to three when less than a quarter of the disk is free. If the database itself has grown (Operations, Storage), make the disk bigger: Oracle's free plan allows 200 GB. |
 | Whiteboards cannot be saved | Do not restart `collab` or put out an update: it holds the drawings in memory and tries again every 5 seconds. Look at the disk first, then `docker compose -f deploy/compose.yml --env-file deploy/.env logs --tail 50 collab postgres`. The alert clears when all are saved. |
 | Free video minutes are running out | The number in Operations is our own count; the LiveKit dashboard has the exact one. Before they are gone, either move to our own LiveKit server (`docs/HOSTING_PLAN.md`, option C) or pay for a plan and set `LIVEKIT_MONTHLY_MINUTES`. |
-| Service not answering | Sections 2 and 4. Clears by itself when the service answers again. |
+| The virus scanner's list is old | Section 13. |
+| Service not answering | Sections 2, 4 and 13. Clears by itself when the service answers again. |
 
 Mark each alert as handled in Operations once dealt with.
 
@@ -144,3 +145,13 @@ Open the link it prints and set up the authenticator again. The link signs you i
 **You changed `deploy/.env`:** `sh deploy/update.sh settings`. It checks the file first and keeps the version in use.
 
 **What people notice:** pages wait for a few seconds. A page that was open keeps working, and never loads again by itself while someone is writing in it. A whiteboard reconnects by itself, and only when the whiteboard server changed. Calls are not touched: sound and video do not pass through this server.
+
+## 13. The virus scanner
+
+While it does not answer, nobody can add files; everything else works. That is on purpose: a file is never let through unchecked.
+
+1. `docker compose -f deploy/compose.yml --env-file deploy/.env logs --tail 50 clamav`. After a start it needs about a minute to load its list.
+2. Restart it: the same command with `restart clamav`.
+3. It stops again and again: usually memory. `docker stats --no-stream` shows it; the scanner needs about 1 GB.
+4. The list is old: the lines with `freshclam` or `database.clamav.net` say why. The server must be able to reach that address. It tries again every 6 hours.
+5. Someone's harmless file is refused: the reason is in Admin, Audit log ("File refused", with the name of what was found). Ask them to save it again as a PDF.

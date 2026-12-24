@@ -31,6 +31,8 @@ export const ALERT_RULES = {
   /** Percent of the month's free video minutes that are used: a warning, then urgent. */
   minutesUsed: 60,
   minutesNearlyGone: 85,
+  /** Days since the list of known viruses was made. A new one comes out almost every day. */
+  virusListDays: 7,
 } as const;
 
 export type Signals = {
@@ -58,6 +60,8 @@ export type Signals = {
   boardsUnsaved: number | null;
   /** Video minutes this month, everybody's together. Null where they have no limit. */
   callMinutes: { used: number; limit: number } | null;
+  /** Age of the virus scanner's list. Null without a scanner, or without an answer from it. */
+  virusListDays: number | null;
 };
 
 /**
@@ -199,6 +203,14 @@ export function evaluateRules(s: Signals): AlertCandidate[] {
       message: `About ${s.callMinutes!.used.toLocaleString("en-US")} of ${s.callMinutes!.limit.toLocaleString("en-US")} free video minutes are used this month. When they are gone, LiveKit can stop calls until next month.`,
     });
   }
+  if (virusListOld(s)) {
+    out.push({
+      kind: "virus_list_old",
+      key: "virus_list_old",
+      severity: "warning",
+      message: `The virus scanner's list is ${s.virusListDays} days old, so it misses new viruses.`,
+    });
+  }
   if (emailTrouble(s)) {
     out.push({
       kind: "email_failing",
@@ -226,6 +238,9 @@ const backupLate = (s: Signals) =>
 const DISK_MARGIN = 3;
 const diskLow = (s: Signals) => s.diskFree !== null && s.diskFree < ALERT_RULES.diskLow;
 
+const virusListOld = (s: Signals) =>
+  s.virusListDays !== null && s.virusListDays >= ALERT_RULES.virusListDays;
+
 function minutesLevel(s: Signals): "call_minutes_60" | "call_minutes_85" | null {
   if (!s.callMinutes) return null;
   const percent = (s.callMinutes.used * 100) / s.callMinutes.limit;
@@ -247,6 +262,7 @@ export const clearsItself = (key: string) =>
   key.startsWith("disk_") ||
   key === "boards_unsaved" ||
   key.startsWith("call_minutes_") ||
+  key === "virus_list_old" ||
   key === "restore_failed";
 
 /** A handled alert stays quiet while the same thing goes on, but not for longer than this. */
@@ -288,6 +304,7 @@ export function autoResolvable(key: string, s: Signals): boolean {
     );
   if (key === "boards_unsaved") return s.boardsUnsaved === 0;
   if (key.startsWith("call_minutes_")) return minutesLevel(s) !== key;
+  if (key === "virus_list_old") return s.virusListDays !== null && !virusListOld(s);
   if (key === "restore_failed") return !s.restoreFailed;
   if (key === "job_failures") return s.jobFailures1h < ALERT_RULES.jobFailuresPerHour;
   if (key === "server_errors") return s.errors1h < ALERT_RULES.errorsPerHour;

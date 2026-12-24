@@ -32,7 +32,7 @@ export async function withOwnApp(
     /** From now on `start` starts what counts as another version of the app. */
     nextVersion: () => void;
   }) => Promise<void>,
-  { boards = false } = {},
+  { boards = false, extra = {} }: { boards?: boolean; extra?: Record<string, string> } = {},
 ) {
   const name = `connect_own_${randomUUID().slice(0, 8)}`;
   const url = new URL(databaseUrl());
@@ -50,6 +50,7 @@ export async function withOwnApp(
     BETTER_AUTH_SECRET: randomBytes(32).toString("base64"),
     COLLAB_URL: boards ? `ws://localhost:${port + 1000}` : "",
     COLLAB_SECRET: boards ? randomBytes(32).toString("base64") : "",
+    ...extra,
   };
   let folder = WEB;
   let collab: ChildProcess | undefined;

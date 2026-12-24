@@ -15,6 +15,7 @@ const good = {
   LIVEKIT_API_KEY: "APIabc123",
   LIVEKIT_API_SECRET: "s".repeat(40),
   COLLAB_URL: "wss://collab.203-0-113-7.sslip.io",
+  CLAMAV_URL: "tcp://clamav:3310",
 };
 
 describe("productionProblems", () => {

@@ -14,6 +14,15 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const { id } = await ctx.params;
   const file = await fileForMember(id, session.user.id);
   if (!file?.blob) return json({ error: "not_found" }, 404);
+  if (file.scan === "infected") {
+    return new Response("This file has a virus in it, so it cannot be opened.", {
+      status: 410,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
   const inline = showsInline(file.mime);
   return new Response(new Uint8Array(file.blob.data), {
     headers: {

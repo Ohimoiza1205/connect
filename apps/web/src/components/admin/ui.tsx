@@ -362,6 +362,7 @@ const LABELS: Record<AuditAction, string> = {
   class_invites_sent: "Sent class invitations",
   file_uploaded: "Uploaded a file",
   file_rejected: "File refused",
+  file_blocked: "File blocked by the virus scan",
   assignment_deleted: "Deleted an assignment",
   grades_exported: "Downloaded grades",
 };
