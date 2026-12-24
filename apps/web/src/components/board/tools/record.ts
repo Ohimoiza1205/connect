@@ -1,6 +1,6 @@
 "use client";
 /**
- * A lesson as a video: the board as it is drawn, with the teacher's voice (D-081). Made in this
+ * A lesson as a video: the board as it is drawn, with the teacher's voice (D-087). Made in this
  * browser and saved on this device. Nothing is uploaded, and nobody else's voice or pointer is in it.
  */
 import { pickMimeType } from "@/lib/recording-file";

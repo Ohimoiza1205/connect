@@ -1,7 +1,7 @@
 "use client";
 /**
  * A formula as a picture made of plain shapes, so it needs no fonts and looks the same for
- * everybody (D-081). MathJax is large and loads only when somebody writes a formula.
+ * everybody (D-087). MathJax is large and loads only when somebody writes a formula.
  */
 import { mathjax } from "mathjax-full/js/mathjax.js";
 import { TeX } from "mathjax-full/js/input/tex.js";

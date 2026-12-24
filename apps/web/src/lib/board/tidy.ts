@@ -1,4 +1,4 @@
-/** "Tidy shapes": what a shaky hand drew, as the shape that was meant (D-081). */
+/** "Tidy shapes": what a shaky hand drew, as the shape that was meant (D-087). */
 export type Tidy =
   | { type: "line"; points: [Point, Point] }
   | { type: "triangle"; points: [Point, Point, Point] }

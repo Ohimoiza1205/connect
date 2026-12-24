@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
 
-// What a whiteboard can do besides drawing: "Add" and "Together" (D-081).
+// What a whiteboard can do besides drawing: "Add" and "Together" (D-087).
 databaseUrl(); // loads .env.local, where COLLAB_URL is set for local runs
 test.skip(!process.env.COLLAB_URL, "needs the whiteboard sync server (COLLAB_URL)");
 test.describe.configure({ timeout: 60_000 });

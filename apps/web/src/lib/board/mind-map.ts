@@ -1,4 +1,4 @@
-/** A mind map from a list: one idea on each line, and spaces in front of what belongs to it (D-081). */
+/** A mind map from a list: one idea on each line, and spaces in front of what belongs to it (D-087). */
 export type Idea = { text: string; children: Idea[] };
 export type PlacedIdea = {
   text: string;

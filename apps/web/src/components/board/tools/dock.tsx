@@ -1,5 +1,5 @@
 "use client";
-/** "Add" and "Together": everything a whiteboard can do besides drawing, behind two words (D-081). */
+/** "Add" and "Together": everything a whiteboard can do besides drawing, behind two words (D-087). */
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";

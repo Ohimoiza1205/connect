@@ -1,6 +1,6 @@
 import { curveOf } from "./expression";
 
-/** A graph of up to four curves, as a picture that stays sharp at any size (D-081). */
+/** A graph of up to four curves, as a picture that stays sharp at any size (D-087). */
 export type GraphPlan = { curves: string[]; reach: number };
 
 export const CURVE_COLORS = ["#1d5bd6", "#c8302a", "#0f7b5f", "#8a3ffc"] as const;

@@ -177,8 +177,8 @@ function VotePill({ api, live, lead, vote }: Props & { vote: Vote }) {
   useEffect(() => {
     if (!open) return;
     const notes = api.getSceneElements().filter((e) => madeOf(e)?.kind === "note");
-    if (notes.length > 0 && !notes.some((e) => inSight(api, e)))
-      api.scrollToContent(notes, { fitToContent: true });
+    if (!notes.every((e) => inSight(api, e)))
+      api.scrollToContent(notes, { fitToViewport: true, viewportZoomFactor: 0.8, maxZoom: 1 });
   }, [api, open]);
   const people = usePeople(live);
   const mine = people.find((p) => p.me)?.ballot;

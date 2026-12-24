@@ -1,5 +1,5 @@
 "use client";
-/** Pictures of a whiteboard, or of its pages, with the paper under them (D-081). */
+/** Pictures of a whiteboard, or of its pages, with the paper under them (D-087). */
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BinaryFiles } from "@excalidraw/excalidraw/types";
 import { pdfOf, type PdfPage } from "@/lib/board/pdf-file";

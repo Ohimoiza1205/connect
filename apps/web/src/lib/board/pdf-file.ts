@@ -1,4 +1,4 @@
-/** A PDF made of pictures, one on each page (D-081). Written by hand: it takes sixty lines. */
+/** A PDF made of pictures, one on each page (D-087). Written by hand: it takes sixty lines. */
 export type PdfPage = { jpeg: Uint8Array; width: number; height: number };
 
 /** The long side of A4, in points. */

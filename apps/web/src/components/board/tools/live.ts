@@ -1,7 +1,7 @@
 "use client";
 /**
  * What people do together on a whiteboard besides drawing: a timer, a vote, a round of ideas and
- * following somebody (D-081). What everybody must see is in the shared document, where only people
+ * following somebody (D-087). What everybody must see is in the shared document, where only people
  * with a pen can write. What belongs to one person for a moment (their votes, their ideas, where
  * they look) travels with their pointer, is never saved, and also works for people who only watch.
  */

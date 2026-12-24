@@ -1,5 +1,5 @@
 /**
- * Reads "y = x^2 - 3x" and works it out for a number (D-081). A small reader of its own: what
+ * Reads "y = x^2 - 3x" and works it out for a number (D-087). A small reader of its own: what
  * people type on a whiteboard is never run as code.
  */
 export type Curve = (x: number) => number;

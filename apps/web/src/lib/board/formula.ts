@@ -1,5 +1,5 @@
 /**
- * Formulas typed the way people type them, "1/2 + sqrt(x^2 + 1)", turned into TeX (D-081). Whoever
+ * Formulas typed the way people type them, "1/2 + sqrt(x^2 + 1)", turned into TeX (D-087). Whoever
  * knows TeX writes that instead: anything with a backslash is taken as it is.
  */
 

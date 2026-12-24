@@ -53,7 +53,7 @@ const colour = (c: string | undefined) =>
   c && c !== "transparent" && /^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i.test(c) ? c : "none";
 
 /**
- * A formula or graph from our own tools is an SVG of plain shapes (D-081). Any other SVG, or one
+ * A formula or graph from our own tools is an SVG of plain shapes (D-087). Any other SVG, or one
  * that holds more than shapes and words, is shown as a grey area like a picture that is too big.
  */
 function plainShapes(data: string): boolean {

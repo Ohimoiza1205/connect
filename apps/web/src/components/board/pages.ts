@@ -1,6 +1,6 @@
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
-/** A picture or page that people write on, not a formula or graph that was put on the board (D-081). */
+/** A picture or page that people write on, not a formula or graph that was put on the board (D-087). */
 export const isPage = (e: { type: string; customData?: Record<string, unknown> }) =>
   e.type === "image" && !e.customData?.made;
 
