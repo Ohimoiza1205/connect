@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { FEEDBACK_EVENT, FEEDBACK_KINDS, MAX_FEEDBACK, type FeedbackKind } from "@/lib/feedback";
 import { pageShape } from "@/lib/problem";
@@ -15,6 +16,8 @@ export function FeedbackDialog() {
   const from = useRef<Element | null>(null);
   /** The same until it arrived, so pressing Send again never sends it twice. */
   const once = useRef<string | null>(null);
+  /** Only in the page while it is open, so its words never mix with those of the page itself. */
+  const [shown, setShown] = useState(false);
   const [kind, setKind] = useState<FeedbackKind>("problem");
   const [text, setText] = useState("");
   const [state, setState] = useState<"write" | "sending" | "sent">("write");
@@ -26,6 +29,7 @@ export function FeedbackDialog() {
       from.current = document.activeElement;
       setError(null);
       setState((s) => (s === "sent" ? "write" : s));
+      flushSync(() => setShown(true));
       dialog.current?.showModal();
       box.current?.focus();
     };
@@ -64,6 +68,7 @@ export function FeedbackDialog() {
     setError(answer?.error ?? NOT_THROUGH);
   }
 
+  if (!shown) return null;
   return (
     <dialog
       ref={dialog}
@@ -72,6 +77,7 @@ export function FeedbackDialog() {
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
       onClose={() => {
+        setShown(false);
         // The menu it was opened from may be gone by now.
         if (from.current instanceof HTMLElement && from.current.isConnected) from.current.focus();
       }}

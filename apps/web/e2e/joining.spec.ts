@@ -90,7 +90,7 @@ test("only invited people make an account, and nobody learns who was invited", a
     await teacher.goto(`/classes/${c}/people`);
     await expect(teacher.getByText(/The class code is not enough/)).toBeVisible();
     await teacher.getByLabel("Invite by email").fill(outside);
-    await teacher.getByRole("button", { name: /^(Send|Invite)/ }).click();
+    await teacher.getByRole("button", { name: /^(Send inv|Invite)/ }).click();
     await expect(teacher.getByText("Sent 1 invitation.")).toBeVisible();
     await db.query(`UPDATE class_invite SET "expiresAt" = now() - interval '1 day'`);
     await db.query("DELETE FROM rate_bucket");
