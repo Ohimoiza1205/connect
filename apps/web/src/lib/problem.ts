@@ -42,7 +42,7 @@ const ERRORS = new Set([
 export const PAGE_WORDS = new Set(
   (
     "about accessibility account admin answer appearance assignments audit boards brakes calendar check " +
-    "classes classwork contact continue done draw edit features goodbye grades guardian help home " +
+    "classes classwork contact continue done draw edit features feedback goodbye grades guardian help home " +
     "invitation invite join joining keep legal live m meetings messages new notes notifications operations parent people " +
     "policy-update practice privacy profile report reports search security settings sign-in sign-up signups staff status " +
     "students suspended todos too-young unsubscribe usage users versions waiting welcome work"

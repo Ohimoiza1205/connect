@@ -140,7 +140,7 @@ test("students hand in work and teachers grade and return it", async ({ browser 
 
   // Private comments go between the student and the teachers only.
   await s.page.getByLabel("Add a private comment").fill("Which units do you mean?");
-  await s.page.getByRole("button", { name: "Send" }).click();
+  await s.page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(s.page.getByText("Comment sent.")).toBeVisible();
   await t.page.reload();
   await expect(t.page.getByText("Which units do you mean?")).toBeVisible();

@@ -7,10 +7,11 @@
 | Area | Feature | Req ID | Priority | Phase | Status |
 | --- | --- | --- | --- | --- | --- |
 | Accounts | Sign-in and sign-up with a 6-digit email code (passwordless, D-016) | ACC-01 | P0 | 05 | Built |
-| Accounts | Google sign-in | ACC-02 | P0 | 05 | Built, hidden until the owner adds a Google OAuth client |
+| Accounts | Google sign-in | ACC-02 | P0 | 05 | Built (D-091), hidden until the owner adds a Google OAuth client and a fixed address |
 | Accounts | Email verification (by the sign-in code itself) | ACC-03 | P0 | 05 | Built |
 | Accounts | Optional password and recovery | ACC-04 | P1 | later | Planned (not needed while sign-in is passwordless) |
-| Accounts | Profile (name, time zone, language; avatar upload later) | ACC-05 | P0 | 05 | Built (no avatar upload yet) |
+| Accounts | Profile (name, time zone, language, photo for adults) | ACC-05 | P0 | 05 | Built; photo D-092 |
+| Accounts | Feedback from inside Connect, answered in Admin | | P0 | 19 | Built (D-090) |
 | Accounts | Session management | ACC-06 | P0 | 05 | Built |
 | Accounts | User MFA and passkeys | ACC-07 | P1 | later | Planned |
 | Accounts | Account deletion | ACC-08 | P0 | 05 / 16 | In progress (request, 30-day grace and undo built; the job that erases after 30 days comes in Phase 16) |

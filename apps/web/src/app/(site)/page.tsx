@@ -8,7 +8,7 @@ import { Keepsake } from "@/components/site/lesson/keepsake";
 import { Lesson } from "@/components/site/lesson/lesson";
 import { scenes } from "@/components/site/lesson/scenes";
 import { LessonProvider } from "@/components/site/lesson/state";
-import { clips, photos } from "@/components/site/media";
+import { clipPoster, clips, photos, type Clip } from "@/components/site/media";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = {
@@ -18,96 +18,210 @@ export const metadata: Metadata = {
 };
 
 /*
- * Home page (D-079): one claim and one button, a sample call to try, the three products as
- * pictures, one photo, four facts, and a board that is the visitor's to draw on.
+ * Home page (D-081): one claim and one button, a sample call to try, the products as a mosaic of
+ * pictures in layers, one large photo, one sentence of promises, and a board to draw on.
  */
 export default function HomePage() {
   return (
     <LessonProvider>
-      <section aria-labelledby="hero-title" className="site-section pt-10! sm:pt-16!">
-        <div className="mx-auto max-w-4xl text-center">
-          <h1 id="hero-title" className="site-h1">
+      <section aria-labelledby="hero-title" className="pt-12 sm:pt-20">
+        <div className="mx-auto max-w-5xl px-5 text-center">
+          <h1 id="hero-title" className="site-h1 site-h1-home">
             Meetings, whiteboards and classes in one place.
           </h1>
-          <p className="mt-5 text-[1.0625rem] text-text-2 sm:text-[1.25rem]">
+          <p className="mt-6 text-[1.125rem] text-text-2 sm:text-[1.375rem]">
             Free for everyone, right in your browser.
           </p>
-          <div className="mx-auto mt-8 flex max-w-xl flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="mx-auto mt-9 flex max-w-xl flex-col gap-3 sm:flex-row sm:items-end">
             <Link href="/sign-up?for=meeting" className="site-button site-button-lg shrink-0">
               Start a meeting
             </Link>
             <JoinForm bare className="text-left" />
           </div>
         </div>
-        <div className="mt-12 sm:mt-14">
-          <Lesson />
+        <div className="hero-stage">
+          <div className="mx-auto max-w-[76rem]">
+            <Lesson />
+          </div>
         </div>
       </section>
       <Products />
       <AnyAge />
-      <Facts />
+      <Promise />
       <section aria-labelledby="closing-title" className="site-section site-section-last">
-        <div className="tint px-5 py-8 sm:p-12 lg:p-14">
-          {" "}
-          <Keepsake />{" "}
+        <div className="tint tint-yellow px-5 py-8 sm:p-12 lg:p-14">
+          <Keepsake />
         </div>
       </section>
     </LessonProvider>
   );
 }
 
-const products: { href: string; name: string; text: string; tint: string; picture: ReactNode }[] = [
+/** A real face in a call window, with the name the way the app shows it. */
+function Face({ clip, className, still }: { clip: Clip; className: string; still?: boolean }) {
+  return (
+    <span className={cn("layer overflow-hidden", className)}>
+      <AutoVideo clip={clip} still={still} />
+      <span className="stage-name">{clip.name}</span>
+    </span>
+  );
+}
+
+const agreed = [
+  { text: "Bring the cake", who: "Sam", done: true },
+  { text: "Book the table", who: "Mei", done: false },
+];
+
+const handedIn = [
+  { clip: clips.leo, grade: "5/5" },
+  { clip: clips.ana, grade: "4/5" },
+  { clip: clips.sam, grade: "Turned in" },
+];
+
+const today = [
+  { time: "10:00", what: "Team catch-up", tone: "agenda-blue" },
+  { time: "16:00", what: "Homework with Grandma", tone: "agenda-yellow" },
+  { time: "18:30", what: "Evening maths", tone: "agenda-green" },
+];
+
+const products: {
+  href: string;
+  name: string;
+  text: string;
+  className: string;
+  picture: ReactNode;
+}[] = [
   {
     href: "/features#meet",
-    name: "Meetings",
-    text: "One link. Nothing to install.",
-    tint: "tint-blue",
+    name: "Meetings.",
+    text: "One link, nothing to install.",
+    className: "tint-blue lg:col-span-7",
     picture: (
-      <div className="grid h-full grid-cols-2 gap-1.5 p-1.5">
-        {[clips.host, clips.lena, clips.leo, clips.ana].map((c) => (
-          <span key={c.id} className="relative overflow-hidden rounded-lg">
-            <AutoVideo clip={c} still />
-          </span>
-        ))}
+      <div className="art art-meet">
+        <Face clip={clips.sam} className="art-big" />
+        <Face clip={clips.lena} className="art-second" still />
+        <div className="layer layer-card layer-late art-notes">
+          <p className="font-semibold">To-dos</p>
+          <ul className="mt-2.5 space-y-2.5">
+            {agreed.map((t) => (
+              <li key={t.text} className="flex items-center gap-2.5">
+                <span className="art-tick" data-done={t.done}>
+                  {t.done ? (
+                    <svg viewBox="0 0 12 12" className="size-3">
+                      <path d="M2.5 6.4 5 8.8l4.6-5.4" />
+                    </svg>
+                  ) : null}
+                </span>
+                <span className={cn("flex-1", t.done && "text-text-2 line-through")}>{t.text}</span>
+                <span className="text-text-2">{t.who}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     ),
   },
   {
     href: "/features#whiteboard",
-    name: "Whiteboard",
+    name: "Whiteboard.",
     text: "Draw together, live.",
-    tint: "tint-yellow",
+    className: "tint-yellow lg:col-span-5",
     picture: (
-      <Drawing
-        scene={scenes.team}
-        slices={["guest", "you", "you", null]}
-        strokes={[]}
-        label="A whiteboard where two people planned lunch"
-      />
+      <div className="art">
+        <div className="layer art-board">
+          <Drawing
+            scene={scenes.team}
+            slices={["guest", "you", "you", null]}
+            strokes={[]}
+            cursor={{ at: { x: 300, y: 330 }, name: "Mei" }}
+            label="A whiteboard where two people planned lunch"
+          />
+        </div>
+      </div>
     ),
   },
   {
     href: "/features#classroom",
-    name: "Classes",
+    name: "Classes.",
     text: "Lessons, homework and grades.",
-    tint: "tint-green",
-    picture: <AutoVideo clip={clips.teacher} still />,
+    className: "tint-green lg:col-span-5",
+    picture: (
+      <div className="art">
+        {/* eslint-disable-next-line @next/next/no-img-element -- photo we serve ourselves, already sized */}
+        <img
+          src={photos.board.src}
+          alt={photos.board.alt}
+          width={1600}
+          height={1067}
+          loading="lazy"
+          className="art-photo"
+        />
+        <div className="layer layer-card layer-late art-grades">
+          <p className="font-semibold">Fractions homework</p>
+          <ul className="mt-2.5 space-y-2">
+            {handedIn.map((h) => (
+              <li key={h.clip.id} className="flex items-center gap-2.5">
+                <Avatar clip={h.clip} />
+                <span className="flex-1">{h.clip.name}</span>
+                <span className="font-medium tabular-nums">{h.grade}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    ),
+  },
+  {
+    href: "/features#everything",
+    name: "Calendar and messages.",
+    text: "So nobody asks for the link.",
+    className: "lg:col-span-7",
+    picture: (
+      <div className="art">
+        <div className="layer layer-card art-agenda">
+          <p className="text-lg font-semibold">Today</p>
+          <ul className="mt-3 space-y-2.5">
+            {today.map((e) => (
+              <li key={e.time} className="flex items-center gap-4">
+                <span className="w-11 text-text-2 tabular-nums">{e.time}</span>
+                <span className={cn("agenda-event", e.tone)}>{e.what}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="layer-late art-chat">
+          <Avatar clip={clips.ana} />
+          <span className="layer layer-bubble">See you at four!</span>
+        </div>
+      </div>
+    ),
   },
 ];
+
+function Avatar({ clip }: { clip: Clip }) {
+  return (
+    <img src={clipPoster(clip)} alt="" width={32} height={32} loading="lazy" className="avatar" />
+  );
+}
 
 function Products() {
   return (
     <section aria-labelledby="products-title" className="site-section">
-      <h2 id="products-title" className="site-h2 text-center">
-        One app for all of it.
+      <h2 id="products-title" className="site-h2 max-w-4xl">
+        One app for all of&nbsp;it.{" "}
+        <span className="site-soft">Talk, draw and learn together.</span>
       </h2>
-      <ul className="mt-10 grid gap-5 sm:mt-12 md:grid-cols-3">
+      <ul className="mt-10 grid gap-4 sm:mt-14 lg:grid-cols-12 lg:gap-5">
         {products.map((p) => (
-          <li key={p.name}>
-            <Link href={p.href} className={cn("tint product h-full", p.tint)}>
-              <h3 className="text-2xl font-semibold tracking-tight">{p.name}</h3>
-              <p className="mt-1 text-[1.0625rem] text-text-2">{p.text}</p>
-              <div className="product-picture">{p.picture}</div>
+          <li key={p.name} className={cn("tint", p.className)}>
+            <Link href={p.href} className="product">
+              <h3 className="product-title">
+                {p.name} <span className="site-soft">{p.text}</span>
+              </h3>
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="product-arrow">
+                <path d="M7 17 17 7M8.5 7H17v8.5" />
+              </svg>
+              {p.picture}
             </Link>
           </li>
         ))}
@@ -118,27 +232,24 @@ function Products() {
 
 function AnyAge() {
   return (
-    <section
-      aria-labelledby="age-title"
-      className="site-section grid items-center gap-x-16 gap-y-8 md:grid-cols-2"
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element -- photo we serve ourselves, already sized */}
-      <img
-        src={photos.family.src}
-        alt={photos.family.alt}
-        width={1200}
-        height={675}
-        loading="lazy"
-        className="aspect-[4/3] w-full rounded-[1.25rem] object-cover"
-      />
-      <div>
+    <section aria-labelledby="age-title" className="wide-photo">
+      <picture>
+        <source media="(max-width: 40rem)" srcSet={photos.hello.small} />
+        { }
+        <img
+          src={photos.hello.src}
+          alt={photos.hello.alt}
+          width={2400}
+          height={1600}
+          loading="lazy"
+        />
+      </picture>
+      <div className="wide-photo-text">
         <h2 id="age-title" className="site-h2">
           Easy at any age.
         </h2>
-        <p className="mt-4 text-[1.0625rem] text-text-2 sm:text-[1.1875rem]">
-          Open the link, type your name, join.
-        </p>
-        <Link href="/help#practice" className="site-button site-button-lg site-button-quiet mt-7">
+        <p className="mt-3 text-[1.125rem] text-text-2">Open the link, type your name, join.</p>
+        <Link href="/help#practice" className="site-button site-button-lg mt-6">
           Practise joining
         </Link>
       </div>
@@ -146,57 +257,23 @@ function AnyAge() {
   );
 }
 
-const facts: { label: string; href?: string; icon: string }[] = [
-  {
-    label: "Free for everyone",
-    href: "/features#fair-use",
-    icon: "M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.7a4.3 4.3 0 0 1 7.5 2.8c0 5.4-7.5 10-7.5 10Z",
-  },
-  {
-    label: "No time limit",
-    icon: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM12 7.5V12l3 2",
-  },
-  {
-    label: "No ads, no data sold",
-    icon: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM6 6l12 12",
-  },
-  {
-    label: "Our staff tools cannot open your calls",
-    href: "/security",
-    icon: "M7 10.5V8a5 5 0 0 1 10 0v2.5M5.5 10.5h13v9h-13z",
-  },
-];
-
-function Facts() {
+function Promise() {
   return (
-    <section aria-label="What you can count on" className="site-section">
-      <ul className="tint grid gap-x-8 gap-y-7 px-7 py-9 sm:grid-cols-2 lg:grid-cols-4 lg:px-10 lg:py-11">
-        {facts.map((f) => (
-          <li key={f.label} className="flex items-center gap-3.5">
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="size-7 shrink-0 text-accent"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d={f.icon} />
-            </svg>
-            <span className="text-[1.0625rem] font-medium">
-              {f.href ? (
-                <Link href={f.href} className="hover:underline">
-                  {f.label}
-                </Link>
-              ) : (
-                f.label
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
+    <section aria-labelledby="promise-title" className="site-section text-center">
+      <h2 id="promise-title" className="site-h2 mx-auto max-w-4xl">
+        Free for everyone.{" "}
+        <span className="site-soft">
+          No time limit, no ads, no data sold. Our staff tools cannot open your calls.
+        </span>
+      </h2>
+      <p className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-3 text-[1.0625rem]">
+        <Link href="/features#fair-use" className="site-link">
+          The limits
+        </Link>
+        <Link href="/security" className="site-link">
+          What our staff can see
+        </Link>
+      </p>
     </section>
   );
 }

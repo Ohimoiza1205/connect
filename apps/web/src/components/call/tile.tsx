@@ -1,6 +1,7 @@
 "use client";
 import { ConnectionQuality, Track, type Participant } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
+import { PersonPhoto } from "@/components/app/person-photo";
 import { CallIcon } from "./icons";
 import { fitVideo } from "./fit-video";
 import { initials } from "./layout";
@@ -17,7 +18,7 @@ export function CallAvatar({ participant, size }: { participant: Participant; si
   return (
     <span
       aria-hidden="true"
-      className="grid shrink-0 place-items-center rounded-full font-semibold"
+      className="relative grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold"
       style={{
         width: size,
         height: size,
@@ -27,6 +28,7 @@ export function CallAvatar({ participant, size }: { participant: Participant; si
       }}
     >
       {initials(participant.name ?? "?")}
+      <PersonPhoto id={participant.identity} />
     </span>
   );
 }

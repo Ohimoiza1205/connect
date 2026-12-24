@@ -17,6 +17,8 @@ export type AuditAction =
   | "guardian_withdrew"
   | "guardian_restored"
   | "profile_updated"
+  | "photo_added"
+  | "photo_removed"
   | "deletion_requested"
   | "deletion_cancelled"
   // Connect Admin (staff actions and staff security events)
@@ -35,6 +37,12 @@ export type AuditAction =
   | "admin_viewed_people"
   | "admin_viewed_reports"
   | "admin_viewed_live"
+  | "admin_viewed_feedback"
+  | "admin_removed_photo"
+  | "admin_allowed_photo"
+  | "admin_answered_feedback"
+  | "admin_closed_feedback"
+  | "admin_reopened_feedback"
   | "admin_suspended_user"
   | "admin_reactivated_user"
   | "admin_signed_out_user"
@@ -131,7 +139,8 @@ const VIEW_MINUTES = 15;
  * was searched for is not kept: it can hold someone's name or address.
  */
 export async function auditView(
-  action: "admin_viewed_people" | "admin_viewed_reports" | "admin_viewed_live",
+  action:
+    "admin_viewed_people" | "admin_viewed_reports" | "admin_viewed_live" | "admin_viewed_feedback",
   staffId: string,
   headers: Headers,
 ): Promise<void> {

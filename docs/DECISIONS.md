@@ -976,6 +976,68 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **New.** Docker image `clamav/clamav-debian:1.4`. No npm dependency, no migration. The new browser test takes about 12 seconds.
 
+## D-081: The website, second design pass
+
+**Date.** 2026-12-24. **Status.** Built. The owner asked for the level of zoom.com, Google Meet, stripe.com and paypal.com. This time they were looked at in a browser, not read as text. Patterns were taken, never their pictures, words or brand.
+
+**What we saw, and what it became.**
+
+1. Stripe: a mosaic of cards of different widths, each with pieces of the real product in layers, cut off by the edge. Home now has four: Meetings, Whiteboard, Classes, Calendar and messages.
+2. Stripe: headings in two tones, the claim dark and the rest quieter. This replaced the row of icons and small intro lines.
+3. Google Meet and Zoom: a person on video with a piece of the app in front of them. Zoom also sets its app window on a full picture: our sample call stands on a band of blue as wide as the window.
+4. PayPal: flat, sure colour and one photo from edge to edge. Our three tints are stronger (still flat, still light), and "Easy at any age" is one large photo.
+5. All four have a typeface of their own. Headings on the website are now **Schibsted Grotesk**. Text and the app stay Inter.
+
+**Also.** Features shows each product on its own colour, and limits as figures instead of ruled rows. About has a large photo.
+
+**Turned down.** Gradients and dark sections (all four use some; the owner does not want them), customer logos and numbers (we have none), menus that open over the page (five links do not need them).
+
+**New dependency.** `@fontsource-variable/schibsted-grotesk` 5.3.1 (SIL Open Font License, free, served by us), loaded by the website only.
+
+## D-090: Feedback from inside Connect
+
+**Date.** 2026-12-24. **Status.** Built. The owner asked for it before the first real calls.
+
+**What.** "Send feedback" is in the menu, in a call, on a whiteboard, after a call and on the error page. People choose a problem or an idea and write a few words. The page (without anything after the ?), the browser and the version go with it, and the dialog says so. Guests can send it too. Admin, Feedback lists it, and an answer goes out by email. The owner gets at most one email an hour about new feedback.
+
+**Limits.** 10 an hour for one sender, 200 a day for all guests together. Kept 24 months. Part of one's data download, and erased with the account.
+
+**Turned down.** A screenshot sent along: it could show other people, a chat or a child. An outside feedback service: data would leave the server.
+
+**New.** Table `feedback`, staff right `handle_feedback`. No dependency.
+
+## D-091: Sign in with Google, ready for keys
+
+**Date.** 2026-12-24. **Status.** Built, hidden until the owner adds keys. Tried with a stand-in for Google, not yet with Google itself.
+
+**What.**
+
+1. The button shows only when both keys are set and the address stays the same. Google sends people back only to addresses that were registered with it, so on a `*.trycloudflare.com` link the button would always fail.
+2. Connect asks for name and email address only. Google's access keys and the Google picture are never stored.
+3. Google always asks which account, because people share computers.
+4. An address that Google has not confirmed opens nothing: no existing account, and no new one either. Before this, a new account in someone else's name was possible.
+5. Every refusal is shown on the sign-in page in plain words.
+
+**Free way to a fixed address for the laptop.** Tailscale Funnel gives a fixed `*.ts.net` address on every plan, the free one included. Not set up; it would also keep invitation links working after a restart.
+
+**New.** No table, no dependency.
+
+## D-092: Profile photos, for adults only
+
+**Date.** 2026-12-24. **Status.** Built. The debate is in `AUTONOMOUS_LOG.md`.
+
+**What.**
+
+1. People of 18 and over can add a photo in Settings, Profile. Under 18 there are initials, checked when a photo is sent and again whenever one is shown.
+2. A photo is given only to signed-in people who share a class, a conversation, a call, a meeting or a whiteboard with its owner. Guests see initials.
+3. The server makes a new picture of 256 by 256 pixels from the pixels it was sent, after the virus scan. Place, time and anything hidden in the file are gone. The original is not kept.
+4. Who blocks someone stops seeing their photo. The blocked person still sees the blocker's, because a photo that goes away would reveal the block (D-063).
+5. Staff can see a photo on the account's page, where each look is logged, and take it away. The person gets an email and cannot add another one until staff allow it. A restored backup does not bring it back.
+
+**Trade-off.** Someone who once received a photo's random address can open it for as long as the photo exists, if signed in. They have already seen it, and it changes with every new photo.
+
+**New.** Table `profile_photo`, column `user.photoOff`. `sharp` 0.35.6 (Apache-2.0) as a direct dependency: it was already installed through Next.js, and it reads and makes pictures without running anything in them.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

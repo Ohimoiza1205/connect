@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Avatar } from "./avatar";
 import { AppIcon, type AppIconName } from "./icons";
+import { askFeedback } from "@/lib/feedback";
 import { usePulse } from "./pulse";
 
 type Place = { href: string; label: string; icon: AppIconName };
@@ -133,6 +134,7 @@ export function TabBar({ signOut }: { signOut: ReactNode }) {
             ))}
             <MenuLink href="/settings" label="Settings" icon="settings" />
             <MenuLink href="/help" label="Help" icon="help" />
+            <MenuFeedback />
             {signOut}
           </Menu>
         </li>
@@ -201,6 +203,29 @@ export function MenuLink({ href, label, icon }: Place) {
       <AppIcon name={icon} className="text-text-2" />
       {label}
     </Link>
+  );
+}
+
+function MenuFeedback() {
+  return (
+    <button type="button" data-menu-button onClick={askFeedback} className={menuItem}>
+      <AppIcon name="feedback" className="text-text-2" />
+      Send feedback
+    </button>
+  );
+}
+
+/** Always in sight on a computer, so that nobody has to look for it. */
+export function FeedbackButton() {
+  return (
+    <button
+      type="button"
+      onClick={askFeedback}
+      className="mb-1 flex h-11 w-full items-center gap-3 rounded-md px-3 font-medium text-text-2 hover:bg-border-subtle/60 hover:text-text"
+    >
+      <AppIcon name="feedback" />
+      Send feedback
+    </button>
   );
 }
 

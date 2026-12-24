@@ -13,18 +13,22 @@ export const metadata: Metadata = { title: "Sign-in and devices" };
 export default async function SecuritySettingsPage() {
   const { user, session } = await requireActiveUser();
   await headers();
-  const sessions = await db().session.findMany({
-    where: { userId: user.id, expiresAt: { gt: new Date() } },
-    orderBy: { updatedAt: "desc" },
-    select: { id: true, createdAt: true, updatedAt: true, userAgent: true },
-  });
+  const [sessions, google] = await Promise.all([
+    db().session.findMany({
+      where: { userId: user.id, expiresAt: { gt: new Date() } },
+      orderBy: { updatedAt: "desc" },
+      select: { id: true, createdAt: true, updatedAt: true, userAgent: true },
+    }),
+    db().account.count({ where: { userId: user.id, providerId: "google" } }),
+  ]);
   return (
     <section aria-labelledby="sec-h" className="space-y-6">
       <h2 id="sec-h" className="text-xl font-semibold tracking-tight">
         Sign-in and devices
       </h2>
       <p className="text-text-2">
-        You sign in with a code sent to {user.email}. There is no password to forget.
+        You sign in with {google ? "Google, or " : ""}a code sent to {user.email}. There is no
+        password to forget.
       </p>
       <div>
         <h3 className="mb-2 font-semibold">Where you are signed in</h3>

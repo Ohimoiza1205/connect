@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseServerEnv } from "./env";
+import { googleEnv, parseServerEnv } from "./env";
 
 describe("server environment", () => {
   it("applies safe defaults for local development", () => {
@@ -41,6 +41,16 @@ describe("server environment", () => {
     expect(
       parseServerEnv({ GOOGLE_CLIENT_ID: "a", GOOGLE_CLIENT_SECRET: "b" }).GOOGLE_CLIENT_ID,
     ).toBe("a");
+  });
+
+  it("offers Google only where Google can send people back to", () => {
+    const keys = { GOOGLE_CLIENT_ID: "a", GOOGLE_CLIENT_SECRET: "b" };
+    const at = (APP_URL: string, more = {}) =>
+      googleEnv(parseServerEnv({ APP_URL, ...keys, ...more }));
+    expect(at("https://connect.example.ts.net")).toEqual({ clientId: "a", clientSecret: "b" });
+    // Another address after every start.
+    expect(at("https://some-four-random-words.trycloudflare.com")).toBeNull();
+    expect(at("https://a.example", { GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" })).toBeNull();
   });
 
   it("requires the whiteboard sync address and secret together", () => {
