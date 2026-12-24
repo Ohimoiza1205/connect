@@ -197,7 +197,7 @@ export function BoardPage(props: BoardPageProps) {
   };
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div data-board-page className="flex h-dvh flex-col">
       <header className="relative z-30 flex h-15 shrink-0 items-center gap-2 border-b border-border-subtle bg-bg px-2 sm:gap-3 sm:px-3">
         <Link
           href={props.place?.href ?? "/boards"}

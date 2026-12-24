@@ -14,7 +14,7 @@ import {
   type Live,
   type Vote,
 } from "./live";
-import { add, boundsOf, freePlace, madeOf, make } from "./scene";
+import { add, boundsOf, freePlace, inSight, madeOf, make, remove } from "./scene";
 import { NOTE_COLORS, note, words } from "./templates";
 import { useDrawn, useLiveState, usePeople } from "./use-live";
 
@@ -58,7 +58,7 @@ export function LiveBar({ api, live, lead }: Props) {
   return (
     <div className="pointer-events-none absolute top-20 left-1/2 z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap justify-center gap-2 @max-[46rem]:top-[8.75rem]">
       {timer ? <TimerPill key={timer.id} live={live} lead={lead} endsAt={timer.endsAt} /> : null}
-      {vote ? <VotePill live={live} lead={lead} vote={vote} /> : null}
+      {vote ? <VotePill key={vote.id} api={api} live={live} lead={lead} vote={vote} /> : null}
       {ideas ? <IdeasPill key={ideas.id} api={api} live={live} lead={lead} ideas={ideas} /> : null}
       {leads && leads.client !== live.me && following !== String(leads.client) ? (
         <div className={pill}>
@@ -171,7 +171,15 @@ function TimerPill({ live, lead, endsAt }: { live: Live; lead: boolean; endsAt: 
 
 const given = (on: Record<string, number>) => Object.values(on).reduce((a, b) => a + b, 0);
 
-function VotePill({ live, lead, vote }: { live: Live; lead: boolean; vote: Vote }) {
+function VotePill({ api, live, lead, vote }: Props & { vote: Vote }) {
+  // Nobody has to look for the notes that the vote is about.
+  const open = vote.tally === null;
+  useEffect(() => {
+    if (!open) return;
+    const notes = api.getSceneElements().filter((e) => madeOf(e)?.kind === "note");
+    if (notes.length > 0 && !notes.some((e) => inSight(api, e)))
+      api.scrollToContent(notes, { fitToContent: true });
+  }, [api, open]);
   const people = usePeople(live);
   const mine = people.find((p) => p.me)?.ballot;
   const left = vote.per - given(mine?.vote === vote.id ? mine.on : {});
@@ -256,11 +264,7 @@ export function OnBoard({ api, live, readOnly }: Props & { readOnly: boolean }) 
               key={s.id}
               type="button"
               style={{ left: s.x + s.w / 2, top: s.y + s.h / 2 }}
-              onClick={() =>
-                api.updateScene({
-                  elements: api.getSceneElements().filter((e) => e.id !== s.id),
-                })
-              }
+              onClick={() => remove(api, s.id)}
               className="pointer-events-auto absolute min-h-11 -translate-1/2 rounded-md bg-white px-4 font-medium text-[#14171c] shadow-sm hover:bg-[#eef3fd]"
             >
               Show

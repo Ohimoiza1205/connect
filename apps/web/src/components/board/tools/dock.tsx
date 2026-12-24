@@ -24,6 +24,7 @@ import {
   madeOf,
   make,
   see,
+  viewBox,
   type Made,
   type Skeleton,
   type Skeletons,
@@ -167,7 +168,7 @@ export function Dock(props: DockProps) {
               setFrom(api.getSceneElements().find((x) => x.id === picked.id) ?? null);
               setPanel(picked.kind);
             }}
-            className={cn(button, "text-accent")}
+            className={cn(button, "text-accent @min-[46rem]:order-first")}
           >
             Change {picked.kind === "mind" ? "mind map" : picked.kind}
           </button>
@@ -273,16 +274,20 @@ function AddMenu({
     ]);
     add(api, made);
     see(api, made);
-    startWriting();
+    startWriting(api, id);
   }
   function addCover() {
-    const size = { width: 260, height: 140 };
+    // In the middle, on top of what is there: it is meant to cover something.
+    const { x, y, width, height } = viewBox(api);
+    const zoom = api.getAppState().zoom.value;
+    const size = { width: Math.min(260 / zoom, width * 0.7), height: 140 / zoom };
     add(
       api,
       make([
         {
           type: "rectangle",
-          ...freePlace(api, size),
+          x: x + (width - size.width) / 2,
+          y: y + (height - size.height) / 2,
           ...size,
           roughness: 0,
           strokeColor: "transparent",
@@ -383,9 +388,16 @@ function AddMenu({
   );
 }
 
-/** The new note is open for writing at once: the same as pressing Enter on it. */
-function startWriting() {
+/**
+ * The new note is open for writing at once: the same as pressing Enter on it. The board may still be
+ * closing the words that were written before, so it is tried again for a moment.
+ */
+function startWriting(api: ExcalidrawImperativeAPI, id: string, tries = 12) {
   requestAnimationFrame(() => {
+    const { editingTextElement: writing, selectedElementIds } = api.getAppState();
+    if (tries === 0 || (writing && "containerId" in writing && writing.containerId === id)) return;
+    const again = () => setTimeout(() => startWriting(api, id, tries - 1), 60);
+    if (writing || !selectedElementIds[id]) return void again();
     const board = document.querySelector<HTMLElement>(
       "[data-board-canvas] .excalidraw-container, [data-board-canvas] .excalidraw",
     );
@@ -398,6 +410,7 @@ function startWriting() {
         cancelable: true,
       }),
     );
+    again();
   });
 }
 
@@ -635,7 +648,7 @@ function FormulaForm({ api, close, from }: ToolProps) {
           <button
             key={sign}
             type="button"
-            aria-label={`Insert ${name}`}
+            aria-label={`${sign} ${name}`}
             onClick={() => put(what, back)}
             className="h-10 rounded-md bg-surface text-base hover:bg-accent-subtle"
           >
@@ -893,6 +906,7 @@ async function addLarge(api: ExcalidrawImperativeAPI, plan: Skeletons) {
   api.scrollToContent(placed as ExcalidrawElement[], {
     fitToViewport: true,
     viewportZoomFactor: 0.72,
+    maxZoom: 1,
   });
 }
 
@@ -979,10 +993,10 @@ function TemplatePicture({ template, ready }: { template: Template; ready: boole
     return svg ? svgUrl(svg) : null;
   }, [template, ready]);
   return (
-    <span className="grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-lg border border-border bg-white">
+    <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-lg border border-border bg-white">
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- drawn here, in this browser
-        <img src={src} alt="" className="size-full object-contain" />
+        <img src={src} alt="" className="absolute inset-0 size-full object-contain" />
       ) : null}
     </span>
   );

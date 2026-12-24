@@ -2,10 +2,11 @@
 import { CaptureUpdateAction, convertToExcalidrawElements } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement, FileId } from "@excalidraw/excalidraw/element/types";
 import type { DataURL, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+import { boundsOf, type Box } from "./box";
 
 export type Skeletons = NonNullable<Parameters<typeof convertToExcalidrawElements>[0]>;
 export type Skeleton = Skeletons[number];
-export type Box = { x: number; y: number; width: number; height: number };
+export { boundsOf, type Box };
 
 /** What was put here by a tool, and what it was made from, so that it can be changed again. */
 export type Made =
@@ -31,17 +32,6 @@ export function viewBox(api: ExcalidrawImperativeAPI): Box {
     height: v.height / zoom,
   };
 }
-
-export const boundsOf = (all: readonly Box[]): Box => {
-  const x = Math.min(...all.map((e) => Math.min(e.x, e.x + e.width)));
-  const y = Math.min(...all.map((e) => Math.min(e.y, e.y + e.height)));
-  return {
-    x,
-    y,
-    width: Math.max(...all.map((e) => Math.max(e.x, e.x + e.width))) - x,
-    height: Math.max(...all.map((e) => Math.max(e.y, e.y + e.height))) - y,
-  };
-};
 
 const meet = (a: Box, b: Box) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -103,13 +93,35 @@ export function freePlace(api: ExcalidrawImperativeAPI, size: { width: number; h
   };
 }
 
+/** Whether all of it is on the screen now. */
+export function inSight(api: ExcalidrawImperativeAPI, b: Box): boolean {
+  const v = viewBox(api);
+  return (
+    b.x >= v.x && b.y >= v.y && b.x + b.width <= v.x + v.width && b.y + b.height <= v.y + v.height
+  );
+}
+
 /** Goes to something new that landed outside the screen. */
 export function see(api: ExcalidrawImperativeAPI, made: readonly ExcalidrawElement[]) {
-  const [b, v] = [boundsOf(made), viewBox(api)];
-  const seen =
-    b.x >= v.x && b.y >= v.y && b.x + b.width <= v.x + v.width && b.y + b.height <= v.y + v.height;
-  if (!seen) api.scrollToContent(made, { fitToContent: true });
+  if (!inSight(api, boundsOf(made))) api.scrollToContent(made, { fitToContent: true });
 }
+
+/**
+ * Everything, with some of it taken off. What is taken off stays in the list as deleted: "Undo" goes
+ * wrong, and takes other things along, when it is missing.
+ */
+const without = (api: ExcalidrawImperativeAPI, gone: (e: ExcalidrawElement) => boolean) =>
+  api.getSceneElementsIncludingDeleted().map((e) =>
+    !e.isDeleted && gone(e)
+      ? {
+          ...e,
+          isDeleted: true,
+          version: e.version + 1,
+          versionNonce: nonce(),
+          updated: Date.now(),
+        }
+      : e,
+  );
 
 /** Turns plans into drawn things. Slides are made from boxes, because a frame needs no contents. */
 export function make(skeletons: Skeletons): ExcalidrawElement[] {
@@ -123,7 +135,7 @@ export function add(
   opts: { select?: boolean | "nothing"; instead?: (e: ExcalidrawElement) => boolean } = {},
 ) {
   const { select = true, instead } = opts;
-  const kept = api.getSceneElements().filter((e) => !instead?.(e));
+  const kept = without(api, (e) => instead?.(e) ?? false);
   if (select === true) api.setActiveTool({ type: "selection" });
   api.updateScene({
     elements: [...kept, ...made],
@@ -147,7 +159,7 @@ export function change(
   to: Partial<Record<keyof ExcalidrawElement | "fileId", unknown>>,
 ) {
   api.updateScene({
-    elements: api.getSceneElements().map((e) =>
+    elements: api.getSceneElementsIncludingDeleted().map((e) =>
       e.id === id
         ? ({
             ...e,
@@ -221,4 +233,13 @@ export async function addPicture(
   ]);
   add(api, drawn);
   see(api, drawn);
+}
+
+/** Takes one thing off, in a step that "Undo" brings back. The board has the keyboard after it. */
+export function remove(api: ExcalidrawImperativeAPI, id: string) {
+  api.updateScene({
+    elements: without(api, (e) => e.id === id),
+    captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+  });
+  document.querySelector<HTMLElement>("[data-board-canvas] .excalidraw-container")?.focus();
 }

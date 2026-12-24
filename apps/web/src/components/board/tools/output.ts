@@ -7,7 +7,7 @@ import { loadExcalidraw } from "../asset-path";
 import { pagesOf } from "../view";
 import type { Paper } from "./live";
 import { paintPaper } from "./paper";
-import { boundsOf, type Box } from "./scene";
+import { boundsOf, type Box } from "./box";
 
 /** The long side of a page, in pixels: sharp when printed, and a phone can still make it. */
 const LONG = 2200;
