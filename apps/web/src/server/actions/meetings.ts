@@ -14,7 +14,8 @@ import { db } from "@/server/db";
 import { PEOPLE_TO_PICK, peopleFor } from "@/server/home/people";
 import { joinProblem, parseJoinInput } from "@/server/meetings/code";
 import { plainStart } from "@/server/meetings/series";
-import { RECURRENCES, firstDayOf, isTimeZone, zonedToUtc } from "@/server/meetings/time";
+import { REPEAT_KINDS, WEEKDAYS, makeRepeat, repeatsOn } from "@/lib/repeat";
+import { firstDayOf, isTimeZone, zonedToUtc } from "@/server/meetings/time";
 import {
   MAX_INVITES,
   cancelMeeting,
@@ -95,7 +96,11 @@ const scheduleSchema = z.object({
     .min(5)
     .max(24 * 60),
   timeZone: z.string().refine(isTimeZone, "Please choose a time zone from the list."),
-  recurrence: z.enum(RECURRENCES),
+  recurrence: z.enum(REPEAT_KINDS),
+  until: z
+    .string()
+    .regex(/^(\d{4}-\d{2}-\d{2})?$/, "Please choose a date.")
+    .default(""),
   lobby: z.enum(["uninvited", "everyone", "nobody"]),
   allowGuests: z.literal("on").optional(),
   hostOnlyShare: z.literal("on").optional(),
@@ -153,7 +158,23 @@ export async function saveMeeting(
     };
   }
   const v = parsed.data;
-  const startsAt = zonedToUtc(firstDayOf(v.recurrence, v.date), v.time, v.timeZone);
+  const before = v.id
+    ? await db().meeting.findFirst({
+        where: { id: v.id, hostId: user.id },
+        select: { recurrence: true },
+      })
+    : null;
+  const recurrence = makeRepeat(
+    v.recurrence,
+    v.date,
+    WEEKDAYS.filter((d) => raw[`on${d}`] === "on"),
+    v.until || null,
+    before?.recurrence,
+  );
+  const firstDay = firstDayOf(recurrence, v.date);
+  if (recurrence !== "none" && !repeatsOn(recurrence, firstDay, new Date(`${firstDay}T00:00:00Z`)))
+    return { error: "It ends before it begins. Please pick a later last date.", field: "until" };
+  const startsAt = zonedToUtc(firstDay, v.time, v.timeZone);
   if (!startsAt) return { error: "That date or time does not exist.", field: "date" };
   if (!v.id && startsAt.getTime() < Date.now() - 5 * 60_000) {
     return { error: "That time has already passed. Please pick a later time.", field: "date" };
@@ -171,7 +192,7 @@ export async function saveMeeting(
     startsAt,
     durationMin: v.durationMin,
     timeZone: v.timeZone,
-    recurrence: v.recurrence,
+    recurrence,
     lobby: v.lobby,
     allowGuests: v.allowGuests === "on",
     screenShare: v.hostOnlyShare === "on" ? ("host" as const) : ("everyone" as const),

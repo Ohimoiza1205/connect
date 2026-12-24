@@ -1,11 +1,5 @@
-import type { Recurrence } from "./time";
-
-const REPEAT_TEXT: Record<Recurrence, string> = {
-  none: "",
-  daily: "every day",
-  weekdays: "every weekday",
-  weekly: "every week",
-};
+import { repeatShort, repeatText } from "@/lib/repeat";
+import { utcToZoned, type Recurrence } from "./time";
 
 /**
  * "Mon, Dec 28, 2026, 1:30 to 2:15 PM CST, every week", in the reader's time zone. With `now`,
@@ -35,7 +29,7 @@ export function describeWhen(
     minute: "2-digit",
     timeZoneName: "short",
   }).format(end);
-  const repeat = REPEAT_TEXT[recurrence];
+  const repeat = repeatText(recurrence, utcToZoned(start, timeZone).date);
   return `${day}, ${time.format(start)} to ${endText}${repeat ? `, ${repeat}` : ""}`;
 }
 
@@ -65,5 +59,5 @@ export function describeDay(d: Date, timeZone: string): string {
 }
 
 export function repeatLabel(recurrence: Recurrence): string {
-  return REPEAT_TEXT[recurrence] || "does not repeat";
+  return repeatShort(recurrence) || "does not repeat";
 }

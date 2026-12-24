@@ -1,7 +1,8 @@
 /** Time zone and recurrence helpers for scheduled meetings. No date library needed. */
 
-export const RECURRENCES = ["none", "daily", "weekdays", "weekly"] as const;
-export type Recurrence = (typeof RECURRENCES)[number];
+import { LONGEST_GAP, repeatsOn, type Recurrence } from "@/lib/repeat";
+
+export { firstDayOf, type Recurrence } from "@/lib/repeat";
 
 export function isTimeZone(tz: string): boolean {
   try {
@@ -95,24 +96,6 @@ export function utcToZoned(date: Date, timeZone: string): { date: string; time: 
   };
 }
 
-/** Whether a repeat that began on `first` (YYYY-MM-DD) has this day. */
-function repeatsOn(recurrence: Recurrence, first: string, day: Date): boolean {
-  const weekday = day.getUTCDay();
-  return (
-    recurrence === "daily" ||
-    (recurrence === "weekdays" && weekday >= 1 && weekday <= 5) ||
-    (recurrence === "weekly" && weekday === new Date(`${first}T00:00:00Z`).getUTCDay())
-  );
-}
-
-/** The first day from this one on that a repeat can begin on: "every weekday" never on a Saturday. */
-export function firstDayOf(recurrence: Recurrence, day: string): string {
-  if (recurrence !== "weekdays") return day;
-  const d = new Date(`${day}T00:00:00Z`);
-  while (!repeatsOn(recurrence, day, d)) d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
-
 /**
  * The start of the occurrence that is current or next at `now`: an occurrence still running
  * counts, so a meeting in progress stays on the list. Repeats keep the same wall-clock time in
@@ -132,7 +115,7 @@ export function currentOrNextStart(
   // Start one day before today (an occurrence may still be running) and walk forward.
   const cursor = new Date(`${today}T00:00:00Z`);
   cursor.setUTCDate(cursor.getUTCDate() - 1);
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i <= LONGEST_GAP; i++) {
     const day = cursor.toISOString().slice(0, 10);
     if (repeatsOn(recurrence, firstDay, cursor)) {
       const start = zonedToUtc(day, time, timeZone);
@@ -160,7 +143,6 @@ export function occurrencesBetween(
     start.getTime() < to.getTime() && start.getTime() + durationMin * 60_000 > from.getTime();
   if (recurrence === "none") return overlaps(first) ? [first] : [];
   const { date: firstDay, time } = utcToZoned(first, timeZone);
-  const firstWeekday = new Date(`${firstDay}T00:00:00Z`).getUTCDay();
   const startDay = utcToZoned(
     new Date(Math.max(from.getTime() - 86_400_000, first.getTime())),
     timeZone,
@@ -169,12 +151,7 @@ export function occurrencesBetween(
   const out: Date[] = [];
   // Walk day by day; the range is bounded by `to` plus a day and by `max`.
   while (out.length < max && cursor.getTime() <= to.getTime() + 86_400_000) {
-    const weekday = cursor.getUTCDay();
-    const matches =
-      recurrence === "daily" ||
-      (recurrence === "weekdays" && weekday >= 1 && weekday <= 5) ||
-      (recurrence === "weekly" && weekday === firstWeekday);
-    if (matches) {
+    if (repeatsOn(recurrence, firstDay, cursor)) {
       const start = zonedToUtc(cursor.toISOString().slice(0, 10), time, timeZone);
       if (start && start.getTime() >= first.getTime() && overlaps(start)) out.push(start);
     }
