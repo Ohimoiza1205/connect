@@ -609,7 +609,7 @@ export async function stream(classId: string, before?: string) {
       })
     : null;
   const rows = await prisma.classPost.findMany({
-    where: { classId, ...(last ? { createdAt: { lt: last.createdAt } } : {}) },
+    where: { classId, sendAt: null, ...(last ? { createdAt: { lt: last.createdAt } } : {}) },
     orderBy: { createdAt: "desc" },
     take: POSTS + 1,
     include: {
@@ -664,12 +664,28 @@ export async function dueNext(classId: string, studentId: string | null, now = n
 }
 
 /** False when this very post is there already (see once.ts). */
-export async function createPost(id: string, classId: string, authorId: string, body: string) {
+export async function createPost(
+  id: string,
+  classId: string,
+  authorId: string,
+  body: string,
+  sendAt: Date | null = null,
+) {
   const r = await db().classPost.createMany({
-    data: { id, classId, authorId, body },
+    data: { id, classId, authorId, body, sendAt },
     skipDuplicates: true,
   });
   return r.count > 0;
+}
+
+/** What this teacher wrote for later in this class, soonest first. */
+export async function postsForLater(classId: string, authorId: string) {
+  return db().classPost.findMany({
+    where: { classId, authorId, sendAt: { not: null } },
+    orderBy: { sendAt: "asc" },
+    select: { id: true, body: true, sendAt: true },
+    take: 50,
+  });
 }
 
 export async function postInClass(postId: string, classId: string) {

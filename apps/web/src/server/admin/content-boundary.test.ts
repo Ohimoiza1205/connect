@@ -31,6 +31,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   // Meeting titles and invite lists are people's own content: Admin never reads them.
   Meeting: "content",
   MeetingInvite: "content",
+  BookingPage: "content",
   TipDismissal: "metadata",
   // Display names typed by guests are content; state and timestamps are also kept here.
   MeetingAttendee: "content",
@@ -42,6 +43,11 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   MeetingAbsence: "content",
   MeetingNote: "content",
   MeetingTodo: "content",
+  // Polls, answers and questions in calls (D-083).
+  MeetingPoll: "content",
+  MeetingPollVote: "content",
+  MeetingQuestion: "content",
+  MeetingQuestionVote: "content",
   // Whiteboards (Phase 09): drawings, versions and who a board is shared with.
   Board: "content",
   BoardMember: "content",
@@ -63,6 +69,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   SubmissionItem: "content",
   ReturnedGrade: "content",
   SubmissionComment: "content",
+  SavedComment: "content",
   WorkMark: "content",
   // Phase 13: notifications repeat content in their titles; messages, conversations, blocks and
   // calls are private. A report is sent to staff on purpose, with an excerpt only if the
@@ -73,6 +80,8 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   Conversation: "content",
   ConversationMember: "content",
   DirectMessage: "content",
+  MessageReaction: "content",
+  LaterMessage: "content",
   UserBlock: "content",
   UserReport: "metadata",
   // Written to staff on purpose (D-090).

@@ -4,6 +4,7 @@ import { Field, TextInput } from "@/components/auth/parts";
 import { useUnsent } from "@/lib/unsent";
 import { Button } from "@/components/ui/button";
 import { KeepForm } from "@/lib/keep-form";
+import { LaterFields } from "./later-fields";
 import { ActionForm, type FormResult } from "./action-form";
 
 type Action = (prev: FormResult, data: FormData) => Promise<FormResult>;
@@ -66,13 +67,32 @@ export function SingleButtonForm({
   );
 }
 
-export function PostForm({ action, unsentKey }: { action: Action; unsentKey: string }) {
+export function PostForm({
+  action,
+  unsentKey,
+  mayWait,
+}: {
+  action: Action;
+  unsentKey: string;
+  /** Teachers can choose when it is posted. */
+  mayWait: boolean;
+}) {
+  const [later, setLater] = useState(false);
+  const [sent, setSent] = useState(0);
   const [text, setText] = useUnsent(unsentKey);
   const [on, setOn] = useState(false);
   // One quiet line until someone wants to write.
-  const open = on || text !== "";
+  const open = on || text !== "" || later;
   return (
-    <ActionForm action={action} className="space-y-2" onDone={() => setText("")}>
+    <ActionForm
+      action={action}
+      className="space-y-2"
+      onDone={() => {
+        setText("");
+        setLater(false);
+        setSent((n) => n + 1);
+      }}
+    >
       <label htmlFor="post-body" className="sr-only">
         Share something with your class
       </label>
@@ -90,7 +110,16 @@ export function PostForm({ action, unsentKey }: { action: Action; unsentKey: str
         placeholder="Write to your class"
         className={`${area} field-sizing-content max-h-80 ${open ? "min-h-24" : "min-h-12"}`}
       />
-      {open ? <Button type="submit">Post</Button> : null}
+      {open ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Button type="submit" size="lg">
+            {later ? "Post then" : "Post"}
+          </Button>
+          {mayWait && text !== "" ? (
+            <LaterFields key={sent} what="Post later" onOpen={setLater} />
+          ) : null}
+        </div>
+      ) : null}
     </ActionForm>
   );
 }

@@ -6,13 +6,23 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { FormResult } from "@/components/classes/action-form";
+import { fullMarks, quizOf, readQuiz, type Quiz } from "@/lib/quiz";
+import { readRubric, rubricOf, rubricPoints, type Rubric } from "@/lib/rubric";
+import { giveOut } from "@/server/classes/later";
+import { readLater } from "@/server/later";
 import { countNotes } from "@/lib/marks";
 import { mayTurnIn, parsePoints, parseGrade } from "@/server/assignments/rules";
 import {
   addAttachment,
   addPrivateComment,
   addWorkItem,
-  assignNow,
+  assignLater,
+  autosaveAnswers,
+  copyAssignment,
+  dropComment,
+  keepComment,
+  reopenQuiz,
+  structureInUse,
   assignmentInClass,
   createAssignment,
   isStudentOf,
@@ -71,7 +81,11 @@ function refresh(classId: string, assignmentId?: string) {
 function readAssignment(fd: FormData, timeZone: string): AssignmentInput | { error: string } {
   const title = clip(text(fd, "title"), 200);
   if (!title) return { error: "Please give the assignment a title." };
-  const points = parsePoints(text(fd, "points"));
+  const made = readMade(fd);
+  if ("error" in made) return made;
+  // A quiz and a grading table add up their own points.
+  const points =
+    made.points === undefined ? parsePoints(text(fd, "points")) : { points: made.points };
   if ("error" in points) return points;
   const date = text(fd, "dueDate").trim();
   const time = text(fd, "dueTime").trim() || "23:59";
@@ -86,10 +100,38 @@ function readAssignment(fd: FormData, timeZone: string): AssignmentInput | { err
   return {
     title,
     instructions: clip(text(fd, "instructions"), 10_000),
-    points: points.points,
     dueAt,
     allowLate: fd.get("allowLate") === "on",
+    ...(fd.has("topic") ? { topic: clip(text(fd, "topic"), 60) } : {}),
+    ...made,
+    points: points.points,
   };
+}
+
+/** The quiz or the grading table in the form. What is not in the form stays as it is. */
+function readMade(
+  fd: FormData,
+): { quiz?: Quiz | null; rubric?: Rubric | null; points?: number } | { error: string } {
+  if (!fd.has("made")) return {};
+  const parse = (key: string): unknown => {
+    const v = text(fd, key);
+    try {
+      return v.length > 400_000 ? null : JSON.parse(v);
+    } catch {
+      return null;
+    }
+  };
+  if (text(fd, "made") === "quiz") {
+    const r = readQuiz(parse("quiz"));
+    return "error" in r ? r : { quiz: r.quiz, rubric: null, points: fullMarks(r.quiz) };
+  }
+  if (text(fd, "made") === "rubric") {
+    const r = readRubric(parse("rubric"));
+    if ("error" in r) return r;
+    if (!r.rubric) return { error: "Add a row to the grading table, or choose points instead." };
+    return { quiz: null, rubric: r.rubric, points: rubricPoints(r.rubric) };
+  }
+  return { quiz: null, rubric: null };
 }
 
 const NOT_YET = "Your class does not see this yet. Assign it first.";
@@ -126,16 +168,75 @@ export async function assignAction(classId: string, assignmentId: string): Promi
   if (!assignment!.publishedAt && assignment!.dueAt && assignment!.dueAt <= new Date()) {
     return { error: "Its due time has passed. Change that first, then assign it." };
   }
-  if (await assignNow(assignmentId)) {
-    await notify(await classPeople(classId, "students"), {
-      type: "assignment_new",
-      title: `New assignment in ${view.classroom.name}: ${assignment!.title}`,
+  await giveOut({ ...assignment!, classroom: view.classroom }, user.id);
+  refresh(classId, assignmentId);
+  return { ok: "Assigned. Your class has been told.", at: Date.now() };
+}
+
+/** Chooses when the class gets the work by itself, or, without a date, that it does not. */
+export async function assignLaterAction(
+  classId: string,
+  assignmentId: string,
+  _prev: FormResult,
+  fd: FormData,
+): Promise<FormResult> {
+  const { user, assignment } = await authorise(classId, assignmentId, "create_assignment");
+  if (assignment!.publishedAt) return { error: "Your class has this already." };
+  const later = readLater(fd, user.timeZone);
+  if ("error" in later) return later;
+  if (later.at && assignment!.dueAt && assignment!.dueAt <= later.at)
+    return { error: "It would be due before your class gets it. Choose an earlier time." };
+  await assignLater(assignmentId, later.at);
+  refresh(classId, assignmentId);
+  return { ok: later.at ? "Your class gets it then." : "It waits until you assign it." };
+}
+
+/** The same work for another class of this teacher, kept until they give it out. */
+export async function copyAssignmentAction(
+  classId: string,
+  assignmentId: string,
+  _prev: FormResult,
+  fd: FormData,
+): Promise<FormResult> {
+  const { user, assignment } = await authorise(classId, assignmentId, "create_assignment");
+  const to = await classFor(text(fd, "classId"), user.id, "create_assignment");
+  if (!to) return { error: "Choose one of your classes." };
+  if (!(await consume(`new-assignment:${user.id}`, NEW_ITEMS_PER_HOUR, 3600)))
+    return { error: SLOW_DOWN };
+  const made = await copyAssignment(assignment!, to.classroom.id, user.id);
+  if (!made) return { error: "Its files do not fit in your space any more." };
+  refresh(to.classroom.id);
+  redirect(pathOf(to.classroom.id, made));
+}
+
+/** Lets a student answer a quiz once more. */
+export async function reopenQuizAction(classId: string, assignmentId: string, studentId: string) {
+  const { user, assignment } = await authorise(classId, assignmentId, "grade");
+  if (!(await isStudentOf(classId, studentId))) notFound();
+  if (await reopenQuiz(assignment!, studentId)) {
+    await notify([studentId], {
+      type: "work_returned",
+      title: `You can answer ${assignment!.title} again`,
       href: pathOf(classId, assignmentId),
       actorId: user.id,
     });
   }
   refresh(classId, assignmentId);
-  return { ok: "Assigned. Your class has been told.", at: Date.now() };
+}
+
+/** Feedback this teacher uses often. */
+export async function saveCommentAction(words: string): Promise<{ error?: string }> {
+  const { user } = await requireActiveUser();
+  const body = clip(words, 2000);
+  if (!body) return { error: "Write the feedback first." };
+  if (!(await consume(`saved-comment:${user.id}`, 60, 3600))) return { error: SLOW_DOWN };
+  if (!(await keepComment(user.id, body)))
+    return { error: "You have 100 saved comments. Remove one first." };
+  return {};
+}
+export async function dropCommentAction(id: string): Promise<void> {
+  const { user } = await requireActiveUser();
+  await dropComment(user.id, id);
 }
 
 /** A new whiteboard on an assignment, opened at once: a place to explain or to draw together. */
@@ -157,6 +258,14 @@ export async function updateAssignmentAction(
   const { user } = await authorise(classId, assignmentId, "create_assignment");
   const input = readAssignment(fd, zoneOf(user.timeZone));
   if ("error" in input) return input;
+  const { assignment } = await authorise(classId, assignmentId, "create_assignment");
+  if (fd.has("made") && (await structureInUse(assignment!))) {
+    const same =
+      JSON.stringify(quizOf(assignment!.quiz)) === JSON.stringify(input.quiz ?? null) &&
+      JSON.stringify(rubricOf(assignment!.rubric)) === JSON.stringify(input.rubric ?? null);
+    if (!same)
+      return { error: "Work was already marked with this, so its questions and points must stay." };
+  }
   const best = await highestGrade(assignmentId);
   if (best !== null && (input.points ?? 0) < best) {
     return {
@@ -361,6 +470,17 @@ export async function turnInAction(
   if (fd.has("text")) {
     const saved = await saveWorkText(assignmentId, user.id, clip(text(fd, "text"), 20_000));
     if (!saved) return { error: "This work is turned in. Take it back first to change it." };
+  }
+  if (fd.has("answers")) {
+    let given: unknown;
+    try {
+      given = JSON.parse(text(fd, "answers"));
+    } catch {
+      return { error: "Your answers could not be read. Load the page again." };
+    }
+    const saved = await autosaveAnswers(assignment!, user.id, given, null);
+    if (saved === "turned_in")
+      return { error: "This is already turned in. Load the page again to see it." };
   }
   if (fd.get("intent") === "save") {
     refresh(classId, assignmentId);

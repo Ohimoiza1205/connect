@@ -120,6 +120,8 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await x.page.goto("/home");
   await apiRefused(x.page, "GET", fileHref);
   await apiRefused(x.page, "GET", `/api/classes/${classId}/grades`);
+  await apiRefused(x.page, "GET", `/api/classes/${classId}/attendance`);
+  await apiRefused(x.page, "GET", `/api/classes/${classId}/assignments/${assignmentId}/quiz`);
   await apiRefused(x.page, "GET", `/api/classes/${classId}/lesson`);
   await apiRefused(x.page, "POST", `/api/classes/${classId}/lesson`);
   await apiRefused(x.page, "DELETE", `/api/classes/${classId}/lesson`);
@@ -155,6 +157,7 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
     who: "00000000-0000-4000-8000-000000000000",
     reason: "spam",
   });
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/activities`, { do: "read" });
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/missing`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/missing`);
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/notes`);
@@ -184,6 +187,7 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await pageRefused(s.page, `${classPath}/settings`, "Delete class");
   await pageRefused(s.page, `${assignmentPath}/edit`, "Save changes");
   await apiRefused(s.page, "GET", `/api/classes/${classId}/grades`);
+  await apiRefused(s.page, "GET", `/api/classes/${classId}/attendance`);
   await apiRefused(s.page, "GET", `/api/classes/${classId}/lesson`);
   await apiRefused(s.page, "POST", `/api/classes/${classId}/lesson`);
   await apiRefused(s.page, "DELETE", `/api/classes/${classId}/lesson`);

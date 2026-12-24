@@ -13,7 +13,7 @@ import {
   deletePostAction,
   postAction,
 } from "@/server/actions/classes";
-import { classForMember, dueNext, stream } from "@/server/classes/service";
+import { classForMember, dueNext, postsForLater, stream } from "@/server/classes/service";
 import { canInClass } from "@/server/policy";
 import { requireActiveUser } from "@/server/session";
 
@@ -40,9 +40,10 @@ export default async function StreamPage({
   const canPost = canInClass(ctx, "post_announcement").allowed;
   const canComment = canInClass(ctx, "comment").allowed;
   const { before } = await searchParams;
-  const [{ posts, work, older, first }, next] = await Promise.all([
+  const [{ posts, work, older, first }, next, waiting] = await Promise.all([
     stream(c.id, typeof before === "string" ? before : undefined),
     ctx.archived || before ? [] : dueNext(c.id, role === "student" ? user.id : null),
+    ctx.archived || before || role === "student" ? [] : postsForLater(c.id, user.id),
   ]);
   type Entry =
     | { at: Date; post: (typeof posts)[number]; set?: never }
@@ -88,7 +89,36 @@ export default async function StreamPage({
         </section>
       ) : null}
       {canPost && first ? (
-        <PostForm action={postAction.bind(null, c.id)} unsentKey={`${user.id}:post:${c.id}`} />
+        <PostForm
+          action={postAction.bind(null, c.id)}
+          unsentKey={`${user.id}:post:${c.id}`}
+          mayWait={role !== "student"}
+        />
+      ) : null}
+      {waiting.length > 0 ? (
+        <section aria-labelledby="later-h">
+          <h2 id="later-h" className="text-lg font-semibold tracking-tight">
+            Not posted yet
+          </h2>
+          <ul className="mt-1 divide-y divide-border-subtle">
+            {waiting.map((p) => (
+              <li key={p.id} className="flex items-start gap-3 py-3">
+                <p className="min-w-0 flex-1">
+                  <span className="block text-sm text-text-2">{when(p.sendAt!)}</span>
+                  <span className="block wrap-anywhere whitespace-pre-wrap">{p.body}</span>
+                </p>
+                <ConfirmDelete
+                  action={deletePostAction.bind(null, c.id, p.id)}
+                  label="Delete post"
+                  question="Delete this before it is posted?"
+                  className="grid size-11 place-items-center rounded-md text-muted hover:bg-surface hover:text-danger"
+                >
+                  <AppIcon name="trash" size={18} />
+                </ConfirmDelete>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
       {posts.length + work.length === 0 ? (
         <p className="text-text-2">

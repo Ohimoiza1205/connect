@@ -994,6 +994,32 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **New dependency.** `@fontsource-variable/schibsted-grotesk` 5.3.1 (SIL Open Font License, free, served by us), loaded by the website only.
 
+## D-083: Meetings, classes and messages: what others sell as premium
+
+**Date.** 2026-12-24. **Status.** Built. The owner asked for everything that comparable products charge for, free for everyone and without running costs.
+
+**What.**
+
+1. Meetings repeat every two weeks, monthly (by date or by weekday) or on chosen days, and can end on a date. The rule stays one line of text in `recurrence` (`src/lib/repeat.ts`), so older meetings need no change.
+2. Calls: polls (also with right answers, also without names), questions with votes, a shared timer, reactions, one person large for everyone or for oneself, hold space to talk, someone picked at random, a small window, captions in the reader's language. Data goes through `/api/meetings/[code]/activities`; the call is only told to look again.
+3. Classes: quizzes that mark themselves, grading tables, saved comments, topics, copies for another class, work and posts for later, attendance by day.
+4. Messages: answers to one message, one reaction per person, voice messages up to 3 minutes, messages that wait for a time.
+5. Booking pages: an adult gives hours and one link; whoever may contact them picks a free time and gets a normal meeting.
+
+**Choices.**
+
+- Right answers of a quiz never reach the browser before the work is handed in. The server marks.
+- Attendance shows days only. How long somebody stayed is not stored (D-049) and is not started now.
+- Things for later sit where readers cannot meet them: messages in a table of their own, posts and work behind `sendAt` and `publishedAt`. When a message goes out, `contactDecision` is asked again, so a block in between counts.
+- A booking link shows the same "not found" for closed, unknown, blocked and out of reach (D-063). People under 18 have no booking page, and can book only with adults from their classes. One lock for each host, so one time is never given twice. At most three coming bookings per person and host.
+- Translation runs in the browser. Where the browser cannot, the choice is not shown.
+
+**Turned down.** AI summaries and AI notes (cost, and words would leave Connect), group conversations (needs a safety debate for people under 18 first), telling the host who looks away, noise and length of stay, cloud recording (needs storage that costs money), rooms with paid phone numbers.
+
+**Known limits.** Work, posts and messages for later need the worker (`npm run worker -w @connect/web`). Voice messages, the small window and translation were tried only in Chromium with a test microphone.
+
+**New.** Migrations `20261224120000_call_activities`, `20261224130000_class_tools`, `20261224140000_messages_more`, `20261224150000_booking_page`. No npm dependency. Four new browser test files, about 2 minutes of a full run.
+
 ## D-090: Feedback from inside Connect
 
 **Date.** 2026-12-24. **Status.** Built. The owner asked for it before the first real calls.

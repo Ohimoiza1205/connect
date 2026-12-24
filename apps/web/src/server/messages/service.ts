@@ -140,7 +140,13 @@ export async function messagesIn(conversationId: string, before?: Date, take = M
     where: { conversationId, ...(before ? { createdAt: { lt: before } } : {}) },
     orderBy: { createdAt: "desc" },
     take: take + 1,
-    include: { file: { select: { id: true, name: true, sizeBytes: true, mime: true } } },
+    include: {
+      file: { select: { id: true, name: true, sizeBytes: true, mime: true } },
+      reactions: { select: { userId: true, emoji: true } },
+      replyTo: {
+        select: { id: true, authorId: true, body: true, deletedAt: true, voiceSeconds: true },
+      },
+    },
   });
   return { messages: rows.slice(0, take).reverse(), more: rows.length > take };
 }
@@ -189,13 +195,28 @@ export async function sendMessage(
   conversationId: string,
   author: { id: string; name: string },
   otherId: string,
-  content: { body: string | null; fileId?: string; id?: string },
+  content: {
+    body: string | null;
+    fileId?: string;
+    id?: string;
+    replyToId?: string | null;
+    voiceSeconds?: number;
+    /** It waited for its time: its author is not here, so nothing counts as read. */
+    waited?: boolean;
+  },
 ): Promise<ContactDecision> {
   const decision = await contactDecision(author.id, otherId);
   if (!decision.ok) return decision;
   const prisma = db();
   const now = new Date();
   const id = content.id ?? randomUUID();
+  // Only a message of this conversation can be answered here.
+  const answers = content.replyToId
+    ? await prisma.directMessage.findFirst({
+        where: { id: content.replyToId, conversationId, deletedAt: null },
+        select: { id: true },
+      })
+    : null;
   const save = prisma.$transaction([
     prisma.directMessage.create({
       data: {
@@ -204,14 +225,20 @@ export async function sendMessage(
         authorId: author.id,
         body: content.body,
         fileId: content.fileId ?? null,
+        voiceSeconds: content.voiceSeconds ?? null,
+        replyToId: answers?.id ?? null,
         createdAt: now,
       },
     }),
     prisma.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now } }),
-    prisma.conversationMember.update({
-      where: { conversationId_userId: { conversationId, userId: author.id } },
-      data: { lastReadAt: now },
-    }),
+    ...(content.waited
+      ? []
+      : [
+          prisma.conversationMember.update({
+            where: { conversationId_userId: { conversationId, userId: author.id } },
+            data: { lastReadAt: now },
+          }),
+        ]),
   ]);
   try {
     await save;
@@ -241,10 +268,19 @@ export async function deleteMessage(conversationId: string, authorId: string, me
     where: { id: messageId, conversationId, authorId, deletedAt: null },
   });
   if (!m) return;
-  await prisma.directMessage.update({
-    where: { id: m.id },
-    data: { body: null, fileId: null, deletedAt: new Date() },
-  });
+  await prisma.$transaction([
+    prisma.directMessage.update({
+      where: { id: m.id },
+      data: {
+        body: null,
+        fileId: null,
+        voiceSeconds: null,
+        replyToId: null,
+        deletedAt: new Date(),
+      },
+    }),
+    prisma.messageReaction.deleteMany({ where: { messageId: m.id } }),
+  ]);
   if (m.fileId) await prisma.storedFile.delete({ where: { id: m.fileId } });
   // The other person's notification quoted the text; removing the message removes it there too.
   if (m.body) {

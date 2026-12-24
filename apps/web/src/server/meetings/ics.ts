@@ -1,5 +1,6 @@
 import { plainStart, type Series } from "./series";
-import { utcToZoned, type Recurrence } from "./time";
+import { rrule, splitRepeat } from "@/lib/repeat";
+import { utcToZoned, zonedToUtc, type Recurrence } from "./time";
 import { vtimezone } from "./vtimezone";
 
 /** Calendar invitation files (RFC 5545) for scheduled meetings (MEET-05). */
@@ -77,13 +78,14 @@ const localStamp = (d: Date, tz: string) => {
   return `${date.replace(/-/g, "")}T${time.replace(":", "")}00`;
 };
 
-const RRULE: Record<Exclude<Recurrence, "none">, string> = {
-  daily: "FREQ=DAILY",
-  weekdays: "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR",
-  weekly: "FREQ=WEEKLY",
-};
-
 type Times = Pick<IcsMeeting, "startsAt" | "durationMin" | "timeZone" | "recurrence" | "changes">;
+
+/** The end of the last day, in UTC as calendars ask for beside a start with a time zone. */
+function untilOf(m: Times): string {
+  const { until } = splitRepeat(m.recurrence);
+  const end = until && zonedToUtc(until, "23:59", m.timeZone);
+  return end ? `;UNTIL=${utcStamp(end)}` : "";
+}
 
 /**
  * One-off meetings use UTC times. Repeating meetings use the host's time zone so they keep the
@@ -97,7 +99,7 @@ function whenLines(m: Times): string[] {
   return [
     zoned("DTSTART", m.startsAt),
     zoned("DTEND", end),
-    `RRULE:${RRULE[m.recurrence]}`,
+    `RRULE:${rrule(m.recurrence)}${untilOf(m)}`,
     ...(m.changes ?? []).filter((c) => !c.startsAt).map((c) => zoned("EXDATE", c.was)),
   ];
 }

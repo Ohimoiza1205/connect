@@ -1,4 +1,6 @@
 import "server-only";
+import { REACTIONS } from "@/lib/reactions";
+import { answerText, cleanAnswers, quizOf } from "@/lib/quiz";
 import { yjsToElements, type YElement } from "@connect/whiteboard-sync";
 import * as Y from "yjs";
 import { pushService } from "../push/endpoint";
@@ -30,7 +32,8 @@ This archive holds the data Connect keeps about you, as of the date in account.j
 account.json         Your profile, sign-in sessions, policies you accepted, settings and blocks.
 notes.json           Notes you wrote in meetings, plans of meetings you host, your to-dos, and
                      the days you were in each meeting.
-meetings.json        Meetings you host or were invited to or joined, and recordings you made.
+meetings.json        Meetings you host or were invited to or joined, your booking page,
+                     recordings you made, and polls and questions in calls.
 classes.json         Your classes, posts, comments and materials you added.
 assignments.json     Assignments you set, and your own work, grades and private comments.
 messages.json        Your conversations, including the other person's messages to you.
@@ -92,6 +95,20 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     },
   });
 
+  const bookingPage = await prisma.bookingPage.findUnique({
+    where: { userId },
+    select: {
+      title: true,
+      code: true,
+      durationMin: true,
+      breakMin: true,
+      noticeHours: true,
+      daysAhead: true,
+      hours: true,
+      timeZone: true,
+      open: true,
+    },
+  });
   const [hosted, invited, attended, recordings, calls] = await Promise.all([
     prisma.meeting.findMany({
       where: { hostId: userId },
@@ -158,7 +175,12 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     }),
     prisma.classPost.findMany({
       where: { authorId: userId },
-      select: { body: true, createdAt: true, classroom: { select: { name: true } } },
+      select: {
+        body: true,
+        createdAt: true,
+        sendAt: true,
+        classroom: { select: { name: true } },
+      },
     }),
     prisma.classComment.findMany({
       where: { authorId: userId },
@@ -194,6 +216,10 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
         instructions: true,
         points: true,
         dueAt: true,
+        publishAt: true,
+        topic: true,
+        quiz: true,
+        rubric: true,
         createdAt: true,
         classroom: { select: { name: true } },
       },
@@ -209,9 +235,11 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
         returnedGrade: true,
         returnedFeedback: true,
         returnedAt: true,
+        // A quiz with its questions as they were asked: what is right stays with the teacher.
+        answers: true,
         given: { select: { at: true, grade: true, feedback: true }, orderBy: { at: "asc" } },
         assignment: {
-          select: { title: true, points: true, classroom: { select: { name: true } } },
+          select: { title: true, points: true, quiz: true, classroom: { select: { name: true } } },
         },
         items: {
           select: {
@@ -231,6 +259,12 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     }),
   ]);
 
+  const savedComments = await prisma.savedComment.findMany({
+    where: { userId },
+    orderBy: { createdAt: "asc" },
+    select: { text: true, createdAt: true },
+  });
+
   const conversations = await prisma.conversation.findMany({
     where: { members: { some: { userId } } },
     select: {
@@ -244,8 +278,11 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
           createdAt: true,
           author: { select: { id: true, name: true } },
           file: { select: { name: true } },
+          replyTo: { select: { body: true } },
+          reactions: { select: { userId: true, emoji: true } },
         },
       },
+      later: { where: { authorId: userId }, select: { body: true, sendAt: true } },
     },
   });
 
@@ -305,6 +342,28 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     }),
   ]);
 
+  // An answer to an anonymous poll is kept without the person, so it cannot be found for them.
+  const [pollsAsked, pollAnswers, questionsAsked] = await Promise.all([
+    prisma.meetingPoll.findMany({
+      where: { authorId: userId },
+      select: {
+        day: true,
+        question: true,
+        options: true,
+        correct: true,
+        meeting: { select: { title: true } },
+      },
+    }),
+    prisma.meetingPollVote.findMany({
+      where: { userId },
+      select: { choices: true, poll: { select: { day: true, question: true, options: true } } },
+    }),
+    prisma.meetingQuestion.findMany({
+      where: { authorId: userId },
+      select: { day: true, text: true, createdAt: true, meeting: { select: { title: true } } },
+    }),
+  ]);
+
   const now = new Date();
   const { calendarTokenHash, sessions, ...profile } = user;
   const visits = await prisma.meetingVisit.findMany({
@@ -338,6 +397,14 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
         joined: attended,
         recordingsYouMade: recordings,
         calls,
+        yourBookingPage: bookingPage,
+        pollsYouAsked: pollsAsked,
+        pollsYouAnswered: pollAnswers.map((v) => ({
+          day: v.poll.day,
+          question: v.poll.question,
+          answer: v.choices.map((c) => v.poll.options[c]),
+        })),
+        questionsYouAsked: questionsAsked,
       }),
     },
     {
@@ -347,7 +414,22 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     { path: "classes.json", data: json({ memberships, posts, comments, materials, removedFrom }) },
     {
       path: "assignments.json",
-      data: json({ assignmentsYouSet: assignmentsSet, yourWork: submissions }),
+      data: json({
+        assignmentsYouSet: assignmentsSet,
+        commentsYouSaved: savedComments,
+        yourWork: submissions.map(({ answers, assignment: { quiz, ...assignment }, ...s }) => {
+          const questions = quizOf(quiz)?.questions;
+          const given = questions ? cleanAnswers({ questions }, answers) : {};
+          return {
+            ...s,
+            assignment,
+            quizAnswers: questions?.map((q) => ({
+              question: q.text,
+              yourAnswer: answerText(q, given[q.id]),
+            })),
+          };
+        }),
+      }),
     },
     {
       path: "messages.json",
@@ -360,7 +442,10 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
             at: m.createdAt,
             text: m.body,
             file: m.file?.name ?? null,
+            answers: m.replyTo?.body ?? undefined,
+            yourReaction: REACTIONS[m.reactions.find((r) => r.userId === userId)?.emoji ?? -1]?.[0],
           })),
+          waitingToBeSent: c.later,
         })),
       ),
     },

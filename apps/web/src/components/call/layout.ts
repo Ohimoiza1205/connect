@@ -18,7 +18,16 @@ export type CallMessage =
   /** The meeting's notes changed: read them again. Carries no text, so nothing can be faked. */
   | { t: "notes" }
   /** A caption of the sender's own speech, made on their device (REC-04). */
-  | { t: "cap"; id: string; text: string; final: boolean };
+  | { t: "cap"; id: string; text: string; final: boolean; l?: string }
+  /** A reaction, by its place in the list (D-083). */
+  | { t: "react"; e: number }
+  /** A host shows one person large for everyone, or nobody. */
+  | { t: "spot"; id: string | null }
+  /** A host had someone picked at random. */
+  | { t: "pick"; id: string };
+
+/** As many as there are in reactions.tsx. */
+const REACTION_COUNT = 7;
 
 /** Annotation pen colours (red, yellow, green, blue, white): readable on most screens. */
 export const ANN_COLORS = ["#ea4335", "#fbbc04", "#34a853", "#4285f4", "#ffffff"] as const;
@@ -38,6 +47,15 @@ export function parseCallMessage(bytes: Uint8Array): CallMessage | null {
       const text = v.text.trim().slice(0, 2000);
       return text ? { t: "chat", id: v.id.slice(0, 40), text } : null;
     }
+    if (v.t === "react") {
+      return typeof v.e === "number" && Number.isInteger(v.e) && v.e >= 0 && v.e < REACTION_COUNT
+        ? { t: "react", e: v.e }
+        : null;
+    }
+    if (v.t === "spot" && (v.id === null || (typeof v.id === "string" && v.id.length <= 64)))
+      return { t: "spot", id: v.id };
+    if (v.t === "pick" && typeof v.id === "string" && v.id.length <= 64)
+      return { t: "pick", id: v.id };
     if (v.t === "notes") return { t: "notes" };
     if (v.t === "lower") return { t: "lower" };
     if (v.t === "hand" && typeof v.up === "boolean") return { t: "hand", up: v.up };
@@ -55,7 +73,8 @@ export function parseCallMessage(bytes: Uint8Array): CallMessage | null {
       typeof v.final === "boolean"
     ) {
       const text = v.text.trim().slice(0, 500);
-      return text ? { t: "cap", id: v.id, text, final: v.final } : null;
+      const l = typeof v.l === "string" && /^[A-Za-z-]{2,12}$/.test(v.l) ? { l: v.l } : {};
+      return text ? { t: "cap", id: v.id, text, final: v.final, ...l } : null;
     }
     return null;
   } catch {
@@ -90,7 +109,9 @@ export type ServerMessage =
   /** For hosts: a hand went up or down in a breakout room they are not in. */
   | { t: "hand"; id: string; name: string; room: number; up: boolean }
   /** Someone started or stopped recording (REC-03). */
-  | { t: "rec"; on: boolean; by: string };
+  | { t: "rec"; on: boolean; by: string }
+  /** A poll, a question or the countdown changed: ask how things stand (D-083). */
+  | { t: "act"; what: "poll" | "question" | "timer" };
 
 export function parseServerMessage(bytes: Uint8Array): ServerMessage | null {
   if (bytes.byteLength > 4_000) return null;
@@ -104,6 +125,8 @@ export function parseServerMessage(bytes: Uint8Array): ServerMessage | null {
         return null;
       return { t: "perm", chat, unmute, camera, share: share === "host" ? "host" : "everyone" };
     }
+    if (v.t === "act" && (v.what === "poll" || v.what === "question" || v.what === "timer"))
+      return { t: "act", what: v.what };
     if (v.t === "move") return { t: "move", closed: v.closed === true };
     if (v.t === "notice" && typeof v.text === "string" && typeof v.from === "string") {
       return { t: "notice", from: v.from.slice(0, 100), text: v.text.slice(0, 300) };

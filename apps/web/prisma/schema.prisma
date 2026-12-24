@@ -45,6 +45,8 @@ model User {
   policyAcceptances PolicyAcceptance[]
   guardianRequests  GuardianRequest[]
   hostedMeetings    Meeting[]             @relation("hostedMeetings")
+  bookedMeetings    Meeting[]             @relation("bookedMeetings")
+  bookingPage       BookingPage?
   tipDismissals     TipDismissal[]
   boards            Board[]
   boardMemberships  BoardMember[]
@@ -57,6 +59,9 @@ model User {
   files             StoredFile[]
   assignments       Assignment[]
   submissions       Submission[]          @relation("studentSubmissions")
+  savedComments     SavedComment[]
+  laterMessages     LaterMessage[]
+  messageReactions  MessageReaction[]
   gradesGiven       ReturnedGrade[]       @relation("gradesGiven")
   submissionNotes   SubmissionComment[]
   notifications     Notification[]
@@ -73,6 +78,9 @@ model User {
   meetingVisits     MeetingVisit[]
   meetingTodos      MeetingTodo[]         @relation("todoOwner")
   todosGiven        MeetingTodo[]         @relation("todoGiver")
+  meetingPolls      MeetingPoll[]
+  pollVotes         MeetingPollVote[]
+  meetingQuestions  MeetingQuestion[]
   feedback          Feedback[]
   photo             ProfilePhoto?
 
@@ -387,9 +395,17 @@ model Meeting {
   /// When someone was last known to be in the call. A longer gap with nobody there starts a new
   /// session (D-056): lock, removals and admissions of the last one no longer count.
   seenLiveAt     DateTime?
+  /// The countdown everyone in the call sees, and how long it was set for.
+  timerEndsAt    DateTime?
+  timerSeconds   Int?
+  /// Who booked it on the host's booking page (D-083).
+  bookedById     String?
+  bookedBy       User?     @relation("bookedMeetings", fields: [bookedById], references: [id], onDelete: SetNull)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
+  polls      MeetingPoll[]
+  questions  MeetingQuestion[]
   invites    MeetingInvite[]
   attendees  MeetingAttendee[]
   recordings MeetingRecording[]
@@ -402,7 +418,30 @@ model Meeting {
 
   @@index([status, recurrence, startsAt])
   @@index([hostId, startsAt])
+  @@index([bookedById])
   @@map("meeting")
+}
+
+/// When an adult is free, for others to pick a time (D-083). One for each person.
+model BookingPage {
+  id          String   @id
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The end of its link. It can be renewed, like a meeting code.
+  code        String   @unique
+  title       String
+  durationMin Int      @default(30)
+  breakMin    Int      @default(0)
+  noticeHours Int      @default(4)
+  daysAhead   Int      @default(30)
+  /// Open days with their hours, see Hours in src/lib/booking.ts.
+  hours       Json
+  timeZone    String
+  open        Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("booking_page")
 }
 
 /// A person invited to a scheduled meeting, by email. userId is filled when they have an account.
@@ -523,6 +562,81 @@ model MeetingTodo {
   @@index([ownerId, doneAt])
   @@index([giverId])
   @@map("meeting_todo")
+}
+
+/// A poll or a quiz question that a host asks everyone in a call (D-083).
+model MeetingPoll {
+  id        String    @id
+  meetingId String
+  meeting   Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  /// The day it was asked, as for notes. A draft has the day it was written.
+  day       String
+  authorId  String?
+  author    User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  question  String
+  options   String[]
+  multiple  Boolean   @default(false)
+  /// Nobody, the host included, can see who answered what. Fixed once it was asked.
+  anonymous Boolean   @default(true)
+  /// The right answers, as places in `options`. Empty for a poll.
+  correct   Int[]     @default([])
+  /// "draft", "open" or "closed".
+  state     String    @default("draft")
+  createdAt DateTime  @default(now())
+  openedAt  DateTime?
+
+  votes MeetingPollVote[]
+
+  @@index([meetingId, day])
+  @@index([authorId])
+  @@map("meeting_poll")
+}
+
+/// One person's answer. voterKey is a keyed hash, so that one person answers once. The name and the
+/// account are kept only when the poll was not anonymous.
+model MeetingPollVote {
+  pollId   String
+  poll     MeetingPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  voterKey String
+  userId   String?
+  user     User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name     String?
+  choices  Int[]
+
+  @@id([pollId, voterKey])
+  @@index([userId])
+  @@map("meeting_poll_vote")
+}
+
+/// A question somebody asked in a call, for the others to vote up (D-083).
+model MeetingQuestion {
+  id         String    @id
+  meetingId  String
+  meeting    Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  day        String
+  authorId   String?
+  author     User?     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  /// As voterKey: also a guest can take back their own question.
+  askerKey   String
+  name       String
+  text       String
+  answeredAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  votes MeetingQuestionVote[]
+
+  @@index([meetingId, day])
+  @@index([authorId])
+  @@map("meeting_question")
+}
+
+model MeetingQuestionVote {
+  questionId String
+  question   MeetingQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  voterKey   String
+
+  @@id([questionId, voterKey])
+  @@map("meeting_question_vote")
 }
 
 /// Feature tips a person has closed (D-026). Turning tips off is User.tipsOff.
@@ -734,10 +848,13 @@ model ClassPost {
   author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   body      String
   createdAt DateTime  @default(now())
+  /// Not posted yet: only its writer sees it until then (D-083).
+  sendAt    DateTime?
 
   comments ClassComment[]
 
   @@index([classId, createdAt])
+  @@index([sendAt])
   @@index([authorId])
   @@map("class_post")
 }
@@ -830,6 +947,13 @@ model Assignment {
   allowLate    Boolean   @default(true)
   /// When it was given to the class. Null while only the teachers see it.
   publishedAt  DateTime? @default(now())
+  /// When it gives itself to the class, for work that waits (D-083).
+  publishAt    DateTime?
+  topic        String?
+  /// The questions of a quiz that marks itself, with the right answers (lib/quiz.ts).
+  quiz         Json?
+  /// What the grade is made of (lib/rubric.ts).
+  rubric       Json?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -837,6 +961,7 @@ model Assignment {
   submissions Submission[]
 
   @@index([dueAt])
+  @@index([publishAt])
   @@index([authorId])
   @@index([classId, createdAt])
   @@map("assignment")
@@ -880,6 +1005,11 @@ model Submission {
   returnedGrade    Float?
   returnedFeedback String?
   returnedAt       DateTime?
+  /// Answers to a quiz. What each question or rubric row earned, as the teacher has it now, and
+  /// as it was given back.
+  answers          Json?
+  parts            Json?
+  returnedParts    Json?
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 
@@ -1014,6 +1144,7 @@ model Conversation {
   lastCallAt    DateTime?
   members       ConversationMember[]
   messages      DirectMessage[]
+  later         LaterMessage[]
 
   @@map("conversation")
 }
@@ -1031,22 +1162,63 @@ model ConversationMember {
 }
 
 model DirectMessage {
+  id             String            @id
+  conversationId String
+  conversation   Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body           String?
+  /// An attached file (COM-04), deleted with the message.
+  fileId         String?           @unique
+  file           StoredFile?       @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  createdAt      DateTime          @default(now())
+  /// The author deleted it; the text and file are removed and a note is shown.
+  deletedAt      DateTime?
+  /// The message this one answers (D-083). Looked up when shown, so a deleted one is gone here too.
+  replyToId      String?
+  replyTo        DirectMessage?    @relation("answers", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies        DirectMessage[]   @relation("answers")
+  /// The length of a voice message. Its sound is the file.
+  voiceSeconds   Int?
+  reactions      MessageReaction[]
+
+  @@index([conversationId, createdAt])
+  @@index([authorId])
+  @@index([replyToId])
+  @@map("direct_message")
+}
+
+/// One emoji per person on a message (D-083).
+model MessageReaction {
+  messageId String
+  message   DirectMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Its place in the list in src/lib/reactions.ts, which only grows at the end.
+  emoji     Int
+
+  @@id([messageId, userId])
+  @@index([userId])
+  @@map("message_reaction")
+}
+
+/// A message that waits for its time (D-083). Kept apart, so nothing that reads messages can show it early.
+model LaterMessage {
   id             String       @id
   conversationId String
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   authorId       String
   author         User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  body           String?
-  /// An attached file (COM-04), deleted with the message.
-  fileId         String?      @unique
-  file           StoredFile?  @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  body           String
+  sendAt         DateTime
+  /// When its time came the two could not write to each other any more. Only the author sees this.
+  refused        Boolean      @default(false)
   createdAt      DateTime     @default(now())
-  /// The author deleted it; the text and file are removed and a note is shown.
-  deletedAt      DateTime?
 
-  @@index([conversationId, createdAt])
+  @@index([refused, sendAt])
+  @@index([conversationId, authorId])
   @@index([authorId])
-  @@map("direct_message")
+  @@map("later_message")
 }
 
 /// A person blocked by another (COM-05): no messages or calls between them.
@@ -1282,6 +1454,18 @@ model Brake {
   changedAt DateTime @default(now())
 
   @@map("brake")
+}
+
+/// Feedback a teacher writes often, kept to be used again.
+model SavedComment {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("saved_comment")
 }
 
 /// What someone wrote with "Send feedback" (D-090), for staff to read and answer.

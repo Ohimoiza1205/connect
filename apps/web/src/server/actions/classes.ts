@@ -1,4 +1,6 @@
 "use server";
+import { readLater } from "@/server/later";
+import { tellOfPost } from "@/server/classes/later";
 import { onceId } from "../once";
 import { notify } from "@/server/notify/service";
 import { classPeople } from "@/server/notify/people";
@@ -299,23 +301,24 @@ export async function postAction(
   _prev: FormResult,
   fd: FormData,
 ): Promise<FormResult> {
-  const { user, classroom } = await authorise(classId, "post_announcement");
+  const { user, classroom, role } = await authorise(classId, "post_announcement");
   const body = clip(text(fd, "body"), 5000);
   if (!body) return { error: "Write something to post." };
+  const later = readLater(fd, user.timeZone);
+  if ("error" in later) return later;
+  if (later.at && role === "student") return { error: "Only teachers can post later." };
   if (!(await consume(`class-post:${user.id}`, 30, 3600))) return { error: SLOW_DOWN };
   const id = onceId("post", user.id, fd.get("once"), `${classId} ${body}`);
   // Sent again because the first answer got lost: everyone has heard of it.
-  if (!(await createPost(id, classId, user.id, body))) {
+  if (!(await createPost(id, classId, user.id, body, later.at))) {
     refresh(classId);
-    return { ok: "Posted.", at: Date.now() };
+    return { ok: later.at ? "Kept for later." : "Posted.", at: Date.now() };
   }
-  await notify(await classPeople(classId, "everyone"), {
-    type: "class_post",
-    title: `${user.name} posted in ${classroom.name}`,
-    body,
-    href: `/classes/${classId}`,
-    actorId: user.id,
-  });
+  if (later.at) {
+    refresh(classId);
+    return { ok: "Kept for later.", at: Date.now() };
+  }
+  await tellOfPost({ classId, body, classroom }, user);
   refresh(classId);
   return { ok: "Posted.", at: Date.now() };
 }
@@ -326,7 +329,7 @@ export async function deletePostAction(classId: string, postId: string) {
   const post = view ? await postInClass(postId, classId) : null;
   if (!view || !post || view.classroom.archivedAt) notFound();
   // Authors delete their own posts; teachers can delete any post in their class.
-  if (post.authorId !== user.id && view.role === "student") notFound();
+  if (post.authorId !== user.id && (view.role === "student" || post.sendAt)) notFound();
   await deletePost(postId);
   refresh(classId);
 }
@@ -338,7 +341,8 @@ export async function commentAction(
   fd: FormData,
 ): Promise<FormResult> {
   const { user } = await authorise(classId, "comment");
-  if (!(await postInClass(postId, classId))) notFound();
+  const post = await postInClass(postId, classId);
+  if (!post || post.sendAt) notFound();
   const body = clip(text(fd, "body"), 2000);
   if (!body) return { error: "Write a comment first." };
   if (!(await consume(`class-comment:${user.id}`, 60, 600))) {

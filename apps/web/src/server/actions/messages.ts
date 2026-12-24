@@ -5,6 +5,10 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { FormResult } from "@/components/classes/action-form";
 import { audit } from "@/server/audit";
+import { REACTIONS } from "@/lib/reactions";
+import { readLater } from "@/server/later";
+import { dropLater, keepForLater, sendWaiting } from "@/server/messages/later";
+import { react } from "@/server/messages/reactions";
 import { clip } from "@/server/classes/service";
 import { consume } from "@/server/rate";
 import { REPORT_REASONS } from "@/server/messages/rules";
@@ -76,16 +80,55 @@ export async function sendMessageAction(
   const { user, other } = await authorise(conversationId);
   const body = clip(text(fd, "body"), MAX_MESSAGE);
   if (!body) return { error: "Write a message first." };
+  const later = readLater(fd, user.timeZone);
+  if ("error" in later) return later;
   if (!(await consume(`dm-send:${user.id}`, 120, 600))) {
     return { error: "You are sending messages very fast. Please wait a few minutes." };
   }
-  const r = await sendMessage(conversationId, user, other.id, {
-    body,
-    id: onceId("message", user.id, fd.get("once"), `${conversationId} ${body}`),
-  });
+  const id = onceId("message", user.id, fd.get("once"), `${conversationId} ${body}`);
+  const r = later.at
+    ? await keepForLater(conversationId, user.id, other.id, { id, body, sendAt: later.at })
+    : await sendMessage(conversationId, user, other.id, {
+        body,
+        id,
+        replyToId: text(fd, "replyTo") || null,
+      });
   if (!r.ok) return { error: r.reason };
   revalidatePath("/messages", "layout");
   return { ok: "Sent.", at: Date.now() };
+}
+
+/** Puts an emoji on a message, or takes it off with null. */
+export async function reactAction(
+  conversationId: string,
+  messageId: string,
+  emoji: number | null,
+): Promise<FormResult> {
+  const { user, other } = await authorise(conversationId);
+  if (emoji !== null && !(Number.isInteger(emoji) && REACTIONS[emoji])) notFound();
+  if (!(await consume(`dm-react:${user.id}`, 240, 600))) {
+    return { error: "That is a lot of reactions. Please wait a few minutes." };
+  }
+  const r = await react(conversationId, user.id, other.id, messageId, emoji);
+  if (!r.ok) return { error: r.reason };
+  revalidatePath(`/messages/${conversationId}`);
+  return {};
+}
+
+/** A message that waits: send it now, or throw it away. */
+export async function laterMessageAction(
+  conversationId: string,
+  id: string,
+  what: "send" | "drop",
+): Promise<FormResult> {
+  const { user, other } = await authorise(conversationId);
+  if (what === "drop") await dropLater(conversationId, user.id, id);
+  else {
+    const r = await sendWaiting(conversationId, user, other.id, id);
+    if (!r.ok) return { error: r.reason };
+  }
+  revalidatePath("/messages", "layout");
+  return {};
 }
 
 /** Called once the conversation is really on screen, not when it is merely loaded. */

@@ -198,7 +198,7 @@ async function messagesFrom(authorId: string, readerId: string): Promise<string 
     where: { authorId, conversation: { pairKey: pairKey(authorId, readerId) } },
     orderBy: { createdAt: "desc" },
     take: REPORTED_MESSAGES,
-    select: { body: true, createdAt: true, deletedAt: true },
+    select: { body: true, createdAt: true, deletedAt: true, voiceSeconds: true },
   });
   const when = (d: Date) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
   // Newest first while counting, so that a long history never pushes out what was said last.
@@ -207,7 +207,9 @@ async function messagesFrom(authorId: string, readerId: string): Promise<string 
   for (const m of recent) {
     const text = m.deletedAt
       ? `(deleted by the sender, ${when(m.deletedAt)})`
-      : (m.body ?? "(a file)");
+      : m.voiceSeconds
+        ? "(a voice message)"
+        : (m.body ?? "(a file)");
     const line = `[${when(m.createdAt)}] ${text}`;
     if (size + line.length > MAX_EXCERPT) break;
     size += line.length + 1;

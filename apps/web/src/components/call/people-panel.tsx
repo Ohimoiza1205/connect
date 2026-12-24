@@ -28,6 +28,11 @@ export function PeoplePanel(props: {
   perms: Permissions;
   /** The whiteboard is open and only the hosts draw, so a pen can be given to one person. */
   choosePens: boolean;
+  /** Who is shown large, for everyone or only here (D-083). */
+  large: { spot: string | null; pin: string | null };
+  onSpot: (id: string | null) => void;
+  onPin: (id: string | null) => void;
+  onPick: () => void;
   code: string;
   /** A call between two people: its link is nobody else's to use. */
   direct: boolean;
@@ -146,6 +151,30 @@ export function PeoplePanel(props: {
               </div>
               {!p.isLocal && open === p.identity ? (
                 <div className="ml-12 flex flex-wrap gap-x-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(null);
+                      props.onPin(props.large.pin === p.identity ? null : p.identity);
+                    }}
+                    className="min-h-11 text-[#8ab4f8]"
+                  >
+                    {props.large.pin === p.identity ? "Stop showing large" : "Show large for me"}
+                  </button>
+                  {props.isMod && !props.direct ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(null);
+                        props.onSpot(props.large.spot === p.identity ? null : p.identity);
+                      }}
+                      className="min-h-11 text-[#8ab4f8]"
+                    >
+                      {props.large.spot === p.identity
+                        ? "Stop showing large for everyone"
+                        : "Show large for everyone"}
+                    </button>
+                  ) : null}
                   {canManage ? (
                     <>
                       {mic && !mic.isMuted ? (
@@ -233,6 +262,15 @@ export function PeoplePanel(props: {
           present={props.everyone.length + props.waiting.length}
           guests={props.everyone.some((p) => roleOf(p) === "guest")}
         />
+      ) : null}
+      {props.isMod && !props.direct ? (
+        <button
+          type="button"
+          onClick={props.onPick}
+          className="mt-4 h-11 w-full rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
+        >
+          Pick someone at random
+        </button>
       ) : null}
       {props.isMod ? (
         <details className="group mt-5 border-t border-[#3c4043] pt-2">

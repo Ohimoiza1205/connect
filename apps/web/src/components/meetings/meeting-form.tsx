@@ -11,6 +11,7 @@ import { KeepForm } from "@/lib/keep-form";
 import { AlreadyBusy, InWords, timeIn, type Time } from "./busy";
 import { DURATIONS, durationLabel } from "./durations";
 import { InvitePeople, type Pickable } from "./invite-people";
+import { RepeatField } from "./repeat-field";
 import { saveMeeting, type MeetingFormState } from "@/server/actions/meetings";
 
 export interface MeetingFormValues {
@@ -174,14 +175,7 @@ export function MeetingForm({
       <AlreadyBusy at={at} except={values.id} />
 
       <div className="grid items-start gap-4 sm:grid-cols-2">
-        <Field label="Repeat" htmlFor="recurrence">
-          <Select id="recurrence" name="recurrence" defaultValue={values.recurrence}>
-            <option value="none">Does not repeat</option>
-            <option value="daily">Every day</option>
-            <option value="weekdays">Every weekday (Monday to Friday)</option>
-            <option value="weekly">Every week</option>
-          </Select>
-        </Field>
+        <RepeatField value={values.recurrence} date={at.date} invalid={invalid("until")} />
         {/* Almost always right already, so it is said and not asked. */}
         <details className="group sm:pt-8" open={invalid("timeZone") || undefined}>
           <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-text-2 group-open:hidden [&::-webkit-details-marker]:hidden">

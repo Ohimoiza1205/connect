@@ -2,7 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/app/avatar";
-import { AssignForm, PrivateCommentForm, RemindForm } from "@/components/classes/assignment-forms";
+import { QuizForm } from "@/components/classes/quiz-form";
+import { QuizResult, RubricTable } from "@/components/classes/quiz-result";
+import { asked, cleanAnswers, isRight, quizOf } from "@/lib/quiz";
+import { rubricOf } from "@/lib/rubric";
+import {
+  AssignForm,
+  CopyAssignmentForm,
+  PrivateCommentForm,
+  RemindForm,
+} from "@/components/classes/assignment-forms";
 import { AddWork, AnswerForm } from "@/components/classes/student-work";
 import { AddMaterial } from "@/components/classes/material-forms";
 import { ReadWork } from "@/components/classes/marked-work";
@@ -16,6 +25,8 @@ import {
   addAttachmentLinkAction,
   addWorkLinkAction,
   assignAction,
+  assignLaterAction,
+  copyAssignmentAction,
   newAttachmentBoardAction,
   copyWorkBoardAction,
   newWorkBoardAction,
@@ -40,6 +51,9 @@ import {
   assignmentInClass,
   attachments,
   editable,
+  mayRetake,
+  partsOf,
+  quizAnswers,
   nextToGrade,
   submissionFor,
   submissionsForTeacher,
@@ -72,6 +86,7 @@ export default async function AssignmentPage({
   const timeZone = user.timeZone ?? "UTC";
   const now = new Date();
   const files = await attachments(a.id);
+  const rubric = rubricOf(a.rubric);
 
   const intro = (extra?: (item: WorkItem) => React.ReactNode) => (
     <section aria-labelledby="a-h" className="space-y-4">
@@ -108,12 +123,22 @@ export default async function AssignmentPage({
             : undefined
         }
       />
+      {rubric && (teacher || extra) ? (
+        <details open={!teacher}>
+          <summary className="min-h-11 cursor-pointer py-2.5 font-medium">What counts</summary>
+          <RubricTable rubric={rubric} />
+        </details>
+      ) : null}
     </section>
   );
   return teacher ? (
     <div className="space-y-8">
       {a.publishedAt || archived ? null : (
-        <AssignForm action={assignAction.bind(null, c.id, a.id)} />
+        <AssignForm
+          action={assignAction.bind(null, c.id, a.id)}
+          schedule={assignLaterAction.bind(null, c.id, a.id)}
+          at={a.publishAt ? whenText(a.publishAt, timeZone) : null}
+        />
       )}
       {intro()}
       <TeacherView classId={c.id} assignment={a} archived={archived} userId={user.id} />
@@ -145,7 +170,8 @@ async function TeacherView({
   userId: string;
 }) {
   const now = new Date();
-  const [rows, boards] = await Promise.all([
+  const quiz = quizOf(a.quiz);
+  const [rows, boards, given, classes] = await Promise.all([
     submissionsForTeacher(classId, a.id),
     archived
       ? []
@@ -153,6 +179,19 @@ async function TeacherView({
           where: { ownerId: userId, meetingId: null },
           orderBy: { updatedAt: "desc" },
           select: { id: true, title: true },
+          take: 100,
+        }),
+    quiz && a.publishedAt ? quizAnswers(a) : [],
+    archived
+      ? []
+      : db().classroom.findMany({
+          where: {
+            archivedAt: null,
+            id: { not: classId },
+            members: { some: { userId, role: { not: "student" }, state: "active" } },
+          },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true },
           take: 100,
         }),
   ]);
@@ -256,6 +295,49 @@ async function TeacherView({
           })}
         </section>
       )}
+      {quiz && given.length > 0 ? (
+        <section aria-labelledby="how-h">
+          <h2 id="how-h" className="text-lg font-semibold tracking-tight">
+            How each question went
+          </h2>
+          <ol className="mt-2 max-w-2xl space-y-3">
+            {quiz.questions.map((q, i) => {
+              const right = given.filter((g) => isRight(q, g[q.id]) === true).length;
+              const share = Math.round((right / given.length) * 100);
+              return (
+                <li key={q.id}>
+                  <p className="flex gap-4">
+                    <span className="min-w-0 flex-1 truncate">
+                      {i + 1}. {q.text}
+                    </span>
+                    <span className="text-text-2 tabular-nums">
+                      {q.kind === "long"
+                        ? `${given.filter((g) => g[q.id]).length} of ${given.length} wrote something`
+                        : `${right} of ${given.length} right`}
+                    </span>
+                  </p>
+                  {q.kind === "long" ? null : (
+                    <div aria-hidden="true" className="mt-1 h-2 rounded-full bg-border-subtle">
+                      <div className="h-2 rounded-full bg-accent" style={{ width: `${share}%` }} />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ) : null}
+      {classes.length > 0 ? (
+        <section aria-labelledby="copy-h" className="space-y-2">
+          <h2 id="copy-h" className="text-lg font-semibold tracking-tight">
+            Use it in another class
+          </h2>
+          <CopyAssignmentForm
+            action={copyAssignmentAction.bind(null, classId, a.id)}
+            classes={classes}
+          />
+        </section>
+      ) : null}
     </>
   );
 }
@@ -289,7 +371,19 @@ async function StudentView({
   const status = statusTone(workStatus(a, facts, now), a.points !== null);
   const canEdit = !archived && editable(s);
   const canTurnIn = !archived && mayTurnIn(a, now);
-  const canUnsubmit = !archived && mayUnsubmit(a, facts, now);
+  const canUnsubmit = !archived && mayUnsubmit(a, facts, now) && s !== null && mayRetake(a, s);
+  const quiz = quizOf(a.quiz);
+  const rubric = rubricOf(a.rubric);
+  const answers = quiz ? cleanAnswers(quiz, s?.answers) : {};
+  // What was right is shown once it was given back, or at once when the teacher chose that.
+  const earned =
+    !s || !quiz || canEdit
+      ? null
+      : s.state === "returned"
+        ? partsOf(s.returnedParts)
+        : quiz.show === "now"
+          ? partsOf(s.parts)
+          : null;
   const items = s?.items ?? [];
   const marked = await returnedMarks(a.id, userId);
   const comments = [...marked.values()].reduce((n, m) => n + notesOf(m.marks).length, 0);
@@ -348,6 +442,12 @@ async function StudentView({
             ) : null}
           </div>
         ) : null}
+        {rubric && s?.returnedParts ? (
+          <RubricTable rubric={rubric} parts={partsOf(s.returnedParts)} />
+        ) : null}
+        {quiz && !canEdit && s && s.turnedInAt ? (
+          <QuizResult quiz={quiz} answers={answers} parts={earned} />
+        ) : null}
         {!canEdit && s?.text ? <p className="whitespace-pre-wrap">{s.text}</p> : null}
         {items.map((i) => {
           const m = marked.get(i.id);
@@ -363,7 +463,23 @@ async function StudentView({
             canEdit ? (itemId) => removeWorkItemAction.bind(null, classId, a.id, itemId) : undefined
           }
         />
-        {canEdit ? (
+        {canEdit && quiz ? (
+          <QuizForm
+            action={turnInAction.bind(null, classId, a.id)}
+            saveUrl={`/api/classes/${classId}/assignments/${a.id}/quiz`}
+            owner={userId}
+            questions={asked(quiz, userId)}
+            answers={answers}
+            mayTurnIn={canTurnIn}
+            showsNow={quiz.show === "now"}
+          />
+        ) : null}
+        {canEdit && quiz && !canTurnIn ? (
+          <p className="text-sm text-danger">
+            The due time has passed and this assignment does not take late work.
+          </p>
+        ) : null}
+        {canEdit && !quiz ? (
           <>
             <AnswerForm
               action={turnInAction.bind(null, classId, a.id)}

@@ -1,3 +1,7 @@
+import { MarkQuiz, MarkRubric } from "@/components/classes/mark-parts";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
+import { cleanAnswers, quizOf } from "@/lib/quiz";
+import { rubricOf } from "@/lib/rubric";
 import { ReadWork, WriteOnWork } from "@/components/classes/marked-work";
 import { firstName } from "@/lib/names";
 import { pieceOf } from "@/lib/piece";
@@ -11,6 +15,7 @@ import { PrivateComments, WorkItems } from "@/components/classes/work-items";
 import {
   gradeAction,
   privateCommentAction,
+  reopenQuizAction,
   withdrawWordsAction,
 } from "@/server/actions/assignments";
 import { gradeText, statusTone, whenText } from "@/server/assignments/format";
@@ -20,6 +25,8 @@ import {
   earlierGrades,
   mayTeacherSee,
   nextToGrade,
+  partsOf,
+  savedComments,
   submissionsForTeacher,
   workForTeacher,
 } from "@/server/assignments/service";
@@ -67,7 +74,14 @@ export default async function StudentWorkPage({
   });
   const first = firstName(student.name);
   const pieces = (s?.items ?? []).flatMap((i) => pieceOf(i) ?? []);
-  const [given, grades] = await Promise.all([returnedMarks(aid, sid), earlierGrades(aid, sid)]);
+  const quiz = quizOf(a.quiz);
+  const rubric = rubricOf(a.rubric);
+  const partsUrl = `/api/classes/${id}/assignments/${aid}/students/${sid}/parts`;
+  const [given, grades, saved] = await Promise.all([
+    returnedMarks(aid, sid),
+    earlierGrades(aid, sid),
+    savedComments(user.id),
+  ]);
   return (
     <div className="space-y-6">
       <Link
@@ -126,7 +140,34 @@ export default async function StudentWorkPage({
                 label="Handed-in work"
                 boardNote="view only"
               />
-              {!s.text && s.items.length === 0 ? (
+              {quiz ? (
+                <>
+                  <MarkQuiz
+                    key={`${sid} ${s.turnedInAt?.getTime()}`}
+                    quiz={quiz}
+                    answers={cleanAnswers(quiz, s.answers)}
+                    parts={partsOf(s.parts)}
+                    saveUrl={partsUrl}
+                    readOnly={archived}
+                  />
+                  {archived ? null : (
+                    <ConfirmDelete
+                      action={reopenQuizAction.bind(null, id, aid, sid)}
+                      label={`Let ${first} answer again`}
+                      question={`Let ${first} answer again?`}
+                      detail="The answers stay and can be changed until the quiz is turned in again."
+                      danger={false}
+                      verb="Yes, once more"
+                      doing="One moment"
+                      failure="That did not work."
+                      className="min-h-11 font-medium text-accent hover:underline"
+                    >
+                      Let {first} answer again
+                    </ConfirmDelete>
+                  )}
+                </>
+              ) : null}
+              {!quiz && !s.text && s.items.length === 0 ? (
                 <p className="text-text-2">Marked as done, with nothing attached.</p>
               ) : null}
             </>
@@ -164,18 +205,29 @@ export default async function StudentWorkPage({
                 : "No grade."}
             </p>
           ) : (
-            <GradePanel
-              key={sid}
-              more={s?.state === "turned_in" && nextToGrade(rows, sid) !== null}
-              action={gradeAction.bind(null, id, aid, sid)}
-              saveUrl={`/api/classes/${id}/assignments/${aid}/students/${sid}/grade`}
-              owner={user.id}
-              points={a.points}
-              grade={s?.grade !== null && s?.grade !== undefined ? String(s.grade) : ""}
-              feedback={s?.feedback ?? ""}
-              studentName={first}
-              sawWork={Boolean(s && mayTeacherSee(s))}
-            />
+            <>
+              {rubric ? (
+                <MarkRubric
+                  key={`r ${sid}`}
+                  rubric={rubric}
+                  parts={partsOf(s?.parts)}
+                  saveUrl={partsUrl}
+                />
+              ) : null}
+              <GradePanel
+                key={sid}
+                saved={saved}
+                more={s?.state === "turned_in" && nextToGrade(rows, sid) !== null}
+                action={gradeAction.bind(null, id, aid, sid)}
+                saveUrl={`/api/classes/${id}/assignments/${aid}/students/${sid}/grade`}
+                owner={user.id}
+                points={a.points}
+                grade={s?.grade !== null && s?.grade !== undefined ? String(s.grade) : ""}
+                feedback={s?.feedback ?? ""}
+                studentName={first}
+                sawWork={Boolean(s && mayTeacherSee(s))}
+              />
+            </>
           )}
           {grades.before.length > 0 ? (
             <details className="border-t border-border-subtle pt-4 text-sm">
