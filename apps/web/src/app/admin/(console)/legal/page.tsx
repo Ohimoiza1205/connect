@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageTitle, Section, Table, When } from "@/components/admin/ui";
-import { Badge } from "@/components/site/page";
+import { Empty, PageTitle, Section, Status, Table, When } from "@/components/admin/ui";
 import { legalDocs } from "@/content/legal";
 import { DELETION_GRACE_DAYS } from "@/server/account";
 import { legalSummary } from "@/server/admin/queries";
@@ -20,18 +19,18 @@ export default async function LegalPage() {
   return (
     <>
       <PageTitle title="Legal">
-        Policy versions and how many people accepted each, deletion requests, and parent approvals
-        in progress. Changing a policy is done in the code for now, with a lawyer&apos;s review.
+        Policies, deletion requests and parent approvals. A policy is changed in the code, with a
+        lawyer.
       </PageTitle>
       <Table head={["Policy", "Version", "Status", "Accepted by"]}>
         {legalDocs.map((d) => (
           <tr key={d.slug}>
-            <td>{d.title}</td>
+            <td className="font-medium">{d.title}</td>
             <td>{d.version}</td>
             <td>
-              <Badge tone={d.reviewed ? "success" : "warning"}>
+              <Status tone={d.reviewed ? "ok" : "warn"}>
                 {d.reviewed ? "Reviewed" : "Draft, pending legal review"}
-              </Badge>
+              </Status>
             </td>
             <td className="tabular-nums">
               {["terms", "privacy"].includes(d.slug)
@@ -43,14 +42,14 @@ export default async function LegalPage() {
       </Table>
       <Section title={`Deletion requests (${s.deletions.length})`}>
         {s.deletions.length === 0 ? (
-          <p className="text-sm text-text-2">None.</p>
+          <Empty>None.</Empty>
         ) : (
           <Table head={["Person", "Requested", "Deleted after"]}>
             {s.deletions.map((d) => (
               <tr key={d.id}>
                 <td>
                   {seeUsers ? (
-                    <Link href={`/admin/users/${d.id}`} className="text-accent underline">
+                    <Link href={`/admin/users/${d.id}`} className="font-medium hover:underline">
                       {d.name || d.id}
                     </Link>
                   ) : (
@@ -73,14 +72,14 @@ export default async function LegalPage() {
             ))}
           </Table>
         )}
-        <p className="mt-3 text-sm text-muted">
+        <p className="mt-3 max-w-3xl text-sm text-text-2">
           The jobs worker erases each account when its grace period ends (classes pass to a
           co-teacher first). {s.erased} {s.erased === 1 ? "account was" : "accounts were"} erased in
           the last 90 days.
         </p>
       </Section>
       <Section title="Data downloads">
-        <p className="text-sm text-text-2">
+        <p className="max-w-3xl text-sm text-text-2">
           People download their own data from Settings, so these requests are answered at once.{" "}
           {s.exports} {s.exports === 1 ? "download" : "downloads"} in the last 90 days. Requests
           that arrive by email must be answered within 30 days: record them in the audit log reason
@@ -88,7 +87,7 @@ export default async function LegalPage() {
         </p>
       </Section>
       <Section title="Parent approvals">
-        <p className="text-sm text-text-2">
+        <p className="max-w-3xl text-sm text-text-2">
           {s.guardians} waiting for a parent or guardian to answer.
         </p>
       </Section>

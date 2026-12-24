@@ -3,8 +3,9 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
+import { AdminIcon, type AdminIconName } from "./icons";
 
-export type NavItem = { href: string; label: string; count?: number };
+export type NavItem = { href: string; label: string; icon: AdminIconName; count?: number };
 export type NavGroup = { items: NavItem[] };
 
 /** The item for a page: the longest menu path that the address starts with. */
@@ -20,7 +21,7 @@ function current(pathname: string, groups: NavGroup[]): string | null {
 function Count({ n, what }: { n?: number; what: string }) {
   if (!n) return null;
   return (
-    <span className="rounded-full bg-danger-subtle px-1.5 text-xs font-medium text-danger tabular-nums">
+    <span className="inline-block min-w-5 rounded-full bg-danger px-1.5 text-center text-xs leading-5 whitespace-nowrap font-semibold text-white tabular-nums dark:text-black">
       {n}
       <span className="sr-only"> {what} waiting</span>
     </span>
@@ -45,13 +46,14 @@ function Items({
             onClick={onPick}
             aria-current={i.href === active ? "page" : undefined}
             className={cn(
-              "flex min-h-9 items-center justify-between gap-2 rounded-md px-3 text-sm max-md:min-h-11 max-md:text-base",
+              "flex min-h-10 items-center gap-3 rounded-md px-3 text-[0.9375rem] font-medium max-lg:min-h-11 max-lg:text-base",
               i.href === active
-                ? "bg-surface font-medium text-text"
-                : "text-text-2 hover:bg-surface hover:text-text",
+                ? "bg-accent-subtle text-accent-hover"
+                : "text-text-2 hover:bg-border-subtle/60 hover:text-text",
             )}
           >
-            {i.label}
+            <AdminIcon name={i.icon} />
+            <span className="flex-1">{i.label}</span>
             <Count n={i.count} what={i.label.toLowerCase()} />
           </Link>
         </li>
@@ -64,10 +66,13 @@ function Items({
 export function SideNav({ groups }: { groups: NavGroup[] }) {
   const active = current(usePathname(), groups);
   return (
-    <nav aria-label="Admin" className="hidden md:block">
-      <div className="sticky top-6 space-y-6">
+    <nav aria-label="Admin" className="min-h-0 flex-1 overflow-y-auto">
+      <div className="space-y-2">
         {groups.map((g) => (
-          <div key={g.items[0]!.href}>
+          <div
+            key={g.items[0]!.href}
+            className="border-border-subtle not-first:border-t not-first:pt-2"
+          >
             <Items group={g} active={active} />
           </div>
         ))}
@@ -97,7 +102,7 @@ export function PhoneNav({
     <>
       <nav
         aria-label="Admin"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-bg pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="flex">
           {items.map((i) => (
@@ -106,14 +111,15 @@ export function PhoneNav({
                 href={i.href}
                 aria-current={i.href === active ? "page" : undefined}
                 className={cn(
-                  "flex h-14 flex-col items-center justify-center border-t-2 text-xs",
-                  i.href === active
-                    ? "border-accent font-medium text-text"
-                    : "border-transparent text-text-2",
+                  "flex h-16 flex-col items-center justify-center text-xs font-medium",
+                  i.href === active ? "text-accent-hover" : "text-text-2",
                 )}
               >
-                <span className="flex h-5 items-center">
-                  <Count n={i.count} what={i.label.toLowerCase()} />
+                <span className="relative mb-0.5">
+                  <AdminIcon name={i.icon} size={22} />
+                  <span className="absolute -top-1.5 left-3.5">
+                    <Count n={i.count} what={i.label.toLowerCase()} />
+                  </span>
                 </span>
                 {i.label}
               </Link>
@@ -125,11 +131,11 @@ export function PhoneNav({
               aria-haspopup="dialog"
               onClick={() => dialog.current?.showModal()}
               className={cn(
-                "flex h-14 w-full flex-col items-center justify-center border-t-2 text-xs",
-                inMenu ? "border-accent font-medium text-text" : "border-transparent text-text-2",
+                "flex h-16 w-full flex-col items-center justify-center text-xs font-medium",
+                inMenu ? "text-accent-hover" : "text-text-2",
               )}
             >
-              <span className="h-5" />
+              <AdminIcon name="menu" size={22} className="mb-0.5" />
               Menu
             </button>
           </li>
@@ -138,7 +144,7 @@ export function PhoneNav({
       <dialog
         ref={dialog}
         aria-label="Admin menu"
-        className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-lg border-t border-border bg-bg p-4 text-text backdrop:bg-black/40 md:hidden"
+        className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-lg border-t border-border bg-bg p-4 text-text backdrop:bg-black/40 lg:hidden"
       >
         <div className="mb-2 flex items-center justify-between">
           <p className="px-3 font-semibold">Menu</p>
@@ -185,7 +191,12 @@ export function FindPerson() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return (
-    <form action="/admin/users" role="search" className="min-w-0 flex-1 md:max-w-sm">
+    <form action="/admin/users" role="search" className="relative min-w-0 flex-1 lg:max-w-md">
+      <AdminIcon
+        name="search"
+        size={18}
+        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+      />
       <label htmlFor="find-person" className="sr-only">
         Find a person by name, email or ID
       </label>
@@ -198,7 +209,7 @@ export function FindPerson() {
         type="search"
         autoComplete="off"
         placeholder="Find a person"
-        className="h-10 w-full rounded-md border border-border-strong bg-raised px-3 text-base outline-none placeholder:text-muted focus:border-accent focus:ring-3 focus:ring-accent/20 md:text-sm"
+        className="h-10 w-full rounded-md border border-border-strong bg-raised pr-3 pl-9 text-base outline-none placeholder:text-muted focus:border-accent focus:ring-3 focus:ring-accent/20 lg:text-sm"
       />
     </form>
   );

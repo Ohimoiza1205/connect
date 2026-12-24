@@ -30,7 +30,7 @@ test("Admin needs a staff account; a product account does not open it", async ({
 test("staff sign-in needs the emailed code and the authenticator code", async ({ page }) => {
   const email = testEmail("owner");
   const auth = await joinFromInvite(page, await ownerInvitePath(email), "Olu Owner");
-  await expect(page.getByRole("heading", { name: /need(s)? you\.$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
   await signOut(page);
   await expect(page).toHaveURL(/\/admin\/sign-in$/);
 
@@ -62,8 +62,8 @@ test("Today says how many accounts there really are", async ({ page }) => {
   await joinFromInvite(page, await ownerInvitePath(testEmail("counts")), "Count Owner");
   const before = await dbCount(`SELECT count(*)::int AS n FROM "user"`);
   await page.reload();
-  const link = await page.getByRole("link", { name: /^[\d,]+ accounts?$/ }).textContent();
-  const shown = Number(/^[\d,]+/.exec(link!)![0].replaceAll(",", ""));
+  const link = await page.getByRole("link", { name: /^All [\d,]+ accounts?$/ }).textContent();
+  const shown = Number(/[\d,]+/.exec(link!)![0].replaceAll(",", ""));
   const after = await dbCount(`SELECT count(*)::int AS n FROM "user"`);
   expect(shown).toBeGreaterThanOrEqual(before);
   expect(shown).toBeLessThanOrEqual(after);

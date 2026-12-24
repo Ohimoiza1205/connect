@@ -74,7 +74,7 @@ test("a report is decided where it is read, stays in view, and can be taken back
       await ownerInvitePath(testEmail("cases"), "owner", database),
       "Olu Owner",
     );
-    await expect(page.getByRole("heading", { name: /reported/ })).toBeVisible();
+    await expect(page.getByRole("row", { name: /^Urgent: .*reported/ })).toBeVisible();
     await expect(page.getByText(/A child sent one of the reports/)).toBeVisible();
     await page.getByRole("link", { name: "Read and decide" }).click();
 

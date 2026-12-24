@@ -91,3 +91,29 @@ export async function madeSince(since: Date) {
   ]);
   return { meetings, boards };
 }
+
+export type DayCount = { day: string; count: number };
+
+/** New accounts and meetings made for each of the last days, midnight to midnight UTC. Counts only. */
+export async function perDay(now = new Date(), days = 30) {
+  const DAY = 86_400_000;
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const from = new Date(today - (days - 1) * DAY);
+  type Row = { day: string; n: number };
+  const [people, meetings] = await Promise.all([
+    db().$queryRaw<Row[]>`
+      SELECT to_char("createdAt", 'YYYY-MM-DD') AS day, count(*)::int AS n
+      FROM "user" WHERE "createdAt" >= ${from} GROUP BY 1`,
+    db().$queryRaw<Row[]>`
+      SELECT to_char("createdAt", 'YYYY-MM-DD') AS day, count(*)::int AS n
+      FROM "meeting" WHERE "createdAt" >= ${from} GROUP BY 1`,
+  ]);
+  const fill = (rows: Row[]): DayCount[] => {
+    const known = new Map(rows.map((r) => [r.day, r.n]));
+    return Array.from({ length: days }, (_, i) => {
+      const day = new Date(from.getTime() + i * DAY).toISOString().slice(0, 10);
+      return { day, count: known.get(day) ?? 0 };
+    });
+  };
+  return { people: fill(people), meetings: fill(meetings) };
+}

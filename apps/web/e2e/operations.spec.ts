@@ -93,7 +93,11 @@ test("operations: alerts are raised, emailed and handled; a live meeting can be 
 
   await page.goto("/admin");
   // Today puts it first, says what to do, and keeps the number in the menu.
-  await expect(page.getByRole("heading", { name: /failed Admin sign-ins/ })).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Waiting for you" })
+      .getByRole("row", { name: /^Urgent: .*failed Admin sign-ins/ }),
+  ).toBeVisible();
   await expect(page.getByText("They cannot get in without your authenticator app.")).toBeVisible();
   await page.goto("/admin/operations");
   await expect(page.getByRole("heading", { name: "Operations" })).toBeVisible();

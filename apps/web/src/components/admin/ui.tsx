@@ -2,14 +2,27 @@ import Link from "next/link";
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { AuditAction } from "@/server/audit";
+import { AdminIcon } from "./icons";
 
 export { When } from "./when";
 
-export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
+/** The top of a page: its name, one line about it if it needs one, and what can be done here. */
+export function PageTitle({
+  title,
+  children,
+  actions,
+}: {
+  title: ReactNode;
+  children?: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
-    <div className="mb-8">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      {children ? <p className="mt-1.5 max-w-2xl text-text-2">{children}</p> : null}
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        {children ? <p className="mt-1 max-w-3xl text-text-2">{children}</p> : null}
+      </div>
+      {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}
     </div>
   );
 }
@@ -17,15 +30,23 @@ export function PageTitle({ title, children }: { title: string; children?: React
 export function Section({
   title,
   id,
+  aside,
   children,
+  className,
 }: {
   title: string;
   id?: string;
+  /** Beside the heading: a link to more, or one short fact. */
+  aside?: ReactNode;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <section id={id} className="mt-10 scroll-mt-6">
-      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+    <section id={id} className={cn("mt-9 min-w-0 scroll-mt-20", className)}>
+      <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 className="text-[1.0625rem] font-semibold">{title}</h2>
+        {aside ? <div className="text-sm text-text-2">{aside}</div> : null}
+      </div>
       {children}
     </section>
   );
@@ -33,8 +54,114 @@ export function Section({
 
 /** What stands where a list would be, when there is nothing in it. */
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="max-w-prose border-t border-border-subtle py-6 text-text-2">{children}</p>;
+  return (
+    <p className="rounded-lg border border-border-subtle px-4 py-4 text-sm text-text-2">
+      {children}
+    </p>
+  );
 }
+
+const TONES = {
+  ok: { icon: "check", colour: "text-success" },
+  bad: { icon: "urgent", colour: "text-danger" },
+  warn: { icon: "notice", colour: "text-warning" },
+  off: { icon: "unknown", colour: "text-muted" },
+  paused: { icon: "pause", colour: "text-danger" },
+  info: { icon: "notice", colour: "text-text-2" },
+} as const;
+export type Tone = keyof typeof TONES;
+
+/** A state in a word, with its own shape as well as its colour. */
+export function Status({ tone, children }: { tone: Tone; children: ReactNode }) {
+  const t = TONES[tone];
+  return (
+    <span className="inline-flex items-start gap-1.5 align-middle">
+      <AdminIcon name={t.icon} size={18} className={cn("mt-px shrink-0", t.colour)} />
+      <span>{children}</span>
+    </span>
+  );
+}
+
+/** Something to know before reading on. */
+export function Notice({
+  tone = "warn",
+  role,
+  children,
+}: {
+  tone?: Tone;
+  role?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role={role}
+      className={cn(
+        "mb-6 flex items-start gap-3 rounded-lg px-4 py-3",
+        tone === "bad" ? "bg-danger-subtle" : tone === "warn" ? "bg-warning-subtle" : "bg-surface",
+      )}
+    >
+      <AdminIcon name={TONES[tone].icon} className={cn("mt-0.5 shrink-0", TONES[tone].colour)} />
+      <p className="min-w-0">{children}</p>
+    </div>
+  );
+}
+
+/** Views of one list. */
+export function Tabs({
+  label,
+  tabs,
+}: {
+  label: string;
+  tabs: { href: string; label: string; on: boolean; count?: number }[];
+}) {
+  return (
+    <nav
+      aria-label={label}
+      className="mb-5 flex flex-wrap gap-x-6 border-b border-border-subtle text-[0.9375rem]"
+    >
+      {tabs.map((t) => (
+        <Link
+          key={t.href}
+          href={t.href}
+          aria-current={t.on ? "page" : undefined}
+          className={cn(
+            "-mb-px inline-flex h-11 items-center border-b-2 font-medium",
+            t.on
+              ? "border-accent text-accent-hover"
+              : "border-transparent text-text-2 hover:text-text",
+          )}
+        >
+          {t.label}
+          {t.count ? <span className="ml-1.5 tabular-nums">({t.count})</span> : null}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** A record: each fact with its name in front, two columns when there is room. */
+export function Facts({ children }: { children: ReactNode }) {
+  return (
+    <dl className="overflow-hidden rounded-lg border border-border-subtle text-sm [&>div]:border-border-subtle [&>div:not(:first-child)]:border-t">
+      {children}
+    </dl>
+  );
+}
+
+export function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[9rem_minmax(0,1fr)] gap-3 px-4 py-2.5">
+      <dt className="text-text-2">{label}</dt>
+      <dd className="break-words">{children}</dd>
+    </div>
+  );
+}
+
+/** One thing that can be changed: what it is on the left, the control on the right. */
+export const SETTING_ROW =
+  "grid items-start gap-x-10 gap-y-4 px-5 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]";
+export const FRAME =
+  "rounded-lg border border-border-subtle [&>*]:border-border-subtle [&>*:not(:first-child)]:border-t";
 
 type CellProps = { children?: ReactNode; className?: string; "data-label"?: string; role?: string };
 
@@ -63,20 +190,35 @@ export function Table({
   children,
   label = "Table",
   compact = false,
+  hideBelowXl,
 }: {
   head: string[];
   children: ReactNode;
   label?: string;
   /** For long lists: on a phone the third cell and those after it share one line. */
   compact?: boolean;
+  /** A column that its own cells leave out while there is little room. */
+  hideBelowXl?: number;
 }) {
   return (
-    <div role="region" aria-label={label}>
+    <div
+      role="region"
+      aria-label={label}
+      className="overflow-x-auto rounded-lg border border-border-subtle"
+    >
       <table role="table" className="w-full text-left text-sm max-md:block">
         <thead role="rowgroup" className="max-md:sr-only">
-          <tr role="row" className="border-b border-border text-text-2">
+          <tr role="row" className="border-b border-border-subtle bg-surface text-text-2">
             {head.map((h, i) => (
-              <th key={i} role="columnheader" scope="col" className="py-2 pr-4 font-medium">
+              <th
+                key={i}
+                role="columnheader"
+                scope="col"
+                className={cn(
+                  "h-10 px-4 font-medium whitespace-nowrap",
+                  i === hideBelowXl && "max-xl:hidden",
+                )}
+              >
                 {h || <span className="sr-only">Action</span>}
               </th>
             ))}
@@ -87,7 +229,7 @@ export function Table({
           className={cn(
             compact &&
               "max-md:[&>tr>td:nth-child(n+3)]:mr-3 max-md:[&>tr>td:nth-child(n+3)]:inline-block max-md:[&>tr>td:nth-child(3)]:before:hidden max-md:[&>tr>td:nth-child(2)]:before:hidden",
-            "max-md:block max-md:border-t max-md:border-border-subtle [&>tr]:border-b [&>tr]:border-border-subtle max-md:[&>tr]:block max-md:[&>tr]:py-3 [&>tr>td]:pr-4 [&>tr>td]:align-top md:[&>tr>td]:py-2.5 max-md:[&>tr>td]:block max-md:[&>tr>td]:py-0.5 max-md:[&>tr>td]:pr-0 max-md:[&>tr>td:empty]:hidden max-md:[&>tr>td:first-child]:text-base max-md:[&>tr>td:not(:first-child)]:before:mr-2 max-md:[&>tr>td:not(:first-child)]:before:text-muted max-md:[&>tr>td:not(:first-child)]:before:content-[attr(data-label)]",
+            "max-md:block [&>tr]:border-border-subtle [&>tr:not(:last-child)]:border-b md:[&>tr:hover]:bg-surface/60 max-md:[&>tr]:block max-md:[&>tr]:px-4 max-md:[&>tr]:py-3 md:[&>tr>td]:h-12 md:[&>tr>td]:px-4 md:[&>tr>td]:py-2 max-md:[&>tr>td]:block max-md:[&>tr>td]:py-0.5 max-md:[&>tr>td:empty]:hidden max-md:[&>tr>td:first-child]:text-base max-md:[&>tr>td:not(:first-child)]:before:mr-2 max-md:[&>tr>td:not(:first-child)]:before:text-muted max-md:[&>tr>td:not(:first-child)]:before:content-[attr(data-label)] max-md:[&>tr>td[data-label='']]:before:hidden",
           )}
         >
           {labelRows(children, head)}
@@ -107,6 +249,34 @@ export function statusLabel(status: string, deletionRequestedAt?: Date | null) {
   if (deletionRequestedAt) return "Deletion requested";
   return STATUS_LABEL[status] ?? status;
 }
+
+export function AccountStatus({
+  status,
+  deletionRequestedAt,
+  children,
+}: {
+  status: string;
+  deletionRequestedAt?: Date | null;
+  children?: ReactNode;
+}) {
+  const tone: Tone = deletionRequestedAt
+    ? "off"
+    : status === "active"
+      ? "ok"
+      : status === "suspended"
+        ? "paused"
+        : "warn";
+  return (
+    <Status tone={tone}>
+      {statusLabel(status, deletionRequestedAt)}
+      {children}
+    </Status>
+  );
+}
+
+/** A link that is a button beside other buttons. */
+export const LINK_BUTTON =
+  "inline-flex min-h-9 items-center justify-center rounded-md border border-border-strong bg-raised px-3.5 text-sm font-medium whitespace-nowrap hover:bg-surface max-md:min-h-11";
 
 /**
  * Plain-language names for audit actions, written to follow a name: "Ana paused an account". The

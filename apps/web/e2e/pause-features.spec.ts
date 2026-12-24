@@ -31,7 +31,7 @@ test("pausing guests and new accounts takes effect at once and can be undone", a
     );
     // Nothing has checked this copy yet, and Today says so instead of saying that all is well.
     await expect(
-      owner.getByRole("heading", { name: "Connect has never checked itself" }),
+      owner.getByRole("row", { name: /^Urgent: Connect has never checked itself/ }),
     ).toBeVisible();
 
     const hostEmail = testEmail("host");

@@ -2,7 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { resolveAlert } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
-import { formatBytes, PageTitle, Section, Table, When } from "@/components/admin/ui";
+import { AdminIcon } from "@/components/admin/icons";
+import {
+  Empty,
+  formatBytes,
+  PageTitle,
+  Section,
+  Status,
+  Table,
+  When,
+  type Tone,
+} from "@/components/admin/ui";
 import { USER_QUOTA_BYTES } from "@/server/classes/files";
 import { requireStaff } from "@/server/admin/staff-auth";
 import { allChecks, type CheckState } from "@/server/ops/health";
@@ -18,12 +28,12 @@ import { canStaff } from "@/server/policy/staff";
 
 export const metadata: Metadata = { title: "Operations" };
 
-const STATE: Record<CheckState, { label: string; className: string }> = {
-  ok: { label: "Working", className: "text-success" },
-  down: { label: "Not answering", className: "font-medium text-danger" },
-  low: { label: "Running low", className: "font-medium text-danger" },
-  late: { label: "Late", className: "font-medium text-danger" },
-  not_configured: { label: "Not set up", className: "text-text-2" },
+const STATE: Record<CheckState, { label: string; tone: Tone }> = {
+  ok: { label: "Working", tone: "ok" },
+  down: { label: "Not answering", tone: "bad" },
+  low: { label: "Running low", tone: "bad" },
+  late: { label: "Late", tone: "bad" },
+  not_configured: { label: "Not set up", tone: "off" },
 };
 
 const JOB_NAMES: Record<string, string> = {
@@ -67,12 +77,13 @@ function Fold({
   children: React.ReactNode;
 }) {
   return (
-    <details open={open} className="mt-10">
-      <summary className="cursor-pointer">
-        <h2 className="inline text-lg font-semibold">{title}</h2>{" "}
+    <details open={open} className="group mt-4 rounded-lg border border-border-subtle">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 hover:bg-surface [&::-webkit-details-marker]:hidden">
+        <AdminIcon name="next" size={18} className="text-text-2 group-open:rotate-90" />
+        <h2 className="text-[0.9375rem] font-semibold">{title}</h2>
         <span className="text-sm text-text-2">{about}</span>
       </summary>
-      <div className="mt-3">{children}</div>
+      <div className="px-4 pt-1 pb-4">{children}</div>
     </details>
   );
 }
@@ -104,13 +115,12 @@ export default async function OperationsPage() {
   return (
     <>
       <PageTitle title="Operations">
-        Each part of Connect, and what to look at when one of them fails. Numbers only: nothing here
-        shows what people say, draw or upload.
+        Numbers only: nothing here shows what people say, draw or upload.
       </PageTitle>
 
       <Section title="Alerts">
         {alerts.open.length === 0 ? (
-          <p className="text-sm text-text-2">No open alerts.</p>
+          <Empty>No open alerts.</Empty>
         ) : (
           <Table
             head={["Alert", "Level", "First seen", "Last seen", "Seen", ""]}
@@ -118,9 +128,11 @@ export default async function OperationsPage() {
           >
             {alerts.open.map((a) => (
               <tr key={a.id}>
-                <td>{a.message}</td>
-                <td className={a.severity === "critical" ? "font-medium text-danger" : ""}>
-                  {a.severity === "critical" ? "Critical" : "Warning"}
+                <td className="font-medium">{a.message}</td>
+                <td>
+                  <Status tone={a.severity === "critical" ? "bad" : "warn"}>
+                    {a.severity === "critical" ? "Critical" : "Warning"}
+                  </Status>
                 </td>
                 <td>
                   <When date={a.firstAt} />
@@ -137,6 +149,7 @@ export default async function OperationsPage() {
                       action={resolveAlert}
                       submitLabel="Mark as handled"
                       variant="secondary"
+                      small
                     >
                       <input type="hidden" name="alertId" value={a.id} />
                     </ActionForm>
@@ -146,7 +159,7 @@ export default async function OperationsPage() {
             ))}
           </Table>
         )}
-        <p className="mt-3 max-w-2xl text-sm text-muted">
+        <p className="mt-3 max-w-3xl text-sm text-text-2">
           Checked every 5 minutes, and a new alert is emailed to you once. When something stops
           working, the alert clears by itself once it works again. Signs of misuse, such as failed
           Admin sign-ins or a wave of new accounts or downloads, wait until you mark them as
@@ -174,8 +187,10 @@ export default async function OperationsPage() {
         <Table head={["Service", "State", "Details"]} label="Services">
           {services.map((c) => (
             <tr key={c.name}>
-              <td>{c.label}</td>
-              <td className={STATE[c.state].className}>{STATE[c.state].label}</td>
+              <td className="font-medium">{c.label}</td>
+              <td className="whitespace-nowrap">
+                <Status tone={STATE[c.state].tone}>{STATE[c.state].label}</Status>
+              </td>
               <td className="text-text-2">
                 {c.name === "media" && checks.media.state === "ok"
                   ? `${plural(checks.media.rooms ?? 0, "room open", "rooms open")}. About ${minutes.used.toLocaleString("en-US")}${minutes.limit ? ` of ${minutes.limit.toLocaleString("en-US")}` : ""} video minutes used this month, by everyone together`
@@ -190,7 +205,7 @@ export default async function OperationsPage() {
 
       <Section title="Pages that failed (24 hours)">
         {errors.length === 0 ? (
-          <p className="text-sm text-text-2">None.</p>
+          <Empty>None.</Empty>
         ) : (
           <Table
             head={["Where", "Error", "Times", "Last", "Code on the person's screen"]}
@@ -212,12 +227,12 @@ export default async function OperationsPage() {
       </Section>
 
       <Section title="Reported by browsers (24 hours)">
-        <p className="mb-3 max-w-prose text-sm text-text-2">
+        <p className="mb-3 max-w-3xl text-sm text-text-2">
           Pages, calls and whiteboards that failed on the person&apos;s own device, where our server
           sees nothing. Anyone can send such a report, so one alone proves little.
         </p>
         {reports.length === 0 ? (
-          <p className="text-sm text-text-2">None.</p>
+          <Empty>None.</Empty>
         ) : (
           <Table head={["Where", "What", "Times", "Last", "Place in our code"]} label="Reports">
             {reports.map((e) => (
@@ -243,6 +258,7 @@ export default async function OperationsPage() {
         )}
       </Section>
 
+      <div className="mt-9" />
       <Fold title="Background jobs" about="What Connect does by itself." open={jobTrouble}>
         <Table head={["Job", "Last run", "Took", "Result"]} label="Background jobs">
           {jobs.latest.map(({ name, run }) => (
@@ -292,7 +308,7 @@ export default async function OperationsPage() {
         </Table>
         <h3 className="mt-6 mb-2 font-medium">Most uploaded files</h3>
         {storage.top.length === 0 ? (
-          <p className="text-sm text-text-2">No uploads yet.</p>
+          <Empty>No uploads yet.</Empty>
         ) : (
           <Table head={["Account", "Files", "Size", "Of 500 MB quota"]} label="Largest uploaders">
             {storage.top.map((t) => (
