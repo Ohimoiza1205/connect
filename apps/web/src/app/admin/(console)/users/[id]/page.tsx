@@ -28,6 +28,7 @@ import { requireStaff } from "@/server/admin/staff-auth";
 import { DELETION_GRACE_DAYS, WITHDRAWN_DAYS } from "@/server/account";
 import { lastEmailsTo } from "@/server/email/history";
 import { auditFirst } from "@/server/audit";
+import { hasPhoto } from "@/server/photos/service";
 import { canStaff } from "@/server/policy/staff";
 
 export const metadata: Metadata = { title: "Account" };
@@ -75,10 +76,11 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
   const can = (a: Parameters<typeof canStaff>[1]) => canStaff(staff.role, a).allowed;
   // Support agents see a limited profile (USER_ROLES.md section 3).
   const full = staff.role !== "support";
-  const [history, emails, reports] = await Promise.all([
+  const [history, emails, reports, photo] = await Promise.all([
     full ? userHistory(user.id) : [],
     full ? lastEmailsTo(user.email) : [],
     can("handle_reports") ? reportsAbout(user.id) : null,
+    can("suspend_account") ? hasPhoto(user.id) : false,
   ]);
   const paused = user.status === "suspended";
   const erased = user.deletionRequestedAt
@@ -250,6 +252,42 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
                     <input type="hidden" name="userId" value={user.id} />
                     <input type="hidden" name="what" value="replace_parent" />
                     <ReasonField id="reason-replace" />
+                  </ActionForm>
+                </Act>
+              ) : null}
+              {photo ? (
+                <Act title="Remove their photo" about="People see their initials instead.">
+                  <ActionForm
+                    action={accountAction}
+                    submitLabel="Remove the photo"
+                    variant="danger"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`/admin/users/${user.id}/photo`}
+                      alt={`The photo of ${user.name}`}
+                      width={128}
+                      height={128}
+                      loading="lazy"
+                      className="rounded-full"
+                    />
+                    <p>They cannot add another one until you allow it.</p>
+                    <input type="hidden" name="userId" value={user.id} />
+                    <input type="hidden" name="what" value="remove_photo" />
+                    <ReasonField id="reason-photo" />
+                  </ActionForm>
+                </Act>
+              ) : null}
+              {can("suspend_account") && user.photoOff ? (
+                <Act title="Allow a photo again" about="Staff removed their last one.">
+                  <ActionForm
+                    action={accountAction}
+                    submitLabel="Allow a photo"
+                    variant="secondary"
+                  >
+                    <input type="hidden" name="userId" value={user.id} />
+                    <input type="hidden" name="what" value="allow_photo" />
+                    <ReasonField id="reason-photo-again" />
                   </ActionForm>
                 </Act>
               ) : null}

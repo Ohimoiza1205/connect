@@ -545,3 +545,9 @@ The owner chose to see a hosting plan before anything goes live.
 - Meetings: more ways to repeat, booking pages. Calls: polls, questions, timer, reactions, one person large, translated captions, small window. Classes: quizzes, grading tables, saved comments, topics, copies, later, attendance. Messages: answers, reactions, voice, later.
 - Four migrations, no new dependency. New jobs `class_later` and `message_later` in the minute tick.
 - Tests: `e2e/activities.spec.ts`, `class-tools.spec.ts`, `messages-more.spec.ts`, `booking.spec.ts`; unit tests for `repeat`, `quiz`, `rubric`, `booking` and the call rules.
+
+## 2026-12-24: Feedback, Google sign-in, profile photos (D-090, D-091, D-092)
+
+- Send feedback from any page, answered in Admin. Sign-in with Google, ready for keys. Photos for adults, with a crop tool, staff removal and an address nobody can guess.
+- Migrations `20261224120000_feedback` and `20261224121000_profile_photo`. `sharp` is now a direct dependency (it came with Next.js before).
+- Tests: `e2e/feedback.spec.ts`, `e2e/google.spec.ts`, `e2e/photos.spec.ts`, `src/server/photos/make.test.ts`, more in `src/lib/env.test.ts`, `e2e/authz.spec.ts` and `e2e/a11y.spec.ts`.

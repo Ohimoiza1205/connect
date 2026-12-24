@@ -257,7 +257,7 @@ export function withLink(html: string, link: string, label: string): string {
   );
 }
 
-export type AccountNotice = "paused" | "resumed" | "deletion" | "kept";
+export type AccountNotice = "paused" | "resumed" | "deletion" | "kept" | "photo";
 
 /** What Connect staff did to an account. Never the reason, a report, or who decided. */
 export function accountNoticeEmail(
@@ -301,6 +301,13 @@ export function accountNoticeEmail(
     kept: {
       subject: "Your Connect account will not be deleted",
       lines: ["The Connect team stopped the deletion of your account. Nothing was erased."],
+    },
+    photo: {
+      subject: "Your photo on Connect was removed",
+      lines: [
+        "The Connect team removed your profile photo. People see your initials instead, and you cannot add another photo.",
+        mistake,
+      ],
     },
   }[notice];
   return { to, subject, text: lines.join("\n\n"), html: layout(lines) };
@@ -412,6 +419,28 @@ export function reportWaitingEmail(to: string, first: boolean, link: string): Em
     subject: first ? "Connect: a report to read first" : "Connect: a new report",
     text: `${what}\n\nRead it in Connect Admin:\n${link}\n\n${outro}`,
     html: withLink(layout([what, outro]), link, "Read the report"),
+  };
+}
+
+/** Says no more than that there is something: the words are only shown in Admin. */
+export function feedbackWaitingEmail(to: string, link: string): Email {
+  const what = "Someone sent feedback about Connect.";
+  return {
+    to,
+    subject: "Connect: new feedback",
+    text: `${what}\n\nRead it in Connect Admin:\n${link}`,
+    html: withLink(layout([what]), link, "Read the feedback"),
+  };
+}
+
+export function feedbackAnswerEmail(to: string, answer: string, asked: string): Email {
+  const intro = "Thank you for your feedback. Here is our answer:";
+  const quote = `You wrote: ${asked.length > 300 ? `${asked.slice(0, 300).trimEnd()}...` : asked}`;
+  return {
+    to,
+    subject: "An answer to your feedback about Connect",
+    text: [intro, answer, quote].join("\n\n"),
+    html: layout([intro, ...answer.split(/\n+/).filter((l) => l.trim()), quote]),
   };
 }
 

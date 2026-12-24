@@ -23,6 +23,7 @@ const NAV: { items: Entry[] }[] = [
       { href: "/admin/users", label: "People", icon: "people", needs: "view_users" },
       { href: "/admin/joining", label: "Who can join", icon: "joining", needs: "admit_people" },
       { href: "/admin/reports", label: "Reports", icon: "reports", needs: "handle_reports" },
+      { href: "/admin/feedback", label: "Feedback", icon: "feedback", needs: "handle_feedback" },
       { href: "/admin/signups", label: "Usage", icon: "usage", needs: "view_analytics" },
     ],
   },
@@ -65,6 +66,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   const counts = await menuCounts(staff.role);
   const waiting: Record<string, number> = {
     "/admin/reports": counts.reports,
+    "/admin/feedback": counts.feedback,
     "/admin/operations": counts.alerts,
   };
   const groups = NAV.map((g) => ({

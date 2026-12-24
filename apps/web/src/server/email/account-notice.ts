@@ -27,8 +27,13 @@ export async function tellAccount(userId: string, notice: AccountNotice): Promis
       waitsForParent: user.status === "pending_guardian",
     });
     // The newest state is the one that counts: paused by mistake and let in again sends one email.
-    // A pause and a deletion are two stories, and news about one must not replace the other.
-    const about = notice === "deletion" || notice === "kept" ? "account:deletion" : "account:pause";
+    // A pause, a deletion and a photo are different stories, and none must replace the other.
+    const about =
+      notice === "photo"
+        ? "account:photo"
+        : notice === "deletion" || notice === "kept"
+          ? "account:deletion"
+          : "account:pause";
     await queueEmails([{ kind: "account_notice", email, about }]);
   } catch (error) {
     log("error", "account_notice_failed", { error: errorText(error) });

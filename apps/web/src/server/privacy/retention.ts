@@ -23,7 +23,7 @@ export const RETENTION = {
   meetingDays: 365,
   /** Direct call records, with the meeting details. */
   callDays: 365,
-  /** Abuse reports: "24 months". */
+  /** Abuse reports, and feedback as a support request: "24 months". */
   reportDays: 730,
 } as const;
 
@@ -84,6 +84,9 @@ export async function runRetention(now = new Date()) {
 
   await prisma.signupInvite.deleteMany({
     where: { createdAt: { lt: cutoff(now, SIGNUP_INVITE_DAYS) } },
+  });
+  await prisma.feedback.deleteMany({
+    where: { createdAt: { lt: cutoff(now, RETENTION.reportDays) } },
   });
   await prisma.parentAccess.deleteMany({ where: { expiresAt: { lt: now } } });
 

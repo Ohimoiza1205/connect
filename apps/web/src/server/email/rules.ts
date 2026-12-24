@@ -8,6 +8,7 @@ export const EMAIL_KINDS = {
   signup_invite: { label: "Invitations to Connect", hours: 72 },
   staff_invite: { label: "Admin invitations", hours: 24 },
   account_notice: { label: "Account notices", hours: 72 },
+  feedback_answer: { label: "Answers to feedback", hours: 72 },
   guardian: { label: "Parent approvals", hours: 72 },
   meeting_invite: { label: "Meeting invitations", hours: 48 },
   meeting_waits: { label: "Someone is waiting in a meeting", hours: 1 },

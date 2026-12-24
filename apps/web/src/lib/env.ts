@@ -148,6 +148,17 @@ export function accountsEnv() {
   return { ...env, DATABASE_URL: env.DATABASE_URL, BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET };
 }
 
+/**
+ * The keys for "Continue with Google", or null when it cannot work here. Google only sends people
+ * back to an address that was written down there before, so a free quick tunnel, which has another
+ * address after every start, goes without the button instead of showing Google's error page.
+ */
+export function googleEnv(env: ServerEnv = serverEnv()) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return null;
+  if (new URL(env.APP_URL).hostname.endsWith(".trycloudflare.com")) return null;
+  return { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET };
+}
+
 /** LiveKit settings, or null when video calls are not configured on this server. */
 export function mediaEnv() {
   const env = serverEnv();

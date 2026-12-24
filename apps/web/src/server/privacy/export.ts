@@ -38,9 +38,10 @@ classes.json         Your classes, posts, comments and materials you added.
 assignments.json     Assignments you set, and your own work, grades and private comments.
 messages.json        Your conversations, including the other person's messages to you.
 notifications.json   Your notifications from the last 90 days.
-reports.json         Reports you sent to Connect staff.
+reports.json         Reports and feedback you sent to Connect staff, and answers to feedback.
 boards/              Your whiteboards as .excalidraw files (open them at excalidraw.com or
                      import them into Connect).
+photo.webp           Your profile photo, if you added one.
 files/               Files you uploaded, as you uploaded them.
 
 Recordings are not here: Connect never stores them. They are on the computer that made them.
@@ -285,7 +286,7 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     },
   });
 
-  const [notifications, reports, boards, files] = await Promise.all([
+  const [notifications, reports, boards, files, feedback] = await Promise.all([
     prisma.notification.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
@@ -309,6 +310,10 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     prisma.storedFile.findMany({
       where: { ownerId: userId },
       select: { id: true, name: true, mime: true, sizeBytes: true, createdAt: true, scan: true },
+    }),
+    prisma.feedback.findMany({
+      where: { userId },
+      select: { kind: true, text: true, page: true, browser: true, createdAt: true, answer: true },
     }),
   ]);
 
@@ -445,8 +450,10 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
       ),
     },
     { path: "notifications.json", data: json(notifications) },
-    { path: "reports.json", data: json(reports) },
+    { path: "reports.json", data: json({ reports, feedback }) },
   ];
+  const photo = await prisma.profilePhoto.findUnique({ where: { userId } });
+  if (photo) yield { path: "photo.webp", data: photo.data, modified: photo.createdAt };
   for (const b of boards) {
     const drawing = await prisma.board.findUnique({
       where: { id: b.id },

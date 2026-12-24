@@ -37,6 +37,8 @@ model User {
   guardianWithdrawnAt DateTime?
   /// "Don't show tips again" (D-026).
   tipsOff             Boolean   @default(false)
+  /// Staff took their photo away, and they may not add another one (D-092).
+  photoOff            Boolean   @default(false)
 
   sessions          Session[]
   accounts          Account[]
@@ -79,6 +81,8 @@ model User {
   meetingPolls      MeetingPoll[]
   pollVotes         MeetingPollVote[]
   meetingQuestions  MeetingQuestion[]
+  feedback          Feedback[]
+  photo             ProfilePhoto?
 
   /// SHA-256 of the secret in the person's private calendar feed address (CAL-03). Null when off.
   calendarTokenHash String? @unique
@@ -1158,16 +1162,16 @@ model ConversationMember {
 }
 
 model DirectMessage {
-  id             String       @id
+  id             String            @id
   conversationId String
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversation   Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   authorId       String
-  author         User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author         User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
   body           String?
   /// An attached file (COM-04), deleted with the message.
-  fileId         String?      @unique
-  file           StoredFile?  @relation(fields: [fileId], references: [id], onDelete: SetNull)
-  createdAt      DateTime     @default(now())
+  fileId         String?           @unique
+  file           StoredFile?       @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  createdAt      DateTime          @default(now())
   /// The author deleted it; the text and file are removed and a note is shown.
   deletedAt      DateTime?
   /// The message this one answers (D-083). Looked up when shown, so a deleted one is gone here too.
@@ -1462,4 +1466,41 @@ model SavedComment {
 
   @@index([userId, createdAt])
   @@map("saved_comment")
+}
+
+/// What someone wrote with "Send feedback" (D-090), for staff to read and answer.
+model Feedback {
+  id         String    @id
+  /// Null for guests, and once the account is erased.
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// "problem" or "idea"
+  kind       String
+  text       String
+  /// The kind of page, such as /m/[id]: never a code, a name or an id.
+  page       String
+  /// Such as "Safari 18".
+  browser    String
+  createdAt  DateTime  @default(now())
+  /// What staff wrote back by email.
+  answer     String?
+  /// Set when staff are done with it.
+  closedAt   DateTime?
+  closedById String?
+
+  @@index([closedAt, createdAt])
+  @@index([userId])
+  @@map("feedback")
+}
+
+/// An adult's own small picture (D-092): 256 by 256, made again from the pixels on our server.
+model ProfilePhoto {
+  /// Random, and new with every picture, so it is also the address that browsers keep it under.
+  id        String   @id
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@map("profile_photo")
 }

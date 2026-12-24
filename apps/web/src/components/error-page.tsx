@@ -1,6 +1,7 @@
 "use client";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { askFeedback } from "@/lib/feedback";
 import { reportError } from "@/lib/report-problem";
 
 /** A server error's code, which staff can find in the logs. Null for errors in the browser. */
@@ -89,6 +90,9 @@ export function ErrorMessage({
         <a href={home.href} className="text-accent underline">
           {home.label}
         </a>
+        <button type="button" onClick={askFeedback} className="text-accent underline">
+          Tell us what happened
+        </button>
       </div>
       {code ? (
         <p className="mt-6 text-sm text-text-2">

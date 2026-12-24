@@ -4,7 +4,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
-import { accountsEnv } from "@/lib/env";
+import { accountsEnv, googleEnv } from "@/lib/env";
 import { audit } from "./audit";
 import { admission } from "./admission";
 import { db } from "./db";
@@ -29,10 +29,9 @@ export function cleanName(raw: string): string {
 
 function createAuth() {
   const env = accountsEnv();
-  const google =
-    env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
-      ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
-      : {};
+  const keys = googleEnv();
+  // On a shared computer Google would otherwise take whoever is signed in there without asking.
+  const google = keys ? { google: { ...keys, prompt: "select_account" as const } } : {};
 
   return betterAuth({
     // A Google sign-in that fails before it knows where to go back to.
@@ -49,6 +48,8 @@ function createAuth() {
       // Google accounts link to an existing account only when Google says the email is verified
       // (SEC-06). No "trusted" providers: those would link without that check.
       accountLinking: { enabled: true },
+      // Google's keys to the person's account there are never kept (see databaseHooks.account).
+      updateAccountOnSignIn: false,
     },
     user: {
       additionalFields: {
@@ -83,10 +84,34 @@ function createAuth() {
     // Set by our own route handler from the proxy chain (ip.ts), never by the visitor.
     advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
     databaseHooks: {
+      account: {
+        create: {
+          // Google is only asked who someone is, once. Whoever steals the database finds no way
+          // into anybody's Google account (D-091).
+          before: async (account) => ({
+            data: {
+              ...account,
+              accessToken: null,
+              refreshToken: null,
+              idToken: null,
+              accessTokenExpiresAt: null,
+              refreshTokenExpiresAt: null,
+            },
+          }),
+        },
+      },
       user: {
         create: {
           // Pictures are not used anywhere, so they are not kept (PRIV: collect less).
           before: async (user) => {
+            // Google lets people add an address that they never confirmed. An account in someone
+            // else's name must not come out of that (ACC-03).
+            if (!user.emailVerified) {
+              throw new APIError("FORBIDDEN", {
+                code: "EMAIL_NOT_CONFIRMED",
+                message: "Google has not confirmed this email address.",
+              });
+            }
             // Checked here, after the emailed code was right, so asking for a code never tells a
             // stranger whether an address has an account.
             const may = await admission(user.email);

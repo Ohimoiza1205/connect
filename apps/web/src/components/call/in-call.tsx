@@ -13,6 +13,7 @@ import {
   type Participant,
 } from "livekit-client";
 import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
+import { askFeedback } from "@/lib/feedback";
 import { firstName } from "@/lib/names";
 import { stayAwake } from "@/lib/stay-awake";
 import { reportFailure } from "@/lib/report-problem";
@@ -2043,6 +2044,7 @@ export function InCall(props: {
                   onClick={() => setPanel((p) => (p === "rooms" ? "none" : "rooms"))}
                 />
               ) : null}
+              <MenuItem icon="chat" label="Send feedback" onClick={askFeedback} />
             </ToolMenu>
             {/* The host decides what leaving means while other people are still here. */}
             {props.direct ? (

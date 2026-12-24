@@ -94,7 +94,7 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
   // Chat reaches the other side.
   await guest.getByRole("button", { name: "Chat" }).click();
   await guest.getByLabel("Message everyone").fill("Hello from the guest");
-  await guest.getByRole("button", { name: "Send" }).click();
+  await guest.getByRole("button", { name: "Send", exact: true }).click();
   await host.getByRole("button", { name: /Chat/ }).click();
   await expect(host.getByRole("log", { name: "Messages" })).toContainText("Hello from the guest");
   // On phones a panel fills the screen; close it to get back to the controls.

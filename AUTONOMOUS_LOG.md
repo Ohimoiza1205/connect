@@ -1123,3 +1123,12 @@ Should email over the allowance wait instead of being left out? No: it would arr
 - **Said:** the first page of Admin "looks entirely AI". **Agreed:** a sentence as the headline, coloured side bars and one narrow column are what generated pages have in common, and they waste a wide screen.
 - **Chosen:** the form of the consoles that people already know: menu, search, a work list, tables. **Turned down:** tiles with big totals, which say nothing about what to do.
 - **Found on the way:** rows made by a component of their own got no column names on a phone and no table roles, so rows are made by functions.
+
+### Profile photos: the safety debate, 2026-12-24 (D-092)
+
+- **For:** a call or a class list with faces is easier to read, most of all for an older person. Every product of this kind has it.
+- **Against:** children from 12 use Connect. A child's face beside a full name and a class is what a stranger collects, and a photo can be used to bully.
+- **Decided:** adults only, seen only by signed-in people who already have something to do with them. Children lose nothing they had: initials on their own colour stay.
+- **Turned down:** photos that a teacher approves (work for the teacher, and an approved photo is still a child's face), cartoon pictures for children (nice, not needed), the photo from a Google account (nobody asked for it to be shown here), photos on the page before joining a meeting (a link can be passed on).
+- **Attacked in the tests:** a stranger asks for the photo by account id, a child sends one directly to the server, a photo of a child already in the database, half a picture, a PDF named as a picture, a picture small to send and enormous to open, words hidden in or behind the picture, the exact address without being signed in, adding again after staff removed it.
+- **A hole found on the way:** Google lets people add an address without confirming it, and signing up with such an account would have made an account in someone else's name. Closed (D-091).

@@ -235,7 +235,7 @@ function AnyAge() {
     <section aria-labelledby="age-title" className="wide-photo">
       <picture>
         <source media="(max-width: 40rem)" srcSet={photos.hello.small} />
-        {/* eslint-disable-next-line @next/next/no-img-element -- photo we serve ourselves, already sized */}
+        {}
         <img
           src={photos.hello.src}
           alt={photos.hello.alt}

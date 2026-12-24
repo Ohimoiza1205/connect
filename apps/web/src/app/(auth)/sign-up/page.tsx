@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignInFlow } from "@/components/auth/sign-in-flow";
-import { serverEnv } from "@/lib/env";
+import { googleEnv } from "@/lib/env";
 import { safeNext } from "@/lib/safe-next";
 import { inviteOnly } from "@/server/admission";
 import { brakeOn } from "@/server/brakes";
@@ -14,7 +14,6 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
   const params = await searchParams;
   const next = safeNext(typeof params.next === "string" ? params.next : null);
   if (await getSession()) redirect(`/continue?next=${encodeURIComponent(next)}`);
-  const env = serverEnv();
   const [paused, invited] = await Promise.all([brakeOn("signups"), inviteOnly()]);
   return (
     <>
@@ -33,7 +32,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
       </p>
       <SignInFlow
         mode="sign-up"
-        googleEnabled={Boolean(env.GOOGLE_CLIENT_ID)}
+        googleEnabled={googleEnv() !== null}
         next={next}
         invited={invited}
         toMeet={params.for === "meeting"}
