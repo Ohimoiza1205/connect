@@ -237,7 +237,7 @@ test("a meeting cannot be used to keep writing to a child who left the class", a
     await invitees.fill("Kira");
     await adult.page.getByRole("option", { name: /Kira Kid/ }).click({ timeout: 1000 });
   }).toPass();
-  await adult.page.getByRole("button", { name: /^(Save|Schedule|Send)/ }).click();
+  await adult.page.getByRole("button", { name: /^(Save|Schedule|Send inv)/ }).click();
   await expect(adult.page.getByText("1 person got an invitation.")).toBeVisible();
   const meeting = adult.page.url().split("?")[0]!;
 
@@ -248,7 +248,7 @@ test("a meeting cannot be used to keep writing to a child who left the class", a
   const since = Date.now() - 1000;
   await adult.page.goto(`${meeting}/edit`);
   await adult.page.getByLabel("Title").fill("Add me elsewhere");
-  await adult.page.getByRole("button", { name: /^(Save|Schedule|Send)/ }).click();
+  await adult.page.getByRole("button", { name: /^(Save|Schedule|Send inv)/ }).click();
   await expect(adult.page).toHaveURL(/saved=/);
   const mail = await latestEmail(child.email, /./, since);
   expect(mail.subject).toMatch(/Practice/);
@@ -619,7 +619,7 @@ test("a host's list does not show who blocked them", async ({ browser }) => {
     await adult.page.getByLabel("Invite people").fill("Cora");
     await adult.page.getByRole("option", { name: /Cora Child/ }).click({ timeout: 1000 });
   }).toPass();
-  await adult.page.getByRole("button", { name: /^(Save|Schedule|Send)/ }).click();
+  await adult.page.getByRole("button", { name: /^(Save|Schedule|Send inv)/ }).click();
   await expect(adult.page).toHaveURL(/saved=1/);
   const meeting = adult.page.url().split("?")[0]!;
 
@@ -631,7 +631,7 @@ test("a host's list does not show who blocked them", async ({ browser }) => {
 
   await adult.page.goto(`${meeting}/edit`);
   await adult.page.getByLabel("Title").fill("Why did you block me");
-  await adult.page.getByRole("button", { name: /^(Save|Schedule|Send)/ }).click();
+  await adult.page.getByRole("button", { name: /^(Save|Schedule|Send inv)/ }).click();
   await expect(adult.page).toHaveURL(/saved=[0-9]/);
   await expect(adult.page.getByText("Cora Child").first()).toBeVisible();
   for (const path of ["/home", "/meetings", "/notifications", "/report"]) {

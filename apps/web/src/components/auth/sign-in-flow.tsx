@@ -67,6 +67,9 @@ function messageFor(
   if (error.code === "NOT_INVITED") {
     return "Connect is by invitation for now, and this email address was not invited. Ask the person who told you about Connect to invite exactly this address. If you were invited at another one, use that. With Google, it is the address of your Google account that counts.";
   }
+  if (error.code === "EMAIL_NOT_CONFIRMED") {
+    return "Google has not confirmed your email address. Use your email here instead.";
+  }
   if (error.code === "OTP_EXPIRED") return "That code has expired. Ask for a new one.";
   if (error.code === "TOO_MANY_ATTEMPTS") return "Too many wrong tries. Ask for a new code.";
   if (error.code === "INVALID_OTP") return wrongCode(tries);
@@ -74,7 +77,7 @@ function messageFor(
 }
 
 /** The code was right, or Google said yes, and still no account can be made. */
-const REFUSED = new Set(["SIGNUPS_PAUSED", "NOT_INVITED"]);
+const REFUSED = new Set(["SIGNUPS_PAUSED", "NOT_INVITED", "EMAIL_NOT_CONFIRMED"]);
 
 const COPY = {
   "sign-in": {
@@ -166,6 +169,15 @@ export function SignInFlow({
     else heading.current?.focus();
   }, [step]);
 
+  // Back from Google without having chosen: the page wakes up as it was left.
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => {
+      if (e.persisted) setBusy(false);
+    };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
+
   useEffect(() => {
     const pending = readPending();
     if (!pending) return;
@@ -201,6 +213,24 @@ export function SignInFlow({
     setStep("code");
     setResendIn(RESEND_SECONDS);
     rememberPending(email.trim());
+  }
+
+  async function withGoogle() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const { error: err } = await authClient.signIn
+      .social({
+        provider: "google",
+        callbackURL: continueUrl,
+        errorCallbackURL: `/${mode}${nextQuery}`,
+        newUserCallbackURL: `/welcome${nextQuery}`,
+      })
+      .catch(() => ({ error: {} }));
+    // Without an error the browser is on its way to Google, and the button stays pressed.
+    if (!err) return;
+    setBusy(false);
+    setError(messageFor(err));
   }
 
   function changeEmail() {
@@ -320,14 +350,8 @@ export function SignInFlow({
             variant="secondary"
             size="lg"
             className="w-full"
-            onClick={() =>
-              void authClient.signIn.social({
-                provider: "google",
-                callbackURL: continueUrl,
-                errorCallbackURL: `/${mode}${nextQuery}`,
-                newUserCallbackURL: `/welcome${nextQuery}`,
-              })
-            }
+            aria-disabled={busy}
+            onClick={() => void withGoogle()}
           >
             <GoogleMark />
             Continue with Google

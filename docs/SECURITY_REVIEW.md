@@ -34,7 +34,7 @@ This review checks the built product against `SECURITY.md` (SEC-xx) and `PRIVACY
 | SEC-03 | Built | Limits counted in Postgres before the work is done (`src/server/rate.ts`), for each address and network: sign-in codes, Admin codes, passcodes, invitations by recipient, new items (D-046). |
 | SEC-04 | Built | Sign-in, Admin sign-in and starting a conversation by email give the same answer whether or not an account exists. |
 | SEC-05 | Partial | Staff: email code plus authenticator app (TOTP). Users: optional MFA (ACC-07) not built. Staff passkeys deferred (D-036). |
-| SEC-06 | Ready | Google sign-in coded; hidden until the owner creates an OAuth client. |
+| SEC-06 | Ready | Google sign-in tested with a stand-in; hidden until the owner creates an OAuth client. Unconfirmed Google addresses are refused and Google's keys are not stored (D-091). |
 | SEC-07 | Built | 6 digits, 10 minutes, 5 tries. Stored encrypted; asking again repeats the same code while it lasts (D-046). |
 | SEC-10 | Built | Server-side checks in every action and route; policy module and per-feature access functions. API routes refuse paused and unfinished accounts (`getActiveSession`). |
 | SEC-11 | Built | LiveKit tokens per room with publish sources; board tokens per board. Open connections are compared with the database every minute and closed when access has gone (D-046). |
@@ -45,7 +45,7 @@ This review checks the built product against `SECURITY.md` (SEC-xx) and `PRIVACY
 | SEC-23 | Built | TOTP secrets sealed with AES-GCM (`src/server/seal.ts`). |
 | SEC-30 | Built | Nonce CSP on every page, plus content type, referrer and permissions headers. |
 | SEC-31 | Built | Zod at every action and route boundary; request bodies are cut off at a limit while reading (`src/server/body.ts`). |
-| SEC-32 | Built | Size limits, type checks, quotas, and a ClamAV scan before a file is stored (D-080). Pictures placed on whiteboards are not scanned: they are only ever drawn, never handed out as files. |
+| SEC-32 | Built | Size limits, type checks, quotas, and a ClamAV scan before a file is stored (D-080). Profile photos are made again from their pixels (D-092). Pictures placed on whiteboards are not scanned: they are only ever drawn, never handed out as files. |
 | SEC-33 | Built | Server-only modules and env checks. |
 | SEC-34 | Built | CI runs `npm audit` and a secret scan. Today: 4 low-severity advisories in production dependencies, none fixable without a major upgrade. |
 | SEC-40 | Built | Audit events for sign-ins, admin actions, role changes, data downloads, deletions, erasures and policy agreements. |

@@ -80,7 +80,7 @@ npm run worker -w @connect/web
 
 It calls the app once a minute (`--once` runs it a single time). In production a scheduler can call the same address. Without `JOBS_SECRET` the address does not exist and no reminders are sent.
 
-"Continue with Google" only appears when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (see `.env.example`). It needs a free OAuth client in your own Google Cloud account.
+"Continue with Google" only appears when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (see `.env.example`). It needs a free OAuth client in your own Google Cloud account (steps in `docs/GO_LIVE.md`, Optional later; the redirect for your own computer is `http://localhost:3000/api/auth/callback/google`). It stays hidden on `*.trycloudflare.com`, whose addresses change. `e2e/google.spec.ts` tries it with a stand-in for Google.
 
 ### Connect Admin (Phase 06)
 

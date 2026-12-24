@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { Avatar } from "@/components/app/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { askFeedback } from "@/lib/feedback";
 import { startConversationAction } from "@/server/actions/messages";
 import { CallButton } from "./call-button";
 import type { Other } from "./calling";
@@ -43,6 +44,13 @@ export function CallOver({ other, lost }: { other: Other; lost?: boolean }) {
         <Link href="/home" className={cn(buttonVariants({ variant: "ghost" }), size)}>
           Back to Home
         </Link>
+        <button
+          type="button"
+          onClick={askFeedback}
+          className="min-h-11 text-sm text-text-2 underline"
+        >
+          Did something not work? Tell us
+        </button>
       </div>
     </main>
   );

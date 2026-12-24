@@ -1,5 +1,6 @@
 "use client";
 import { keepGuestName } from "@/lib/guest-name";
+import { askFeedback } from "@/lib/feedback";
 import { firstName } from "@/lib/names";
 import { takeFocus } from "@/lib/take-focus";
 import Link from "next/link";
@@ -409,6 +410,12 @@ export function CallApp(props: {
             </Link>
           ) : null}
           <p className="mt-6 text-sm text-text-2">
+            Did something not work?{" "}
+            <button type="button" onClick={askFeedback} className="text-accent underline">
+              Tell us
+            </button>
+          </p>
+          <p className="mt-2 text-sm text-text-2">
             Did someone make you uncomfortable?{" "}
             <Link href={props.isGuest ? "/contact" : "/report"} className="text-accent underline">
               {props.isGuest ? "Write to us" : "Block or report them"}

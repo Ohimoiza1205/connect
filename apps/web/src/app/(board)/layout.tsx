@@ -1,4 +1,5 @@
 import { OfflineLinks } from "@/components/app/offline-links";
+import { ShowPhotos } from "@/components/app/person-photo";
 import { PulseProvider } from "@/components/app/pulse";
 import { IncomingCall } from "@/components/call/incoming-call";
 import { pulseFor } from "@/server/home/pulse";
@@ -9,6 +10,7 @@ export default async function BoardLayout({ children }: { children: React.ReactN
   const { user } = await requireActiveUser();
   return (
     <PulseProvider initial={await pulseFor(user.id)}>
+      <ShowPhotos />
       <main id="main">{children}</main>
       <IncomingCall />
       <OfflineLinks />

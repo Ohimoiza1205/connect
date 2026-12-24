@@ -8,6 +8,7 @@ import { AppIcon } from "@/components/app/icons";
 import { Menu, MenuButton, menuItem } from "@/components/app/nav";
 import { Avatar } from "@/components/app/avatar";
 import { cn } from "@/lib/cn";
+import { askFeedback } from "@/lib/feedback";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -267,6 +268,7 @@ export function BoardPage(props: BoardPageProps) {
                 <MenuButton onClick={() => download("svg")}>Download for printing (SVG)</MenuButton>
               </>
             ) : null}
+            <MenuButton onClick={askFeedback}>Send feedback</MenuButton>
             {props.role === "owner" && !props.sharing ? null : (
               <MenuButton onClick={() => router.push("/report")}>
                 Block or report someone

@@ -13,6 +13,7 @@ import {
   themeClass,
   themeFrom,
 } from "@/lib/theme";
+import { FeedbackDialog } from "@/components/feedback/feedback-dialog";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <EarlyPress />
         {children}
+        <FeedbackDialog />
       </body>
     </html>
   );

@@ -1,7 +1,8 @@
 import { cn } from "@/lib/cn";
+import { PersonPhoto } from "./person-photo";
 import { classLetters, initialsOf, isDeep, pairFor } from "@/lib/person-colour";
 
-/** A person's initials on their own colour. Decorative: the name is always written beside it. */
+/** A person's initials on their own colour, or their photo when they added one. Decorative: the name is always written beside it. */
 export function Avatar({
   id,
   name,
@@ -19,7 +20,7 @@ export function Avatar({
     <span
       aria-hidden="true"
       className={cn(
-        "inline-grid shrink-0 place-items-center rounded-full font-semibold select-none",
+        "relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold select-none",
         className,
       )}
       style={{
@@ -31,6 +32,7 @@ export function Avatar({
       }}
     >
       {initialsOf(name)}
+      <PersonPhoto id={id} />
     </span>
   );
 }

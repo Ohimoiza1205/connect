@@ -49,8 +49,9 @@ export const privacyPolicy: LegalDoc = {
         "When you have an account, Connect collects the following, only for the purposes shown. We ask for your birth month and year, not the full date.",
         {
           list: [
-            "Account details: your name, email address, birth month and year (to apply the age rules), time zone, language, and a profile picture if you add one. Used to run your account.",
-            "Sign-in and security information: sessions, browser and device type, IP address, and sign-in codes (stored scrambled). Security logs keep only a shortened IP address. Used to keep your account safe.",
+            "Account details: your name, email address, birth month and year (to apply the age rules), time zone, language, and a profile picture if you add one (18 and over). Used to run your account.",
+            "Profile pictures: we keep one small copy without the place and time a camera adds. Signed-in people who share a class, a conversation, a call, a meeting or a whiteboard with you see it. Guests do not. It is deleted as soon as you remove it. Staff can see it when they open your account, and can remove it.",
+            "Sign-in and security information: which account you use if you sign in with Google (we keep no access to it), sessions, browser and device type, IP address, and sign-in codes (stored scrambled). Security logs keep only a shortened IP address. Used to keep your account safe.",
             "For users aged 12: a parent or guardian's email address, their decision, the policy versions they agreed to and when they last opened the parent page. Used only to ask for and record their permission, and to let them take it back. Links and visits to the parent page are kept, scrambled, for 30 minutes.",
             "If we invite you to try Connect: your email address, when we added it and when we wrote to you, until you have finished making your account and for 60 days at most.",
             "Records of which policy versions you accepted and when. Kept because the law requires it.",
@@ -71,7 +72,7 @@ export const privacyPolicy: LegalDoc = {
             "Recordings: a host or co-host can record a meeting on their own computer. The recording and any transcript are saved on that computer, not on Connect. We keep only who recorded, in which meeting, and when it started and stopped, so everyone can be told. Everyone in the meeting, and everyone who joins, is told while recording is on. Live captions are made on each speaker's own device and sent only to the people in the call; they are not stored by Connect.",
             "Messages, whiteboards, classes, materials, assignments, submissions, grades and files that you and others create.",
             "That an email was sent to you (what kind and when, not the email itself): 7 days. Email waiting to be sent is stored encrypted and removed once it is sent.",
-            "Support requests and abuse reports you send us.",
+            "Support requests, feedback and abuse reports you send us. With feedback we also get the kind of page you were on, your browser's name and main version and, if you are signed in, which account it came from, so we can answer you by email.",
             "Delivery status of the emails we send you, such as sign-in codes.",
             "Problem reports: if a page, call or whiteboard fails in your browser, your browser tells us which kind of page it was, the type of error, where in our code it happened, and your browser's name and main version. We do not store your name, your account, the page's full address or anything you wrote. To limit repeated reports we keep your network address in scrambled form for a few hours. Used to find and repair faults.",
             "Totals about how the service is used, such as the number of meetings per day, without tracking individuals across the web.",
@@ -108,7 +109,7 @@ export const privacyPolicy: LegalDoc = {
         "If you turn on call alerts, the company that makes your browser (Google, Apple, Mozilla or Microsoft) delivers them, possibly from another country. Which company it is depends on the browser you choose.",
         "We will share data with authorities only when the law requires it, and will tell you when we are allowed to.",
         "Inside a meeting or class, other participants see what you share with them, such as your name, video and messages.",
-        "Connect staff: a small team can see account details (name, email, account status, sign-up date, signed-in devices, time zone, whether you are under 18, recent account events, policy versions accepted, and the kind and time of the last emails to you and whether they were accepted) to run the service and help you. Each person gets only the access their job needs, and every time staff open an account, the list of people, the reports or the live calls it is recorded. While a call is on, they can also see its host, its kind, the end of its code, how many people and rooms it has, when it started and whether it is being recorded, and they can end it in an emergency. They cannot see its title, watch it or listen to it. Staff who choose to can get an email when someone new signs up, with that person's name and email address only. When staff pause your account or mark it for deletion, we email you. Staff never see your meetings, recordings, messages, whiteboards, files or classwork. The one exception is a report you send: staff who handle reports see what you chose to include in it.",
+        "Connect staff: a small team can see account details (name, email, account status, sign-up date, signed-in devices, time zone, whether you are under 18, recent account events, policy versions accepted, and the kind and time of the last emails to you and whether they were accepted) to run the service and help you. Each person gets only the access their job needs, and every time staff open an account, the list of people, the reports, the feedback or the live calls it is recorded. While a call is on, they can also see its host, its kind, the end of its code, how many people and rooms it has, when it started and whether it is being recorded, and they can end it in an emergency. They cannot see its title, watch it or listen to it. Staff who choose to can get an email when someone new signs up, with that person's name and email address only. When staff pause your account or mark it for deletion, we email you. Staff never see your meetings, recordings, messages, whiteboards, files or classwork. The one exception is a report you send: staff who handle reports see what you chose to include in it.",
       ],
     },
     {
@@ -125,7 +126,7 @@ export const privacyPolicy: LegalDoc = {
             "Messages, boards, classes and files: until you or the class owner delete them. For each whiteboard we keep up to 30 automatic versions, close together for the last hours and further apart before that, and the newest versions people saved: up to 50 of the owner's and 50 of others, as far as they fit.",
             "Counts of problem reports: 30 days.",
             "Notifications: 90 days. Reminder records: 30 days.",
-            "Support requests and abuse reports: 24 months. A report stays for that time even if the account it is about, or the account that sent it, is deleted; it is then no longer connected to that account.",
+            "Support requests, feedback and abuse reports: 24 months. A report stays for that time even if the account it is about, or the account that sent it, is deleted; it is then no longer connected to that account.",
             "Records of the policies you accepted: while your account exists, plus any period the law requires.",
           ],
         },
