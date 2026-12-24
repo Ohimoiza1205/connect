@@ -67,7 +67,18 @@ You act as founding CTO, principal architect, senior product designer, security 
 - Admin look (2026-12-23, D-076): a console, built only from `apps/web/src/components/admin/ui.tsx` (`PageTitle` with a name and never a sentence, `Table`, `Status`, `Tabs`, `Notice`, `Facts`, `SETTING_ROW`), icons in `icons.tsx`. No coloured side bars, no tiles with totals. A row of a `Table` must be a `tr` itself, not a component.
 - The owner has asked for continuous building ("Build it all"): continue phase by phase without waiting for approval between phases, but still stop for anything only the owner can do (accounts, payments, deployment, legal). Phase 19 (production deployment and private beta) now waits for the owner to approve the hosting plan and do the account steps in `docs/GO_LIVE.md`.
 
-Commands (from the repo root): `npm run dev`, `npm run collab`, `npm run worker -w @connect/web`, `npm run check` (format, lint, typecheck, unit tests), `npm run build`, `npm run test:e2e`, `npm run services:up`, `npm run db:migrate -w @connect/web`. Setup steps are in `docs/DEVELOPMENT.md`. Read `apps/web/AGENTS.md` before writing Next.js code: Next.js 16 differs from older versions, and its docs ship in `node_modules/next/dist/docs`.
+### GitHub Actions minutes (owner request, 2026-12-23, D-074)
+
+The free 2,000 minutes a month ran out on 2026-12-23, and one full run costs about an hour of them. So:
+
+1. Test where you work, not on GitHub: `npm run check` before every push, `npm run check:full` before work is called ready.
+2. Push as often as you like. A push is a backup and starts nothing.
+3. When the work is ready to merge, and only then, put the label `ready to merge` on the pull request. That runs the full checks once. Never add it to unfinished work or to try something out.
+4. When a run fails, read every failure, fix them all and test them locally. If the code changed, take the label off and put it on again. If GitHub itself was at fault, re-run only the failed jobs.
+5. Do not add a workflow, a trigger (`push`, `synchronize`, `schedule`) or another part of the browser tests without writing down in `docs/DECISIONS.md` what it costs in minutes. Never turn on paid minutes.
+6. If GitHub starts no checks because the minutes are used up, say so on the pull request and give the results of `npm run check:full` instead.
+
+Commands (from the repo root): `npm run dev`, `npm run collab`, `npm run worker -w @connect/web`, `npm run check` (format, lint, typecheck, unit tests), `npm run check:full` (that plus the audit, build and browser tests), `npm run build`, `npm run test:e2e`, `npm run services:up`, `npm run db:migrate -w @connect/web`. Setup steps are in `docs/DEVELOPMENT.md`. Read `apps/web/AGENTS.md` before writing Next.js code: Next.js 16 differs from older versions, and its docs ship in `node_modules/next/dist/docs`.
 
 Key owner decisions to respect: keep the name Connect; build on free tiers, free plan is the default and a Pro plan may never lock features (D-011); minimum age 12 with parental consent for under-13 users (D-012); private GitHub repo cloned locally (D-013).
 

@@ -1,28 +1,108 @@
 name: CI
 
+# GitHub gives a private repository 2,000 free minutes a month, and one full run costs about an hour
+# of them. So nothing here starts on a push. Work is tested where it is made (`npm run check:full`),
+# pushes are only a backup, and the full checks run once, when work is ready to merge (D-074):
+#   - put the label "ready to merge" on the pull request, or
+#   - start it by hand: Actions, CI, Run workflow.
+# After another push, take the label off and put it on again.
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [labeled]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Another label also starts this workflow, and all its jobs are skipped (free). It gets a group of
+  # its own, because in the same group it would stop the real run.
+  group: ci-${{ (github.event_name == 'workflow_dispatch' || github.event.label.name == 'ready to merge') && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
-  checks:
-    # The browser tests take longer than one job may, so each part runs a quarter of them.
-    # Everything that needs doing once is done in part 1.
-    name: Lint, types, unit tests, build, end-to-end (part ${{ matrix.part }} of 4)
+  # Everything that takes seconds, in one job, because every job is rounded up to a whole minute.
+  # The browser tests only start when all of this passes.
+  quick:
+    name: Formatting, lint, types, unit tests, audit, secret scan
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ready to merge'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    # On pull requests the gitleaks action lists the PR's commits through the API.
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      browser: ${{ steps.changes.outputs.browser }}
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A pull request that only changes documents does not need the browser tests.
+      # When in doubt, they run.
+      - name: See whether the app can have changed
+        id: changes
+        run: |
+          browser=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            changed=$(git diff --name-only HEAD^1 HEAD)
+            if [ -n "$changed" ] && ! grep -qvE '^(docs|design|spikes)/|\.md$' <<< "$changed"; then
+              browser=false
+            fi
+          fi
+          echo "browser=$browser" | tee -a "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        id: install
+        run: npm ci
+
+      # Each check runs even when the one before failed, so one run shows everything there is to fix.
+      - name: Check formatting
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run format:check
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+
+      - name: Type check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+
+      - name: Audit dependencies (fail on high or critical)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm audit --audit-level=high
+
+      - name: Scan for committed secrets
+        if: ${{ !cancelled() }}
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  browser:
+    # Two parts. Every part installs and builds again (about 4 minutes), so more parts are faster
+    # but cost more.
+    name: Build, end-to-end and accessibility tests (part ${{ matrix.part }} of 2)
+    needs: quick
+    if: needs.quick.outputs.browser == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2]
     services:
       postgres:
         image: postgres:17-alpine
@@ -50,9 +130,9 @@ jobs:
       # Whiteboard sync server (Phase 09), started by the end-to-end tests.
       COLLAB_URL: ws://localhost:1234
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -66,22 +146,6 @@ jobs:
           echo "COLLAB_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
           echo "JOBS_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
 
-      - name: Check formatting
-        if: matrix.part == 1
-        run: npm run format:check
-
-      - name: Lint
-        if: matrix.part == 1
-        run: npm run lint
-
-      - name: Type check
-        if: matrix.part == 1
-        run: npm run typecheck
-
-      - name: Unit tests
-        if: matrix.part == 1
-        run: npm test
-
       - name: Apply database migrations
         run: npm run db:deploy -w @connect/web
 
@@ -91,45 +155,29 @@ jobs:
       - name: Start a LiveKit media server (development mode)
         run: docker run -d --name livekit --network host livekit/livekit-server:v1.14.1 --dev --bind 127.0.0.1 --node-ip 127.0.0.1
 
-      # GitHub's machines already have what a browser needs. Installing it again took six minutes
-      # on a slow day, enough to push a part over its limit.
+      # Downloading the browser took between 20 seconds and 4 minutes, so it is kept between runs.
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the Playwright browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-shell-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # GitHub's machines already have the system packages a browser needs.
       - name: Install Playwright browser
         run: npx playwright install --only-shell chromium
         working-directory: apps/web
 
       - name: End-to-end and accessibility tests
-        run: npm run test:e2e -w @connect/web -- --shard=${{ matrix.part }}/4
+        run: npm run test:e2e -w @connect/web -- --shard=${{ matrix.part }}/2
 
       - name: Upload Playwright report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ matrix.part }}
           path: apps/web/playwright-report
           retention-days: 7
-
-  security:
-    name: Dependency audit and secret scan
-    runs-on: ubuntu-latest
-    # On pull requests the gitleaks action lists the PR's commits through the API.
-    permissions:
-      contents: read
-      pull-requests: read
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Audit dependencies (fail on high or critical)
-        run: npm audit --audit-level=high
-
-      - name: Scan for committed secrets
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
