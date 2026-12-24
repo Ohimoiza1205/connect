@@ -64,8 +64,7 @@ function useAlerts(userId: string, serverKey: string) {
   };
 }
 
-const PROMISE =
-  "It shows a message, even if Connect is not on the screen. It does not ring like a phone, and it can come late.";
+const PROMISE = "It shows a message. It does not ring like a phone, and it can come late.";
 const BLOCKED =
   "Your browser is blocking this. Open its settings for this site, allow notifications, then come back here.";
 const APPLE =

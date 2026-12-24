@@ -150,8 +150,7 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
           </h2>
           {byInvitation ? (
             <p className="max-w-prose text-text-2">
-              Connect is by invitation for now. Someone who has no account yet can only make one
-              when you invite them here by email. The class code is for people who have an account.
+              People without an account need an email invitation. The class code is not enough.
             </p>
           ) : null}
           <InviteForm action={inviteAction.bind(null, c.id)} canInviteTeachers />

@@ -157,10 +157,7 @@ export default async function CalendarPage({
         title="See this in your own calendar"
         className="mt-2 min-h-11 text-left font-medium text-accent hover:underline"
       >
-        <p className="mb-4 text-text-2">
-          A private address for your own calendar. Your meetings and due work show up there and stay
-          up to date.
-        </p>
+        <p className="mb-4 text-text-2">See your meetings and due work in your own calendar.</p>
         <FeedLink on={Boolean(feed?.calendarTokenHash)} action={feedAction} />
       </DialogButton>
     </div>

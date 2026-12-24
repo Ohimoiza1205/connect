@@ -4,13 +4,22 @@ import { joinFromWebsite, type WebsiteJoinState } from "@/server/actions/join";
 import { cn } from "@/lib/cn";
 
 /** "Enter a code or link" box from the website hero. Works without JavaScript too. */
-export function JoinForm({ className, typed }: { className?: string; typed?: string }) {
+export function JoinForm({
+  className,
+  typed,
+  bare,
+}: {
+  className?: string;
+  typed?: string;
+  /** Beside a button that stands on the same line: the label is only read out. */
+  bare?: boolean;
+}) {
   const [state, action, pending] = useActionState<WebsiteJoinState, FormData>(joinFromWebsite, {});
   const id = useId();
   const [code, setCode] = useState(state.typed ?? typed ?? "");
   return (
     <form action={action} className={cn("w-full", className)}>
-      <label htmlFor={id} className="mb-2 block text-[0.9375rem] text-text-2">
+      <label htmlFor={id} className={bare ? "sr-only" : "mb-2 block text-[0.9375rem] text-text-2"}>
         <span className="font-medium text-text">Someone invited you?</span> No account needed.
       </label>
       {/* Above the box: on a phone with large letters, what is under it can be off the screen. */}
@@ -23,7 +32,7 @@ export function JoinForm({ className, typed }: { className?: string; typed?: str
           name="code"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="Link or code"
+          placeholder={bare ? "Meeting link or code" : "Link or code"}
           autoComplete="off"
           spellCheck={false}
           aria-invalid={state.error ? true : undefined}

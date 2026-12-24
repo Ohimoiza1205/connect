@@ -11,10 +11,7 @@ export default function NotFound() {
       <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
         We could not open this page
       </h1>
-      <p className="mt-2 text-text-2">
-        It may have been deleted, or you may not have access to it. If someone sent you the link,
-        ask them to let you in.
-      </p>
+      <p className="mt-2 text-text-2">It may have been deleted, or you do not have access.</p>
       <Link href="/home" className={buttonVariants({ size: "lg", className: "mt-6" })}>
         Back to Home
       </Link>

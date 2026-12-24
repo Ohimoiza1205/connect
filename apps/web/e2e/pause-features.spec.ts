@@ -93,7 +93,7 @@ test("pausing guests and new accounts takes effect at once and can be undone", a
     // A new person is told so. The right code still makes no account.
     const newcomer = testEmail("newcomer");
     await late.goto("/sign-up");
-    await expect(late.getByText(/New accounts are paused for now\. If you/)).toBeVisible();
+    await expect(late.getByText(/New accounts are paused for now\. You can/)).toBeVisible();
     await late.getByLabel("Email").fill(newcomer);
     await late.getByRole("button", { name: "Create account" }).click();
     await late.getByLabel("Digit 1").pressSequentially(await latestCode(newcomer));

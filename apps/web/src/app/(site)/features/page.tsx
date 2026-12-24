@@ -5,6 +5,7 @@ import { CaptionsDemo, MarkingDemo, PadDemo, RoomsDemo } from "@/components/site
 import { TodoDemo } from "@/components/site/todo-demo";
 import { PageIntro } from "@/components/site/page";
 import { fairUseLimits, productAreas } from "@/content/features";
+import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = {
   title: "Features",
@@ -26,13 +27,16 @@ const demos: Record<string, ReactNode> = {
   classroom: <MarkingDemo />,
 };
 
+const TINTS: Record<string, string> = {
+  meet: "tint-blue",
+  whiteboard: "tint-yellow",
+  classroom: "tint-green",
+};
+
 export default function FeaturesPage() {
   return (
     <>
-      <PageIntro
-        title="Everything in it, and a few things to try."
-        lead="All of it works in our test version today, and so do the samples here."
-      />
+      <PageIntro title="Everything in Connect." />
 
       {productAreas
         .filter((a) => demos[a.id])
@@ -48,19 +52,14 @@ export default function FeaturesPage() {
                 <h2 id={`${area.id}-title`} className="site-h2">
                   {area.title}
                 </h2>
-                <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
-                  {area.summary}
-                </p>
               </div>
               <div className="mt-10">{demos[area.id]}</div>
               {area.id === "classroom" ? (
                 <p className="mt-6 text-[1.0625rem] text-text-2">
-                  Teaching adults? This is for you, once Connect opens. Teaching children, at a
-                  school or on your own? Please{" "}
+                  Not ready for teaching children yet.{" "}
                   <Link href="/security#schools" className="site-link">
-                    wait until this is done
+                    See why
                   </Link>
-                  .
                 </p>
               ) : null}
             </div>
@@ -73,11 +72,11 @@ export default function FeaturesPage() {
         className="mx-auto w-full max-w-7xl scroll-mt-16 px-5 pt-16 pb-4 sm:pt-24 lg:px-8"
       >
         <h2 id="everything-title" className="site-h2">
-          The whole list.
+          All features
         </h2>
-        <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {productAreas.map((area) => (
-            <div key={area.id} className="border-t border-border pt-5">
+            <div key={area.id} className={cn("tint p-7", TINTS[area.id])}>
               <h3 className="text-xl font-semibold tracking-tight">{area.name}</h3>
               <ul className="mt-3 text-[1.0625rem] text-text-2">
                 {area.items.map((item) => (
@@ -96,14 +95,13 @@ export default function FeaturesPage() {
         aria-labelledby="fair-use-title"
         className="mx-auto w-full max-w-7xl scroll-mt-16 px-5 pt-16 pb-28 sm:pt-24 lg:px-8"
       >
-        <div className="page-split border-t border-border pt-10">
+        <div className="page-split">
           <div>
             <h2 id="fair-use-title" className="site-h2-stop">
-              The same limits for everyone.
+              Limits
             </h2>
             <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2">
-              Connect is free, so a few limits keep it running. Paying to lift them is not an
-              option, for anyone.
+              The same for everyone.
             </p>
           </div>
           <table className="w-full self-start text-left">

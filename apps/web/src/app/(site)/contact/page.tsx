@@ -17,7 +17,7 @@ export default function ContactPage() {
     <>
       <PageIntro
         title="Talk to us."
-        lead="One address for questions, ideas and problems."
+
         mark={<Sketch of="contact" />}
       />
       <Section className="pt-0 pb-28">
@@ -36,22 +36,16 @@ export default function ContactPage() {
         </div>
         <div className="mt-10 max-w-2xl space-y-4 text-[1.0625rem] leading-relaxed text-text-2">
           <p>
-            Found a security weakness? Please{" "}
+            Security problem?{" "}
             <Link href="/security#report" className="site-link">
-              report it privately
-            </Link>{" "}
-            so we can fix it first.
+              Report it privately
+            </Link>
           </p>
           <p>
-            Trying to join a call? The{" "}
+            Joining a call?{" "}
             <Link href="/help" className="site-link">
               Help Center
-            </Link>{" "}
-            is quicker.
-          </p>
-          <p>
-            Connect has no postal address or phone line yet. We will list them once it is a
-            registered organisation.
+            </Link>
           </p>
         </div>
       </Section>

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { decodePass, type Passed, type PassStroke } from "@/lib/pass-drawing";
 import { followLinkCode, START_AGAIN } from "@/lib/link-code";
@@ -178,15 +177,15 @@ export function PassThePen() {
       ? "Part of it got lost on the way. Ask for it again, or draw something yourself."
       : folded
         ? covered
-          ? "The top is folded away. Go on from the lines you can see, then unfold it."
+          ? "Go on from the lines you can see, then unfold it."
           : added
-            ? "Green was there, blue is yours. Send it back so they see it too."
+            ? "Send it back so they see it too."
             : "Add something of your own and send it back."
         : fold
-          ? "Let a few lines cross the fold. They see only those ends, draw the rest and unfold it."
+          ? "They see only the lines that cross the fold, and draw the rest."
           : passed
             ? "Green was already here. What you add is blue."
-            : "Send it as a link. They watch it draw itself, add to it and pass it back.";
+            : "Send it as a link. They add to it and pass it back.";
 
   return (
     <div className="keepsake draw-page">
@@ -281,12 +280,6 @@ export function PassThePen() {
             tell someone you trust.
           </p>
         ) : null}
-        <p className="mt-2 text-text-2">
-          On a call you draw at the same time.{" "}
-          <Link href="/" className="site-link">
-            See Connect
-          </Link>
-        </p>
       </div>
       <div className="keepsake-frame">
         <div

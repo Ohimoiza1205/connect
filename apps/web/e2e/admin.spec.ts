@@ -72,7 +72,7 @@ test("Today says how many accounts there really are", async ({ page }) => {
 test("Admin is owner-only: there is no way to invite staff", async ({ page }) => {
   await joinFromInvite(page, await ownerInvitePath(testEmail("solo")), "Solo Owner");
   await page.goto("/admin/staff");
-  await expect(page.getByText("Connect Admin is limited to the owner.")).toBeVisible();
+  await expect(page.getByText("Only the owner.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send invitation" })).toHaveCount(0);
 });
 

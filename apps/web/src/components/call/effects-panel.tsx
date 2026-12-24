@@ -24,9 +24,7 @@ export function EffectsPanel(props: {
       />
       <span>
         Reduce background noise
-        <span className="block text-sm text-[#9aa0a6]">
-          Uses your browser&apos;s noise suppression. Turn it off for music.
-        </span>
+        <span className="block text-sm text-[#9aa0a6]">Turn it off for music.</span>
       </span>
     </label>
   );
@@ -75,9 +73,7 @@ export function EffectsPanel(props: {
           </button>
         ))}
       </div>
-      <p className="mt-4 text-sm text-[#9aa0a6]">
-        Effects run on your device. Your camera image is not sent anywhere extra.
-      </p>
+      <p className="mt-4 text-sm text-[#9aa0a6]">Effects run on your device.</p>
       <label className="mt-4 flex items-center gap-2">
         <input
           type="checkbox"

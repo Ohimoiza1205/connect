@@ -63,7 +63,7 @@ test("only invited people make an account, and nobody learns who was invited", a
     const outside = testEmail("joinstranger");
     const refuse = async (address: string) => {
       await stranger.goto("/sign-up");
-      await expect(stranger.getByText(/Connect is by invitation for now/)).toBeVisible();
+      await expect(stranger.getByText(/By invitation for now/)).toBeVisible();
       await stranger.getByLabel("Email").fill(address);
       const started = Date.now() - 200;
       await stranger.getByRole("button", { name: "Create account" }).click();
@@ -88,9 +88,7 @@ test("only invited people make an account, and nobody learns who was invited", a
       [randomUUID(), c, teacherId],
     );
     await teacher.goto(`/classes/${c}/people`);
-    await expect(
-      teacher.getByText(/The class code is for people who have an account/),
-    ).toBeVisible();
+    await expect(teacher.getByText(/The class code is not enough/)).toBeVisible();
     await teacher.getByLabel("Invite by email").fill(outside);
     await teacher.getByRole("button", { name: /^(Send|Invite)/ }).click();
     await expect(teacher.getByText("Sent 1 invitation.")).toBeVisible();

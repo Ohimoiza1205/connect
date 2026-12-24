@@ -46,7 +46,7 @@ async function LiveStatus() {
           <li key={c.id} className="flex items-center justify-between gap-x-6 py-4">
             <div className="min-w-0">
               <p className="font-medium">{c.name}</p>
-              <p className="text-sm text-muted">{c.detail}</p>
+              {c.state === "operational" ? null : <p className="text-sm text-muted">{c.detail}</p>}
             </div>
             <span className="shrink-0">
               <Badge tone={stateTone[c.state]}>{stateLabel[c.state]}</Badge>
@@ -63,7 +63,7 @@ export default function StatusPage() {
     <>
       <PageIntro
         title="System status"
-        lead="Each service is checked for real when you open this page. Connect is still in testing, so this is the test version."
+        lead="Checked when you open this page."
         mark={<Sketch of="status" />}
       />
       <Section>

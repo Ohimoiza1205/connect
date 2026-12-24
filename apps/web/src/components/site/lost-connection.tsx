@@ -364,7 +364,7 @@ export function LostConnection() {
               aria-live="polite"
             >
               {connected ? (
-                "Much better. This page still doesn't exist, but these do."
+                "This page still doesn't exist, but these do."
               ) : (
                 <>
                   This page doesn&apos;t exist.

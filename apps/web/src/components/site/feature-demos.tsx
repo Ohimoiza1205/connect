@@ -77,10 +77,7 @@ export function CaptionsDemo() {
         </button>
         <PauseButton />
       </div>
-      <figcaption>
-        Captions are made on the speaker&apos;s own device, if their browser can. Everyone else just
-        reads.
-      </figcaption>
+      <figcaption>Live captions, in some browsers.</figcaption>
     </figure>
   );
 }
@@ -121,9 +118,7 @@ export function RoomsDemo() {
           {split ? "Bring everyone back" : "Open rooms"}
         </button>
       </div>
-      <figcaption>
-        Up to 50 rooms. Move people, message every room, and bring everyone back.
-      </figcaption>
+      <figcaption>Up to 50 breakout rooms.</figcaption>
       <p className="sr-only" aria-live="polite">
         {split ? "Six people are now in three rooms." : ""}
       </p>
@@ -412,8 +407,7 @@ export function PadDemo() {
         </div>
       </div>
       <figcaption>
-        Sam is a sample. On the real board it is whoever you are with, and there are shapes, text
-        and worksheets to write on. What you draw here stays on this page.{" "}
+        A sample. Your drawing stays on this page.{" "}
         <Link href="/draw" className="site-link">
           Draw something for someone
         </Link>
@@ -576,9 +570,7 @@ export function MarkingDemo() {
           </div>
         </div>
       </div>
-      <figcaption>
-        A sample class. Tick and write on the work itself. Students see it only once you return it.
-      </figcaption>
+      <figcaption>A sample class.</figcaption>
     </figure>
   );
 }

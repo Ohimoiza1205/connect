@@ -226,8 +226,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
         )}
         {items.some((m) => m.kind === "file") ? (
           <p className="mt-2 text-xs text-muted">
-            Files are checked for type and size when they are added. Virus scanning is not set up
-            yet, so only open files from people you trust.
+            Files are not scanned for viruses yet. Open only files from people you trust.
           </p>
         ) : null}
       </section>

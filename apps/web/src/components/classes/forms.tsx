@@ -142,7 +142,7 @@ export function InviteForm({
       <Field
         label="Invite by email"
         htmlFor="emails"
-        hint="Separate addresses with commas or new lines. People must sign in with the invited address."
+        hint="Separate addresses with commas or new lines."
       >
         <textarea id="emails" name="emails" rows={3} required className={area} />
       </Field>

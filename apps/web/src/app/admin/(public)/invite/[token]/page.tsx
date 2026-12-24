@@ -98,8 +98,7 @@ export default async function InvitePage({ params }: PageProps<"/admin/invite/[t
         </Field>
       </ActionForm>
       <FinePrint>
-        If you lose this phone, you need a command on the server to get back in: docs/RUNBOOKS.md,
-        section 11. Many authenticator apps can keep a backup, so switch that on.
+        Switch on backup in your authenticator app. Lost it? See docs/RUNBOOKS.md, section 11.
       </FinePrint>
     </div>
   );

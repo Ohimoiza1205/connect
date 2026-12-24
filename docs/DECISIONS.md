@@ -918,6 +918,24 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Where.** `src/components/admin` (`ui.tsx`, `shell.tsx`, `icons.tsx`, `day-bars.tsx`, `day-lines.tsx`), `perDay` in `src/server/ops/watch.ts`. No new dependency, no migration.
 
+## D-077: Short pages
+
+**Why.** The owner said that Connect writes too much on its pages: "not a blog post but a company product, limit to just short things and remove unnecessary clutter".
+
+**What.** On the website, the sign-in screens, the app and Admin, a page has a title, its controls and at most one short sentence of help. Text that repeats what a control says is gone, and so are page intros in Admin. These stay, because the law, safety or an irreversible step needs them: draft notices on policies, "not open yet", "not ready for schools", not end-to-end encrypted, no virus scan yet, everything for parents, warnings before deleting, emergency advice and error messages.
+
+## D-079: A plainer website: tabs, picture cards, tinted panels
+
+**Why.** The owner disliked the "small print, in large print" rows and pointed to zoom.com, Google Meet's page, stripe.com and paypal.com. Those four share a few patterns: one short claim with one or two buttons in the middle, a product shown in tabs, cards that are mostly picture, a photo beside a few words, a row of facts with icons, and a short last call to action. Only these patterns were taken, no words, images or brand. Their structure was read as text, because this environment cannot open the sites in a browser.
+
+**What.**
+
+1. Home: headline, "Start a meeting" beside the join box, then the sample call with tabs (Call, Whiteboard, Homework, Feedback) in place of the long scroll story of D-044. Below: three picture cards, one photo, four facts, and the board to draw on.
+2. Lists between ruled lines became flat tinted panels on About, Security, Accessibility and Features. No gradients, nothing dark.
+3. The "both sides of the lobby" sample is gone.
+
+**Trade-off.** Without JavaScript, Home shows the call only, not all four parts.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

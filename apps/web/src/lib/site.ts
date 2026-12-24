@@ -7,8 +7,7 @@ export const site = {
   name: "Connect",
   tagline: "Meet, teach, learn and collaborate in one place.",
   /** Honest legal status, shown in the footer and policies. */
-  legalStatus:
-    "Connect is an independent project in development. It is not yet a registered company.",
+  legalStatus: "Connect is an independent project, not yet a registered company.",
   /** Date the website content was last reviewed. */
   updated: "2026-12-23",
 } as const;
@@ -27,9 +26,7 @@ export const footerNav: { heading: string; links: NavLink[] }[] = [
   {
     heading: "Product",
     links: [
-      { href: "/features#meet", label: "Meetings" },
-      { href: "/features#whiteboard", label: "Whiteboard" },
-      { href: "/features#classroom", label: "Classroom" },
+      { href: "/features", label: "Features" },
       { href: "/draw", label: "Draw for someone" },
       { href: "/security", label: "Security" },
     ],
@@ -39,15 +36,15 @@ export const footerNav: { heading: string; links: NavLink[] }[] = [
     links: [
       { href: "/about", label: "About" },
       { href: "/contact", label: "Contact" },
+      { href: "/status", label: "System status" },
     ],
   },
   {
     heading: "Support",
     links: [
       { href: "/help", label: "Help Center" },
-      { href: "/practice", label: "A practice call for someone" },
+      { href: "/practice", label: "Practice call" },
       { href: "/check", label: "Check camera and sound" },
-      { href: "/status", label: "System status" },
       { href: "/accessibility", label: "Accessibility" },
     ],
   },

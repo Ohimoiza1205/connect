@@ -66,8 +66,7 @@ export function BreakoutPanel(props: {
         }}
       >
         <p className="text-[#bdc1c6]">
-          Split the call into smaller rooms. Each room has its own video, sound and chat. The
-          whiteboard stays in the main room.
+          Each room has its own video, sound and chat. The whiteboard stays in the main room.
         </p>
         <label className="flex items-center gap-2">
           Number of rooms

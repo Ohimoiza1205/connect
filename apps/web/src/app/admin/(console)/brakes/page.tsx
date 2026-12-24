@@ -19,9 +19,7 @@ export default async function BrakesPage() {
   const brakes = await listBrakes();
   return (
     <>
-      <PageTitle title="Pause features">
-        Stops something for everyone at once, until you end it. Everything else keeps working.
-      </PageTitle>
+      <PageTitle title="Pause features" />
       <ul className={`${FRAME} max-w-5xl`}>
         {brakes.map((b) => (
           <li key={b.key} className={SETTING_ROW}>

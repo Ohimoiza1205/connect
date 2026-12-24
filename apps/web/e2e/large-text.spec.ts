@@ -65,19 +65,17 @@ for (const percent of [150, 200]) {
       expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
     }
     await page.goto("/");
-    const work = page.locator('.stage:not([data-wide])[data-stop="2"]').first();
-    // Where the board is pinned to the top of a phone, there is no second one here.
-    if (await work.locator(".stage-board").isVisible()) {
-      const [board, side] = await Promise.all([
-        work.locator(".stage-board").boundingBox(),
-        work.locator(".stage-side").boundingBox(),
-      ]);
-      const apart =
-        board!.x + board!.width <= side!.x ||
-        board!.y + board!.height <= side!.y + 1 ||
-        side!.y + side!.height <= board!.y + 1;
-      expect(apart).toBe(true);
-    }
+    await page.getByRole("button", { name: "Homework", exact: true }).click();
+    const work = page.locator('.stage:visible[data-stop="2"]');
+    const [board, side] = await Promise.all([
+      work.locator(".stage-board").boundingBox(),
+      work.locator(".stage-side").boundingBox(),
+    ]);
+    const apart =
+      board!.x + board!.width <= side!.x ||
+      board!.y + board!.height <= side!.y + 1 ||
+      side!.y + side!.height <= board!.y + 1;
+    expect(apart).toBe(true);
     await page
       .getByLabel(/Someone invited you/)
       .first()

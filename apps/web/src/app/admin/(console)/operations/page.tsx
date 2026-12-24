@@ -114,9 +114,7 @@ export default async function OperationsPage() {
 
   return (
     <>
-      <PageTitle title="Operations">
-        Numbers only: nothing here shows what people say, draw or upload.
-      </PageTitle>
+      <PageTitle title="Operations" />
 
       <Section title="Alerts">
         {alerts.open.length === 0 ? (
@@ -159,12 +157,6 @@ export default async function OperationsPage() {
             ))}
           </Table>
         )}
-        <p className="mt-3 max-w-3xl text-sm text-text-2">
-          Checked every 5 minutes, and a new alert is emailed to you once. When something stops
-          working, the alert clears by itself once it works again. Signs of misuse, such as failed
-          Admin sign-ins or a wave of new accounts or downloads, wait until you mark them as
-          handled.
-        </p>
         {alerts.resolved.length > 0 ? (
           <details className="mt-4 text-sm">
             <summary className="cursor-pointer text-text-2">Recently handled</summary>
@@ -228,8 +220,7 @@ export default async function OperationsPage() {
 
       <Section title="Reported by browsers (24 hours)">
         <p className="mb-3 max-w-3xl text-sm text-text-2">
-          Pages, calls and whiteboards that failed on the person&apos;s own device, where our server
-          sees nothing. Anyone can send such a report, so one alone proves little.
+          Failures on people&apos;s own devices. Anyone can send one, so one alone proves little.
         </p>
         {reports.length === 0 ? (
           <Empty>None.</Empty>

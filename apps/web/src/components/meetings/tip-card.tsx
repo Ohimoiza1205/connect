@@ -21,7 +21,7 @@ export function TipCard({ tip }: { tip: Tip }) {
           value="on"
           className="order-last h-11 text-sm text-text-2 hover:text-text hover:underline"
         >
-          Don&apos;t show tips again
+          No more tips
         </button>
         {tip.href ? (
           <Link

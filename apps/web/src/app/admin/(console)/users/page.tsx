@@ -44,9 +44,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
 
   return (
     <>
-      <PageTitle title="People">
-        Account details only. What you open here is written to the audit log.
-      </PageTitle>
+      <PageTitle title="People" />
       <Tabs
         label="Status"
         tabs={FILTERS.map(([value, label]) => ({

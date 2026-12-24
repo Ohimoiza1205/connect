@@ -120,11 +120,7 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
         </Notice>
       ) : null}
       <div className="grid items-start gap-x-8 gap-y-9 xl:grid-cols-[minmax(0,1fr)_25rem] xl:grid-rows-[auto_1fr]">
-        <Section
-          title="Account"
-          className="mt-0"
-          aside="Calls, classes, boards and messages are never shown in Admin."
-        >
+        <Section title="Account" className="mt-0">
           <Facts>
             <Fact label="Email">
               {user.email}
@@ -180,7 +176,7 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
                   about={
                     paused
                       ? "They can sign in and use Connect again."
-                      : "Signs them out and keeps them out until you end it. Nothing is deleted."
+                      : "Signed out until you end it."
                   }
                 >
                   <ActionForm
@@ -196,10 +192,7 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
                 </Act>
               ) : null}
               {can("force_sign_out") ? (
-                <Act
-                  title="Sign them out everywhere"
-                  about="For a lost phone or a shared computer. They can sign in again."
-                >
+                <Act title="Sign them out everywhere" about="They can sign in again.">
                   <ActionForm
                     action={accountAction}
                     submitLabel="Sign out everywhere"
@@ -242,10 +235,7 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
                 </Act>
               ) : null}
               {can("suspend_account") && full && answered ? (
-                <Act
-                  title="Ask for another parent"
-                  about="When the wrong person answered, or to stop a deletion that a parent started."
-                >
+                <Act title="Ask for another parent" about="If the wrong person answered.">
                   <ActionForm
                     action={accountAction}
                     submitLabel="Ask for another parent"
@@ -263,32 +253,19 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
                   </ActionForm>
                 </Act>
               ) : null}
-              <Act
-                title="Answer someone who asks for their data"
-                about="They, or a parent, can ask what Connect has. You never need to open it for them."
-              >
+              <Act title="Answer someone who asks for their data" about="A reply you can copy.">
                 <div className="max-w-prose space-y-3">
                   <p>
-                    Answer only when they write from {user.email}. To anyone else, a parent
-                    included, do not say that there is an account: ask them to write from that
-                    address, or together with the person. In doubt, ask a lawyer. The law gives you
-                    a month.
+                    Answer only {user.email}, within a month. To anyone else, a parent included, do
+                    not say that there is an account.
                   </p>
-                  <p>You can copy this:</p>
+
                   <blockquote className="rounded-md bg-surface px-4 py-3">
-                    You can download everything Connect has about you. Sign in, open Settings, then
-                    Privacy, and press Download my data. You get one file with your account details,
-                    meetings, classes, whiteboards, messages and files. To delete the account, use
-                    the same page. Tell us if you would rather have us do it.
+                    You can download everything Connect has about you: sign in, open Settings, then
+                    Privacy and data, and press Download my data. You can delete your account on the
+                    same page, or ask us to do it.
                   </blockquote>
-                  <p>
-                    A parent who gave permission for a 12-year-old can use {serverEnv().APP_URL}
-                    /parent themselves: it shows them the classes, and closes the account.
-                  </p>
-                  <p className="text-text-2">
-                    Deleting comes after downloading: a deletion started here signs them out, and 30
-                    days later everything is gone.
-                  </p>
+                  <p>Parents of a 12-year-old can use {serverEnv().APP_URL}/parent.</p>
                 </div>
               </Act>
               {can("mark_for_deletion") &&
@@ -309,7 +286,7 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
               {can("mark_for_deletion") && !user.deletionRequestedAt ? (
                 <Act
                   title="Delete the account"
-                  about="Signs them out now and erases everything after 30 days. Until then you can stop it."
+                  about="Erased after 30 days. You can stop it until then."
                 >
                   <ActionForm
                     action={accountAction}
@@ -350,8 +327,7 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/users
                     ))}
                   </Table>
                   <p className="mt-3 max-w-prose text-sm text-text-2">
-                    Accepted, but they see nothing? It is most often in the spam folder. What an
-                    email said is not kept.
+                    Accepted but not seen? Ask them to check spam.
                   </p>
                 </>
               )}

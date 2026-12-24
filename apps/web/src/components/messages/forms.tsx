@@ -78,7 +78,7 @@ export function NewConversation({
       {q && !email && found.length === 0 ? (
         <p role="status" className="px-2 py-3 text-text-2">
           {adult
-            ? "Nobody you know here has that name. Type their whole email address to reach someone else on Connect."
+            ? "No one by that name. Try their whole email address."
             : "Nobody you can write to has that name."}
         </p>
       ) : null}

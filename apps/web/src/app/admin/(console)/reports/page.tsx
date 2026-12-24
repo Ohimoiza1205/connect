@@ -196,9 +196,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
 
   return (
     <>
-      <PageTitle title="Reports">
-        You see only what the person reporting chose to share, never the rest of a conversation.
-      </PageTitle>
+      <PageTitle title="Reports" />
       <Tabs
         label="Reports"
         tabs={[
@@ -218,7 +216,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
 async function Open(props: { link: boolean; canPause: boolean; page: number }) {
   const cases = await openCases({ settled: true });
   if (cases.length === 0) {
-    return <Empty>Nobody has been reported. New reports appear here and are emailed to you.</Empty>;
+    return <Empty>No reports.</Empty>;
   }
   const pages = Math.ceil(cases.length / CASES);
   const page = Math.min(Math.max(1, Math.floor(props.page)), pages);

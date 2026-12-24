@@ -623,10 +623,7 @@ function VersionsPanel({
 }) {
   return (
     <PanelFrame title="Earlier versions" onClose={onClose} aside={looking !== null}>
-      <p className="text-text-2">
-        Connect keeps a version every 10 minutes while people draw. Choose one to see it. Nothing
-        changes until you restore it.
-      </p>
+      <p className="text-text-2">Saved every 10 minutes while people draw. Choose one to see it.</p>
       <Button variant="secondary" disabled={busy} onClick={onSave} className="w-full">
         Save a version now
       </Button>

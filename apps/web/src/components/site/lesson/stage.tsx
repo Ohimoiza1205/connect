@@ -14,10 +14,9 @@ import { useFinishedDrawing, useLesson, type Version } from "./state";
 
 /*
  * The stage (D-044): one frame that shows the same drawing in a call, saved on its board,
- * attached to classwork and returned with a comment. On wide screens there is a single stage
- * that stays put and changes shape as the visitor scrolls (`wide`): the board element is never
- * replaced, it only moves and resizes, so the drawing visibly travels. On narrow screens each
- * step has its own simple stage (`stop` never changes), all reading the same drawing.
+ * attached to classwork and returned with a comment. On wide screens (`wide`) the board element is
+ * never replaced, it only moves and resizes, so the drawing visibly travels. Narrow screens get a
+ * simple column.
  */
 
 export type Stop = 0 | 1 | 2 | 3;
@@ -56,15 +55,14 @@ function Part({
 export function Stage({
   stop,
   wide,
-  boardStop = stop,
+
   goTo,
 }: {
   stop: Stop;
   wide?: boolean;
-  /** On phones the board of the call stays pinned and shows the step being read. */
-  boardStop?: Stop;
+
   /** "end" is the last board of the page. */
-  goTo: (to: Stop | "end", wide: boolean) => void;
+  goTo: (to: Stop | "end") => void;
 }) {
   const lesson = useLesson();
   const finished = useFinishedDrawing();
@@ -74,13 +72,13 @@ export function Stage({
   const tool = lesson.tool ?? "shade";
 
   const inCall = stop === 0;
-  const live = boardStop === 0;
+
   const { scene } = lesson;
-  const shown = live
+  const shown = inCall
     ? lesson
-    : boardStop === 1 && version === "blank"
+    : stop === 1 && version === "blank"
       ? { slices: BLANK, strokes: [] }
-      : boardStop === 1 && version === "guest"
+      : stop === 1 && version === "guest"
         ? { slices: GUEST_HALF, strokes: [] }
         : finished;
   const renders = (...stops: Stop[]) => wide || stops.includes(stop);
@@ -192,32 +190,25 @@ export function Stage({
         </Part>
       ) : null}
 
-      <div className="stage-slot" data-at={boardStop}>
-        <div className="stage-board">
-          <span aria-hidden="true" className="stage-stamp">
-            {boardStop === 1 && "Saved"}
-            {boardStop === 2 && (lesson.turnedIn ? "Turned in" : "Attached")}
-            {boardStop === 3 && "Returned"}
-          </span>
-          <Drawing
-            scene={scene}
-            slices={shown.slices}
-            strokes={shown.strokes}
-            compact={!wide && stop < 2}
-            prompt={live && lesson.prompt && tool === "shade"}
-            cursor={live ? { at: lesson.cursor, name: lesson.scene.guest } : undefined}
-            interactive={
-              live
-                ? {
-                    tool,
-                    onSlice: lesson.shade,
-                    onStroke: lesson.draw,
-                    onPenDown: setDrawing,
-                  }
-                : undefined
-            }
-          />
-        </div>
+      <div className="stage-board">
+        <Drawing
+          scene={scene}
+          slices={shown.slices}
+          strokes={shown.strokes}
+          compact={!wide && stop < 2}
+          prompt={inCall && lesson.prompt && tool === "shade"}
+          cursor={inCall ? { at: lesson.cursor, name: lesson.scene.guest } : undefined}
+          interactive={
+            inCall
+              ? {
+                  tool,
+                  onSlice: lesson.shade,
+                  onStroke: lesson.draw,
+                  onPenDown: setDrawing,
+                }
+              : undefined
+          }
+        />
       </div>
 
       {renders(0) ? (
@@ -225,7 +216,7 @@ export function Stage({
           <BoardTools />
           <div className="flex flex-wrap gap-1">
             <PauseButton />
-            <button type="button" className="stage-leave" onClick={() => goTo(1, Boolean(wide))}>
+            <button type="button" className="stage-leave" onClick={() => goTo(1)}>
               <CallIcon name="end" size={18} />
               Leave
             </button>
@@ -251,7 +242,7 @@ export function Stage({
             className="site-button site-button-small"
             onClick={() => {
               lesson.setVersion("now");
-              goTo(lesson.scene.id === "team" ? "end" : 2, Boolean(wide));
+              goTo(lesson.scene.id === "team" ? "end" : 2);
             }}
           >
             {lesson.scene.id === "team" ? "Draw on it" : "Use it as homework"}
@@ -269,11 +260,7 @@ export function Stage({
           <div ref={side} className="mt-5 flex flex-wrap gap-2">
             {lesson.turnedIn ? (
               <>
-                <button
-                  type="button"
-                  className="site-button"
-                  onClick={() => goTo(3, Boolean(wide))}
-                >
+                <button type="button" className="site-button" onClick={() => goTo(3)}>
                   See what comes back
                 </button>
                 <button

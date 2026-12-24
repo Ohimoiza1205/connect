@@ -1601,7 +1601,7 @@ export function InCall(props: {
           >
             <label className="mr-auto flex items-center gap-2 text-sm text-[#bdc1c6]">
               <input type="checkbox" name="never" className="size-4" />
-              Don&apos;t show tips again
+              No more tips
             </label>
             <button
               type="submit"

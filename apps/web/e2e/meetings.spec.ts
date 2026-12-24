@@ -305,7 +305,7 @@ test("tips can be closed, and turned off for good (D-026)", async ({ browser }) 
   await expect(p.page.getByText("Join with a code")).toBeVisible();
   await p.page.getByRole("button", { name: "OK" }).click();
   await expect(p.page.getByText("Invites go straight to calendars")).toBeVisible();
-  await p.page.getByRole("button", { name: "Don't show tips again" }).click();
+  await p.page.getByRole("button", { name: "No more tips" }).click();
   await expect(p.page.locator("main aside")).toHaveCount(0);
   await p.page.reload();
   await expect(p.page.locator("main aside")).toHaveCount(0);
