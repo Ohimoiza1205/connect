@@ -10,7 +10,7 @@
 | End-to-end tests (Playwright) | 70 tests, run in a desktop and a phone browser | `apps/web/e2e` |
 | Real video calls | LiveKit server in CI and locally | `call`, `share`, `controls`, `recording`, `board`, `operations` specs |
 
-CI runs everything on every push, plus a dependency audit and a secret scan.
+CI runs everything once when a pull request is ready to merge, plus a dependency audit and a secret scan (D-074). Until then the tests run locally.
 
 ## 2. User flows and their tests
 

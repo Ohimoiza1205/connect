@@ -168,7 +168,9 @@ test("someone else's child: the wrong person can say so, and deletes nothing", a
   const field = kid.page.getByLabel("Parent or guardian's email");
   await field.fill(stranger);
   await kid.page.getByRole("button", { name: "Send request" }).click();
-  await expect(kid.page.getByText(/told us that they are not your parent/)).toBeVisible();
+  await expect(
+    kid.page.getByText(/^The person with this address told us that they are not your parent/),
+  ).toBeVisible();
   const dad = testEmail("dad");
   await field.fill(dad);
   await kid.page.getByRole("button", { name: "Send request" }).click();
