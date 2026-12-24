@@ -30,8 +30,17 @@ export const clipSrc = (c: Clip) => `/media/people/${c.id}.mp4`;
 export const clipPoster = (c: Clip) => `/media/people/${c.id}.jpg`;
 
 export const photos = {
-  family: {
-    src: "/media/photos/8440984.webp",
-    alt: "An older couple on a video call with a younger man",
+  hello: {
+    src: "/media/photos/8791207.webp",
+    small: "/media/photos/8791207-small.webp",
+    alt: "A woman with grey hair and glasses waving at her laptop",
+  },
+  board: {
+    src: "/media/photos/5905751.webp",
+    alt: "A smiling teacher at a laptop, with sums on the whiteboard behind her",
+  },
+  homework: {
+    src: "/media/photos/8055130.webp",
+    alt: "A father helping his daughter with her homework at the table",
   },
 } as const;

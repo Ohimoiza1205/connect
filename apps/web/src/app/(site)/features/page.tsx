@@ -45,15 +45,13 @@ export default function FeaturesPage() {
             key={area.id}
             id={area.id}
             aria-labelledby={`${area.id}-title`}
-            className="mx-auto w-full max-w-7xl scroll-mt-16 px-5 pt-14 pb-4 sm:pt-20 lg:px-8"
+            className="mx-auto w-full max-w-7xl scroll-mt-16 px-3 pt-4 sm:px-5 sm:pt-5 lg:px-8"
           >
-            <div>
-              <div className="max-w-2xl">
-                <h2 id={`${area.id}-title`} className="site-h2">
-                  {area.title}
-                </h2>
-              </div>
-              <div className="mt-10">{demos[area.id]}</div>
+            <div className={cn("tint px-3.5 py-9 sm:p-10 lg:p-14", TINTS[area.id])}>
+              <h2 id={`${area.id}-title`} className="site-h2 max-w-3xl">
+                {area.title}
+              </h2>
+              <div className="mt-8 sm:mt-10">{demos[area.id]}</div>
               {area.id === "classroom" ? (
                 <p className="mt-6 text-[1.0625rem] text-text-2">
                   Not ready for teaching children yet.{" "}
@@ -74,10 +72,19 @@ export default function FeaturesPage() {
         <h2 id="everything-title" className="site-h2">
           All features
         </h2>
-        <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {productAreas.map((area) => (
-            <div key={area.id} className={cn("tint p-7", TINTS[area.id])}>
-              <h3 className="text-xl font-semibold tracking-tight">{area.name}</h3>
+            <div key={area.id}>
+              <h3 className="site-h3">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "mr-2.5 inline-block size-3.5 rounded-full bg-border",
+                    TINTS[area.id],
+                  )}
+                />
+                {area.name}
+              </h3>
               <ul className="mt-3 text-[1.0625rem] text-text-2">
                 {area.items.map((item) => (
                   <li key={item} className="py-1.5">
@@ -95,35 +102,17 @@ export default function FeaturesPage() {
         aria-labelledby="fair-use-title"
         className="mx-auto w-full max-w-7xl scroll-mt-16 px-5 pt-16 pb-28 sm:pt-24 lg:px-8"
       >
-        <div className="page-split">
-          <div>
-            <h2 id="fair-use-title" className="site-h2-stop">
-              Limits
-            </h2>
-            <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2">
-              The same for everyone.
-            </p>
-          </div>
-          <table className="w-full self-start text-left">
-            <caption className="sr-only">Limits</caption>
-            <thead className="sr-only">
-              <tr>
-                <th scope="col">What</th>
-                <th scope="col">Limit</th>
-              </tr>
-            </thead>
-            <tbody>
-              {fairUseLimits.map((row) => (
-                <tr key={row.resource} className="border-b border-border-subtle">
-                  <th scope="row" className="py-4 pr-4 font-normal">
-                    {row.resource}
-                  </th>
-                  <td className="py-4 font-medium">{row.limit}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <h2 id="fair-use-title" className="site-h2">
+          Limits. <span className="site-soft">The same for everyone.</span>
+        </h2>
+        <dl className="mt-10 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+          {fairUseLimits.map((row) => (
+            <div key={row.resource} className="flex flex-col-reverse justify-end">
+              <dt className="mt-1 text-[1.0625rem] text-text-2">{row.resource}</dt>
+              <dd className="site-h3">{row.limit}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
     </>
   );
