@@ -56,6 +56,8 @@ model User {
   assignments       Assignment[]
   submissions       Submission[]          @relation("studentSubmissions")
   savedComments     SavedComment[]
+  laterMessages     LaterMessage[]
+  messageReactions  MessageReaction[]
   gradesGiven       ReturnedGrade[]       @relation("gradesGiven")
   submissionNotes   SubmissionComment[]
   notifications     Notification[]
@@ -530,7 +532,7 @@ model MeetingTodo {
   @@map("meeting_todo")
 }
 
-/// A poll or a quiz question that a host asks everyone in a call (D-081).
+/// A poll or a quiz question that a host asks everyone in a call (D-083).
 model MeetingPoll {
   id        String    @id
   meetingId String
@@ -574,7 +576,7 @@ model MeetingPollVote {
   @@map("meeting_poll_vote")
 }
 
-/// A question somebody asked in a call, for the others to vote up (D-081).
+/// A question somebody asked in a call, for the others to vote up (D-083).
 model MeetingQuestion {
   id         String    @id
   meetingId  String
@@ -814,7 +816,7 @@ model ClassPost {
   author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   body      String
   createdAt DateTime  @default(now())
-  /// Not posted yet: only its writer sees it until then (D-081).
+  /// Not posted yet: only its writer sees it until then (D-083).
   sendAt    DateTime?
 
   comments ClassComment[]
@@ -913,7 +915,7 @@ model Assignment {
   allowLate    Boolean   @default(true)
   /// When it was given to the class. Null while only the teachers see it.
   publishedAt  DateTime? @default(now())
-  /// When it gives itself to the class, for work that waits (D-081).
+  /// When it gives itself to the class, for work that waits (D-083).
   publishAt    DateTime?
   topic        String?
   /// The questions of a quiz that marks itself, with the right answers (lib/quiz.ts).
@@ -1110,6 +1112,7 @@ model Conversation {
   lastCallAt    DateTime?
   members       ConversationMember[]
   messages      DirectMessage[]
+  later         LaterMessage[]
 
   @@map("conversation")
 }
@@ -1139,10 +1142,51 @@ model DirectMessage {
   createdAt      DateTime     @default(now())
   /// The author deleted it; the text and file are removed and a note is shown.
   deletedAt      DateTime?
+  /// The message this one answers (D-083). Looked up when shown, so a deleted one is gone here too.
+  replyToId      String?
+  replyTo        DirectMessage?    @relation("answers", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies        DirectMessage[]   @relation("answers")
+  /// The length of a voice message. Its sound is the file.
+  voiceSeconds   Int?
+  reactions      MessageReaction[]
 
   @@index([conversationId, createdAt])
   @@index([authorId])
+  @@index([replyToId])
   @@map("direct_message")
+}
+
+/// One emoji per person on a message (D-083).
+model MessageReaction {
+  messageId String
+  message   DirectMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Its place in the list in src/lib/reactions.ts, which only grows at the end.
+  emoji     Int
+
+  @@id([messageId, userId])
+  @@index([userId])
+  @@map("message_reaction")
+}
+
+/// A message that waits for its time (D-083). Kept apart, so nothing that reads messages can show it early.
+model LaterMessage {
+  id             String       @id
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body           String
+  sendAt         DateTime
+  /// When its time came the two could not write to each other any more. Only the author sees this.
+  refused        Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  @@index([refused, sendAt])
+  @@index([conversationId, authorId])
+  @@index([authorId])
+  @@map("later_message")
 }
 
 /// A person blocked by another (COM-05): no messages or calls between them.

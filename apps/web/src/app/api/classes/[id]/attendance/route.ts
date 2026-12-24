@@ -6,7 +6,7 @@ import { attendance } from "@/server/classes/attendance";
 import { classForMember } from "@/server/classes/service";
 import { getActiveSession } from "@/server/session";
 
-/** Who came to which class meeting, as CSV, for the class's teachers only (D-081). */
+/** Who came to which class meeting, as CSV, for the class's teachers only (D-083). */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getActiveSession();
   if (!session) return json({ error: "forbidden" }, 403);

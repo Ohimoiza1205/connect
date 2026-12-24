@@ -19,7 +19,7 @@ const TABS = [
 ] as const;
 export type ActivityTab = (typeof TABS)[number][0];
 
-/** Polls, questions with votes and the shared countdown (D-081). */
+/** Polls, questions with votes and the shared countdown (D-083). */
 export function ActivitiesPanel({
   data,
   send,

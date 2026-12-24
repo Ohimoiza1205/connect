@@ -1,4 +1,5 @@
 import "server-only";
+import { REACTIONS } from "@/lib/reactions";
 import { answerText, cleanAnswers, quizOf } from "@/lib/quiz";
 import { yjsToElements, type YElement } from "@connect/whiteboard-sync";
 import * as Y from "yjs";
@@ -262,8 +263,11 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
           createdAt: true,
           author: { select: { id: true, name: true } },
           file: { select: { name: true } },
+          replyTo: { select: { body: true } },
+          reactions: { select: { userId: true, emoji: true } },
         },
       },
+      later: { where: { authorId: userId }, select: { body: true, sendAt: true } },
     },
   });
 
@@ -418,7 +422,10 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
             at: m.createdAt,
             text: m.body,
             file: m.file?.name ?? null,
+            answers: m.replyTo?.body ?? undefined,
+            yourReaction: REACTIONS[m.reactions.find((r) => r.userId === userId)?.emoji ?? -1]?.[0],
           })),
+          waitingToBeSent: c.later,
         })),
       ),
     },

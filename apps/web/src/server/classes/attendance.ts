@@ -5,7 +5,7 @@ import { db } from "../db";
 const DAYS = 400;
 
 /**
- * Who came to the class meeting on which day (D-081). It comes from the days that are kept for
+ * Who came to the class meeting on which day (D-083). It comes from the days that are kept for
  * every meeting anyway: no times, and not how long somebody stayed. Only people who are students
  * now are listed. A day counts once a teacher or a student was there.
  */

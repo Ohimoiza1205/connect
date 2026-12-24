@@ -150,7 +150,7 @@ export function AssignmentForm({
   );
 }
 
-/** Gives work that was saved for later to the class, now or at a time to choose (D-081). */
+/** Gives work that was saved for later to the class, now or at a time to choose (D-083). */
 export function AssignForm({
   action,
   schedule,
@@ -188,7 +188,7 @@ function ChooseTime() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <LaterFields what="Assign at a later time" onOpen={setOpen} />
+      <LaterFields what="Choose a later time" onOpen={setOpen} />
       {open ? (
         <Button type="submit" variant="secondary" size="lg">
           Set the time

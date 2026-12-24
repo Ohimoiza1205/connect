@@ -42,7 +42,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   MeetingAbsence: "content",
   MeetingNote: "content",
   MeetingTodo: "content",
-  // Polls, answers and questions in calls (D-081).
+  // Polls, answers and questions in calls (D-083).
   MeetingPoll: "content",
   MeetingPollVote: "content",
   MeetingQuestion: "content",
@@ -79,6 +79,8 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   Conversation: "content",
   ConversationMember: "content",
   DirectMessage: "content",
+  MessageReaction: "content",
+  LaterMessage: "content",
   UserBlock: "content",
   UserReport: "metadata",
   DirectCall: "content",

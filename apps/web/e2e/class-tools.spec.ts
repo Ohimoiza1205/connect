@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { databaseUrl, finishWelcome, randomIp, signIn, sql, testEmail } from "./helpers";
 
-// D-081: quizzes that mark themselves, grading tables, saved comments, things that are given out
+// D-083: quizzes that mark themselves, grading tables, saved comments, things that are given out
 // later, topics, copies for another class and attendance.
 databaseUrl();
 test.describe.configure({ timeout: 120_000 });
@@ -162,7 +162,7 @@ test("a grading table, work and posts for later, topics, copies and attendance",
   await t.getByLabel("What row 2 is about").fill("Spelling");
   await expect(t.getByText("8 points together")).toBeVisible();
   await t.getByLabel("Topic (optional)").fill("Heat");
-  await t.getByRole("button", { name: "Assign at a later time" }).click();
+  await t.getByRole("button", { name: "Choose a later time" }).click();
   const tomorrow = new Date(Date.now() + 30 * 3_600_000).toISOString().slice(0, 10);
   await t.getByLabel("Day", { exact: true }).fill(tomorrow);
   await t.getByRole("button", { name: "Assign then" }).click();

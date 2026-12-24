@@ -32,7 +32,7 @@ export async function GET(_req: Request, ctx: Ctx) {
   return json({ value, stamp: stampOf(value) });
 }
 
-/** Saves answers while the student is still working on the quiz (D-081). */
+/** Saves answers while the student is still working on the quiz (D-083). */
 export async function PATCH(req: Request, ctx: Ctx) {
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
   const r = await forStudent(ctx);

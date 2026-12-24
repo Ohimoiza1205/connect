@@ -1,4 +1,4 @@
-/** Polls, questions and the countdown of a call (D-081): what each person sees. Pure functions. */
+/** Polls, questions and the countdown of a call (D-083): what each person sees. Pure functions. */
 
 export const ACTIVITY_LIMITS = {
   question: 300,

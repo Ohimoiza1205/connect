@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Parts } from "./quiz";
 
-/** What a grade is made of (D-081): rows with levels, each worth some points. */
+/** What a grade is made of (D-083): rows with levels, each worth some points. */
 export type Rubric = {
   id: string;
   title: string;

@@ -1,5 +1,5 @@
 BEGIN;
--- Quizzes, rubrics, saved comments, topics and work that is given out later (D-081).
+-- Quizzes, rubrics, saved comments, topics and work that is given out later (D-083).
 -- AlterTable
 ALTER TABLE "assignment" ADD COLUMN     "publishAt" TIMESTAMP(3),
 ADD COLUMN     "quiz" JSONB,

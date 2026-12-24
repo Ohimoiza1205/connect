@@ -52,7 +52,7 @@ const WAYS: [Made, string][] = [
   ["quiz", "Quiz that marks itself"],
 ];
 
-/** How work is graded (D-081): one number, a table of what counts, or questions that mark themselves. */
+/** How work is graded (D-083): one number, a table of what counts, or questions that mark themselves. */
 export function MadeEditor({
   made: first = "points",
   quiz: firstQuiz,

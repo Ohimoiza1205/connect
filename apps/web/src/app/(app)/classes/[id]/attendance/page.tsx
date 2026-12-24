@@ -14,7 +14,7 @@ const day = (d: string) =>
     new Date(`${d}T12:00:00Z`),
   );
 
-/** Who came to which class meeting, for the teachers (D-081). */
+/** Who came to which class meeting, for the teachers (D-083). */
 export default async function AttendancePage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = await requireActiveUser();
   const { id } = await params;

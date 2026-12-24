@@ -4,7 +4,7 @@ import { readJson } from "@/server/body";
 import { json, sameOrigin } from "@/server/calls/http";
 import { consume } from "@/server/rate";
 
-/** Points for one question of a quiz, or the level of one row of the grading table (D-081). */
+/** Points for one question of a quiz, or the level of one row of the grading table (D-083). */
 export async function PATCH(
   req: Request,
   ctx: { params: Promise<{ id: string; aid: string; sid: string }> },

@@ -19,7 +19,7 @@ export type CallMessage =
   | { t: "notes" }
   /** A caption of the sender's own speech, made on their device (REC-04). */
   | { t: "cap"; id: string; text: string; final: boolean; l?: string }
-  /** A reaction, by its place in the list (D-081). */
+  /** A reaction, by its place in the list (D-083). */
   | { t: "react"; e: number }
   /** A host shows one person large for everyone, or nobody. */
   | { t: "spot"; id: string | null }
@@ -110,7 +110,7 @@ export type ServerMessage =
   | { t: "hand"; id: string; name: string; room: number; up: boolean }
   /** Someone started or stopped recording (REC-03). */
   | { t: "rec"; on: boolean; by: string }
-  /** A poll, a question or the countdown changed: ask how things stand (D-081). */
+  /** A poll, a question or the countdown changed: ask how things stand (D-083). */
   | { t: "act"; what: "poll" | "question" | "timer" };
 
 export function parseServerMessage(bytes: Uint8Array): ServerMessage | null {

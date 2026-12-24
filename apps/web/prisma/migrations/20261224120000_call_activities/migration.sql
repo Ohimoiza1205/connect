@@ -1,5 +1,5 @@
 BEGIN;
--- Polls, questions with votes and a shared countdown in calls (D-081).
+-- Polls, questions with votes and a shared countdown in calls (D-083).
 -- AlterTable
 ALTER TABLE "meeting" ADD COLUMN     "timerEndsAt" TIMESTAMP(3),
 ADD COLUMN     "timerSeconds" INTEGER;

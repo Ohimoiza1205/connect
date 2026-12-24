@@ -216,7 +216,7 @@ export function InCall(props: {
   /** Someone drew attention to the chat while it was closed: their words, for a moment. */
   const [said, setSaid] = useState<{ from: string; text: string } | null>(null);
   const [drawing, setDrawing] = useState(false);
-  // Polls, questions and the countdown (D-081).
+  // Polls, questions and the countdown (D-083).
   const [actTab, setActTab] = useState<ActivityTab>("polls");
   const [closedPoll, setClosedPoll] = useState("");
   const [askedPolls, setAskedPolls] = useState<ReadonlySet<string>>(new Set());

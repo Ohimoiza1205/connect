@@ -1,15 +1,7 @@
 "use client";
+import { REACTIONS } from "@/lib/reactions";
 
-/** Seven are plenty: what people say with a face or a hand while somebody else talks. */
-export const REACTIONS = [
-  ["👍", "Thumbs up"],
-  ["👏", "Applause"],
-  ["❤️", "Heart"],
-  ["😂", "Laughing"],
-  ["😮", "Surprised"],
-  ["🎉", "Celebrate"],
-  ["🤔", "Thinking"],
-] as const;
+export { REACTIONS };
 
 export type Reaction = { id: string; e: number; who: string };
 

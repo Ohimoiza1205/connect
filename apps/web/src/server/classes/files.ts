@@ -71,6 +71,14 @@ export function detectType(bytes: Uint8Array, name: string): string | null {
   return null;
 }
 
+/** Sound recorded for a voice message (D-083): WebM, Ogg or MP4, as browsers make it. */
+export function detectVoice(bytes: Uint8Array): { mime: string; ext: string } | null {
+  if (startsWith(bytes, [0x1a, 0x45, 0xdf, 0xa3])) return { mime: "audio/webm", ext: "webm" };
+  if (startsWith(bytes, ascii("OggS"))) return { mime: "audio/ogg", ext: "ogg" };
+  if (startsWith(bytes, ascii("ftyp"), 4)) return { mime: "audio/mp4", ext: "m4a" };
+  return null;
+}
+
 /** A safe display name: no folders, no control characters, at most 120 characters. */
 export function cleanFileName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? "";

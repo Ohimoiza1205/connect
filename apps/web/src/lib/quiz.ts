@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Quizzes that mark themselves (D-081): what a question is, what an answer is, and what it earns.
+ * Quizzes that mark themselves (D-083): what a question is, what an answer is, and what it earns.
  * Used by the form that makes one, by the page that asks it and by the server that marks it.
  * The right answers are part of the quiz, so only `asked` may go to a student.
  */

@@ -4,7 +4,7 @@ import { db } from "../db";
 import { classPeople } from "../notify/people";
 import { notify } from "../notify/service";
 
-/** Work and posts that give themselves to a class at a time its teacher chose (D-081). */
+/** Work and posts that give themselves to a class at a time its teacher chose (D-083). */
 
 type Giving = { id: string; classId: string; title: string; classroom: { name: string } };
 

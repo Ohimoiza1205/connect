@@ -18,7 +18,7 @@ import {
 } from "./rules";
 
 /**
- * Polls, questions with votes and a countdown in a call (D-081). Everything is kept on the server:
+ * Polls, questions with votes and a countdown in a call (D-083). Everything is kept on the server:
  * people who join late see it, breakout rooms share it, and nobody can answer twice.
  */
 

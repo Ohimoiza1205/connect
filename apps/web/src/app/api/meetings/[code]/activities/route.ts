@@ -67,7 +67,7 @@ type Input = z.infer<typeof body>;
 const ANYONE = new Set<Input["do"]>(["read", "vote", "ask", "up", "unask"]);
 
 /**
- * Polls, questions and the countdown of a call (D-081), for people in it, guests included. Each
+ * Polls, questions and the countdown of a call (D-083), for people in it, guests included. Each
  * answer is how everything stands now.
  */
 export async function POST(req: Request, ctx: { params: Promise<{ code: string }> }) {

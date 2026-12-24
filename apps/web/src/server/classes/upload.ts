@@ -2,7 +2,14 @@ import "server-only";
 import { audit } from "../audit";
 import { readBytes } from "../body";
 import { json } from "../calls/http";
-import { ALLOWED_TEXT, MAX_FILE_BYTES, USER_QUOTA_BYTES, cleanFileName, detectType } from "./files";
+import {
+  ALLOWED_TEXT,
+  MAX_FILE_BYTES,
+  USER_QUOTA_BYTES,
+  cleanFileName,
+  detectType,
+  detectVoice,
+} from "./files";
 import { consume } from "../rate";
 import { scanUpload, type ScanState } from "../scan/service";
 import { clip, usedBytes } from "./service";
@@ -12,6 +19,8 @@ export type CheckedUpload = {
   mime: string;
   bytes: Uint8Array;
   title: string | null;
+  /** The other fields of the form. */
+  form: FormData;
   scan: ScanState;
 };
 
@@ -32,6 +41,7 @@ export async function receiveUpload(
   userId: string,
   classId: string,
   keep: (file: CheckedUpload) => Promise<Response>,
+  kind: "file" | "voice" = "file",
 ): Promise<Response> {
   const now = sending.get(userId) ?? 0;
   if (now >= AT_ONCE) {
@@ -39,7 +49,7 @@ export async function receiveUpload(
   }
   sending.set(userId, now + 1);
   try {
-    const up = await readUpload(req, userId, classId);
+    const up = await readUpload(req, userId, classId, kind);
     return up instanceof Response ? up : await keep(up);
   } finally {
     const left = (sending.get(userId) ?? 1) - 1;
@@ -59,6 +69,7 @@ async function readUpload(
   req: Request,
   userId: string,
   classId: string,
+  kind: "file" | "voice",
 ): Promise<CheckedUpload | Response> {
   if (!(await consume(`upload:${userId}`, 200, 3600))) {
     return json({ error: "You are adding many files. Please wait a while." }, 429);
@@ -77,11 +88,13 @@ async function readUpload(
   if ((await usedBytes(userId)) + file.size > USER_QUOTA_BYTES) {
     return noSpace();
   }
-  const name = cleanFileName(file.name);
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const mime = detectType(bytes, name);
+  const voice = kind === "voice" ? detectVoice(bytes) : null;
+  const name = voice ? `Voice message.${voice.ext}` : cleanFileName(file.name);
+  const mime = kind === "voice" ? voice?.mime : detectType(bytes, name);
   if (!mime) {
     await audit("file_rejected", { actorId: userId, targetId: classId });
+    if (kind === "voice") return json({ error: "This recording can't be sent." }, 415);
     return json({ error: `This kind of file can't be added. You can add ${ALLOWED_TEXT}.` }, 415);
   }
   const found = await scanUpload(bytes);
@@ -110,6 +123,7 @@ async function readUpload(
     name,
     mime,
     bytes,
+    form: form!,
     title: typeof rawTitle === "string" ? clip(rawTitle, 200) : null,
     scan: found.state === "clean" ? "clean" : "not_scanned",
   };

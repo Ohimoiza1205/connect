@@ -1,7 +1,7 @@
 import { answerText, isRight, rightAnswer, type Answers, type Parts, type Quiz } from "@/lib/quiz";
 import type { Rubric } from "@/lib/rubric";
 
-/** A quiz that was answered. With `parts`, also what was right and what it earned (D-081). */
+/** A quiz that was answered. With `parts`, also what was right and what it earned (D-083). */
 export function QuizResult({
   quiz,
   answers,

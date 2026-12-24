@@ -28,7 +28,7 @@ export function PeoplePanel(props: {
   perms: Permissions;
   /** The whiteboard is open and only the hosts draw, so a pen can be given to one person. */
   choosePens: boolean;
-  /** Who is shown large, for everyone or only here (D-081). */
+  /** Who is shown large, for everyone or only here (D-083). */
   large: { spot: string | null; pin: string | null };
   onSpot: (id: string | null) => void;
   onPin: (id: string | null) => void;

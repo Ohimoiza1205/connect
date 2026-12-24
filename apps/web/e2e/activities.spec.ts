@@ -11,7 +11,7 @@ import {
   testEmail,
 } from "./helpers";
 
-// D-081: polls, questions with votes, a shared timer, reactions and one person shown large.
+// D-083: polls, questions with votes, a shared timer, reactions and one person shown large.
 databaseUrl();
 test.skip(!process.env.LIVEKIT_URL, "needs a LiveKit server (LIVEKIT_URL)");
 test.describe.configure({ timeout: 110_000 });

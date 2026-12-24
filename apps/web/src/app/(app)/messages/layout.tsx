@@ -35,7 +35,10 @@ export default async function MessagesLayout({ children }: { children: React.Rea
           ? ""
           : c.last.deletedAt
             ? "Message deleted"
-            : mine + (c.last.fileId ? `File: ${c.last.body ?? "attachment"}` : (c.last.body ?? "")),
+            : mine +
+              (c.last.fileId && !c.last.voiceSeconds
+                ? `File: ${c.last.body ?? "attachment"}`
+                : (c.last.body ?? "")),
       when: at
         ? day === "today"
           ? clock(at, timeZone)

@@ -13,10 +13,13 @@ import { clock, dayWord } from "@/lib/relative-time";
 import {
   blockAction,
   deleteMessageAction,
+  laterMessageAction,
   markReadAction,
+  reactAction,
   reportAction,
   sendMessageAction,
 } from "@/server/actions/messages";
+import { whenText } from "@/server/assignments/format";
 import { ACCEPT, MAX_FILE_BYTES } from "@/server/classes/files";
 import { REPORT_REASONS } from "@/server/messages/rules";
 import { callsBetween } from "@/server/direct-calls/service";
@@ -28,6 +31,8 @@ import {
   missedUnseen,
   sentAt,
 } from "@/server/messages/service";
+import { waitingIn } from "@/server/messages/later";
+import { VOICE_WORDS } from "@/lib/voice";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Conversation" };
@@ -51,11 +56,12 @@ export default async function ConversationPage({
   const { messages, more } = await messagesIn(id, until ?? undefined);
   // When there are older messages, calls from before the first of them stay out.
   const from = more ? messages[0]!.createdAt : undefined;
-  const [calls, unseen, iBlocked, decision] = await Promise.all([
+  const [calls, unseen, iBlocked, decision, waiting] = await Promise.all([
     callsBetween(user.id, other.id, from, until ?? undefined),
     missedUnseen(user.id),
     isBlocked(user.id, other.id),
     contactDecision(user.id, other.id),
+    until ? [] : waitingIn(id, user.id),
   ]);
   const timeZone = user.timeZone ?? "UTC";
   const now = new Date();
@@ -76,6 +82,22 @@ export default async function ConversationPage({
             image: m.file.mime.startsWith("image/"),
           }
         : null,
+    voice: m.voiceSeconds,
+    answers: m.replyTo
+      ? {
+          id: m.replyTo.id,
+          mine: m.replyTo.authorId === user.id,
+          text: m.replyTo.deletedAt
+            ? "Message deleted"
+            : m.replyTo.voiceSeconds
+              ? VOICE_WORDS
+              : (m.replyTo.body ?? "File"),
+        }
+      : null,
+    reactions: {
+      mine: m.reactions.find((r) => r.userId === user.id)?.emoji ?? null,
+      theirs: m.reactions.find((r) => r.userId !== user.id)?.emoji ?? null,
+    },
   }));
   // Calls stand between the messages, where they happened.
   for (const c of calls) {
@@ -108,6 +130,14 @@ export default async function ConversationPage({
         messages={rows}
         send={sendMessageAction.bind(null, id)}
         remove={deleteMessageAction.bind(null, id)}
+        react={reactAction.bind(null, id)}
+        waiting={waiting.map((w) => ({
+          id: w.id,
+          body: w.body,
+          when: whenText(w.sendAt, timeZone),
+          refused: w.refused,
+        }))}
+        actOnWaiting={laterMessageAction.bind(null, id)}
         uploadUrl={`/api/messages/${id}/files`}
         maxMb={MAX_FILE_BYTES / 1024 / 1024}
         accept={ACCEPT}

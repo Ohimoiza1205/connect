@@ -281,7 +281,7 @@ export function NewAssignment({
           {error}
         </p>
       ) : null}
-      <LaterFields what="Assign at a later time" onOpen={setLater} />
+      <LaterFields what="Choose a later time" onOpen={setLater} />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" size="lg" value="now" disabled={busy !== null} className="min-w-32">
           {busy ?? (later ? "Assign then" : "Assign")}
