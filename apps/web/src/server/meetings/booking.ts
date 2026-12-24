@@ -66,7 +66,28 @@ export async function timesOf(
   );
 }
 
-export type Booked = { meetingId: string } | { refused: "gone" | "taken" | "enough" };
+export type Booked = { meetingId: string } | { refused: "gone" | "taken" | "enough" | "busy" };
+
+/**
+ * One booking at a time for each host, so that two people who press at once do not get the same
+ * time. Nobody waits inside a transaction: the ones waiting would hold every connection to the
+ * database, and the one whose turn it is could not finish.
+ */
+async function inTurn<T>(hostId: string, work: () => Promise<T>): Promise<T | null> {
+  for (let i = 0; i < 50; i++) {
+    const r = await db().$transaction(
+      async (tx) => {
+        const [row] = await tx.$queryRaw<{ mine: boolean }[]>`
+          SELECT pg_try_advisory_xact_lock(hashtextextended(${`booking:${hostId}`}, 0)) AS mine`;
+        return row?.mine ? { done: await work() } : null;
+      },
+      { timeout: 20_000, maxWait: 10_000 },
+    );
+    if (r) return r.done;
+    await new Promise((go) => setTimeout(go, 100 + Math.random() * 100));
+  }
+  return null;
+}
 
 /** Books one of the free times: a normal meeting of the host's, with this person invited. */
 export async function book(code: string, me: Person, start: Date, about: string): Promise<Booked> {
@@ -74,52 +95,48 @@ export async function book(code: string, me: Person, start: Date, about: string)
   if (!page || page.userId === me.id) return { refused: "gone" };
   const host = page.user;
   let fresh = false;
-  const made = await db().$transaction(
-    async (tx): Promise<Booked> => {
-      // One booking at a time for each host: two people who press at once get one time only once.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`booking:${host.id}`}, 0))`;
-      const mine = await db().meeting.findMany({
-        where: {
-          hostId: host.id,
-          bookedById: me.id,
-          status: "scheduled",
-          startsAt: { gt: new Date() },
-          // One they said they cannot come to is given back.
-          invites: { some: { userId: me.id, absences: { none: {} } } },
-        },
-        select: { id: true, startsAt: true },
+  const made = await inTurn(host.id, async (): Promise<Booked> => {
+    const mine = await db().meeting.findMany({
+      where: {
+        hostId: host.id,
+        bookedById: me.id,
+        status: "scheduled",
+        startsAt: { gt: new Date() },
+        // One they said they cannot come to is given back.
+        invites: { some: { userId: me.id, absences: { none: {} } } },
+      },
+      select: { id: true, startsAt: true },
+    });
+    // Pressed twice, or sent again without an answer: it is already theirs.
+    const same = mine.find((m) => m.startsAt!.getTime() === start.getTime());
+    if (same) return { meetingId: same.id };
+    if (mine.length >= AT_ONCE) return { refused: "enough" };
+    const free = await timesOf(page);
+    if (!free.some((t) => t.getTime() === start.getTime())) return { refused: "taken" };
+    const { meeting } = await saveScheduledMeeting(host, {
+      title: `${page.title}: ${me.name}`,
+      startsAt: start,
+      durationMin: page.durationMin,
+      timeZone: page.timeZone,
+      recurrence: "none",
+      lobby: "uninvited",
+      allowGuests: false,
+      screenShare: "everyone",
+      invitees: [],
+      // The two may not know each other's address, so neither is shown.
+      people: [{ id: me.id, email: me.email }],
+    });
+    await db().meeting.update({ where: { id: meeting.id }, data: { bookedById: me.id } });
+    if (about) {
+      const day = utcToZoned(start, page.timeZone).date;
+      await db().meetingDay.create({
+        data: { id: randomUUID(), meetingId: meeting.id, day, plan: about },
       });
-      // Pressed twice, or sent again without an answer: it is already theirs.
-      const same = mine.find((m) => m.startsAt!.getTime() === start.getTime());
-      if (same) return { meetingId: same.id };
-      if (mine.length >= AT_ONCE) return { refused: "enough" };
-      const free = await timesOf(page);
-      if (!free.some((t) => t.getTime() === start.getTime())) return { refused: "taken" };
-      const { meeting } = await saveScheduledMeeting(host, {
-        title: `${page.title}: ${me.name}`,
-        startsAt: start,
-        durationMin: page.durationMin,
-        timeZone: page.timeZone,
-        recurrence: "none",
-        lobby: "uninvited",
-        allowGuests: false,
-        screenShare: "everyone",
-        invitees: [],
-        // The two may not know each other's address, so neither is shown.
-        people: [{ id: me.id, email: me.email }],
-      });
-      await db().meeting.update({ where: { id: meeting.id }, data: { bookedById: me.id } });
-      if (about) {
-        const day = utcToZoned(start, page.timeZone).date;
-        await db().meetingDay.create({
-          data: { id: randomUUID(), meetingId: meeting.id, day, plan: about },
-        });
-      }
-      fresh = true;
-      return { meetingId: meeting.id };
-    },
-    { timeout: 20_000, maxWait: 10_000 },
-  );
+    }
+    fresh = true;
+    return { meetingId: meeting.id };
+  });
+  if (!made) return { refused: "busy" };
   if (fresh && "meetingId" in made)
     await notify([host.id], {
       type: "meeting_invite",
