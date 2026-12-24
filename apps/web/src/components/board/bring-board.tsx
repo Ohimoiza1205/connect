@@ -87,7 +87,7 @@ export function BringBoard({
         <h2 id="bring-h" className="text-lg font-semibold tracking-tight">
           Use one of your whiteboards
         </h2>
-        <p className="mt-1 text-text-2">A copy is added here, for everybody in the call.</p>
+        <p className="mt-1 text-text-2">A copy is added here.</p>
         {problem ? (
           <p role="alert" className="mt-3 text-danger">
             {problem}

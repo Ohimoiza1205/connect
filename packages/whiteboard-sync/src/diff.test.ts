@@ -173,4 +173,14 @@ describe("pictures taken off a board", () => {
     expect(text).toContain(on);
     expect(text).not.toContain(off);
   });
+
+  it("starts a copy without the timer or vote of the first, and on the same paper", () => {
+    const doc = new Y.Doc();
+    doc.getMap("live").set("timer", { endsAt: 5 });
+    doc.getMap("look").set("paper", "squared");
+    const copy = new Y.Doc();
+    Y.applyUpdate(copy, withoutErased(Y.encodeStateAsUpdate(doc)));
+    expect(copy.getMap("live").size).toBe(0);
+    expect(copy.getMap("look").get("paper")).toBe("squared");
+  });
 });

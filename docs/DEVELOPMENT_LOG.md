@@ -551,3 +551,9 @@ The owner chose to see a hosting plan before anything goes live.
 - Send feedback from any page, answered in Admin. Sign-in with Google, ready for keys. Photos for adults, with a crop tool, staff removal and an address nobody can guess.
 - Migrations `20261224120000_feedback` and `20261224121000_profile_photo`. `sharp` is now a direct dependency (it came with Next.js before).
 - Tests: `e2e/feedback.spec.ts`, `e2e/google.spec.ts`, `e2e/photos.spec.ts`, `src/server/photos/make.test.ts`, more in `src/lib/env.test.ts`, `e2e/authz.spec.ts` and `e2e/a11y.spec.ts`.
+
+## 2026-12-24: Premium whiteboard (D-087)
+
+- "Add" and "Together" on every whiteboard, PDF with a page for each slide, videos of the board. Code in `src/components/board/tools` and `src/lib/board`.
+- New dependency `mathjax-full` 3.2.2. No migration, no new server route, no running cost.
+- Tests: `e2e/board-tools.spec.ts` (computer and phone, two people), unit tests beside the code.

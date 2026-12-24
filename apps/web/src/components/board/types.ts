@@ -1,4 +1,5 @@
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import type { Paper } from "./tools/live";
 import type { BinaryFiles, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
 /** What the web app answers when asked for a sync server ticket. */
@@ -9,6 +10,8 @@ export type Ticket =
       token: string;
       readOnly: boolean;
       boardId: string;
+      /** How far the server's clock is ahead of this device's, in milliseconds. */
+      ahead?: number;
       /** Meeting boards only. */
       isHost?: boolean;
       attendeesCanDraw?: boolean;
@@ -37,6 +40,8 @@ export interface WhiteboardHandle {
   api: ExcalidrawImperativeAPI;
   /** The whole board as a Yjs update, for Save version. */
   encodeState: () => Uint8Array;
+  /** What is under the drawing: plain, squared, lined, dotted or music paper. */
+  paper: () => Paper;
   /** Reads a saved version without opening it. */
   elementsOf: (state: Uint8Array) => { elements: ExcalidrawElement[]; files: BinaryFiles };
 }

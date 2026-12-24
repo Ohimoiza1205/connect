@@ -4,7 +4,8 @@ import { errorText, log } from "../ops/log";
 import { TICKET_TTL_SECONDS, signInternal, signTicket } from "./token";
 
 export type BoardTicketResponse =
-  { kind: "ok"; url: string; token: string; readOnly: boolean } | { kind: "not_configured" };
+  | { kind: "ok"; url: string; token: string; readOnly: boolean; now: number }
+  | { kind: "not_configured" };
 
 /** A short-lived ticket for one board (D-029). The caller has already checked access. */
 export function boardTicket(opts: {
@@ -25,7 +26,7 @@ export function boardTicket(opts: {
     },
     env.secret,
   );
-  return { kind: "ok", url: env.url, token, readOnly: !opts.canDraw };
+  return { kind: "ok", url: env.url, token, readOnly: !opts.canDraw, now: Date.now() };
 }
 
 async function askToClose(kind: "board" | "subject", id: string): Promise<void> {

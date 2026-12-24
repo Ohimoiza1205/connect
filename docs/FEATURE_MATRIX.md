@@ -60,9 +60,12 @@
 | Whiteboards | Autosave and versions | WB-04 | P0 | 09 | Built (saved as you draw, automatic version every 10 minutes, Save version, restore) |
 | Whiteboards | In-meeting whiteboard | WB-05 | P0 | 09 | Built (host opens it for everyone, can let only themselves draw, or give one person the pen, D-064; own whiteboards can be brought in, D-071) |
 | Whiteboards | PDF and image import | WB-06 | P1 | 09 | Built (PDF pages, up to 30, and images, turned into pictures in the browser, locked in place) |
-| Whiteboards | Export | WB-07 | P1 | 09 | Built (PNG and SVG) |
+| Whiteboards | Export | WB-07 | P1 | 09 | Built (PDF with a page for each slide, PNG and SVG, D-087) |
 | Whiteboards | Board permissions | WB-08 | P0 | 09 | Built (owner, link sharing off, view or draw, per-person changes and removal) |
-| Whiteboards | Multiple pages | WB-09 | P1 | 20 | Planned (deferred by D-032: one board per assignment covers handing in drawings) |
+| Whiteboards | Multiple pages | WB-09 | P1 | 20 | Built (imported pages, D-073, and slides, D-087; a separate board for each page is not planned) |
+| Whiteboards | Notes, formulas, graphs, templates, mind maps, tables, stamps, covers, paper, tidy shapes | WB-10 | P1 | 09 | Built (D-087) |
+| Whiteboards | Timer, voting, everyone writes first, follow me, presenting | WB-11 | P1 | 09 | Built (D-087) |
+| Whiteboards | Video of the board with your voice | WB-12 | P2 | 09 | Built (made and kept on the device, D-087) |
 | Classrooms | Create class | CLS-01 | P0 | 11 | Built (name, section, description) |
 | Classrooms | Invite and class codes | CLS-02 | P0 | 11 | Built (7-character code and link, rate limited; email invites bound to the invited address; optional teacher approval; code reset) |
 | Classrooms | Class roles | CLS-03 | P0 | 11 | Built (owner teacher, co-teacher, student; remove, leave, transfer ownership) |

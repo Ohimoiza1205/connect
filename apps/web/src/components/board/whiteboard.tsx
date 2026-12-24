@@ -39,10 +39,14 @@ export async function fetchTicket(endpoint: string, boardId?: string): Promise<T
   if (res.status === 401) throw new SignedOut();
   if (!res.ok) return { kind: "gone" };
   const body = (await res.json()) as
-    | (Omit<Extract<Ticket, { kind: "ok" }>, "boardId"> & { boardId?: string })
+    | (Omit<Extract<Ticket, { kind: "ok" }>, "boardId"> & { boardId?: string; now?: number })
     | { kind: "not_configured" };
   if (body.kind !== "ok") return body;
-  return { ...body, boardId: body.boardId ?? boardId ?? "" };
+  return {
+    ...body,
+    boardId: body.boardId ?? boardId ?? "",
+    ahead: body.now ? body.now - Date.now() : 0,
+  };
 }
 
 export interface WhiteboardProps {
