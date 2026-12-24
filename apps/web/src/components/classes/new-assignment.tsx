@@ -6,6 +6,7 @@ import { AppIcon } from "@/components/app/icons";
 import { TextInput } from "@/components/auth/parts";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { FormResult } from "./action-form";
+import { LaterFields } from "./later-fields";
 import { AssignmentFields } from "./assignment-forms";
 
 type Thing = { key: number; name: string; error?: string } & (
@@ -34,6 +35,8 @@ export function NewAssignment({
   addLink,
   addBoard,
   assign,
+  schedule,
+  topics,
 }: {
   classId: string;
   me: string;
@@ -46,6 +49,8 @@ export function NewAssignment({
   addLink: (id: string, prev: FormResult, fd: FormData) => Promise<FormResult>;
   addBoard: (id: string, prev: FormResult, fd: FormData) => Promise<FormResult>;
   assign: (id: string) => Promise<FormResult>;
+  schedule: (id: string, prev: FormResult, fd: FormData) => Promise<FormResult>;
+  topics: string[];
 }) {
   const router = useRouter();
   const [things, setThings] = useState<Thing[]>([]);
@@ -56,6 +61,8 @@ export function NewAssignment({
   const kept = useRef<string | null>(null);
   const count = useRef(0);
   const working = useRef(false);
+  /** It gives itself to the class at a time to choose. */
+  const [later, setLater] = useState(false);
 
   const add = (
     t:
@@ -121,10 +128,10 @@ export function NewAssignment({
           "Not everything could be added, so your class does not see the assignment yet. Take it away, or try again.",
         );
       if (now) {
-        const r = await assign(saved.id);
+        const r = later ? await schedule(saved.id, {}, fd) : await assign(saved.id);
         if (r.error) return setError(r.error);
       }
-      setBusy(now ? "Assigned" : "Saved");
+      setBusy(now && !later ? "Assigned" : "Saved");
       startTransition(() => router.push(`/classes/${classId}/assignments/${saved.id}`));
     } catch {
       setError("That did not get through. Everything is still here: try again.");
@@ -154,7 +161,7 @@ export function NewAssignment({
         answer={error}
         also="Files, links and whiteboards have to be added again."
       />
-      <AssignmentFields timeZone={timeZone}>
+      <AssignmentFields timeZone={timeZone} topics={topics}>
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2.5">
             <label className={way}>
@@ -274,9 +281,10 @@ export function NewAssignment({
           {error}
         </p>
       ) : null}
+      <LaterFields what="Assign at a later time" onOpen={setLater} />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" size="lg" value="now" disabled={busy !== null} className="min-w-32">
-          {busy ?? "Assign"}
+          {busy ?? (later ? "Assign then" : "Assign")}
         </Button>
         <Button
           type="submit"

@@ -1,4 +1,5 @@
 import "server-only";
+import { answerText, cleanAnswers, quizOf } from "@/lib/quiz";
 import { yjsToElements, type YElement } from "@connect/whiteboard-sync";
 import * as Y from "yjs";
 import { pushService } from "../push/endpoint";
@@ -158,7 +159,12 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     }),
     prisma.classPost.findMany({
       where: { authorId: userId },
-      select: { body: true, createdAt: true, classroom: { select: { name: true } } },
+      select: {
+        body: true,
+        createdAt: true,
+        sendAt: true,
+        classroom: { select: { name: true } },
+      },
     }),
     prisma.classComment.findMany({
       where: { authorId: userId },
@@ -194,6 +200,10 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
         instructions: true,
         points: true,
         dueAt: true,
+        publishAt: true,
+        topic: true,
+        quiz: true,
+        rubric: true,
         createdAt: true,
         classroom: { select: { name: true } },
       },
@@ -209,9 +219,11 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
         returnedGrade: true,
         returnedFeedback: true,
         returnedAt: true,
+        // A quiz with its questions as they were asked: what is right stays with the teacher.
+        answers: true,
         given: { select: { at: true, grade: true, feedback: true }, orderBy: { at: "asc" } },
         assignment: {
-          select: { title: true, points: true, classroom: { select: { name: true } } },
+          select: { title: true, points: true, quiz: true, classroom: { select: { name: true } } },
         },
         items: {
           select: {
@@ -230,6 +242,12 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
       },
     }),
   ]);
+
+  const savedComments = await prisma.savedComment.findMany({
+    where: { userId },
+    orderBy: { createdAt: "asc" },
+    select: { text: true, createdAt: true },
+  });
 
   const conversations = await prisma.conversation.findMany({
     where: { members: { some: { userId } } },
@@ -372,7 +390,22 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     { path: "classes.json", data: json({ memberships, posts, comments, materials, removedFrom }) },
     {
       path: "assignments.json",
-      data: json({ assignmentsYouSet: assignmentsSet, yourWork: submissions }),
+      data: json({
+        assignmentsYouSet: assignmentsSet,
+        commentsYouSaved: savedComments,
+        yourWork: submissions.map(({ answers, assignment: { quiz, ...assignment }, ...s }) => {
+          const questions = quizOf(quiz)?.questions;
+          const given = questions ? cleanAnswers({ questions }, answers) : {};
+          return {
+            ...s,
+            assignment,
+            quizAnswers: questions?.map((q) => ({
+              question: q.text,
+              yourAnswer: answerText(q, given[q.id]),
+            })),
+          };
+        }),
+      }),
     },
     {
       path: "messages.json",

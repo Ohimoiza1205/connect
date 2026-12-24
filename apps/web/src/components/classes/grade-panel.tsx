@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { saveText } from "@/lib/autosave";
 import { marksAreSafe } from "@/lib/marks-gate";
 import { useDraft } from "@/lib/use-draft";
 import { OtherWords, SignedOut, keepWords } from "./draft-notes";
+import { SCORE } from "./mark-parts";
+import { SavedComments } from "./saved-comments";
 import { ActionForm, type FormResult } from "./action-form";
 
 /** The page that opens now is the one after "Return and next". */
@@ -30,6 +32,7 @@ export function GradePanel({
   more,
   studentName,
   sawWork,
+  saved,
 }: {
   action: Action;
   saveUrl: string;
@@ -42,6 +45,8 @@ export function GradePanel({
   studentName: string;
   /** The work is on this page. If the student takes it back meanwhile, nothing is returned. */
   sawWork: boolean;
+  /** Feedback this teacher keeps to use again. */
+  saved: { id: string; text: string }[];
 }) {
   const { value, state, other, draft } = useDraft({
     url: saveUrl,
@@ -69,6 +74,13 @@ export function GradePanel({
     goingOn(false);
   }, []);
   const change = (part: Partial<typeof value>) => draft.set({ ...value, ...part });
+  // The points of a quiz or a grading table were added up beside this.
+  const added = useEffectEvent((total: number) => change({ grade: String(total) }));
+  useEffect(() => {
+    const hear = (e: Event) => added((e as CustomEvent<number>).detail);
+    window.addEventListener(SCORE, hear);
+    return () => window.removeEventListener(SCORE, hear);
+  }, []);
   return (
     <ActionForm className="space-y-4" resetOnSuccess={false} action={keepWords(draft, send)}>
       {sawWork ? <input type="hidden" name="seen" value="work" /> : null}
@@ -131,6 +143,13 @@ export function GradePanel({
             placeholder={`What should ${studentName} know?`}
             onChange={(e) => change({ feedback: e.target.value })}
             className="field-sizing-content max-h-[45vh] min-h-32 w-full rounded-lg border border-border-strong bg-raised px-3.5 py-2.5 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/20"
+          />
+          <SavedComments
+            saved={saved}
+            now={value.feedback}
+            onUse={(text) =>
+              change({ feedback: value.feedback ? `${value.feedback.trimEnd()}\n${text}` : text })
+            }
           />
         </div>
       </div>

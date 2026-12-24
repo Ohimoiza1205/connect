@@ -73,7 +73,7 @@ export function RepeatField({
         </div>
       </fieldset>
       <div hidden={kind === "none"}>
-        <Field label="Last date (optional)" htmlFor="until">
+        <Field label="Until (optional)" htmlFor="until">
           <TextInput
             id="until"
             name="until"

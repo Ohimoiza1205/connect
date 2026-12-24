@@ -1,9 +1,20 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import type { Assignment, Prisma, Submission } from "@/generated/prisma/client";
+import { Prisma, type Assignment, type Submission } from "@/generated/prisma/client";
+import {
+  cleanAnswers,
+  markQuiz,
+  quizOf,
+  quizTotal,
+  type Answers,
+  type Parts,
+  type Quiz,
+} from "@/lib/quiz";
+import { rubricOf, rubricTotal, type Rubric } from "@/lib/rubric";
 import { closeBoardConnections } from "../boards/collab";
 import { db } from "../db";
 import type { ClassRole } from "../policy";
+import { storeFile } from "../classes/service";
 import { stampOf } from "../stamp";
 import { returnMarks } from "./marks";
 import { isLate, mayTurnIn, mayUnsubmit, type SubmissionState } from "./rules";
@@ -36,21 +47,126 @@ export type AssignmentInput = {
   points: number | null;
   dueAt: Date | null;
   allowLate: boolean;
+  topic?: string | null;
+  /** Left out: they stay as they are. */
+  quiz?: Quiz | null;
+  rubric?: Rubric | null;
 };
+
+const stored = ({ quiz, rubric, ...rest }: AssignmentInput) => ({
+  ...rest,
+  ...(quiz === undefined ? {} : { quiz: quiz ?? Prisma.DbNull }),
+  ...(rubric === undefined ? {} : { rubric: rubric ?? Prisma.DbNull }),
+});
 
 /** Gives the work to the class. False when that was done already, so nobody is told twice. */
 export async function assignNow(assignmentId: string) {
   const done = await db().assignment.updateMany({
     where: { id: assignmentId, publishedAt: null },
-    data: { publishedAt: new Date() },
+    data: { publishedAt: new Date(), publishAt: null },
   });
   return done.count === 1;
+}
+
+/** When it gives itself to the class, or null: not by itself. */
+export async function assignLater(id: string, at: Date | null) {
+  await db().assignment.updateMany({ where: { id, publishedAt: null }, data: { publishAt: at } });
+}
+
+/**
+ * The same work in another class, not given out yet: words, questions, links, whiteboards and
+ * files. Files become this teacher's own copies. Null when those do not fit.
+ */
+export async function copyAssignment(
+  a: Assignment,
+  classId: string,
+  userId: string,
+): Promise<string | null> {
+  const things = await db().assignmentAttachment.findMany({
+    where: { assignmentId: a.id },
+    orderBy: { createdAt: "asc" },
+    include: { file: { include: { blob: true } }, board: { select: { ownerId: true } } },
+  });
+  const files: string[] = [];
+  const next: { kind: string; title: string; url?: string; fileId?: string; boardId?: string }[] =
+    [];
+  for (const t of things) {
+    if (t.kind === "file") {
+      if (!t.file?.blob || t.file.scan === "infected") continue;
+      const { name, mime, scan, blob } = t.file;
+      const fileId = await storeFile(userId, {
+        name,
+        mime,
+        scan: scan as Parameters<typeof storeFile>[1]["scan"],
+        bytes: blob.data,
+      });
+      if (!fileId) {
+        await db().storedFile.deleteMany({ where: { id: { in: files } } });
+        return null;
+      }
+      files.push(fileId);
+      next.push({ kind: t.kind, title: t.title, fileId });
+    } else if (t.kind === "board") {
+      // Another teacher's whiteboard is theirs to share with more people.
+      if (t.board?.ownerId === userId)
+        next.push({ kind: t.kind, title: t.title, boardId: t.boardId! });
+    } else if (t.url) next.push({ kind: t.kind, title: t.title, url: t.url });
+  }
+  const copy = await db().assignment.create({
+    data: {
+      id: randomUUID(),
+      classId,
+      authorId: userId,
+      publishedAt: null,
+      title: a.title,
+      instructions: a.instructions,
+      points: a.points,
+      allowLate: a.allowLate,
+      topic: a.topic,
+      quiz: a.quiz ?? Prisma.DbNull,
+      rubric: a.rubric ?? Prisma.DbNull,
+      attachments: { create: next.map((n) => ({ id: randomUUID(), ...n })) },
+    },
+  });
+  return copy.id;
+}
+
+/** Feedback a teacher keeps to use again, newest first. */
+export async function savedComments(userId: string) {
+  return db().savedComment.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, text: true },
+    take: 100,
+  });
+}
+export async function keepComment(userId: string, text: string): Promise<boolean> {
+  const mine = await savedComments(userId);
+  if (mine.some((c) => c.text === text)) return true;
+  if (mine.length >= 100) return false;
+  await db().savedComment.create({ data: { id: randomUUID(), userId, text } });
+  return true;
+}
+export async function dropComment(userId: string, id: string) {
+  await db().savedComment.deleteMany({ where: { id, userId } });
+}
+
+/** Topics in a class, for the list and the form. */
+export async function topicsOf(classId: string, role: ClassRole): Promise<string[]> {
+  const rows = await db().assignment.findMany({
+    where: { classId, topic: { not: null }, ...forRole(role) },
+    distinct: ["topic"],
+    orderBy: { topic: "asc" },
+    select: { topic: true },
+    take: 100,
+  });
+  return rows.map((r) => r.topic!);
 }
 
 /** Work that only its teachers see, until it is assigned. */
 export async function createAssignment(classId: string, authorId: string, input: AssignmentInput) {
   return db().assignment.create({
-    data: { id: randomUUID(), classId, authorId, publishedAt: null, ...input },
+    data: { id: randomUUID(), classId, authorId, publishedAt: null, ...stored(input) },
   });
 }
 
@@ -66,7 +182,7 @@ export async function highestGrade(assignmentId: string): Promise<number | null>
 
 export async function updateAssignment(id: string, input: AssignmentInput) {
   const prisma = db();
-  const a = await prisma.assignment.update({ where: { id }, data: input });
+  const a = await prisma.assignment.update({ where: { id }, data: stored(input) });
   // Late flags follow the new due time for work handed in before this change.
   const subs = await prisma.submission.findMany({
     where: { assignmentId: id, turnedInAt: { not: null } },
@@ -254,6 +370,121 @@ export async function autosaveWorkText(
   return editable(after) ? { value: { text: after?.text ?? "" } } : "turned_in";
 }
 
+/** Autosave of the answers to a quiz, by the same rules as a written answer. */
+export async function autosaveAnswers(
+  a: Pick<Assignment, "id" | "quiz">,
+  studentId: string,
+  input: unknown,
+  stamp: string | null,
+): Promise<{ saved: Answers } | "turned_in" | { value: { answers: Answers } }> {
+  const quiz = quizOf(a.quiz);
+  if (!quiz) return "turned_in";
+  const s = await ensureSubmission(a.id, studentId);
+  if (!editable(s)) return "turned_in";
+  const now = { answers: cleanAnswers(quiz, s.answers) };
+  if (stamp !== null && stampOf(now) !== stamp) return { value: now };
+  const answers = cleanAnswers(quiz, input);
+  const ok = await withDraft(a.id, studentId, async (tx, id) => {
+    const there = await tx.submission.findUnique({ where: { id }, select: { answers: true } });
+    if (stamp !== null && stampOf({ answers: cleanAnswers(quiz, there?.answers) }) !== stamp)
+      return false;
+    await tx.submission.update({ where: { id }, data: { answers } });
+    return true;
+  });
+  if (ok) return { saved: answers };
+  const after = await submissionFor(a.id, studentId);
+  return editable(after) ? { value: { answers: cleanAnswers(quiz, after?.answers) } } : "turned_in";
+}
+
+/** What each question or row earned, as it is stored. */
+export function partsOf(value: unknown): Parts {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter((e): e is [string, number] => typeof e[1] === "number"),
+  );
+}
+
+/** The grade that the parts add up to, or null while one is missing. */
+export function totalOf(a: Pick<Assignment, "quiz" | "rubric">, parts: Parts): number | null {
+  const quiz = quizOf(a.quiz);
+  if (quiz) return quizTotal(quiz, parts);
+  const rubric = rubricOf(a.rubric);
+  return rubric ? rubricTotal(rubric, parts) : null;
+}
+
+/** One question or one row, marked by a teacher. Null when it is not part of this work. */
+export async function savePart(
+  a: Pick<Assignment, "id" | "quiz" | "rubric">,
+  studentId: string,
+  id: string,
+  value: number | null,
+): Promise<{ parts: Parts; total: number | null } | null> {
+  const question = quizOf(a.quiz)?.questions.find((q) => q.id === id);
+  const row = question ? undefined : rubricOf(a.rubric)?.find((r) => r.id === id);
+  if (!question && !row) return null;
+  if (value !== null) {
+    const fits = question
+      ? value >= 0 && value <= question.points && Number.isInteger(value * 10)
+      : Number.isInteger(value) && value >= 0 && value < row!.levels.length;
+    if (!fits) return null;
+  }
+  const s = await ensureSubmission(a.id, studentId);
+  return db().$transaction(async (tx) => {
+    // Two rows pressed one after the other must not undo each other.
+    await tx.$queryRaw`SELECT 1 FROM "submission" WHERE "id" = ${s.id} FOR UPDATE`;
+    const now = await tx.submission.findUnique({ where: { id: s.id }, select: { parts: true } });
+    const parts = partsOf(now?.parts);
+    if (value === null) delete parts[id];
+    else parts[id] = value;
+    await tx.submission.update({ where: { id: s.id }, data: { parts } });
+    return { parts, total: totalOf(a, parts) };
+  });
+}
+
+/** Whether anyone's work was marked by these questions or rows, so they cannot change now. */
+export async function structureInUse(a: Pick<Assignment, "id">) {
+  const used = await db().submission.findFirst({
+    where: {
+      assignmentId: a.id,
+      OR: [
+        { parts: { not: Prisma.DbNull } },
+        { answers: { not: Prisma.DbNull }, turnedInAt: { not: null } },
+      ],
+    },
+    select: { id: true },
+  });
+  return used !== null;
+}
+
+/** Lets a student take a quiz once more. Their answers stay, to be changed. */
+export async function reopenQuiz(a: Assignment, studentId: string): Promise<boolean> {
+  if (!quizOf(a.quiz)) return false;
+  const done = await db().submission.updateMany({
+    where: { assignmentId: a.id, studentId, state: { not: "draft" } },
+    data: { state: "draft" },
+  });
+  return done.count === 1;
+}
+
+/** What everyone answered to a quiz that was turned in, for the teachers. */
+export async function quizAnswers(a: Pick<Assignment, "id" | "classId" | "quiz">) {
+  const quiz = quizOf(a.quiz);
+  if (!quiz) return [];
+  const rows = await db().submission.findMany({
+    where: {
+      assignmentId: a.id,
+      state: { not: "draft" },
+      turnedInAt: { not: null },
+      student: {
+        classMemberships: { some: { classId: a.classId, role: "student", state: "active" } },
+      },
+    },
+    select: { answers: true },
+    take: 1000,
+  });
+  return rows.map((r) => cleanAnswers(quiz, r.answers));
+}
+
 export type TurnInResult = "ok" | "closed" | "empty" | "already";
 
 export async function turnIn(
@@ -265,12 +496,27 @@ export async function turnIn(
   if (!mayTurnIn(a, now)) return "closed";
   const s = await ensureSubmission(a.id, studentId);
   if (s.state !== "draft") return "already";
+  // A quiz is marked in the same moment. Longer texts wait for the teacher.
+  const quiz = quizOf(a.quiz);
+  const parts = quiz ? markQuiz(quiz, cleanAnswers(quiz, s.answers)) : null;
+  const grade = quiz && parts ? quizTotal(quiz, parts) : null;
   // Turning in with nothing attached is allowed ("Mark as done"), as in other class tools.
   const done = await prisma.submission.updateMany({
-    where: { id: s.id, state: "draft" },
-    data: { state: "turned_in", turnedInAt: now, late: isLate(a, now) },
+    where: { id: s.id, state: "draft", updatedAt: s.updatedAt },
+    data: {
+      state: "turned_in",
+      turnedInAt: now,
+      late: isLate(a, now),
+      ...(parts ? { parts, grade } : {}),
+    },
   });
-  if (done.count !== 1) return "already";
+  if (done.count !== 1) {
+    // An answer was saved in the same moment: it counts too.
+    const after = await prisma.submission.findUnique({ where: { id: s.id } });
+    return after?.state === "draft" ? turnIn(a, studentId, now) : "already";
+  }
+  if (quiz?.show === "now" && grade !== null)
+    await saveGrade(a.id, studentId, null, grade, s.feedback, true);
   await reopenBoards(s.id);
   return "ok";
 }
@@ -285,9 +531,16 @@ export async function unsubmit(
     where: { assignmentId_studentId: { assignmentId: a.id, studentId } },
   });
   if (!s || !mayUnsubmit(a, { ...s, state: s.state as SubmissionState }, now)) return false;
+  if (!mayRetake(a, s)) return false;
   await prisma.submission.update({ where: { id: s.id }, data: { state: "draft" } });
   await reopenBoards(s.id);
   return true;
+}
+
+/** Once a student has seen what was right, only a teacher can let them answer again. */
+export function mayRetake(a: Pick<Assignment, "quiz">, s: { state: string }): boolean {
+  const quiz = quizOf(a.quiz);
+  return !quiz || (quiz.show === "returned" && s.state !== "returned");
 }
 
 /** Boards in handed-in work are read-only for the student: open tabs get the new access now. */
@@ -311,7 +564,8 @@ export async function isStudentOf(classId: string, studentId: string) {
 export async function saveGrade(
   assignmentId: string,
   studentId: string,
-  by: string,
+  /** Null when a quiz marked itself. */
+  by: string | null,
   grade: number | null,
   feedback: string | null,
   returnIt: boolean,
@@ -342,6 +596,7 @@ export async function saveGrade(
     returnedGrade: grade,
     returnedFeedback: feedback,
     returnedAt: new Date(),
+    returnedParts: s.parts ?? Prisma.DbNull,
   };
   // Pressing Return twice is one grade; a different one is always written down.
   const writeDown = async (tx: Prisma.TransactionClient) => {
@@ -455,7 +710,7 @@ export async function addPrivateComment(
  */
 export async function workForTeacher(assignmentId: string, studentId: string) {
   const s = await submissionFor(assignmentId, studentId);
-  return s && !mayTeacherSee(s) ? { ...s, text: null, items: [] } : s;
+  return s && !mayTeacherSee(s) ? { ...s, text: null, answers: null, items: [] } : s;
 }
 
 /** Students whose work is missing: past the due time and not turned in. */
@@ -480,7 +735,7 @@ export async function submissionsForTeacher(classId: string, assignmentId: strin
     prisma.submission.findMany({
       where: { assignmentId },
       // The answers themselves are read when one of them is opened.
-      omit: { text: true, feedback: true, returnedFeedback: true },
+      omit: { text: true, feedback: true, returnedFeedback: true, answers: true },
     }),
   ]);
   const byStudent = new Map(subs.map((s) => [s.studentId, s]));

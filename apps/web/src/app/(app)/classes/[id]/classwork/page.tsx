@@ -12,7 +12,7 @@ import {
   deleteMaterialAction,
   newMaterialBoardAction,
 } from "@/server/actions/classes";
-import { dueText, statusTone } from "@/server/assignments/format";
+import { dueText, statusTone, whenText } from "@/server/assignments/format";
 import { workStatus, type SubmissionState } from "@/server/assignments/rules";
 import { listAssignments } from "@/server/assignments/service";
 import { ALLOWED_TEXT, MAX_FILE_BYTES } from "@/server/classes/files";
@@ -31,9 +31,15 @@ function size(bytes: number) {
 }
 
 /** Classwork: assignments (ASG-01) first, then files, links and whiteboards (CLS-05). */
-export default async function ClassworkPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ClassworkPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ topic?: string | string[] }>;
+}) {
   const { user } = await requireActiveUser();
-  const { id } = await params;
+  const [{ id }, { topic: wanted }] = await Promise.all([params, searchParams]);
   const view = await classForMember(id, user.id);
   if (!view) notFound();
   const { classroom: c, role } = view;
@@ -48,7 +54,7 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
   const teacher = role !== "student";
   const timeZone = user.timeZone ?? "UTC";
   const now = new Date();
-  const [items, boards, assignments, studentCount, lesson] = await Promise.all([
+  const [items, boards, everything, studentCount, lesson] = await Promise.all([
     materials(c.id),
     canAdd
       ? db().board.findMany({
@@ -64,6 +70,11 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
       : 0,
     canAdd ? lessonToShare(c.id) : null,
   ]);
+  const topics = [...new Set(everything.flatMap((a) => a.topic ?? []))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+  const topic = topics.find((t) => t === wanted) ?? null;
+  const assignments = topic ? everything.filter((a) => a.topic === topic) : everything;
   // What is due next comes first; what is over follows, newest first.
   const due = (a: (typeof assignments)[number]) => a.dueAt?.getTime() ?? Infinity;
   const sections = [
@@ -90,6 +101,20 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
             </Link>
           ) : null}
         </div>
+        {topics.length > 0 ? (
+          <nav aria-label="Topics" className="mt-3 flex flex-wrap gap-2">
+            {[null, ...topics].map((t) => (
+              <Link
+                key={t ?? ""}
+                href={`/classes/${c.id}/classwork${t ? `?topic=${encodeURIComponent(t)}` : ""}`}
+                aria-current={t === topic ? "true" : undefined}
+                className={`flex min-h-11 items-center rounded-lg px-3.5 font-medium wrap-anywhere ${t === topic ? "bg-accent-subtle text-accent" : "bg-surface text-text-2 hover:text-text"}`}
+              >
+                {t ?? "All topics"}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         {assignments.length === 0 ? (
           <p className="mt-1 text-text-2">No assignments yet.</p>
         ) : (
@@ -123,7 +148,13 @@ export default async function ClassworkPage({ params }: { params: Promise<{ id: 
                           <span className="block text-sm text-text-2">
                             {dueText(a.dueAt, timeZone)}
                             {a.points ? `. ${a.points} points` : ". Not graded"}
-                            {a.publishedAt ? "" : ". Saved for later, only you see it"}
+                            {a.quiz ? ". Quiz" : ""}
+                            {a.topic && !topic ? `. ${a.topic}` : ""}
+                            {a.publishedAt
+                              ? ""
+                              : a.publishAt
+                                ? `. Your class gets it ${whenText(a.publishAt, timeZone)}`
+                                : ". Saved for later, only you see it"}
                           </span>
                         </span>
                         {teacher ? (

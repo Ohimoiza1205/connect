@@ -29,7 +29,9 @@ export function ClassTabs({ classId, teacher }: { classId: string; teacher: bool
       {tabs.map(([href, label]) => {
         // Assignment pages belong to Classwork.
         const current =
-          path === href || (href === `${base}/classwork` && path.startsWith(`${base}/assignments`));
+          path === href ||
+          (href === `${base}/classwork` && path.startsWith(`${base}/assignments`)) ||
+          (href === `${base}/people` && path === `${base}/attendance`);
         return (
           <Link
             key={href}

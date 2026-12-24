@@ -365,6 +365,7 @@ const LABELS: Record<AuditAction, string> = {
   file_blocked: "File blocked by the virus scan",
   assignment_deleted: "Deleted an assignment",
   grades_exported: "Downloaded grades",
+  attendance_exported: "Downloaded attendance",
 };
 export const ACTION_LABEL: Record<string, string> = LABELS;
 

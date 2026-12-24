@@ -84,6 +84,7 @@ export type AuditAction =
   | "file_blocked"
   | "assignment_deleted"
   | "grades_exported"
+  | "attendance_exported"
   | "calendar_feed_reset"
   | "user_blocked"
   | "user_reported"

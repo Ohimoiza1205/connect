@@ -5,8 +5,10 @@ import {
   addAttachmentBoardAction,
   addAttachmentLinkAction,
   assignAction,
+  assignLaterAction,
   keepAssignmentAction,
 } from "@/server/actions/assignments";
+import { topicsOf } from "@/server/assignments/service";
 import { ALLOWED_TEXT, MAX_FILE_BYTES } from "@/server/classes/files";
 import { classFor } from "@/server/classes/service";
 import { db } from "@/server/db";
@@ -19,6 +21,7 @@ export default async function NewAssignmentPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const view = await classFor(id, user.id, "create_assignment");
   if (!view) notFound();
+  const topics = await topicsOf(id, view.role);
   const boards = await db().board.findMany({
     where: { ownerId: user.id, meetingId: null },
     orderBy: { updatedAt: "desc" },
@@ -41,6 +44,8 @@ export default async function NewAssignmentPage({ params }: { params: Promise<{ 
         addLink={addAttachmentLinkAction.bind(null, id)}
         addBoard={addAttachmentBoardAction.bind(null, id)}
         assign={assignAction.bind(null, id)}
+        schedule={assignLaterAction.bind(null, id)}
+        topics={topics}
       />
     </section>
   );

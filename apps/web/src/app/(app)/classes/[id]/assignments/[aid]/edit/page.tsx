@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AssignmentForm, DeleteAssignmentForm } from "@/components/classes/assignment-forms";
 import { deleteAssignmentAction, updateAssignmentAction } from "@/server/actions/assignments";
-import { assignmentInClass } from "@/server/assignments/service";
+import { quizOf } from "@/lib/quiz";
+import { rubricOf } from "@/lib/rubric";
+import { assignmentInClass, topicsOf } from "@/server/assignments/service";
 import { classFor } from "@/server/classes/service";
 import { utcToZoned } from "@/server/meetings/time";
 import { requireActiveUser } from "@/server/session";
@@ -21,6 +23,8 @@ export default async function EditAssignmentPage({
   const a = view ? await assignmentInClass(aid, id, view.role) : null;
   if (!a) notFound();
   const timeZone = user.timeZone ?? "UTC";
+  const quiz = quizOf(a.quiz);
+  const rubric = rubricOf(a.rubric);
   const due = a.dueAt ? utcToZoned(a.dueAt, timeZone) : null;
   return (
     <div className="space-y-8">
@@ -37,6 +41,7 @@ export default async function EditAssignmentPage({
           action={updateAssignmentAction.bind(null, id, aid)}
           submitLabel="Save changes"
           timeZone={timeZone}
+          topics={await topicsOf(id, view!.role)}
           defaults={{
             title: a.title,
             instructions: a.instructions ?? "",
@@ -44,6 +49,10 @@ export default async function EditAssignmentPage({
             dueDate: due?.date ?? "",
             dueTime: due?.time ?? "23:59",
             allowLate: a.allowLate,
+            topic: a.topic ?? "",
+            made: quiz ? "quiz" : rubric ? "rubric" : "points",
+            quiz,
+            rubric,
           }}
         />
       </section>

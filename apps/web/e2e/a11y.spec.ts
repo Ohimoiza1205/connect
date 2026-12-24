@@ -146,6 +146,7 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
     `${classPath}/classwork`,
     `${classPath}/people`,
     `${classPath}/grades`,
+    `${classPath}/attendance`,
     `${classPath}/settings`,
     `${classPath}/assignments/new`,
     assignmentPath,

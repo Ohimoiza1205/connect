@@ -3,6 +3,7 @@ import { serverEnv } from "@/lib/env";
 import { json } from "@/server/calls/http";
 import { reconcileRooms } from "@/server/calls/live";
 import { db } from "@/server/db";
+import { giveOutWhatIsDue } from "@/server/classes/later";
 import { drainEmails } from "@/server/email/outbox";
 import { once, runReminders } from "@/server/jobs/reminders";
 import { runAlerts } from "@/server/ops/alerts";
@@ -55,6 +56,7 @@ export async function POST(req: Request) {
   };
   await run("access", async () => ({ disconnected: await reconcileRooms() }));
   await run("call_minutes", async () => ({ minutes: await countCallMinute(now) }));
+  await run("class_later", () => giveOutWhatIsDue(now));
   await run("tick", () => runReminders(now));
   await run("email", () => drainEmails());
   await run("erasure", async () => ({ erased: await eraseDueAccounts(now) }));

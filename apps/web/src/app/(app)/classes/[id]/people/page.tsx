@@ -1,5 +1,6 @@
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/app/avatar";
 import { MemberMenu } from "@/components/classes/member-menu";
@@ -131,9 +132,19 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
         {list(teachers)}
       </section>
       <section aria-labelledby="students-h">
-        <h2 id="students-h" className="text-lg font-semibold tracking-tight">
-          Students ({students.length})
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="students-h" className="text-lg font-semibold tracking-tight">
+            Students ({students.length})
+          </h2>
+          {showEmail && students.length > 0 ? (
+            <Link
+              href={`/classes/${c.id}/attendance`}
+              className="flex min-h-11 items-center font-medium text-accent hover:underline"
+            >
+              Attendance
+            </Link>
+          ) : null}
+        </div>
         {students.length > 0 ? (
           list(students)
         ) : (

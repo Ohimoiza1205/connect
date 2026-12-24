@@ -55,6 +55,7 @@ model User {
   files             StoredFile[]
   assignments       Assignment[]
   submissions       Submission[]          @relation("studentSubmissions")
+  savedComments     SavedComment[]
   gradesGiven       ReturnedGrade[]       @relation("gradesGiven")
   submissionNotes   SubmissionComment[]
   notifications     Notification[]
@@ -392,8 +393,8 @@ model Meeting {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  polls     MeetingPoll[]
-  questions MeetingQuestion[]
+  polls      MeetingPoll[]
+  questions  MeetingQuestion[]
   invites    MeetingInvite[]
   attendees  MeetingAttendee[]
   recordings MeetingRecording[]
@@ -813,10 +814,13 @@ model ClassPost {
   author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   body      String
   createdAt DateTime  @default(now())
+  /// Not posted yet: only its writer sees it until then (D-081).
+  sendAt    DateTime?
 
   comments ClassComment[]
 
   @@index([classId, createdAt])
+  @@index([sendAt])
   @@index([authorId])
   @@map("class_post")
 }
@@ -909,6 +913,13 @@ model Assignment {
   allowLate    Boolean   @default(true)
   /// When it was given to the class. Null while only the teachers see it.
   publishedAt  DateTime? @default(now())
+  /// When it gives itself to the class, for work that waits (D-081).
+  publishAt    DateTime?
+  topic        String?
+  /// The questions of a quiz that marks itself, with the right answers (lib/quiz.ts).
+  quiz         Json?
+  /// What the grade is made of (lib/rubric.ts).
+  rubric       Json?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -916,6 +927,7 @@ model Assignment {
   submissions Submission[]
 
   @@index([dueAt])
+  @@index([publishAt])
   @@index([authorId])
   @@index([classId, createdAt])
   @@map("assignment")
@@ -959,6 +971,11 @@ model Submission {
   returnedGrade    Float?
   returnedFeedback String?
   returnedAt       DateTime?
+  /// Answers to a quiz. What each question or rubric row earned, as the teacher has it now, and
+  /// as it was given back.
+  answers          Json?
+  parts            Json?
+  returnedParts    Json?
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 
@@ -1361,4 +1378,16 @@ model Brake {
   changedAt DateTime @default(now())
 
   @@map("brake")
+}
+
+/// Feedback a teacher writes often, kept to be used again.
+model SavedComment {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("saved_comment")
 }
