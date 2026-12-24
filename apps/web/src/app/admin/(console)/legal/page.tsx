@@ -18,10 +18,7 @@ export default async function LegalPage() {
   const DAY = 24 * 60 * 60 * 1000;
   return (
     <>
-      <PageTitle title="Legal">
-        Policies, deletion requests and parent approvals. A policy is changed in the code, with a
-        lawyer.
-      </PageTitle>
+      <PageTitle title="Legal" />
       <Table head={["Policy", "Version", "Status", "Accepted by"]}>
         {legalDocs.map((d) => (
           <tr key={d.slug}>
@@ -73,17 +70,13 @@ export default async function LegalPage() {
           </Table>
         )}
         <p className="mt-3 max-w-3xl text-sm text-text-2">
-          The jobs worker erases each account when its grace period ends (classes pass to a
-          co-teacher first). {s.erased} {s.erased === 1 ? "account was" : "accounts were"} erased in
-          the last 90 days.
+          {s.erased} {s.erased === 1 ? "account was" : "accounts were"} erased in the last 90 days.
         </p>
       </Section>
       <Section title="Data downloads">
         <p className="max-w-3xl text-sm text-text-2">
-          People download their own data from Settings, so these requests are answered at once.{" "}
-          {s.exports} {s.exports === 1 ? "download" : "downloads"} in the last 90 days. Requests
-          that arrive by email must be answered within 30 days: record them in the audit log reason
-          when you act on them.
+          {s.exports} {s.exports === 1 ? "download" : "downloads"} in the last 90 days. Answer
+          requests by email within 30 days.
         </p>
       </Section>
       <Section title="Parent approvals">

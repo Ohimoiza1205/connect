@@ -36,9 +36,7 @@ export function ChatPanel({
         role="log"
         aria-label="Messages"
       >
-        <p className="text-sm text-[#9aa0a6]">
-          Messages are only seen by people in the call and are not saved after it ends.
-        </p>
+        <p className="text-sm text-[#9aa0a6]">Not saved after the call.</p>
         {lines.map((l) =>
           l.note ? (
             <p key={l.id} className="text-sm text-[#9aa0a6]">

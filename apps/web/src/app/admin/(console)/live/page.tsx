@@ -100,9 +100,8 @@ export default async function LivePage() {
         </Table>
       ) : null}
       <p className="mt-4 max-w-3xl text-sm text-text-2">
-        End a call only in an emergency, such as abuse going on in it. Everyone leaves every room at
-        once, and nobody, the host included, can open that link for {STAFF_CLOSE_HOURS} hours. They
-        can still start another call: to stop that too, open the host and pause the account.
+        For emergencies only. Ending a call removes everyone and closes its link for{" "}
+        {STAFF_CLOSE_HOURS} hours.
       </p>
     </>
   );

@@ -192,8 +192,8 @@ test("opening a folded page twice over does not send it", async ({ page }) => {
   // In the same tab, only the part after the # changes. Back still brings the drawing.
   await page.evaluate((l) => void (window.location.href = l), link);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Finish this drawing.");
-  await page.getByRole("link", { name: "See Connect" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Meet, draw/);
+  await page.getByRole("banner").getByRole("link").first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Meetings, whiteboards/);
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Finish this drawing.");
 

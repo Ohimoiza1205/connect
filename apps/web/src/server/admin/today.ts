@@ -85,8 +85,7 @@ export async function today(staff: { id: string; role: string }, now = new Date(
       title: day.lastCheck
         ? "Connect has stopped checking itself"
         : "Connect has never checked itself",
-      advice:
-        "Until it does, Admin cannot tell you when something breaks. The background worker may have stopped, or the check fails. Operations shows which.",
+      advice: "The background worker may have stopped.",
       since: day.lastCheck,
       link: { href: "/admin/operations", label: "Open Operations" },
     });
@@ -102,10 +101,7 @@ export async function today(staff: { id: string; role: string }, now = new Date(
           : reports.cases === 1
             ? "1 person was reported"
             : `${reports.cases} people were reported`,
-      advice:
-        reports.first > 0
-          ? "A child sent one of the reports, or someone's safety is at stake. Read those first."
-          : "Read what was sent and decide.",
+      advice: reports.first > 0 ? "Read the urgent ones first." : "Read what was sent and decide.",
       since: reports.oldest,
       link: { href: "/admin/reports", label: "Read and decide" },
     });
@@ -134,7 +130,7 @@ export async function today(staff: { id: string; role: string }, now = new Date(
       urgent: false,
       area: "Accounts",
       title: "Anyone can make an account, not only the people you invited",
-      advice: `${invited === 1 ? "1 person is" : `${invited} people are`} on your list. For a private test, let only invited people in. If Connect is meant to be open, clear the list.`,
+      advice: `${invited === 1 ? "1 person is" : `${invited} people are`} on your list.`,
       since: null,
       link: { href: "/admin/joining", label: "Who can join" },
     });

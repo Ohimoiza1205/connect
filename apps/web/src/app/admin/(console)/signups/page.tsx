@@ -55,14 +55,12 @@ export default async function SignupsPage() {
             </a>
           ) : null
         }
-      >
-        Counts only. Connect follows nobody around, so it cannot say how many come back.
-      </PageTitle>
+      />
       <div className="grid gap-4 lg:grid-cols-2">
         <DayBars title="New accounts" days={days.people} />
         <DayBars title="Meetings created" days={days.meetings} />
       </div>
-      <p className="mt-2 text-sm text-text-2">Days run from midnight to midnight UTC.</p>
+      <p className="mt-2 text-sm text-text-2">Days in UTC.</p>
       <div className="grid gap-x-8 xl:grid-cols-2">
         <Section title="The last 30 days">
           {quiet ? <p className="mb-3 text-text-2">Nothing was made in the last 30 days.</p> : null}
@@ -97,8 +95,7 @@ export default async function SignupsPage() {
             ))}
           </Table>
           <p className="mt-3 max-w-prose text-sm text-text-2">
-            {count(a.google)} of {count(a.total)} sign in with Google, the others with an emailed
-            code.
+            {count(a.google)} of {count(a.total)} sign in with Google.
           </p>
         </Section>
       </div>

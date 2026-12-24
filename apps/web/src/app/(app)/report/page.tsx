@@ -18,8 +18,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
         Block or report someone
       </h1>
       <p className="mt-2 text-text-2">
-        A person at Connect reads every report. The person you report is not told. If someone is in
-        danger now, call your local emergency number first.
+        They are not told. If someone is in danger now, call your local emergency number first.
         {user.isMinor ? " It also helps to tell a parent or a teacher you trust." : ""}
       </p>
       <BlockOrReport

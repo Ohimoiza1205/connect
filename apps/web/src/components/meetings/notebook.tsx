@@ -127,7 +127,7 @@ export function CallNotebook({
         {count === 0 ? (
           <p className="text-[0.9375rem] text-text-2">
             {data.mayWrite
-              ? "Write down what matters. Everyone here with an account can read it, now and after the call."
+              ? "Everyone here with an account can read it, now and after the call."
               : "Nothing written yet."}
           </p>
         ) : null}

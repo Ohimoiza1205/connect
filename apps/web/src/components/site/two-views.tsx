@@ -92,9 +92,7 @@ export function TwoViews() {
         </dl>
       </div>
       <figcaption aria-live="polite">
-        {staff
-          ? "That is the whole row. Staff can end a call in an emergency. The console has no way to watch it or listen."
-          : "A sample call. Everyone in it sees the faces, the title and the board."}
+        {staff ? "Staff can end a call in an emergency, never watch or listen." : "A sample call."}
       </figcaption>
     </figure>
   );

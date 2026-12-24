@@ -76,9 +76,7 @@ export function KeepDrawing() {
       <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
         Is this your drawing?
       </h1>
-      <p className="mt-2 text-text-2">
-        Save it and it becomes a whiteboard you can change, share and draw on with others.
-      </p>
+      <p className="mt-2 text-text-2">Save it as your first whiteboard.</p>
       <div className="mt-6 aspect-[512/412] overflow-hidden rounded-xl border border-border-subtle bg-white">
         <Drawing
           scene={scene}

@@ -277,18 +277,14 @@ export function MeetingForm({
             />
             <span>
               <span className="font-medium">Only you can share your screen</span>
-              <span className="block text-sm text-text-2">
-                Useful for classes and large meetings. You can change it during the call.
-              </span>
+              <span className="block text-sm text-text-2">You can change it during the call.</span>
             </span>
           </label>
           <div className="space-y-2">
             <p id="pc-label" className="text-sm font-medium">
               Passcode
             </p>
-            <p className="text-sm text-text-2">
-              Not needed in most cases: meeting links are long and cannot be guessed.
-            </p>
+            <p className="text-sm text-text-2">Not needed in most cases.</p>
             <div role="radiogroup" aria-labelledby="pc-label" className="flex flex-wrap gap-x-6">
               {(values.hasPasscode
                 ? [
@@ -315,11 +311,7 @@ export function MeetingForm({
               ))}
             </div>
             {passcodeMode === "set" ? (
-              <Field
-                label="New passcode"
-                htmlFor="passcode"
-                hint="4 to 20 letters or numbers. Share it with the people you invite."
-              >
+              <Field label="New passcode" htmlFor="passcode" hint="4 to 20 letters or numbers.">
                 <TextInput
                   id="passcode"
                   name="passcode"

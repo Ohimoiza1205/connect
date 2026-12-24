@@ -20,13 +20,13 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
     <>
       {paused ? (
         <p role="status" className="mb-6 rounded-md bg-warning-subtle px-4 py-3 text-sm">
-          New accounts are paused for now. If you already have an account, you can sign in below.
+          New accounts are paused for now. You can still sign in below.
         </p>
       ) : null}
       <p className="mb-6 text-sm text-text-2">
         {invited && !paused
-          ? "Connect is by invitation for now, and free. "
-          : "Connect is still in testing and not open to the public yet. "}
+          ? "By invitation for now. "
+          : "In testing, not open to the public yet. "}
         <Link href="/about" className="font-medium text-accent underline underline-offset-3">
           Where we are
         </Link>

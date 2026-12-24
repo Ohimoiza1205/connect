@@ -79,18 +79,18 @@ const REFUSED = new Set(["SIGNUPS_PAUSED", "NOT_INVITED"]);
 const COPY = {
   "sign-in": {
     title: "Sign in to Connect",
-    intro: "Welcome back. Use the email you signed up with.",
+    intro: null,
     submit: "Continue",
-    note: "We'll email you a 6-digit code. No password needed.",
+    note: "We'll email you a 6-digit code.",
     question: "New to Connect?",
     otherLabel: "Create an account",
     otherPath: "/sign-up",
   },
   "sign-up": {
     title: "Create your account",
-    intro: "Free for everyone, with nothing held back.",
+    intro: "Free for everyone.",
     submit: "Create account",
-    note: "We'll email you a 6-digit code to confirm it's you. No password to remember.",
+    note: "We'll email you a 6-digit code.",
     question: "Already have an account?",
     otherLabel: "Sign in",
     otherPath: "/sign-in",
@@ -310,7 +310,7 @@ export function SignInFlow({
     <div data-auth-step="email" className="connect-step space-y-6">
       <StepHeading ref={heading} title={copy.title}>
         {toMeet
-          ? "You need one to start a meeting. Your guests do not: they just open your link."
+          ? "To start a meeting. Your guests need no account."
           : (purposeOf(next) ??
             (invited ? "Use the email address you were invited at." : copy.intro))}
       </StepHeading>

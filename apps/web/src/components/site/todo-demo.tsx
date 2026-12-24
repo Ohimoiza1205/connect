@@ -188,10 +188,7 @@ export function TodoDemo() {
         </div>
       </form>
       <div className="flex items-start justify-between gap-4">
-        <figcaption>
-          As the host, write one line in a call. Connect works out who and when with plain rules, on
-          your own device. The to-do waits on that person&apos;s Home until it is done.
-        </figcaption>
+        <figcaption>One line in a call becomes a to-do.</figcaption>
         <PauseButton />
       </div>
       <p className="sr-only" aria-live="polite">

@@ -39,8 +39,7 @@ function Made(p: Practice) {
         {p.to}, {p.from} made this for you.
       </h1>
       <p className="mt-5 mb-9 max-w-2xl text-[1.1875rem] leading-relaxed text-text-2">
-        Practise joining a call, as often as you like. Nobody is waiting. Not sure {p.from} sent it?
-        Call them and ask.
+        Practise joining a call. Nobody is waiting. Not sure {p.from} sent it? Call them and ask.
       </p>
       <PracticeCall made={p} />
       <p className="mt-6 max-w-2xl text-text-2">
@@ -186,7 +185,7 @@ function Make({ broken }: { broken: boolean }) {
         <p className="mt-5 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
           {broken
             ? "Part of it got lost on the way. Ask for it again, or make one yourself."
-            : "Send a practice call to someone who is nervous about it. Nobody waits inside, only your drawing."}
+            : "Send a practice call. Nobody waits inside, only your drawing."}
         </p>
         <div className="mt-7 grid gap-5">
           {field("to", "Who is it for?", "Dad, Aunt Bea", to, setTo)}
@@ -195,8 +194,7 @@ function Make({ broken }: { broken: boolean }) {
       </div>
       <div className="practice-make-board">
         <p className="mb-2 font-medium">
-          Add a drawing, if you like.{" "}
-          <span className="font-normal text-text-2">Without one, they get a smile.</span>
+          Drawing <span className="font-normal text-text-2">(optional)</span>
         </p>
         <div className="keepsake-board">
           <Drawing

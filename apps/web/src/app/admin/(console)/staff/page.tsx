@@ -40,10 +40,7 @@ export default async function StaffPage() {
   ]);
   return (
     <>
-      <PageTitle title="Staff">
-        Everyone with access to Connect Admin. Changes need a fresh authenticator code, and a
-        changed or removed person is signed out at once.
-      </PageTitle>
+      <PageTitle title="Staff" />
       <div className={`${FRAME} max-w-5xl`}>
         {team.map((s) => (
           <section key={s.id} aria-labelledby={`staff-${s.id}`} className="px-5 py-4">
@@ -57,7 +54,7 @@ export default async function StaffPage() {
             </p>
             {team.filter((o) => o.role === "owner").length === 1 && s.role === "owner" ? (
               <p className="max-w-prose text-sm text-text-2">
-                The only owner, so this role cannot be changed or removed here.
+                The only owner cannot be changed or removed.
               </p>
             ) : (
               <details>
@@ -105,7 +102,7 @@ export default async function StaffPage() {
       ) : (
         <Section title="Who can use Admin">
           <p className="max-w-2xl text-sm text-text-2">
-            Connect Admin is limited to the owner. Inviting other staff is switched off.
+            Only the owner. Inviting staff is switched off.
           </p>
         </Section>
       )}

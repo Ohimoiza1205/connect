@@ -135,88 +135,95 @@ button.site-link {
   scroll-margin-top: 5.5rem;
 }
 
-/* The lesson: text and stage ------------------------------------------------------------- */
-
-.lesson {
-  width: 100%;
-  max-width: 80rem;
-  margin-inline: auto;
-  padding: 2.5rem 1.25rem 0;
+/* The sample call under the headline: tabs, and one frame -------------------------------- */
+.showcase-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
 }
-.lesson-stop + .lesson-stop {
-  margin-top: 5.5rem;
-  scroll-margin-top: 5.5rem;
+.showcase-tabs button {
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border: 1px solid transparent;
+  border-radius: 1.375rem;
+  font-weight: 550;
+  color: var(--c-text-2);
 }
-.lesson-stop > div:first-child,
-.lesson-own {
-  max-width: 40rem;
+.showcase-tabs button:hover {
+  background: var(--c-surface);
 }
-.lesson-own {
-  margin-top: 2rem;
+.showcase-tabs button[aria-pressed="true"] {
+  background: var(--c-accent-subtle);
+  color: #123f99;
 }
-@media (min-width: 40rem) {
-  .lesson-own {
-    max-width: none;
+@media (max-width: 29.9375rem) {
+  .showcase-tabs {
+    gap: 0;
+  }
+  .showcase-tabs button {
+    padding: 0 0.5625rem;
+    font-size: 0.9375rem;
   }
 }
-.lesson-caption {
-  margin-top: 0.875rem;
-  font-size: 0.8125rem;
-  color: var(--c-muted);
-}
-.lesson-stage {
+.showcase-wide {
   display: none;
+  container-type: inline-size;
+  --stage-h: clamp(29rem, calc(100svh - 11rem), 40rem);
 }
-
-@media (min-width: 60rem) and (min-height: 37.5rem) and (scripting: enabled) {
-  .lesson {
-    --stage-h: clamp(29rem, calc(100svh - 12rem), 38rem);
-    display: grid;
-    grid-template-columns: minmax(0, 13fr) minmax(0, 25fr);
-    column-gap: clamp(2rem, 4vw, 3.5rem);
-    padding: 2.5rem 2rem 0;
-  }
-  .lesson-own {
-    display: none;
-  }
-  .lesson-stage {
+@media (min-width: 60rem) and (min-height: 37.5rem) {
+  .showcase-wide {
     display: block;
   }
-  .lesson .lesson-h2 {
-    font-size: clamp(2.125rem, 3vw, 2.75rem);
-    line-height: 1.08;
-    letter-spacing: -0.028em;
+  .showcase-narrow {
+    display: none;
   }
-  .lesson-sticky {
-    container-type: inline-size;
-    position: sticky;
-    top: calc(4rem + max(1.5rem, (100svh - 4rem - var(--stage-h)) / 2));
+}
+@media (scripting: none) {
+  .showcase-tabs {
+    display: none;
   }
-  .lesson-stop {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: 82svh;
-  }
-  .lesson-stop + .lesson-stop {
-    margin-top: 0;
-  }
-  .lesson-hero {
-    min-height: var(--stage-h);
-    margin-bottom: 16svh;
-  }
-  .lesson-stop.lesson-hero {
-    justify-content: flex-start;
-    padding-top: max(0px, (100svh - 4rem - var(--stage-h)) / 2 - 2.5rem - 2.375rem);
-  }
-  .lesson .site-h1 {
-    font-size: clamp(2.5rem, 3.9vw, 3.5rem);
-  }
-  /* The last step ends level with the stage, so both leave the screen together. */
-  .lesson-stop:last-child {
-    min-height: var(--stage-h);
-    margin-top: 14svh;
-  }
+}
+
+/* Tinted panels: a product, or a group of facts. Flat colour, no border. */
+.tint {
+  border-radius: 1.25rem;
+  background: var(--c-surface);
+}
+.tint-blue {
+  background: #eaf1fe;
+}
+.tint-green {
+  background: #e8f4ed;
+}
+.tint-yellow {
+  background: #fdf4d9;
+}
+.product {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 1.75rem 1.75rem 0;
+  color: var(--c-text);
+}
+.product-picture {
+  position: relative;
+  flex: 1;
+  margin-top: 1.75rem;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: #fff;
+  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.product:hover .product-picture {
+  transform: translateY(-6px);
+}
+.product:hover h3 {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
 }
 
 /* The stage ------------------------------------------------------------------------------- */
@@ -364,12 +371,6 @@ button.site-link {
 .stage:not([data-wide]):is([data-stop="2"], [data-stop="3"]) .stage-board {
   aspect-ratio: 512 / 412;
   order: 1;
-}
-.stage-slot {
-  display: contents;
-}
-.stage-stamp {
-  display: none;
 }
 .stage-mine {
   width: min(58%, 4.5rem);
@@ -590,122 +591,6 @@ button.site-link {
     transform: translateY(-100%);
   }
 }
-/* Phones held upright: the call is laid straight onto the page, and its board stays at the top
-   while the steps scroll under it. The slot keeps the board's full height, so nothing jumps when
-   the board inside it gets smaller. Everything else keeps one card per step. */
-@media (min-width: 17rem) and (max-width: 39.9375rem) and (max-aspect-ratio: 3/4) and (min-height: 30em) and (scripting: enabled) {
-  .lesson-text {
-    --pin: 4.5rem;
-    --pinned: clamp(11.5rem, 28.5svh, 15rem);
-    /* The teacher and the comment under the pinned board, less the part of the slot that is empty. */
-    --gone: calc((100vw - 2.5rem) * (0.5625 - 412 / 344) + var(--pinned) + 10.5rem);
-  }
-  .lesson .lesson-hero,
-  .lesson-hero > .lesson-own,
-  .lesson-hero .stage:not([data-wide]) {
-    display: contents;
-  }
-  .lesson-hero .stage-title {
-    margin-top: 2.75rem;
-  }
-  .lesson-hero :is(.stage-faces, .stage-bar) {
-    margin-top: 0.625rem;
-  }
-  .lesson-hero .stage-slot {
-    position: relative;
-    z-index: 10;
-    top: 0;
-    display: block;
-    aspect-ratio: 344 / 412;
-    margin-top: 0.625rem;
-    pointer-events: none;
-  }
-  /* While the call is on, the board leaves with its buttons. It comes back, small, for the story,
-     and leaves again together with the teacher, who would otherwise pass behind it. */
-  .lesson-hero .stage-slot:not([data-at="0"]) {
-    position: sticky;
-    top: var(--pin);
-    margin-bottom: var(--gone);
-    animation: pin-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .lesson-hero .stage-slot:not([data-at="0"]) + .stage-bar {
-    margin-top: calc(0.625rem - var(--gone));
-  }
-  .lesson .lesson-hero .stage-slot > .stage-board {
-    position: relative;
-    height: 100%;
-    aspect-ratio: auto;
-    pointer-events: auto;
-  }
-  .lesson .lesson-hero .stage-slot:not([data-at="0"]) > .stage-board {
-    height: var(--pinned);
-    box-shadow:
-      0 0 0 10px #fff,
-      -20px -10px 0 10px #fff,
-      20px -10px 0 10px #fff;
-  }
-  .lesson .lesson-hero .stage-slot:not([data-at="0"]) .stage-stamp {
-    position: absolute;
-    top: 0.625rem;
-    right: 0.75rem;
-    display: block;
-    font-size: 0.8125rem;
-    font-weight: 550;
-    color: var(--c-success);
-  }
-  /* Text goes under the pinned board softly, not cut through the middle of a line. */
-  .lesson .lesson-hero .stage-slot:not([data-at="0"])::after {
-    content: "";
-    position: absolute;
-    top: calc(var(--pinned) + 0.5625rem);
-    right: -1.25rem;
-    left: -1.25rem;
-    height: 1.25rem;
-    background: linear-gradient(#fff, rgb(255 255 255 / 0));
-  }
-  .lesson-stop + .lesson-stop {
-    min-height: 50svh;
-    margin-top: 0;
-    padding-top: 1.5rem;
-    scroll-margin-top: calc(var(--pin) + var(--pinned));
-  }
-  .lesson-stop:last-child {
-    min-height: 0;
-    padding-bottom: 3rem;
-  }
-  /* The same for the pinned board, which is taller while the call is on. */
-  .lesson-hero .stage-bar button {
-    scroll-margin-top: calc(var(--pin) + (100vw - 2.5rem) * 412 / 344 + 1rem);
-  }
-  .lesson-stop:not(.lesson-hero) button {
-    scroll-margin-top: calc(var(--pin) + var(--pinned) + 1rem);
-  }
-  .lesson-hero + .lesson-stop {
-    margin-top: 3.5rem;
-  }
-  .lesson-stop:not(.lesson-hero) .lesson-own {
-    margin-top: 1.25rem;
-  }
-  .lesson-stop:not(.lesson-hero) .stage:not([data-wide]) {
-    padding: 0;
-    overflow: visible;
-    border: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .lesson-stop:not(.lesson-hero) :is(.stage-slot, .stage-title) {
-    display: none;
-  }
-  .lesson-stop:not(.lesson-hero) :is(.stage-class, .stage-side) {
-    padding: 0;
-  }
-  .lesson-stop[data-stop="3"] .stage-class {
-    display: none;
-  }
-  .stage-teacher {
-    margin-bottom: 1rem;
-  }
-}
 /* Tablets: the work and what the teacher says about it stay side by side. */
 @media (min-width: 40rem) and (max-width: 59.9375rem),
   (min-width: 60rem) and (max-height: 37.4375rem) {
@@ -922,7 +807,7 @@ button.site-link {
   }
 }
 
-/* Sections after the lesson --------------------------------------------------------------- */
+/* Sections after the sample --------------------------------------------------------------- */
 
 .site-section {
   width: 100%;
@@ -932,106 +817,11 @@ button.site-link {
 }
 @media (min-width: 64rem) {
   .site-section {
-    padding: 10rem 2rem 0;
+    padding: 7.5rem 2rem 0;
   }
 }
 
-/* Both sides of the lobby */
-.door {
-  display: grid;
-  gap: 2.5rem 1.5rem;
-}
-.door-side {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-.door-label {
-  margin-bottom: 0.75rem;
-  font-weight: 550;
-  color: var(--c-text-2);
-}
-.door-guest,
-.door-host {
-  position: relative;
-  flex: 1;
-  overflow: hidden;
-  border: 1px solid var(--c-border-subtle);
-  border-radius: 1rem;
-  padding: 0.75rem;
-}
-.door-host {
-  min-height: 24rem;
-  background: var(--c-surface);
-}
-.door-tiles {
-  display: grid;
-  height: 100%;
-  min-height: 22.5rem;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 0fr;
-  transition: grid-template-rows 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.door-tiles .stage-face {
-  min-width: 0;
-  min-height: 0;
-  aspect-ratio: auto;
-}
-.door-tiles .stage-face:nth-child(1) {
-  margin-right: 0.3125rem;
-}
-.door-tiles .stage-face:nth-child(2) {
-  margin-left: 0.3125rem;
-}
-.door-arrival {
-  grid-column: 1 / -1;
-  opacity: 0;
-  transition:
-    opacity 320ms,
-    margin-top 420ms;
-}
-.door-tiles[data-in="true"] {
-  grid-template-rows: 1fr 1.25fr;
-}
-.door-tiles[data-in="true"] .door-arrival {
-  margin-top: 0.625rem;
-  opacity: 1;
-}
-/* Wide, low tiles keep the faces, which are near the top of the picture. */
-.door-arrival :is(video, img) {
-  object-position: 50% 12%;
-}
-.door-tiles[data-in="true"] .stage-face :is(video, img) {
-  object-position: 50% 15%;
-}
-.door-knock {
-  position: absolute;
-  inset: auto 1.5rem 1.5rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid var(--c-border-subtle);
-  border-radius: 0.75rem;
-  background: #fff;
-  box-shadow: 0 16px 36px -12px rgb(20 23 28 / 0.4);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(16px);
-  transition:
-    opacity 200ms,
-    transform 200ms,
-    visibility 0s 200ms;
-}
-.door-knock[data-on="true"] {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition:
-    opacity 260ms,
-    transform 420ms cubic-bezier(0.2, 1.3, 0.4, 1);
-}
+/* Waiting for somebody to open the door */
 .door-waiting {
   display: flex;
   height: 2.75rem;
@@ -1057,12 +847,6 @@ button.site-link {
     transform: translateY(-3px);
   }
 }
-@media (min-width: 56.25rem) {
-  .door {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  }
-}
-
 /* One call, two views (security page) */
 .views-bar {
   display: flex;
@@ -1605,36 +1389,6 @@ button.site-link {
   }
 }
 
-/* The small print, in large print */
-.print-row {
-  display: grid;
-  gap: 0.5rem 2rem;
-  padding: 1.75rem 0;
-  border-top: 1px solid var(--c-border);
-}
-.print-row:last-child {
-  border-bottom: 1px solid var(--c-border);
-}
-.print-row dt {
-  font-size: clamp(1.75rem, 1.2rem + 2.3vw, 3rem);
-  line-height: 1.08;
-  font-weight: 650;
-  letter-spacing: -0.026em;
-  text-wrap: balance;
-}
-.print-row dd {
-  max-width: 30rem;
-  font-size: 1.0625rem;
-  line-height: 1.5;
-  color: var(--c-text-2);
-}
-@media (min-width: 56.25rem) {
-  .print-row {
-    grid-template-columns: 7fr 5fr;
-    align-items: center;
-  }
-}
-
 /* The drawing to keep */
 .keepsake {
   scroll-margin-top: 5.5rem;
@@ -1827,7 +1581,6 @@ button.site-link {
   .stage-switch,
   .demo-bar,
   .stage-side button,
-  .door button,
   .views-bar,
   .practice,
   .keepsake-frame [role="group"][aria-label="Board tools"],
@@ -1865,7 +1618,7 @@ button.site-link {
 }
 @media (min-width: 64rem) {
   .site-section-last {
-    padding-bottom: 10rem;
+    padding-bottom: 7.5rem;
   }
 }
 
@@ -2489,14 +2242,6 @@ button.site-link {
     width: 100%;
     grid-template-columns: minmax(0, 1fr);
   }
-  .door-knock {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .door-knock > * {
-    min-width: 0;
-    flex-wrap: wrap;
-  }
   .views-row {
     margin: 0.5rem;
     padding-inline: 0.5rem;
@@ -2504,24 +2249,10 @@ button.site-link {
   .views-row dt {
     width: 100%;
   }
-  .door-knock {
-    inset-inline: 0.5rem;
-  }
-  .door-knock button {
-    min-width: 0;
-    flex: 1 1 100%;
-  }
   .stage-title p {
     flex-shrink: 1;
   }
-  .print-row > * {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
   .todo-person {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .print-row {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -141,8 +141,8 @@ export function HeardCall() {
       </div>
       <figcaption>
         <span>
-          A sample. The line in the middle is what a screen reader says on a real call, give or take
-          a word. <span className="heard-keys">Try Tab and Enter instead of the mouse.</span>
+          A sample call. The line in the middle is what a screen reader says.{" "}
+          <span className="heard-keys">Try Tab and Enter.</span>
         </span>
         {canSpeak ? (
           <button

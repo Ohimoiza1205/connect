@@ -37,9 +37,7 @@ export function Keepsake() {
           {made ? "You made this." : "Your turn to draw."}
         </h2>
         <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
-          {made
-            ? "Make it your first whiteboard. Or send it: they watch it draw itself, then add to it."
-            : "The board is still open. Pick up the pen."}
+          {made ? "Keep it, or send it to someone." : "Pick up the pen."}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           {made ? (

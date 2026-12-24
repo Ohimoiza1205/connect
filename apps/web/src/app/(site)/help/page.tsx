@@ -20,41 +20,32 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
     faqs: [
       {
         q: "Someone sent me a link. What do I do?",
-        a: "Open it, type your name and choose Ask to join. Someone in the call lets you in. Some calls also ask for a passcode, or for an account, if the host chose that.",
-      },
-      {
-        q: "I have no link. How do I join?",
-        a: "Ask the person who invited you to send it again, by text message or email. Every call has its own link, and there is no other way in.",
+        a: "Open it, type your name and choose Ask to join. There is nothing to install. Lost it? Ask for it again.",
       },
       {
         id: "cant-come",
         q: "I can\u2019t make it. How do I say so?",
-        a: "Press I can\u2019t come in the invitation email, then the button on the page that opens. You need no account. Only the host sees it, and nobody asks why.",
+        a: "Press I can\u2019t come in the invitation email. Only the host sees it.",
       },
       {
         q: "Is it safe to open the link?",
-        a: "If you know who sent it, yes. It opens a page and installs nothing. Nobody can see or hear you until you choose Ask to join or Join now. Not sure? Call that person and ask.",
-      },
-      {
-        q: "Do I need to install anything?",
-        a: "No. Connect runs in the web browser on a computer, tablet or phone. An older one works if its browser is from the last two years: update Chrome, Safari, Edge or Firefox if you can.",
+        a: "If you know who sent it, yes. Nobody can see or hear you until you ask to join. Not sure? Call that person.",
       },
       {
         q: "Nobody can see or hear me. Why?",
         a: (
           <>
-            Usually the browser is blocking the camera or microphone.{" "}
+            Your browser may be blocking the camera or microphone.{" "}
             <Link href="/check" className="site-link">
               Check your camera and sound
             </Link>
-            : it finds the problem and says what to press.
           </>
         ),
       },
       {
         id: "cut-off",
-        q: "My internet stopped in the middle of a call. What do I do?",
-        a: "Leave the page open. If the connection is back within a few minutes, a meeting you joined lets you in again by itself. If not, open the same link again. After a call with one person, just call them back.",
+        q: "My internet stopped during a call. What now?",
+        a: "Leave the page open and it brings you back by itself. If not, open the link again.",
       },
     ],
   },
@@ -64,17 +55,17 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
       {
         id: "call",
         q: "How do I call someone?",
-        a: "In Connect, open Messages, choose the person and press Call. Someone new? Press Call or write. You can call people in your classes, and adults can call other adults by their email address.",
+        a: "Open Messages, choose the person and press Call. For someone new, press Call or write.",
       },
       {
         id: "no-answer",
         q: "They didn't answer. What now?",
-        a: "Leave a note, such as \u201cCall me after dinner\u201d. It waits for them in Connect with your missed call. A call rings for a minute, where they have Connect open or turned on call alerts. A message first can help.",
+        a: "Leave a note. They see it with your missed call. A call rings only where they have Connect open or call alerts on.",
       },
       {
         id: "missed-call",
         q: "Someone called while I was away. Where do I see it?",
-        a: "On your Home page for three days, and by email unless you turned that off. Messages shows when it was and any note they left. Press Call there to ring back.",
+        a: "On Home for three days, and in Messages.",
       },
     ],
   },
@@ -83,39 +74,23 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
     faqs: [
       {
         q: "Can I use Connect yet?",
-        a: "Not yet. Meetings, whiteboards and classes are built and being tested. Connect opens to the public later.",
-      },
-      {
-        q: "Will I need a password?",
-        a: "No. You sign in with a 6-digit code sent to your email.",
+        a: "Not yet. It is being tested and opens to the public later.",
       },
       {
         id: "no-code",
         q: "My sign-in code never came. What do I do?",
-        a: "Look in your spam or junk folder. Check that your email address has no mistake in it. After 30 seconds you can press Send a new code. If several arrive, use the newest: a code works for 10 minutes.",
+        a: "Look in your spam folder and check your email address. Then press Send a new code, and use the newest one.",
       },
       {
         q: "How old do I need to be?",
         a: (
           <>
-            At least 12 to have an account. At 12, a parent or guardian approves it first. Parents
-            can see the classes, or take permission back, on the{" "}
+            At least 12. At 12, a parent or guardian approves it first, and can take that back on
+            the{" "}
             <Link href="/parent" className="site-link">
               page for parents
             </Link>
             .
-          </>
-        ),
-      },
-      {
-        q: "Will it cost anything?",
-        a: (
-          <>
-            No, and no feature will be locked behind payment. A few{" "}
-            <Link href="/features#fair-use" className="site-link">
-              limits
-            </Link>{" "}
-            apply equally to everyone to keep it running.
           </>
         ),
       },
@@ -127,19 +102,18 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
       {
         id: "text-size",
         q: "Can I make the words bigger?",
-        a: "Yes. In Connect, open Settings, then Appearance, and choose Large or Larger. This website follows the text size of your browser. On a computer, hold Ctrl (Cmd on a Mac) and press +.",
+        a: "Yes. In Connect, open Settings, then Text size and colors. Here, use your browser\u2019s zoom.",
       },
       {
         id: "bothered",
         q: "What if someone bothers me?",
         a: (
           <>
-            In a call, open People, then the three dots beside their name. Everywhere else, open{" "}
+            In a call, open People, then the three dots beside their name. Elsewhere, open{" "}
             <Link href="/report" className="site-link">
               Block or report someone
             </Link>
-            . A person reads every report, and the other person is not told. In danger, call your
-            local emergency number first.
+            . They are not told. In danger, call your local emergency number first.
           </>
         ),
       },
@@ -147,24 +121,11 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
         q: "What happens to my data?",
         a: (
           <>
-            You can download it at any time. You can delete your account too: you have 30 days to
-            change your mind, then it is erased. What Connect collects is described in the draft{" "}
+            You can download or delete it at any time, in Settings. See the draft{" "}
             <Link href="/legal/privacy" className="site-link">
               Privacy Policy
             </Link>
             .
-          </>
-        ),
-      },
-      {
-        q: "Does it work with a keyboard and screen reader?",
-        a: (
-          <>
-            It is built to, and tested automatically. See the{" "}
-            <Link href="/accessibility" className="site-link">
-              accessibility statement
-            </Link>{" "}
-            for known gaps, and tell us if anything gets in your way.
           </>
         ),
       },
@@ -177,7 +138,7 @@ export default function HelpPage() {
     <>
       <PageIntro
         title="How can we help?"
-        lead="Mostly: open the link, type your name, wait to be let in."
+
         mark={
           <div className="w-[23rem]">
             <JoinForm />
@@ -197,20 +158,16 @@ export default function HelpPage() {
           Practise joining a call
         </h2>
         <PracticeCall />
-        <p className="mt-6 text-[1.0625rem] text-text-2">
-          Want to be sure they see and hear you?{" "}
+        <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[1.0625rem]">
           <Link href="/check" className="site-link">
             Check your camera and sound
           </Link>
-        </p>
-        <p className="mt-2 text-[1.0625rem] text-text-2">
-          Is someone else nervous about it?{" "}
           <Link href="/practice" className="site-link">
-            Make a practice call for them
+            Make a practice call for someone
           </Link>
         </p>
         <p className="only-without-js text-text-2">
-          Practising needs JavaScript, which is off in this browser. The answers below say the same.
+          Practising needs JavaScript, which is off in this browser.
         </p>
       </section>
       <div className="mx-auto w-full max-w-7xl px-5 pb-28 lg:px-8">

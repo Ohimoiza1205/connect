@@ -63,7 +63,7 @@ export default async function NotificationsPage() {
         </div>
       </div>
       {items.length === 0 ? (
-        <p className="text-text-2">Nothing yet. Messages, class news and reminders show up here.</p>
+        <p className="text-text-2">Nothing yet.</p>
       ) : (
         [...days.entries()].map(([day, list]) => (
           <section key={day} aria-label={day}>

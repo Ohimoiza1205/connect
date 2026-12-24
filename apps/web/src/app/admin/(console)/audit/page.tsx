@@ -66,9 +66,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
   return (
     <>
       <ZoneCookie name={ZONE_COOKIE} known={zone} />
-      <PageTitle title="Audit log">
-        What was done in Admin, and every security event. Entries cannot be edited.
-      </PageTitle>
+      <PageTitle title="Audit log" />
       <form
         // A new form for each filter, or the fields would go on showing the one before.
         key={auditQuery(filter)}

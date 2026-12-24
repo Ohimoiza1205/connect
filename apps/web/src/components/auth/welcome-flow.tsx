@@ -107,7 +107,7 @@ export function WelcomeFlow({ defaultName, next }: { defaultName: string; next: 
       }}
     >
       <StepHeading ref={heading} title="What should we call you?">
-        This is how people will see you in calls and classes.
+        Shown in calls and classes.
       </StepHeading>
       <Field label="Your name" htmlFor="name">
         <TextInput

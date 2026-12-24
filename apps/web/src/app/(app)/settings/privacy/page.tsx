@@ -75,11 +75,7 @@ export default async function PrivacySettingsPage() {
         <h2 id="download-h" className="text-xl font-semibold tracking-tight">
           Download your data
         </h2>
-        <p className="text-text-2">
-          One ZIP file with everything Connect keeps about you: your account, meetings, classes,
-          work, messages, whiteboards and files. Recordings are not in it, because Connect never
-          stores them.
-        </p>
+        <p className="text-text-2">One ZIP file with everything Connect keeps about you.</p>
         {isFresh(session) ? (
           <a
             href="/api/account/export"
@@ -90,9 +86,7 @@ export default async function PrivacySettingsPage() {
           </a>
         ) : (
           <form action={signInAgain.bind(null, "/settings/privacy")} className="space-y-2">
-            <p className="text-sm text-text-2">
-              For your safety, sign in again first. You then have 15 minutes to download.
-            </p>
+            <p className="text-sm text-text-2">Sign in again first, for your safety.</p>
             <button
               type="submit"
               className="inline-flex min-h-12 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
@@ -161,8 +155,8 @@ export default async function PrivacySettingsPage() {
         ) : (
           <>
             <p className="text-text-2">
-              Your account will be signed out everywhere and deleted after {DELETION_GRACE_DAYS}{" "}
-              days. If you change your mind, sign in again before then and choose to keep it.
+              You are signed out everywhere, and everything is deleted after {DELETION_GRACE_DAYS}{" "}
+              days. Sign in before then to keep it.
             </p>
             {ending.length > 0 ? (
               <div className="space-y-2">

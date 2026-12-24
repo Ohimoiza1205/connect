@@ -4,8 +4,8 @@ import { expect, test } from "@playwright/test";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const pages: { path: string; h1: string | RegExp }[] = [
-  { path: "/", h1: "Meet, draw and teach in one place." },
-  { path: "/features", h1: "Everything in it, and a few things to try." },
+  { path: "/", h1: "Meetings, whiteboards and classes in one place." },
+  { path: "/features", h1: "Everything in Connect." },
   { path: "/about", h1: "It should be easy to be in the same room." },
   { path: "/contact", h1: "Talk to us." },
   { path: "/help", h1: "How can we help?" },
@@ -250,9 +250,9 @@ test("a nervous guest can practise joining a call with the keyboard alone", asyn
 
 test("a link to one answer in Help opens that answer", async ({ page }) => {
   await page.goto("/help#no-code");
-  await expect(page.getByText("Look in your spam or junk folder")).toBeInViewport();
+  await expect(page.getByText("Look in your spam folder")).toBeInViewport();
   await expect(page.getByText("My sign-in code never came")).toBeInViewport();
-  await expect(page.getByText("Leave a note, such as")).toBeHidden();
+  await expect(page.getByText("Leave a note. They see it")).toBeHidden();
 });
 
 test("very large text and very small phones never need sideways scrolling", async ({
@@ -363,7 +363,7 @@ test("the main button explains why it asks for an account", async ({ page }) => 
   await page.goto("/");
   await page.getByRole("link", { name: "Start a meeting" }).first().click();
   await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
-  await expect(page.getByText("Your guests do not: they just open your link.")).toBeVisible();
+  await expect(page.getByText("Your guests need no account.")).toBeVisible();
 });
 
 test("somebody draws back on the pad, and leaves with the line they answered", async ({ page }) => {

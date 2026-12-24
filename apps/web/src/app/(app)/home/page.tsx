@@ -111,9 +111,6 @@ export default async function HomePage() {
               <h2 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
                 Welcome, {firstName(user.name)}
               </h2>
-              <p className="mt-1 text-text-2">
-                Start a meeting and send the link to anyone, or use a code you were given.
-              </p>
             </>
           ) : lead ? (
             <LeadWork n={lead} now={now} timeZone={timeZone} />
@@ -229,7 +226,7 @@ function Begin({ teaches }: { teaches: boolean }) {
             href: "/classes/new",
             icon: "classes" as const,
             title: "Teach a class",
-            text: "Share work, give grades and meet, all in one place.",
+            text: "Share work, grade it and meet.",
           },
         ]
       : []),
@@ -418,7 +415,11 @@ function NeedRow({ n, now, timeZone }: { n: Need; now: Date; timeZone: string })
 }
 
 function Day({ home, now, timeZone }: { home: HomeData; now: Date; timeZone: string }) {
-  if (home.today.length === 0 && home.tomorrow.length === 0) return null;
+  // The next meeting already stands at the top of the page.
+  const tomorrow = home.tomorrow.filter(
+    (i) => i.href !== home.next?.href || i.start !== home.next.start,
+  );
+  if (home.today.length === 0 && tomorrow.length === 0) return null;
   return (
     <section aria-labelledby="day-h">
       <div className="flex items-baseline justify-between gap-3">
@@ -431,14 +432,14 @@ function Day({ home, now, timeZone }: { home: HomeData; now: Date; timeZone: str
         {home.today.length > 0 ? (
           <DayLine items={home.today} timeZone={timeZone} serverNow={now.toISOString()} />
         ) : (
-          <p className="text-text-2">Nothing planned today.</p>
+          <p className="text-text-2">Nothing planned.</p>
         )}
       </div>
-      {home.tomorrow.length > 0 ? (
+      {tomorrow.length > 0 ? (
         <>
           <h3 className="mt-6 text-base font-semibold">Tomorrow</h3>
           <ul className="mt-2">
-            {home.tomorrow.slice(0, 4).map((i) => (
+            {tomorrow.slice(0, 4).map((i) => (
               <li key={i.key}>
                 <Link
                   href={i.href}

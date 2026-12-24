@@ -19,7 +19,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
     <>
       {invited ? (
         <p className="mb-6 text-sm text-text-2">
-          New here? Connect is by invitation for now. Use the email address you were invited at.
+          New here? Use the email address you were invited at.
         </p>
       ) : null}
       <SignInFlow

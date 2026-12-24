@@ -520,6 +520,11 @@ The owner chose to see a hosting plan before anything goes live.
 - Migration `20261223270000_by_invitation` (`signup_invite`).
 - Tests: `e2e/joining.spec.ts`, more in `e2e/restore.spec.ts`, `src/lib/addresses.test.ts`.
 
+## 2026-12-24: Short pages and a plainer website (D-077, D-079)
+
+- About half of the words on the website are gone, and helper text is shorter across sign-in, the app and Admin.
+- New Home with tabs, picture cards, a photo and a row of facts. Tinted panels on Features, About, Security and Accessibility.
+- No migration, no new dependency. Browser tests follow the new words and the tabs.
 ## 2026-12-23: Fewer GitHub Actions minutes (D-074)
 
 - A push starts nothing. The label `ready to merge` runs the full checks once, quick checks first. `npm run check:full` does the same locally.

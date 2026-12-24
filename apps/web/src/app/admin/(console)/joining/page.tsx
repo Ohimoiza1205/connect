@@ -53,7 +53,7 @@ export default async function JoiningPage() {
         ))}
       </Table>
       <p className="mt-3 text-sm text-text-2">
-        Someone leaves this list once their account is ready, and is then under{" "}
+        Once their account is ready, they move to{" "}
         <Link href="/admin/users" className="font-medium text-accent underline">
           People
         </Link>
@@ -63,9 +63,7 @@ export default async function JoiningPage() {
   );
   return (
     <>
-      <PageTitle title="Who can join">
-        Who can make an account. People who have one, and guests in a meeting, are not affected.
-      </PageTitle>
+      <PageTitle title="Who can join" />
       {paused ? (
         <Notice role="status">
           New accounts are paused, so nobody can join now, invited or not.{" "}
@@ -82,8 +80,8 @@ export default async function JoiningPage() {
             </h2>
             <p className="mt-1.5 max-w-prose text-sm text-text-2">
               {only
-                ? "The people you invite here can make an account, and people a member invites by email to a class or a meeting. A class code or a link alone is not enough."
-                : "Whoever finds this website can make an account. For a private test, let in only invited people."}
+                ? "Only people you invite here, or a member invites by email."
+                : "Whoever finds this website can make an account."}
             </p>
           </div>
           <ActionForm
@@ -106,7 +104,7 @@ export default async function JoiningPage() {
           <Field
             label="Email addresses"
             htmlFor="emails"
-            hint={`One on each line, or with commas. Up to ${MAX_ADDRESSES} at a time.`}
+            hint={`One on each line. Up to ${MAX_ADDRESSES}.`}
           >
             <textarea
               id="emails"
@@ -121,7 +119,7 @@ export default async function JoiningPage() {
           </Field>
           <label className="flex min-h-11 items-center gap-3">
             <input type="checkbox" name="write" defaultChecked className="size-5 accent-accent" />
-            Send each of them an email with your name and the link
+            Email them the link, with your name
           </label>
         </ActionForm>
       </Section>

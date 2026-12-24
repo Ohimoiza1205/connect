@@ -65,8 +65,7 @@ export default async function ClassesPage() {
       {active.length === 0 && waiting.length === 0 ? (
         <div className="space-y-5">
           <p className="max-w-lg text-text-2">
-            Type the code your teacher gave you to join their class. If you teach, create a class
-            and share its code.
+            Join with your teacher&apos;s code, or create a class.
           </p>
           <JoinClassForm action={joinClassAction} />
         </div>

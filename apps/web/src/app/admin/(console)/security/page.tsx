@@ -16,7 +16,7 @@ export default async function SecurityPage() {
     <>
       <PageTitle title="Security">
         {s.failed === 0
-          ? "Nobody failed to sign in to Admin in the last 7 days."
+          ? "No failed sign-ins in the last 7 days."
           : `${s.failed} failed Admin ${s.failed === 1 ? "sign-in" : "sign-ins"} in the last 7 days, and ${s.staffSignIns} that worked.`}{" "}
         {s.denied > 0
           ? `${s.denied} ${s.denied === 1 ? "page or action was" : "pages or actions were"} refused.`
@@ -65,8 +65,7 @@ export default async function SecurityPage() {
           </div>
         ) : null}
         <p className="mt-3 max-w-3xl text-sm text-text-2">
-          Lost a phone or laptop? Sign it out here. If the authenticator was on it, set up a new one
-          as well: on the server, as described in docs/RUNBOOKS.md, section 11.
+          Lost your authenticator? See docs/RUNBOOKS.md, section 11.
         </p>
       </Section>
       <Section title="Recent staff security events">
