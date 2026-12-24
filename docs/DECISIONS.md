@@ -976,6 +976,24 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **New.** Docker image `clamav/clamav-debian:1.4`. No npm dependency, no migration. The new browser test takes about 12 seconds.
 
+## D-081: The website, second design pass
+
+**Date.** 2026-12-24. **Status.** Built. The owner asked for the level of zoom.com, Google Meet, stripe.com and paypal.com. This time they were looked at in a browser, not read as text. Patterns were taken, never their pictures, words or brand.
+
+**What we saw, and what it became.**
+
+1. Stripe: a mosaic of cards of different widths, each with pieces of the real product in layers, cut off by the edge. Home now has four: Meetings, Whiteboard, Classes, Calendar and messages.
+2. Stripe: headings in two tones, the claim dark and the rest quieter. This replaced the row of icons and small intro lines.
+3. Google Meet and Zoom: a person on video with a piece of the app in front of them. Zoom also sets its app window on a full picture: our sample call stands on a band of blue as wide as the window.
+4. PayPal: flat, sure colour and one photo from edge to edge. Our three tints are stronger (still flat, still light), and "Easy at any age" is one large photo.
+5. All four have a typeface of their own. Headings on the website are now **Schibsted Grotesk**. Text and the app stay Inter.
+
+**Also.** Features shows each product on its own colour, and limits as figures instead of ruled rows. About has a large photo.
+
+**Turned down.** Gradients and dark sections (all four use some; the owner does not want them), customer logos and numbers (we have none), menus that open over the page (five links do not need them).
+
+**New dependency.** `@fontsource-variable/schibsted-grotesk` 5.3.1 (SIL Open Font License, free, served by us), loaded by the website only.
+
 ## D-090: Feedback from inside Connect
 
 **Date.** 2026-12-24. **Status.** Built. The owner asked for it before the first real calls.
