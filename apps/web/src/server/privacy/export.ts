@@ -32,8 +32,8 @@ This archive holds the data Connect keeps about you, as of the date in account.j
 account.json         Your profile, sign-in sessions, policies you accepted, settings and blocks.
 notes.json           Notes you wrote in meetings, plans of meetings you host, your to-dos, and
                      the days you were in each meeting.
-meetings.json        Meetings you host or were invited to or joined, recordings you made,
-                     and polls and questions in calls.
+meetings.json        Meetings you host or were invited to or joined, your booking page,
+                     recordings you made, and polls and questions in calls.
 classes.json         Your classes, posts, comments and materials you added.
 assignments.json     Assignments you set, and your own work, grades and private comments.
 messages.json        Your conversations, including the other person's messages to you.
@@ -94,6 +94,20 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     },
   });
 
+  const bookingPage = await prisma.bookingPage.findUnique({
+    where: { userId },
+    select: {
+      title: true,
+      code: true,
+      durationMin: true,
+      breakMin: true,
+      noticeHours: true,
+      daysAhead: true,
+      hours: true,
+      timeZone: true,
+      open: true,
+    },
+  });
   const [hosted, invited, attended, recordings, calls] = await Promise.all([
     prisma.meeting.findMany({
       where: { hostId: userId },
@@ -378,6 +392,7 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
         joined: attended,
         recordingsYouMade: recordings,
         calls,
+        yourBookingPage: bookingPage,
         pollsYouAsked: pollsAsked,
         pollsYouAnswered: pollAnswers.map((v) => ({
           day: v.poll.day,

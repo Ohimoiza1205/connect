@@ -83,6 +83,14 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
         <div className="max-lg:col-span-full">
           <JoinBox />
         </div>
+        {user.isMinor ? null : (
+          <Link
+            href="/meetings/booking"
+            className="col-span-full inline-flex min-h-11 w-fit items-center font-medium text-accent hover:underline"
+          >
+            Let others book time with you
+          </Link>
+        )}
         {slow ? (
           <p role="alert" className="col-span-full">
             {SLOW_DOWN}

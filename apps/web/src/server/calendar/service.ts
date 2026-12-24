@@ -67,6 +67,37 @@ async function meetingsFor(user: { id: string; email: string }, from: Date, to: 
   });
 }
 
+/**
+ * When this person has a meeting, for their booking page (D-083). One they cannot come to leaves
+ * the time free, and so does a booked one that the person who booked it cannot come to.
+ */
+export async function busyTimes(user: { id: string; email: string }, from: Date, to: Date) {
+  const meetings = await meetingsFor(user, from, to);
+  const booked = meetings.filter((m) => m.hostId === user.id && m.bookedById);
+  const givenBack = new Set(
+    (
+      await db().meetingAbsence.findMany({
+        where: { invite: { meetingId: { in: booked.map((m) => m.id) } } },
+        select: { invite: { select: { meetingId: true, userId: true } } },
+      })
+    )
+      .filter((a) =>
+        booked.some((m) => m.id === a.invite.meetingId && m.bookedById === a.invite.userId),
+      )
+      .map((a) => a.invite.meetingId),
+  );
+  return meetings
+    .filter((m) => !givenBack.has(m.id))
+    .flatMap((m) =>
+      occurrencesOf(m, from, to, 200)
+        .filter((date) => m.hostId === user.id || !isAway(m.invites[0]?.absences, date))
+        .map((date) => ({
+          start: date.start,
+          end: new Date(date.start.getTime() + date.durationMin * 60_000),
+        })),
+    );
+}
+
 /** Assignments with a due time in the person's active, not archived classes. */
 async function dueFor(userId: string, from: Date, to: Date) {
   return db().assignment.findMany({

@@ -109,6 +109,9 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
   await expect(t.page.getByText("Saved", { exact: true })).toBeVisible();
   const meetingPath = new URL(t.page.url()).pathname;
   const meetingCode = `/m/${(await t.page.locator("text=/^Code: /").textContent())!.match(/[a-z]{3}-[a-z]{4}-[a-z]{3}/)![0]}`;
+  await t.page.goto("/meetings/booking");
+  await t.page.getByRole("button", { name: "Make the page" }).click();
+  const bookPath = (await t.page.getByRole("link", { name: "See it" }).getAttribute("href"))!;
   await t.page.goto("/boards");
   await t.page.getByRole("button", { name: "New whiteboard" }).click();
   await expect(t.page).toHaveURL(/\/boards\/[0-9a-f-]{36}$/);
@@ -126,6 +129,8 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
     "/home",
     "/meetings",
     "/meetings/new",
+    "/meetings/booking",
+    bookPath,
     meetingPath,
     `${meetingPath}/edit`,
     "/boards",
@@ -158,7 +163,7 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
   // Full-screen pages without the app header have no skip link.
   await check(t.page, boardPath, problems, { skipLink: false });
   await check(t.page, meetingCode, problems, { skipLink: false });
-  for (const path of [assignmentPath, convPath, "/classes", "/home"]) {
+  for (const path of [assignmentPath, convPath, bookPath, "/classes", "/home"]) {
     await check(s.page, path, problems);
   }
 

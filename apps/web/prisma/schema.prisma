@@ -43,6 +43,8 @@ model User {
   policyAcceptances PolicyAcceptance[]
   guardianRequests  GuardianRequest[]
   hostedMeetings    Meeting[]             @relation("hostedMeetings")
+  bookedMeetings    Meeting[]             @relation("bookedMeetings")
+  bookingPage       BookingPage?
   tipDismissals     TipDismissal[]
   boards            Board[]
   boardMemberships  BoardMember[]
@@ -392,6 +394,9 @@ model Meeting {
   /// The countdown everyone in the call sees, and how long it was set for.
   timerEndsAt    DateTime?
   timerSeconds   Int?
+  /// Who booked it on the host's booking page (D-083).
+  bookedById     String?
+  bookedBy       User?     @relation("bookedMeetings", fields: [bookedById], references: [id], onDelete: SetNull)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -409,7 +414,30 @@ model Meeting {
 
   @@index([status, recurrence, startsAt])
   @@index([hostId, startsAt])
+  @@index([bookedById])
   @@map("meeting")
+}
+
+/// When an adult is free, for others to pick a time (D-083). One for each person.
+model BookingPage {
+  id          String   @id
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The end of its link. It can be renewed, like a meeting code.
+  code        String   @unique
+  title       String
+  durationMin Int      @default(30)
+  breakMin    Int      @default(0)
+  noticeHours Int      @default(4)
+  daysAhead   Int      @default(30)
+  /// Open days with their hours, see Hours in src/lib/booking.ts.
+  hours       Json
+  timeZone    String
+  open        Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("booking_page")
 }
 
 /// A person invited to a scheduled meeting, by email. userId is filled when they have an account.

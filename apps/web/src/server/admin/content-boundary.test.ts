@@ -31,6 +31,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   // Meeting titles and invite lists are people's own content: Admin never reads them.
   Meeting: "content",
   MeetingInvite: "content",
+  BookingPage: "content",
   TipDismissal: "metadata",
   // Display names typed by guests are content; state and timestamps are also kept here.
   MeetingAttendee: "content",
