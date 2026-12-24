@@ -23,6 +23,7 @@ const quiet: Signals = {
   diskFree: null,
   boardsUnsaved: 0,
   callMinutes: null,
+  virusListDays: null,
 };
 
 describe("alert rules", () => {
@@ -129,6 +130,15 @@ describe("alert rules", () => {
     expect(evaluateRules(behind)[0]?.message).toContain("40 emails are waiting");
     expect(autoResolvable("email_failing", behind)).toBe(false);
     expect(autoResolvable("email_failing", quiet)).toBe(true);
+  });
+
+  it("says when the virus list is old, and only a newer list clears it", () => {
+    expect(evaluateRules({ ...quiet, virusListDays: 6 })).toEqual([]);
+    const old = { ...quiet, virusListDays: 7 };
+    expect(evaluateRules(old).map((a) => a.key)).toEqual(["virus_list_old"]);
+    expect(autoResolvable("virus_list_old", old)).toBe(false);
+    expect(autoResolvable("virus_list_old", quiet)).toBe(false);
+    expect(autoResolvable("virus_list_old", { ...quiet, virusListDays: 0 })).toBe(true);
   });
 
   it("watches backups only where there are any", () => {

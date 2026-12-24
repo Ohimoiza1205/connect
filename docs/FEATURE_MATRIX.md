@@ -76,7 +76,7 @@
 | Communication | Meeting chat | COM-01 | P0 | 08 / 13 | Built (in-call chat, not saved by design; direct messages cover saved conversations, D-033) |
 | Communication | Class discussions | COM-02 | P0 | 11 | Built (class comments on announcements) |
 | Communication | Direct messages | COM-03 | P1 | 13 | Built (D-033, two panes and live updates D-045) |
-| Communication | Attachments | COM-04 | P1 | 13 | Built (D-033); files are not virus scanned yet (see FILE-02) |
+| Communication | Attachments | COM-04 | P1 | 13 | Built (D-033), with the virus scan of FILE-02 |
 | Communication | Report and block | COM-05 | P0 | 13 | Built (D-033): block, report with optional message excerpt, Admin report queue |
 | Host controls | Waiting room | HOST-01 | P0 | 08 | Built (lobby with admit, deny, admit all) |
 | Host controls | Mute, stop video, remove | HOST-02 | P0 | 08 / 14 | Built (mute, mute all, stop video, remove) |
@@ -94,7 +94,7 @@
 | Calendar | Reminders | CAL-02 | P1 | 13 | Built (D-033): 10 minutes before meetings, 24 hours before due work, needs the worker |
 | Calendar | iCal feed | CAL-03 | P2 | 13 | Built (D-033): private address, resettable |
 | Storage | Files and quotas | FILE-01 | P0 | 11 / 13 | In progress (class materials with a 500 MB per-person quota; personal files page in Phase 13) |
-| Storage | Upload safety | FILE-02 | P0 | 11 | In progress (20 MB limit, type checked from content, safe download headers; malware scanning needs a scanning service at deployment, and the UI says files are not scanned) |
+| Storage | Upload safety | FILE-02 | P0 | 11 | Built (D-031, D-080): 20 MB limit, type checked from content, virus scan before a file is stored, safe download headers |
 | Notifications | In-app | NOT-01 | P0 | 13 | Built (D-033) |
 | Notifications | Email with preferences | NOT-02 | P0 | 05 / 13 | Built (D-033): per-type email choices, signed one-click unsubscribe |
 | Settings | Settings pages | SET-01 | P0 | 05 / 07 | Planned |

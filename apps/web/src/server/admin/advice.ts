@@ -78,6 +78,11 @@ export const ALERT_ADVICE: Record<
       "The LiveKit website shows the exact number. A bigger plan costs money; a video server of your own has no limit.",
     link: { href: "/admin/operations", label: "Open Operations" },
   },
+  virus_list_old: {
+    area: "Files",
+    advice: "Files are still checked, but not for the newest viruses. Restart the scanner.",
+    link: { href: "/admin/operations", label: "Open Operations" },
+  },
   restore_failed: {
     area: "Backups",
     advice: "The backups may not be usable. Make a new one and test it before you need it.",

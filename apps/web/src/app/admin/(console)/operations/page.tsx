@@ -44,6 +44,7 @@ const JOB_NAMES: Record<string, string> = {
   email: "Every minute: send waiting email",
   erasure: "Every minute: delete accounts that are due",
   call_minutes: "Every minute: add up video minutes",
+  file_scan: "Every minute: virus scan of older files",
   backup: "Every day: database backup (production server)",
   restore_check: "Every week: test restore of the backup",
   signup_digest: "Every day: sign-up summary",
@@ -110,6 +111,7 @@ export default async function OperationsPage() {
     checks.jobs,
     checks.email,
     checks.disk,
+    checks.scanner,
   ];
 
   return (

@@ -81,6 +81,7 @@ export type AuditAction =
   | "class_invites_sent"
   | "file_uploaded"
   | "file_rejected"
+  | "file_blocked"
   | "assignment_deleted"
   | "grades_exported"
   | "calendar_feed_reset"

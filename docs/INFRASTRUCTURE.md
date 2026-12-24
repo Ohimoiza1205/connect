@@ -28,7 +28,7 @@ Production data is never copied to other environments.
 | Email | Resend, Postmark or Amazon SES | Same (do not self-host SMTP) |
 | CDN, DNS, WAF | Cloudflare | Same |
 | Observability | Grafana Cloud (free tier early) with OpenTelemetry | Self-hosted Prometheus, Grafana, Loki, Tempo |
-| Malware scanning | ClamAV container in worker | Same |
+| Malware scanning | ClamAV in its own container (D-080) | Same |
 | Status page | Self-built page fed by health checks, or a hosted status service | Same |
 
 **Budget rule (D-011):** use free tiers of every service wherever possible. Paid services need an explicit owner decision.

@@ -122,7 +122,7 @@ case "${1:-}" in
   settings)
     [ -n "$old" ] || stop "Connect is not installed yet: sh deploy/update.sh"
     dc run --rm --no-deps web npm run preflight -w @connect/web || stop "nothing was changed."
-    dc up -d --no-build --no-deps web collab worker caddy backup
+    dc up -d --no-build --no-deps web collab worker caddy backup clamav
     works "$old" || stop "Connect does not answer. See docs/RUNBOOKS.md, section 1."
     say "the settings are in use."
     reachable
@@ -188,6 +188,17 @@ if ! CONNECT_TAG=$new dc run --rm --no-deps migrate; then
   stop "the database could not be changed. Version $old is still online."
 fi
 
+# True too when the old version is not in this folder's history: then better safe.
+changed() { ! git diff --quiet "$old" "$new" -- "$@" 2>/dev/null; }
+
+# The virus scanner first: without it the new version takes no files. A new image brings its fixes.
+dc pull -q clamav >/dev/null 2>&1 || true
+dc up -d --no-build --no-deps clamav ||
+  say "WARNING: the virus scanner does not start, so nobody can add files. See docs/RUNBOOKS.md, section 13."
+if changed deploy/clamav; then
+  dc up -d --no-build --no-deps --force-recreate clamav || true
+fi
+
 say "starting version $new"
 echo "$old" >"$SWITCHING"
 if ! switch "$new"; then
@@ -199,8 +210,6 @@ fi
 [ "$new" = "$old" ] || echo "$old" >"$PREVIOUS"
 rm -f "$SWITCHING"
 
-# True too when the old version is not in this folder's history: then better safe.
-changed() { ! git diff --quiet "$old" "$new" -- "$@" 2>/dev/null; }
 # Restarting the whiteboards makes everyone reconnect, so only when there is a reason.
 if changed apps/collab packages/whiteboard-sync package-lock.json deploy/compose.yml; then
   dc up -d --no-build --no-deps collab

@@ -22,7 +22,8 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
     "check:full": "npm run check && npm audit --audit-level=high && npm run build && npm run test:e2e",
     "services:up": "docker compose up -d",
-    "services:down": "docker compose down",
+    "scanner:up": "docker compose --profile scanner up -d clamav",
+    "services:down": "docker compose --profile scanner down",
     "collab": "npm run start -w @connect/collab"
   },
   "devDependencies": {

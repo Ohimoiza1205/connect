@@ -529,3 +529,8 @@ The owner chose to see a hosting plan before anything goes live.
 
 - A push starts nothing. The label `ready to merge` runs the full checks once, quick checks first. `npm run check:full` does the same locally.
 - No migration, no new dependency, no change in the app.
+
+## 2026-12-24: Virus scan of uploads (D-080)
+
+- ClamAV checks every file before it is stored. `src/server/scan`, `deploy/clamav`, service `clamav` in `deploy/compose.yml`, state and alerts in Admin, Operations.
+- No migration, no npm dependency. Tests: `src/server/scan/clamd.test.ts`, `e2e/virus-scan.spec.ts` (also run against the real scanner).

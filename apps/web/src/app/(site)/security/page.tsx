@@ -17,6 +17,7 @@ const inPlace = [
   "No passwords: a one-time code by email",
   "Every request is checked by our server",
   "Sign out any device from any other",
+  "Files people add are checked for viruses",
   "Under 18, messages only from people in your classes",
   "Report anyone, from a call, a class or a message",
   "Two-step sign-in for staff, and a log of what they change",
@@ -27,14 +28,9 @@ const schools = [
   "An agreement a school can sign",
   "Policies approved by a lawyer",
   "A public answer to where data is kept",
-  "A virus scan for uploaded files",
 ];
 
-const planned = [
-  "Passkeys",
-  "Encryption of stored data and backups",
-  "A virus scan. Until then, open files only from people you trust",
-];
+const planned = ["Passkeys", "Encryption of stored data and backups"];
 
 export default function SecurityPage() {
   return (

@@ -11,6 +11,7 @@ import { countCallMinute } from "@/server/ops/call-minutes";
 import { JOB_HISTORY_DAYS, recordJob } from "@/server/ops/jobs";
 import { eraseDueAccounts } from "@/server/privacy/deletion";
 import { runRetention } from "@/server/privacy/retention";
+import { scanStoredFiles } from "@/server/scan/service";
 
 /**
  * Runs background jobs once: reminders, clean-up and account erasure every minute, alerts every
@@ -69,6 +70,8 @@ export async function POST(req: Request) {
     return { ...removed, jobRuns: jobRuns.count };
   });
   await runOnce(`signup-digest:${iso.slice(0, 10)}`, "signup_digest", () => sendSignupDigest(now));
+  // Last but one: it can take the longest, and it is only for files from before there was a scanner.
+  await run("file_scan", () => scanStoredFiles());
   if (await once(`alerts:${iso.slice(0, 13)}:${slot}`)) await run("alerts", () => runAlerts(now));
   const flat = Object.assign({}, results.tick, results.erasure) as Record<string, unknown>;
   return json({ ok: failed === 0, ...flat, ...results }, failed === 0 ? 200 : 500);

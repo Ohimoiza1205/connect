@@ -4,6 +4,7 @@ import { readBytes } from "../body";
 import { json } from "../calls/http";
 import { ALLOWED_TEXT, MAX_FILE_BYTES, USER_QUOTA_BYTES, cleanFileName, detectType } from "./files";
 import { consume } from "../rate";
+import { scanUpload, type ScanState } from "../scan/service";
 import { clip, usedBytes } from "./service";
 
 export type CheckedUpload = {
@@ -11,6 +12,7 @@ export type CheckedUpload = {
   mime: string;
   bytes: Uint8Array;
   title: string | null;
+  scan: ScanState;
 };
 
 /** Files one person can be sending at the same moment. Each is held in memory until it is stored. */
@@ -50,8 +52,8 @@ const MB = MAX_FILE_BYTES / 1024 / 1024;
 
 /**
  * Reads one uploaded file from a multipart request and applies the upload rules (FILE-02):
- * size, the person's quota, and a type read from the file's own bytes. Returns the file, or a
- * JSON error response to send back.
+ * size, the person's quota, a type read from the file's own bytes, and a virus scan (D-080).
+ * Returns the file, or a JSON error response to send back.
  */
 async function readUpload(
   req: Request,
@@ -82,6 +84,33 @@ async function readUpload(
     await audit("file_rejected", { actorId: userId, targetId: classId });
     return json({ error: `This kind of file can't be added. You can add ${ALLOWED_TEXT}.` }, 415);
   }
+  const found = await scanUpload(bytes);
+  if (found.state === "unavailable") {
+    return json(
+      { error: "Files can't be checked for viruses right now. Try again in a few minutes." },
+      503,
+    );
+  }
+  if (found.state === "infected") {
+    await audit("file_rejected", {
+      actorId: userId,
+      targetId: classId,
+      meta: { virus: found.virus },
+    });
+    return json({ error: "This file was not added: the virus scan found something in it." }, 422);
+  }
+  if (found.state === "too_complex") {
+    return json(
+      { error: "This file is too complex to check for viruses. Try saving it as a PDF." },
+      422,
+    );
+  }
   const rawTitle = form?.get("title");
-  return { name, mime, bytes, title: typeof rawTitle === "string" ? clip(rawTitle, 200) : null };
+  return {
+    name,
+    mime,
+    bytes,
+    title: typeof rawTitle === "string" ? clip(rawTitle, 200) : null,
+    scan: found.state === "clean" ? "clean" : "not_scanned",
+  };
 }

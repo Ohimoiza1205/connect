@@ -787,7 +787,8 @@ model StoredFile {
   mime      String
   sizeBytes Int
   sha256    String
-  /// "not_scanned" until a malware scanner is connected (see FEATURE_MATRIX FILE-02).
+  /// "clean", "infected" (cannot be opened), "too_complex" to look at everything, or "not_scanned"
+  /// while there is no scanner (D-080).
   scan      String   @default("not_scanned")
   createdAt DateTime @default(now())
 

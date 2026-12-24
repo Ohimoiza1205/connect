@@ -1,10 +1,11 @@
 import "server-only";
-import { collabEnv, serverEnv } from "@/lib/env";
+import { collabEnv, scannerEnv, serverEnv } from "@/lib/env";
 import { signInternal } from "../boards/token";
 import { roomService } from "../calls/media";
 import { db } from "../db";
 import { explainFailure } from "../email/history";
 import { emailState } from "../email/outbox";
+import { listDate, scannerVersion } from "../scan/clamd";
 import { ALERT_RULES } from "./rules";
 
 export type CheckState = "ok" | "down" | "late" | "low" | "not_configured";
@@ -183,6 +184,28 @@ export async function checkDisk(): Promise<Check> {
   }
 }
 
+/** The virus scanner for uploads: it answers, and its list of known viruses is recent. */
+export async function checkScanner(now = new Date()): Promise<Check & { listDays?: number }> {
+  const base = { name: "scanner", label: "Virus scanner" };
+  const to = scannerEnv();
+  if (!to) return { ...base, state: "not_configured" };
+  try {
+    const { ms, value } = await timed(() => scannerVersion(to, TIMEOUT_MS));
+    const made = listDate(value);
+    if (!made) return { ...base, state: "down", detail: "It has no list of viruses" };
+    const listDays = Math.max(0, Math.floor((now.getTime() - made.getTime()) / 86_400_000));
+    return {
+      ...base,
+      state: listDays >= ALERT_RULES.virusListDays ? "late" : "ok",
+      ms,
+      listDays,
+      detail: `List of viruses from ${made.toISOString().slice(0, 10)}`,
+    };
+  } catch {
+    return { ...base, state: "down", detail: "Files cannot be added until it answers" };
+  }
+}
+
 /**
  * Whether an uptime monitor should call. Late jobs count on the production server: when the disk is
  * full the database still answers, but no job runs, so no alert could ever be sent from here.
@@ -192,13 +215,14 @@ export const isReady = (checks: { database: Check; jobs: Check }) =>
   !(checks.jobs.state === "late" && Boolean(serverEnv().BACKUPS_EXPECTED));
 
 export async function allChecks(now = new Date()) {
-  const [database, media, collab, jobs, email, disk] = await Promise.all([
+  const [database, media, collab, jobs, email, disk, scanner] = await Promise.all([
     checkDatabase(),
     checkMedia(),
     checkCollab(),
     checkJobs(now),
     checkEmail(now),
     checkDisk(),
+    checkScanner(now),
   ]);
-  return { database, media, collab, jobs, email, disk };
+  return { database, media, collab, jobs, email, disk, scanner };
 }

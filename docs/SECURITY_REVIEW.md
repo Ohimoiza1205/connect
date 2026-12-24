@@ -45,7 +45,7 @@ This review checks the built product against `SECURITY.md` (SEC-xx) and `PRIVACY
 | SEC-23 | Built | TOTP secrets sealed with AES-GCM (`src/server/seal.ts`). |
 | SEC-30 | Built | Nonce CSP on every page, plus content type, referrer and permissions headers. |
 | SEC-31 | Built | Zod at every action and route boundary; request bodies are cut off at a limit while reading (`src/server/body.ts`). |
-| SEC-32 | Partial | Size limits, type checks and quotas. No malware scanner yet (needs a hosted scanner). |
+| SEC-32 | Built | Size limits, type checks, quotas, and a ClamAV scan before a file is stored (D-080). Pictures placed on whiteboards are not scanned: they are only ever drawn, never handed out as files. |
 | SEC-33 | Built | Server-only modules and env checks. |
 | SEC-34 | Built | CI runs `npm audit` and a secret scan. Today: 4 low-severity advisories in production dependencies, none fixable without a major upgrade. |
 | SEC-40 | Built | Audit events for sign-ins, admin actions, role changes, data downloads, deletions, erasures and policy agreements. |
@@ -61,4 +61,4 @@ Four reviewers attacked a local copy. What they found and what changed is in `AU
 
 1. Lawyer review of the privacy policy, terms and DPIA drafts; a DPIA for minors in classrooms.
 2. Pick hosting, then sign DPAs, set encryption at rest, backups, TLS and HSTS preload.
-3. A malware scanning service for uploads before opening sign-ups to the public.
+3. Nothing for malware scanning any more: it starts with the server (D-080).

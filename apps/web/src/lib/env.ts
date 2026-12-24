@@ -66,6 +66,9 @@ const serverEnvSchema = z
     PUSH_PUBLIC_KEY: optional(z.string().regex(/^[\w-]{87}$/)),
     PUSH_PRIVATE_KEY: optional(z.string().regex(/^[\w-]{43}$/)),
 
+    /** The virus scanner for uploads (D-080): ClamAV's clamd, for example tcp://clamav:3310. */
+    CLAMAV_URL: optional(z.url({ protocol: /^tcp$/ })),
+
     // Background jobs (Phase 13): reminders and clean-up run when something calls
     // POST /api/jobs/tick with this secret (the `npm run worker` loop, or a scheduler).
     JOBS_SECRET: optional(z.string().min(32)),
@@ -157,6 +160,14 @@ export function pushEnv() {
   const env = serverEnv();
   if (!env.PUSH_PUBLIC_KEY || !env.PUSH_PRIVATE_KEY) return null;
   return { publicKey: env.PUSH_PUBLIC_KEY, privateKey: env.PUSH_PRIVATE_KEY };
+}
+
+/** Where the virus scanner listens, or null when this server has none. */
+export function scannerEnv() {
+  const { CLAMAV_URL } = serverEnv();
+  if (!CLAMAV_URL) return null;
+  const { hostname, port } = new URL(CLAMAV_URL);
+  return { host: hostname, port: Number(port) || 3310 };
 }
 
 /** Whiteboard sync server settings, or null when whiteboards are not configured. */
