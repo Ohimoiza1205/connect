@@ -177,7 +177,12 @@ function VotePill({ api, live, lead, vote }: Props & { vote: Vote }) {
   useEffect(() => {
     if (!open) return;
     const notes = api.getSceneElements().filter((e) => madeOf(e)?.kind === "note");
-    if (!notes.every((e) => inSight(api, e)))
+    if (notes.length === 0) return;
+    // With room for the buttons on their corners.
+    const { x, y, width, height } = boundsOf(notes);
+    const room = 28 / api.getAppState().zoom.value;
+    const all = { x, y: y - room, width: width + room, height: height + room };
+    if (!inSight(api, all))
       api.scrollToContent(notes, { fitToViewport: true, viewportZoomFactor: 0.8, maxZoom: 1 });
   }, [api, open]);
   const people = usePeople(live);
