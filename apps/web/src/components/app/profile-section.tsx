@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/app/avatar";
+import { PhotoEditor } from "@/components/app/photo-editor";
 import { ProfileForm } from "@/components/app/profile-form";
 import { SaveSwitch } from "@/components/app/save-switch";
 import { zoneChoices } from "@/lib/zones";
@@ -9,9 +10,18 @@ import { db } from "@/server/db";
 export async function ProfileSection({
   user,
 }: {
-  user: { id: string; name: string; email: string; timeZone?: string | null };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    timeZone?: string | null;
+    isMinor?: boolean | null;
+  };
 }) {
-  const prefs = await db().user.findUnique({ where: { id: user.id }, select: { tipsOff: true } });
+  const prefs = await db().user.findUnique({
+    where: { id: user.id },
+    select: { tipsOff: true, photoOff: true, photo: { select: { id: true } } },
+  });
   return (
     <section aria-labelledby="profile-h" className="space-y-6">
       <h2 id="profile-h" className="text-xl font-semibold tracking-tight">
@@ -22,6 +32,11 @@ export async function ProfileSection({
         <div className="min-w-0">
           <p className="text-lg font-semibold">{user.name}</p>
           <p className="truncate text-text-2">{user.email}</p>
+          {user.isMinor ? null : prefs?.photoOff ? (
+            <p className="mt-1 text-sm text-text-2">Photos are turned off for your account.</p>
+          ) : (
+            <PhotoEditor me={user.id} has={Boolean(prefs?.photo)} />
+          )}
         </div>
       </div>
       <ProfileForm

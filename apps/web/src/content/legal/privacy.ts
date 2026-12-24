@@ -49,8 +49,9 @@ export const privacyPolicy: LegalDoc = {
         "When you have an account, Connect collects the following, only for the purposes shown. We ask for your birth month and year, not the full date.",
         {
           list: [
-            "Account details: your name, email address, birth month and year (to apply the age rules), time zone, language, and a profile picture if you add one. Used to run your account.",
-            "Sign-in and security information: sessions, browser and device type, IP address, and sign-in codes (stored scrambled). Security logs keep only a shortened IP address. Used to keep your account safe.",
+            "Account details: your name, email address, birth month and year (to apply the age rules), time zone, language, and a profile picture if you add one (18 and over). Used to run your account.",
+            "Profile pictures: we keep one small copy without the place and time a camera adds. Signed-in people who share a class, a conversation, a call, a meeting or a whiteboard with you see it. Guests do not. It is deleted as soon as you remove it. Staff can see it when they open your account, and can remove it.",
+            "Sign-in and security information: which account you use if you sign in with Google (we keep no access to it), sessions, browser and device type, IP address, and sign-in codes (stored scrambled). Security logs keep only a shortened IP address. Used to keep your account safe.",
             "For users aged 12: a parent or guardian's email address, their decision, the policy versions they agreed to and when they last opened the parent page. Used only to ask for and record their permission, and to let them take it back. Links and visits to the parent page are kept, scrambled, for 30 minutes.",
             "If we invite you to try Connect: your email address, when we added it and when we wrote to you, until you have finished making your account and for 60 days at most.",
             "Records of which policy versions you accepted and when. Kept because the law requires it.",

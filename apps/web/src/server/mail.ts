@@ -257,7 +257,7 @@ export function withLink(html: string, link: string, label: string): string {
   );
 }
 
-export type AccountNotice = "paused" | "resumed" | "deletion" | "kept";
+export type AccountNotice = "paused" | "resumed" | "deletion" | "kept" | "photo";
 
 /** What Connect staff did to an account. Never the reason, a report, or who decided. */
 export function accountNoticeEmail(
@@ -301,6 +301,13 @@ export function accountNoticeEmail(
     kept: {
       subject: "Your Connect account will not be deleted",
       lines: ["The Connect team stopped the deletion of your account. Nothing was erased."],
+    },
+    photo: {
+      subject: "Your photo on Connect was removed",
+      lines: [
+        "The Connect team removed your profile photo. People see your initials instead, and you cannot add another photo.",
+        mistake,
+      ],
     },
   }[notice];
   return { to, subject, text: lines.join("\n\n"), html: layout(lines) };

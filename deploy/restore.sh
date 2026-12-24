@@ -30,7 +30,8 @@ quiet() {
 }
 
 # What is read from the database that goes, one per line: table, columns (or all), condition (or -).
-WANTED='user|id email status name onboardedAt birthDate isMinor guardianWithdrawnAt deletionRequestedAt deletionByStaff calendarTokenHash|-
+WANTED='user|id email status name onboardedAt birthDate isMinor guardianWithdrawnAt deletionRequestedAt deletionByStaff calendarTokenHash photoOff|-
+profile_photo|id userId|-
 session|id|-
 push_subscription|id|-
 guardian_request|all|-
@@ -175,6 +176,14 @@ BEGIN
   IF NOT was.has('staff_invite') THEN DELETE FROM public.staff_invite WHERE "acceptedAt" IS NULL; END IF;
 END $$;
 SELECT was.follow('user');
+-- A photo that its owner or staff removed since the backup stays gone (D-092).
+SELECT was.remove('profile_photo', 'userId', 'user');
+DO $$
+BEGIN
+  IF to_regclass('public.profile_photo') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM public.profile_photo p USING public."user" u WHERE u.id = p."userId" AND u."photoOff"';
+  END IF;
+END $$;
 SELECT was.remove('class_member', 'classId', 'classroom', 'userId', 'user'),
   was.remove('class_removal', 'classId', 'classroom', 'userId', 'user'),
   was.remove('board_member', 'boardId', 'board', 'userId', 'user'),

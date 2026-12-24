@@ -34,6 +34,7 @@ import { answerFeedback, closeFeedback, reopenFeedback } from "@/server/admin/fe
 import { decideReports, reopenReports } from "@/server/admin/reports";
 import { endMeetingById, liveMeetings, STAFF_CLOSE_HOURS } from "@/server/ops/operations";
 import { clearsItself } from "@/server/ops/rules";
+import { allowPhoto, takePhotoAway } from "@/server/photos/service";
 import { canStaff, isStaffRole, STAFF_ROLE_NAMES, type StaffAction } from "@/server/policy/staff";
 import { unseal } from "@/server/seal";
 import { verifyTotp } from "@/server/totp";
@@ -298,7 +299,9 @@ type AccountAction =
   | "cancel_deletion"
   | "close_parent"
   | "open_parent"
-  | "replace_parent";
+  | "replace_parent"
+  | "remove_photo"
+  | "allow_photo";
 
 const ACCOUNT_ACTIONS: Record<
   AccountAction,
@@ -351,6 +354,18 @@ const ACCOUNT_ACTIONS: Record<
     audit: "admin_replaced_parent",
     reauth: false,
     done: "The account waits for another parent or guardian, who has 30 days. The child gets an email.",
+  },
+  remove_photo: {
+    permission: "suspend_account",
+    audit: "admin_removed_photo",
+    reauth: false,
+    done: "The photo is gone, and they cannot add another one. They get an email about it.",
+  },
+  allow_photo: {
+    permission: "suspend_account",
+    audit: "admin_allowed_photo",
+    reauth: false,
+    done: "They can add a photo again.",
   },
 };
 
@@ -429,6 +444,13 @@ export async function accountAction(_prev: AdminState, form: FormData): Promise<
       if (!(await askAnotherParent(userId))) {
         return { error: "There is nothing to change here any more." };
       }
+      break;
+    case "remove_photo":
+      if (!(await takePhotoAway(userId))) return { error: "There is no photo any more." };
+      await tellAccount(userId, "photo");
+      break;
+    case "allow_photo":
+      await allowPhoto(userId);
       break;
     case "sign_out":
       await prisma.session.deleteMany({ where: { userId } });

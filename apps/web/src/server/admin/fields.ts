@@ -19,6 +19,7 @@ export const USER_LIST_FIELDS = {
 export const USER_DETAIL_FIELDS = {
   ...USER_LIST_FIELDS,
   isMinor: true,
+  photoOff: true,
   guardianWithdrawnAt: true,
   timeZone: true,
   language: true,

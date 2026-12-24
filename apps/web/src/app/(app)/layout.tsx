@@ -11,6 +11,7 @@ import { OfflineLinks } from "@/components/app/offline-links";
 import { KeepPlace } from "@/components/app/keep-place";
 import { KeepAlerts } from "@/components/app/call-alerts";
 import { DeletionNotice } from "@/components/app/deletion-notice";
+import { ShowPhotos } from "@/components/app/person-photo";
 import { SoonProvider, SoonSide, SoonTop } from "@/components/app/soon";
 import { Search } from "@/components/app/search";
 import { PulseProvider } from "@/components/app/pulse";
@@ -36,6 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const pulse = await pulseFor(user.id);
   return (
     <PulseProvider initial={pulse}>
+      <ShowPhotos />
       <SoonProvider timeZone={user.timeZone ?? "UTC"}>
         <a
           href="#main"

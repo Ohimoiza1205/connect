@@ -34,6 +34,7 @@ export const REPORT_REASONS = {
   harassment: "Bullying or harassment",
   spam: "Spam or scams",
   inappropriate: "Inappropriate content",
+  photo: "Their name or photo",
   safety: "I am worried about someone's safety",
   other: "Something else",
 } as const;

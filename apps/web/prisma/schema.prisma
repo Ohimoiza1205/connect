@@ -37,6 +37,8 @@ model User {
   guardianWithdrawnAt DateTime?
   /// "Don't show tips again" (D-026).
   tipsOff             Boolean   @default(false)
+  /// Staff took their photo away, and they may not add another one (D-092).
+  photoOff            Boolean   @default(false)
 
   sessions          Session[]
   accounts          Account[]
@@ -72,6 +74,7 @@ model User {
   meetingTodos      MeetingTodo[]         @relation("todoOwner")
   todosGiven        MeetingTodo[]         @relation("todoGiver")
   feedback          Feedback[]
+  photo             ProfilePhoto?
 
   /// SHA-256 of the secret in the person's private calendar feed address (CAL-03). Null when off.
   calendarTokenHash String? @unique
@@ -1304,4 +1307,16 @@ model Feedback {
   @@index([closedAt, createdAt])
   @@index([userId])
   @@map("feedback")
+}
+
+/// An adult's own small picture (D-092): 256 by 256, made again from the pixels on our server.
+model ProfilePhoto {
+  /// Random, and new with every picture, so it is also the address that browsers keep it under.
+  id        String   @id
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@map("profile_photo")
 }
