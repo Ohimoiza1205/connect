@@ -267,7 +267,10 @@ export function sameElements(
   return true;
 }
 
-/** A saved board without the pictures that were taken off it (see apps/collab/src/server.ts). */
+/**
+ * A saved board without the pictures that were taken off it (see apps/collab/src/server.ts), and
+ * without the timer, vote or round of ideas that was going on: a copy starts quietly.
+ */
 export function withoutErased(state: Uint8Array): Uint8Array {
   const doc = new Y.Doc();
   try {
@@ -279,8 +282,12 @@ export function withoutErased(state: Uint8Array): Uint8Array {
       ),
     );
     const erased = [...assets.keys()].filter((id) => !shown.has(id));
-    if (erased.length === 0) return state;
-    doc.transact(() => erased.forEach((id) => assets.delete(id)));
+    const live = doc.getMap("live");
+    if (erased.length === 0 && live.size === 0) return state;
+    doc.transact(() => {
+      erased.forEach((id) => assets.delete(id));
+      [...live.keys()].forEach((k) => live.delete(k));
+    });
     return Y.encodeStateAsUpdate(doc);
   } finally {
     doc.destroy();

@@ -36,6 +36,7 @@
     "clsx": "2.1.1",
     "livekit-client": "2.26.3",
     "livekit-server-sdk": "2.21.0",
+    "mathjax-full": "3.2.2",
     "next": "16.5.3",
     "nodemailer": "10.6.8",
     "pdfjs-dist": "6.5.438",

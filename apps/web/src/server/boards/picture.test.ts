@@ -1,3 +1,5 @@
+import { formulaPicture } from "@/components/board/tools/formula-picture";
+import { graphSvg } from "@/lib/board/graph";
 import { expect, test } from "vitest";
 import { boardPicture } from "./picture";
 
@@ -107,4 +109,22 @@ test("a pile of pages to be read is as wide as a page, and a small picture of it
   expect(x! + width!).toBeGreaterThan(1400);
   expect(y! + height!).toBeGreaterThan(5960);
   expect(size(false)[2]! / size(false)[3]!).toBeCloseTo(4 / 3);
+});
+
+test("formulas and graphs are shown, and no other SVG is", () => {
+  const show = (svg: string) =>
+    boardPicture([{ ...box, type: "image", fileId: "a" }], {
+      a: { dataURL: `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}` },
+    })!.includes("svg+xml");
+  expect(show(graphSvg({ curves: ["x^2", "1/x"], reach: 10 }))).toBe(true);
+  expect(show(formulaPicture("x = (-b +- sqrt(b^2 - 4ac))/(2a)")!.svg)).toBe(true);
+  for (const bad of [
+    `<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.com/a"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" onload="x"></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject/></svg>`,
+    `<!DOCTYPE svg><svg xmlns="http://www.w3.org/2000/svg"/>`,
+    `<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(https://example.com)"/></svg>`,
+  ])
+    expect(show(bad), bad).toBe(false);
 });

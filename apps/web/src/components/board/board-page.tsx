@@ -19,7 +19,10 @@ import {
   setMemberRoleAction,
   setViewersCanExportAction,
 } from "@/server/actions/boards";
+import { BringBoard } from "./bring-board";
 import { exportBoard } from "./export";
+import { RecordBar } from "./record-bar";
+import { canRecordBoard } from "./tools/record";
 import { importFile } from "./import-file";
 import { STATUS_TEXT, type SyncStatus, type WhiteboardHandle } from "./types";
 import { Whiteboard } from "./whiteboard";
@@ -73,6 +76,8 @@ export function BoardPage(props: BoardPageProps) {
   /** An earlier version that is looked at, before anything changes. */
   const [looking, setLooking] = useState<Version | null>(null);
   const [hasSteps, setHasSteps] = useState(false);
+  /** The board that is being filmed. */
+  const [filming, setFilming] = useState<WhiteboardHandle | null>(null);
   const handle = useRef<WhiteboardHandle | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   /** A student at work on it for an assignment goes back there when it is done. */
@@ -185,12 +190,15 @@ export function BoardPage(props: BoardPageProps) {
     router.refresh();
   }
 
-  const download = (kind: "png" | "svg") => {
-    if (handle.current) void exportBoard(handle.current.api, props.title, kind);
+  const download = (kind: "png" | "svg" | "pdf") => {
+    if (handle.current)
+      void exportBoard(handle.current, props.title, kind).catch(() =>
+        setNotice("That did not work. Try again."),
+      );
   };
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div data-board-page className="flex h-dvh flex-col">
       <header className="relative z-30 flex h-15 shrink-0 items-center gap-2 border-b border-border-subtle bg-bg px-2 sm:gap-3 sm:px-3">
         <Link
           href={props.place?.href ?? "/boards"}
@@ -257,6 +265,23 @@ export function BoardPage(props: BoardPageProps) {
                 <MenuButton disabled={busy} onClick={() => fileInput.current?.click()}>
                   Add a PDF or picture
                 </MenuButton>
+                <BringBoard
+                  board={() => handle.current}
+                  onDone={() => undefined}
+                  onSay={setNotice}
+                  className={cn(menuItem, "whitespace-nowrap")}
+                />
+                {filming ? null : (
+                  <MenuButton
+                    onClick={() =>
+                      canRecordBoard()
+                        ? setFilming(handle.current)
+                        : setNotice("This browser cannot make a video.")
+                    }
+                  >
+                    Record a video
+                  </MenuButton>
+                )}
                 <MenuButton onClick={() => setPanel(panel === "versions" ? null : "versions")}>
                   Earlier versions
                 </MenuButton>
@@ -264,8 +289,9 @@ export function BoardPage(props: BoardPageProps) {
             ) : null}
             {props.canExport ? (
               <>
+                <MenuButton onClick={() => download("pdf")}>Download as a PDF</MenuButton>
                 <MenuButton onClick={() => download("png")}>Download as a picture</MenuButton>
-                <MenuButton onClick={() => download("svg")}>Download for printing (SVG)</MenuButton>
+                <MenuButton onClick={() => download("svg")}>Download as SVG</MenuButton>
               </>
             ) : null}
             <MenuButton onClick={askFeedback}>Send feedback</MenuButton>
@@ -307,6 +333,16 @@ export function BoardPage(props: BoardPageProps) {
             ? "Turned in. Take the work back to change it."
             : "Turned in as homework, so it cannot be changed."}
         </p>
+      ) : null}
+      {filming ? (
+        <RecordBar
+          board={filming}
+          title={props.title}
+          onDone={(said) => {
+            setFilming(null);
+            setNotice(said);
+          }}
+        />
       ) : null}
       {notice ? (
         <div

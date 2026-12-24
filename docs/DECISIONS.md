@@ -1038,6 +1038,27 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **New.** Table `profile_photo`, column `user.photoOff`. `sharp` 0.35.6 (Apache-2.0) as a direct dependency: it was already installed through Next.js, and it reads and makes pictures without running anything in them.
 
+## D-087: A whiteboard with everything others sell as premium
+
+2026-12-24. The owner asked to "go all in on whiteboard sophistication" with what other products sell as premium.
+
+**What others charge for** (their price pages, 2026-12-24): Miro sells private mode, voting, timer, sharp exports and recordings from $8 a month; Mural unlimited boards and private rooms from $9.99; Zoom Whiteboard unlimited boards, templates and version history for $7; Explain Everything unlimited slides and video length for $69 a year. In Connect all of it is free (D-011) and costs the owner nothing: it runs in the browsers of the people on the board.
+
+**Built.** Two buttons on every whiteboard, also in a call. "Add": sticky notes, formulas, graphs, 16 templates, mind maps from a list, tables, stamps, slides, covers that hide an answer, paper (squared, lined, dots, music) and shapes that tidy themselves. "Together", only for whoever leads (the owner, or a host in a call): present slide by slide, everyone follows me, timer, voting on notes, and a round where everybody writes first and all is shown at once. In the menu: download as a PDF with a page for each slide, and record a video of the board with your own voice, which stays on the device.
+
+**How.**
+
+- What everybody shares now (timer, vote, round of ideas, who leads) is in the shared document, in a map called `live`; the paper is in `look`. No migration. A copy of a board starts without `live`.
+- What one person does (their votes, their unfinished ideas, where they look) is never stored: it is sent beside the document, as pointers are. So people who may only look can vote and give ideas, and still cannot change the board. Votes are shown only as totals. Ideas leave a person's browser when the leader shows them, not before; without names, they are also shuffled.
+- A formula or graph is a picture that remembers what it was made from, so that it can be changed again. Pictures of boards made on the server accept only such plain shapes as SVG, and nothing that can load or run something.
+- Undo needs things that were taken off to stay in the list as deleted. Taking them out of the list made "Undo" also remove the step before.
+
+**New dependency.** `mathjax-full` 3.2.2 (Apache 2.0), loaded only when somebody opens Formula. It draws formulas as shapes, without fonts from elsewhere and without `eval`, which our security policy forbids. KaTeX needs its own fonts and page styles, so its formulas cannot be placed on a board as a picture. MathLive is a second large library for typing. Its own simple notation is refused by our policy, so `src/lib/board/formula.ts` reads "1/2 + x^2 = sqrt(9)".
+
+**Turned down for now.** Comments pinned to a board (names would stay on other people's boards after an account is erased), PowerPoint files, ruler and protractor, anything with AI.
+
+**Known limits.** The clock of a timer is the server's, asked for when the board opens. Votes of someone who leaves before the result are not counted. A video is made in real time and kept in memory until it is saved, so a very long lesson may be too much for a small phone. Not tried on a real phone, tablet or in Safari.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

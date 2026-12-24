@@ -1,6 +1,7 @@
 "use client";
 import { loadExcalidraw } from "./asset-path";
-import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+import { boardPdf, pictureOf, wholeBoard } from "./tools/output";
+import type { WhiteboardHandle } from "./types";
 
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -21,27 +22,33 @@ export function safeFileName(title: string): string {
   );
 }
 
-/** Downloads the whole board as a PNG or SVG file. Made in the browser; nothing is uploaded. */
+/** Downloads the whole board as a PDF (a page for each slide), PNG or SVG file. Made in the browser; nothing is uploaded. */
 export async function exportBoard(
-  api: ExcalidrawImperativeAPI,
+  { api, paper }: WhiteboardHandle,
   title: string,
-  format: "png" | "svg",
+  format: "png" | "svg" | "pdf",
 ) {
-  const { exportToBlob, exportToSvg } = await loadExcalidraw();
   const elements = api.getSceneElements();
-  const appState = { ...api.getAppState(), exportBackground: true, exportWithDarkMode: false };
   const files = api.getFiles();
   const name = safeFileName(title);
-  if (format === "png") {
-    const blob = await exportToBlob({
-      elements,
-      appState,
-      files,
-      mimeType: "image/png",
-      exportPadding: 24,
-    });
-    download(blob, `${name}.png`);
+  const from = { elements, files, paper: paper() };
+  if (format === "pdf") {
+    const pdf = await boardPdf(from);
+    if (pdf) download(pdf, `${name}.pdf`);
+  } else if (format === "png") {
+    const all = wholeBoard(elements);
+    if (!all) return;
+    const canvas = await pictureOf(from, all, 4000);
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
+    if (blob) download(blob, `${name}.png`);
   } else {
+    const { exportToSvg } = await loadExcalidraw();
+    const appState = {
+      ...api.getAppState(),
+      viewBackgroundColor: "#ffffff",
+      exportBackground: true,
+      exportWithDarkMode: false,
+    };
     const svg = await exportToSvg({ elements, appState, files, exportPadding: 24 });
     download(new Blob([svg.outerHTML], { type: "image/svg+xml" }), `${name}.svg`);
   }

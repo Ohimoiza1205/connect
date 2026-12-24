@@ -433,6 +433,19 @@ form[aria-busy="true"] button[type="submit"] {
   ) {
   display: none;
 }
+/* "Add" and "Together" stand in the corner, and the people who are here under them. */
+[data-board-canvas] .excalidraw .layer-ui__wrapper__top-right .UserList {
+  margin-top: 3.5rem;
+}
+/* Only the slides, while they are shown. */
+[data-presenting]
+  .excalidraw
+  :is(.layer-ui__wrapper, .App-bottom-bar, .App-top-bar, .mobile-misc-tools-container) {
+  display: none;
+}
+[data-board-page]:has([data-presenting]) > header {
+  display: none;
+}
 /* "Page 2 of 4", clear of the tools on every size of screen. */
 [data-board-pages] {
   bottom: 1rem;

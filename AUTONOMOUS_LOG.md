@@ -751,6 +751,13 @@ Turned down: letting absent pupils copy the board themselves (a teacher should l
 
 **Left.** Formulas, drawing with only a keyboard.
 
+### Premium whiteboard, 2026-12-24 (D-087)
+
+- **Asked:** all that others sell as premium, and more. **Danger:** a toolbar with 25 new buttons that the owner's father, 68, cannot read. **Chosen:** two words, "Add" and "Together"; the drawing tools stay as they were.
+- **Who may start a vote or a timer?** Everybody would mean chaos in a class of 30. Only whoever leads the board.
+- **Where do votes live?** In the document they would be stored, and people who may only look could not vote. Beside the document they vanish by themselves.
+- **Found while trying it with two people:** opening a board by its address failed on the server; new things landed under the toolbar; undo took back two steps; the second note did not open for writing; a vote could start with no note on the screen; "Show" on a cover could not be undone. All repaired, and the main ones have a test.
+
 ## Security and admin
 
 ### Round 1, 2026-12-23: closing the holes

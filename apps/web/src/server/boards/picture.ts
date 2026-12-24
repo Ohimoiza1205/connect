@@ -52,6 +52,20 @@ const r = (n: number) => Math.round(n * 10) / 10;
 const colour = (c: string | undefined) =>
   c && c !== "transparent" && /^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i.test(c) ? c : "none";
 
+/**
+ * A formula or graph from our own tools is an SVG of plain shapes (D-087). Any other SVG, or one
+ * that holds more than shapes and words, is shown as a grey area like a picture that is too big.
+ */
+function plainShapes(data: string): boolean {
+  const code = /^data:image\/svg\+xml;base64,([a-z0-9+/=]+)$/i.exec(data)?.[1];
+  if (!code || code.length > MAX_IMAGE) return false;
+  const svg = Buffer.from(code, "base64").toString("utf8");
+  return (
+    svg.startsWith("<svg ") &&
+    !/<(?!\/?(svg|g|path|rect|text|clipPath)[\s>/])|\son|href|style|url\((?!#p\))/i.test(svg)
+  );
+}
+
 function boundsOf(e: DrawnElement): [number, number, number, number] {
   const [x, y] = [num(e.x), num(e.y)];
   if (e.points?.length) {
@@ -203,7 +217,8 @@ export function boardPicture(
     } else if (e.type === "image") {
       const data = (e.fileId && files[e.fileId]?.dataURL) || "";
       const ok =
-        /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(data) &&
+        (/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(data) ||
+          plainShapes(data)) &&
         (full || (data.length < MAX_IMAGE && imageBytes + data.length < MAX_IMAGES));
       if (ok) imageBytes += data.length;
       shape = ok
