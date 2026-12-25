@@ -1,6 +1,7 @@
 "use client";
 import { keepGuestName } from "@/lib/guest-name";
 import { askFeedback } from "@/lib/feedback";
+import type { BeginsAt } from "./begins";
 import { firstName } from "@/lib/names";
 import { learnTime } from "@/lib/right-time";
 import { takeFocus } from "@/lib/take-focus";
@@ -139,7 +140,7 @@ export function CallApp(props: {
   title: string;
   hostName: string;
   /** For someone who is early: when it begins. */
-  when: string | null;
+  when: BeginsAt | null;
   isHost: boolean;
   isGuest: boolean;
   /** A call with a pretend student, to try everything (D-095). */

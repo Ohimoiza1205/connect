@@ -20,6 +20,7 @@ import {
   watchSlow,
   type EffectId,
 } from "./effects";
+import { Begins, type BeginsAt } from "./begins";
 import { problemText } from "./device-problem";
 import { cn } from "@/lib/cn";
 import { firstName } from "@/lib/names";
@@ -46,7 +47,7 @@ export function PreJoin(props: {
   title: string;
   /** Nothing for a call between two people, whose name is the title. */
   hostName: string | null;
-  when: string | null;
+  when: BeginsAt | null;
   isGuest: boolean;
   defaultName: string;
   /** The account, for the colour shown while the camera is off. Guests have none. */
@@ -480,7 +481,11 @@ export function PreJoin(props: {
           {props.title}
         </h1>
         {props.hostName ? <p className="mt-1 text-text-2">With {props.hostName}</p> : null}
-        {props.when ? <p className="mt-1 text-text-2">Begins {props.when}</p> : null}
+        {props.when ? (
+          <p className="mt-1 text-text-2">
+            <Begins at={props.when} />
+          </p>
+        ) : null}
       </div>
       {isGuest ? [form, preview] : [preview, form]}
     </div>
