@@ -80,7 +80,7 @@ export default async function PrivacySettingsPage() {
           <a
             href="/api/account/export"
             download
-            className="inline-flex min-h-12 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
+            className="inline-flex min-h-12 items-center rounded-full border border-border-strong px-5 font-medium hover:bg-raised"
           >
             Download my data
           </a>
@@ -89,7 +89,7 @@ export default async function PrivacySettingsPage() {
             <p className="text-sm text-text-2">Sign in again first, for your safety.</p>
             <button
               type="submit"
-              className="inline-flex min-h-12 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
+              className="inline-flex min-h-12 items-center rounded-full border border-border-strong px-5 font-medium hover:bg-raised"
             >
               Sign in again to download
             </button>
@@ -121,7 +121,7 @@ export default async function PrivacySettingsPage() {
         )}
         <Link
           href="/report"
-          className="inline-flex min-h-12 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
+          className="inline-flex min-h-12 items-center rounded-full border border-border-strong px-5 font-medium hover:bg-raised"
         >
           Block or report someone
         </Link>

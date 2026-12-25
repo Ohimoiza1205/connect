@@ -7,9 +7,9 @@
 | Foundation | Rule |
 | --- | --- |
 | Colour | Tokens only, never raw hex in components. Light and dark themes. Meetings default to dark. All text pairs meet WCAG AA (ratios in `BRAND.md`; new pairs checked: dark `text-secondary` 11.1:1, status text on subtle backgrounds 4.5 to 5.3:1) |
-| Type | Inter. 14 px default in dense views, 16 px for reading and forms. Headings 600, labels 500 |
+| Type | Inter. 14 px default in dense views, 16 px for reading and forms. Headings in Schibsted Grotesk 700 (`h1` to `h3`, or `.font-display`), labels 500 (D-095) |
 | Spacing | 4 px grid. Page padding 24 px desktop, 16 px mobile |
-| Radius | 6 px controls, 8 px panels and dialogs, 12 px video tiles, full for avatars and call buttons |
+| Radius | Buttons are pills. Inputs 10 px, menus 14 px, cards, dialogs and video tiles 20 px, small marks 6 px, avatars round (D-095) |
 | Elevation | Flat by default. Shadows only on popovers, menus, dialogs, toasts |
 | Icons | Lucide, 20 px, 1.75 stroke. Every icon-only button has a text label for screen readers and a tooltip |
 | Motion | Micro feedback 100 to 160 ms; step transitions about 320 ms (slide 24 px plus fade); hand-off to a new screen about 500 ms. Ease-out curves. Nothing moves for decoration. Reduced motion makes transitions instant (D-016) |
@@ -18,7 +18,7 @@
 ## 2. Layout
 
 ### App shell (signed in)
-- **Desktop (1024 px and up):** left sidebar 240 px (logo, New meeting button, nav: Home, Meetings, Classrooms, Whiteboards, Files, Calendar), top bar with search and account menu, content area max 1120 px.
+- **Desktop (1024 px and up):** left sidebar 240 px (logo, New meeting button, nav: Home, Meetings, Classrooms, Whiteboards, Files, Calendar), top bar with search and account menu. Menu and bar lie on `canvas`; the page is a white sheet on it with one round corner (D-095).
 - **Tablet (768 to 1023 px):** sidebar collapses to 64 px icons with labels in tooltips.
 - **Mobile (below 768 px):** bottom tab bar with Home, Meetings, Classrooms, Calendar, More. Whiteboards and Files under More. Top bar shows page title and account avatar.
 
@@ -84,6 +84,7 @@ Each component lists variants, states and accessibility notes. All components su
 | Section | Heading plus list. Replaces decorative cards. Light divider between rows |
 | Table | Admin, gradebook, people. Sticky header, sortable columns with `aria-sort`, row actions in a menu |
 | Avatar | Image or initials on a neutral background (colour picked from a small accessible set by user ID). Sizes 24, 32, 40, 64 |
+| Class card | Classes as a grid: the name on the class's own deep colour, what is waiting under it, Join while a class meets. The same colour heads the class page (`deepFor` in `src/lib/person-colour.ts`) |
 | Badge | Small status label: Verified, Pending, Late, Graded, Live, Recording. Always text, never colour alone |
 | Empty state | One sentence and one action. No illustrations |
 | Skeleton | Shown after 300 ms of loading, matches final layout |

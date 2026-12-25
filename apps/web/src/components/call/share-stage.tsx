@@ -192,7 +192,7 @@ export function ShareStage(props: {
           <button
             type="button"
             onClick={() => props.onStopTheirs(pub.trackSid)}
-            className="h-11 rounded-md border border-[#5c2b29] px-3 text-[#f28b82] hover:bg-white/10"
+            className="h-11 rounded-full border border-[#5c2b29] px-4 text-[#f28b82] hover:bg-white/10"
           >
             Stop their share
           </button>

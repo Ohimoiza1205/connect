@@ -9,7 +9,7 @@ const pages: { path: string; h1: string | RegExp }[] = [
   { path: "/products/meetings", h1: "Meetings" },
   { path: "/products/whiteboard", h1: "Whiteboard" },
   { path: "/products/classroom", h1: "Classroom" },
-  { path: "/products/messages", h1: "Messages" },
+  { path: "/products/messages", h1: "Messages and calendar" },
   { path: "/about", h1: "About Connect" },
   { path: "/contact", h1: "Contact" },
   { path: "/help", h1: "Help" },

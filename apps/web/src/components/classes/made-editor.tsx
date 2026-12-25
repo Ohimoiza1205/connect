@@ -120,7 +120,7 @@ export function MadeEditor({
             type="button"
             aria-pressed={made === id}
             onClick={() => choose(id)}
-            className={`min-h-11 rounded-lg border px-4 font-medium ${made === id ? "border-accent bg-accent-subtle text-accent" : "border-border-strong bg-raised hover:bg-surface"}`}
+            className={`min-h-11 rounded-full border px-4 font-medium ${made === id ? "border-accent bg-accent-subtle text-accent" : "border-border-strong bg-raised hover:bg-surface"}`}
           >
             {label}
           </button>

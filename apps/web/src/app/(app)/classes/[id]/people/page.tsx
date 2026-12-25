@@ -86,7 +86,7 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
   );
 
   return (
-    <div className="max-w-2xl space-y-8">
+    <div className="space-y-8">
       {canInvite && pending.length > 0 ? (
         <section aria-labelledby="req-h">
           <h2 id="req-h" className="text-lg font-semibold tracking-tight">

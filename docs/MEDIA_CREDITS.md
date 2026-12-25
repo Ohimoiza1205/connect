@@ -37,6 +37,10 @@ One minute, made for the home page (D-093). The people in the call are clips fro
 - **Music and sound effects:** written for Connect, no recording by anyone else. Played with the FluidR3 GM soundfont (MIT).
 - **Voice:** computer-made, with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), voice `af_heart`.
 
+## Recordings of the app (`media/app/`)
+
+Made on 2026-12-25 for the website (D-095): a browser with made-up people, one frame at a time, in the real app. The camera pictures of the calls are the Pexels clips of the film above (6706804 Maya, 8048249 Lin, 7790378 Carlos, 8136218 Sam, 8136213 Ada, 8360267 Theo). Ana's photo is a still of 5754815. The other profile photos in the app are stills of the clips and photos in this list. Names, messages, grades and schoolwork are made up.
+
 ## Photos (`media/photos/`)
 
 Resized to 1600 or 2400 pixels wide and saved as WebP. The Pexels pages do not open from the build machine, so the creators' names still have to be copied from them.

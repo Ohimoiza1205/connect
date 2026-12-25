@@ -1111,6 +1111,21 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 - A small pause button, because WCAG 2.2.2 asks for one for anything that moves by itself for more than 5 seconds. It is the same switch as for the other moving pictures.
 - With reduced motion or Save-Data it stays a picture until somebody presses play. The film in words is still there for screen readers.
 
+## D-095: One look for the website, sign-in and the app
+
+2026-12-25. The owner asked for a new look and for words like a company's, not a blog's. Website and app had grown apart: the app was small and grey with its own headings, the website had pastel panels with drawn pieces of the product.
+
+**The idea: the product is the picture.** The website shows recordings of the running app. The app got the website's headings, its buttons and one frame.
+
+- **Website.** Home: headline, the running call, the film, a tour of the four products, whiteboard tools, the sample call to try, one photo, four facts. A page for each product (`/products/meetings`, `whiteboard`, `classroom`, `messages`, content in `src/content/products.ts`) and a menu for them. Features is now the full list with the limits. The pastel mosaic (D-081) and the drawn person are gone.
+- **App.** Menu and bar on one tinted frame with the page as a sheet on it. Headings in Schibsted Grotesk. Pill buttons. Classes are cards in their own colour, and the same colour heads the class. No coloured bars at the side of rows.
+- **Calls.** Darker room, rounder tiles, larger round controls. Nothing decorative was added.
+- **Words.** A heading names the thing: "Security", not "What we can see, and what we cannot." At most one line of help. American spelling.
+
+**Turned down.** A dark website (refused before, D-041). Pictures made by AI, and drawn people. A second accent colour: blue stays the only colour for something to press.
+
+**When a screen changes.** The recordings in `public/media/app` are of the app on this date. If the look of a call or the whiteboard changes, film them again (`docs/MEDIA_CREDITS.md` says how).
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

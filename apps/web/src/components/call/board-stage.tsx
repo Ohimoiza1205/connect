@@ -150,7 +150,7 @@ export function BoardStage(props: {
                   setOptions(false);
                   fileInput.current?.click();
                 }}
-                className="h-11 rounded-md border border-border-strong px-3 hover:bg-surface"
+                className="h-11 rounded-full border border-border-strong px-4 hover:bg-surface"
               >
                 Import PDF or image
               </button>
@@ -159,7 +159,7 @@ export function BoardStage(props: {
                   board={() => handle.current}
                   onDone={() => setOptions(false)}
                   onSay={setNote}
-                  className="h-11 rounded-md border border-border-strong px-3 hover:bg-surface"
+                  className="h-11 rounded-full border border-border-strong px-4 hover:bg-surface"
                 />
               ) : null}
             </>

@@ -171,7 +171,7 @@ export function BreakoutPanel(props: {
           placeholder="Message to all rooms"
           className={`${field} min-w-0 flex-1`}
         />
-        <button type="submit" className="rounded-md border border-[#3a4352] bg-[#222936] px-3">
+        <button type="submit" className="rounded-full border border-[#3a4352] bg-[#222936] px-4">
           Send
         </button>
       </form>
@@ -243,7 +243,7 @@ export function BreakoutPanel(props: {
         type="button"
         disabled={busy}
         onClick={() => void run({ action: "close" })}
-        className="mt-5 rounded-md border border-[#5c2b29] bg-[#222936] px-3 py-1.5 text-[#f28b82]"
+        className="mt-5 rounded-full border border-[#5c2b29] bg-[#222936] px-4 py-1.5 text-[#f28b82]"
       >
         Close all rooms
       </button>

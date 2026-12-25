@@ -117,7 +117,7 @@ export function BringBoard({
         <button
           type="button"
           onClick={() => dialog.current?.close()}
-          className="mt-5 h-11 rounded-md border border-border-strong px-4 font-medium hover:bg-surface"
+          className="mt-5 h-11 rounded-full border border-border-strong px-4 font-medium hover:bg-surface"
         >
           Close
         </button>

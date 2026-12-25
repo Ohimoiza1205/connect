@@ -76,16 +76,17 @@ One accent colour (blue), calm neutrals, and a few status colours. Contrast rati
 
 | Token | Hex | Use | Contrast |
 | --- | --- | --- | --- |
+| `canvas` | #EEF1F6 | The frame around the page: menu and top bar (D-095) | |
 | `bg` | #FFFFFF | Page background | |
-| `surface` | #F6F7F9 | Panels, sidebars | |
-| `border` | #C9CDD4 | Dividers (decorative only) | 1.6:1 on bg, not for controls |
-| `border-strong` | #8A919C | Input and control borders | 3.2:1 on bg, passes UI 3:1 |
-| `text` | #14171C | Primary text | 18.0:1 on bg |
-| `text-secondary` | #3D434D | Secondary text | 10.0:1 on bg |
-| `text-muted` | #5F6672 | Hints, timestamps | 5.8:1 on bg, 5.4:1 on surface |
-| `accent` | #1D5BD6 | Primary buttons, links, focus | White text on it 6.0:1; as text 6.0:1 on bg, 5.6:1 on surface |
+| `surface` | #F3F5F9 | Panels | |
+| `border` | #D0D6E0 | Dividers (decorative only) | 1.5:1 on bg, not for controls |
+| `border-strong` | #828B9B | Input and control borders | 3.4:1 on bg, 3.0:1 on canvas, passes UI 3:1 |
+| `text` | #0D1117 | Primary text | 18.9:1 on bg |
+| `text-secondary` | #39414E | Secondary text | 10.3:1 on bg |
+| `text-muted` | #596273 | Hints, timestamps | 6.1:1 on bg, 5.6:1 on surface |
+| `accent` | #1D5BD6 | Primary buttons, links, focus | White text on it 6.0:1; as text 6.0:1 on bg, 5.5:1 on surface |
 | `accent-hover` | #1747A6 | Hover, pressed | White text 8.4:1 |
-| `accent-subtle` | #EEF3FD | Selected rows, highlights | Accent text on it 5.4:1 |
+| `accent-subtle` | #E8EFFD | Selected rows, highlights | Accent text on it 5.2:1 |
 | `danger` / `recording` | #C8302A | Leave, delete, recording indicator | White text 5.4:1 |
 | `success` | #1E7F4F | Confirmations | White text 5.0:1 |
 | `warning` | #A35400 | Warnings | White text 5.5:1 |
@@ -94,16 +95,17 @@ One accent colour (blue), calm neutrals, and a few status colours. Contrast rati
 
 | Token | Hex | Use | Contrast |
 | --- | --- | --- | --- |
-| `bg` | #111317 | Page and meeting background | |
-| `surface` | #1A1D23 | Panels | |
-| `border` | #2A2E36 | Dividers (decorative) | |
-| `border-strong` | #6B717C | Controls | 3.8:1 on bg, 3.4:1 on surface |
-| `text` | #E8EAED | Primary text | 15.4:1 on bg |
-| `text-muted` | #A4AAB4 | Secondary text | 8.0:1 on bg |
-| `accent` | #6B9BFF | Links, focus, primary buttons | 6.9:1 on bg, 6.2:1 on surface; dark text #0B1A33 on it 6.4:1 |
-| `danger` | #F2726A | Danger text and icons | 6.5:1 on bg |
-| `success` | #4CC38A | Success | 8.4:1 on bg |
-| `warning` | #F0A848 | Warning | 9.2:1 on bg |
+| `canvas` | #0B0D11 | The frame around the page | |
+| `bg` | #14171D | Page and meeting background | |
+| `surface` | #1C2028 | Panels | |
+| `border` | #343A46 | Dividers (decorative) | |
+| `border-strong` | #737B8A | Controls | 4.2:1 on bg, 3.8:1 on surface |
+| `text` | #E8EAED | Primary text | 14.9:1 on bg |
+| `text-muted` | #A4AAB4 | Secondary text | 7.7:1 on bg |
+| `accent` | #6B9BFF | Links, focus, primary buttons | 6.6:1 on bg, 6.0:1 on surface; dark text #0B1A33 on it 6.4:1 |
+| `danger` | #F2726A | Danger text and icons | 6.3:1 on bg |
+| `success` | #4CC38A | Success | 8.1:1 on bg |
+| `warning` | #F0A848 | Warning | 8.9:1 on bg |
 
 Meetings use the dark theme by default (it keeps attention on video), and the rest of the app follows the system setting.
 
@@ -120,7 +122,7 @@ Black #14171C, blue #1D5BD6, red #C8302A, green #1E7F4F, orange #A35400, purple 
 
 | Role | Typeface | Why |
 | --- | --- | --- |
-| Website headings | **Schibsted Grotesk** (SIL Open Font License, free) | Gives the public website a voice of its own (D-081). Never used in the app |
+| Headings, website and app | **Schibsted Grotesk** 700 (SIL Open Font License, free) | One voice for the website, the film and the app (D-081, D-095) |
 | Interface and website text | **Inter** (SIL Open Font License, free) | Very readable on screens at small sizes, wide language support, tabular numbers for times and grades, free and self-hostable |
 | Meeting codes, class codes | **JetBrains Mono** or system monospace (free) | Clearly tells apart 0/O and 1/l/I |
 
@@ -132,11 +134,11 @@ Inter is common, so Connect's look should come from the logo, restrained colour,
 
 ## 5. Shape, spacing, icons
 
-- Corner radius: 6 px for buttons and inputs, 8 px for panels and dialogs, full circle only for avatars and the round call controls.
+- Corner radius (D-095): buttons are pills, inputs 10 px, menus and small panels 14 px, cards and dialogs 20 px, small marks 6 px. All in rem.
 - Spacing on a 4 px grid.
 - Icons: Lucide (ISC licence, free), 20 px in the interface, 1.75 px stroke. Our own icons for Connect-specific ideas (class code, whiteboard page) are drawn in the same style.
 - Shadows: only for floating things (menus, dialogs), very soft.
-- No illustrations inside the app. The website may use real product screenshots once the product exists, never fake ones.
+- No illustrations, in the app or on the website. The website shows recordings of the running app and photos of real people.
 
 ## 6. Voice and tone
 
