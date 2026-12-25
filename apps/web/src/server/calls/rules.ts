@@ -135,8 +135,3 @@ export function assignRooms(
   }
   return new Map(order.map((id, i) => [id, (i % count) + 1]));
 }
-
-/** "Room 3" style names; rooms are numbered, as in Zoom and Teams. */
-export function breakoutLabel(n: number | null): string {
-  return n ? `Room ${n}` : "Main room";
-}

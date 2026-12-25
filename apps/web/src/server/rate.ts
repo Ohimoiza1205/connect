@@ -59,19 +59,6 @@ export async function reserve(
   return rows.length === 1;
 }
 
-/**
- * For work whose size is only known afterwards: ask whether anything is left, do it, then charge
- * what it was. The last piece of work may go over, the next one is refused.
- */
-export async function hasLeft(key: string, max: number): Promise<boolean> {
-  const row = await db().rateBucket.findUnique({ where: { key } });
-  return !row || row.expiresAt <= new Date() || row.count < max;
-}
-
-export async function charge(key: string, seconds: number, amount: number): Promise<void> {
-  if (amount > 0) await reserve(key, 1_000_000_000, seconds, amount);
-}
-
 /** Forget a counter, for example after the right code was given. */
 export async function clearRate(key: string): Promise<void> {
   await db().rateBucket.deleteMany({ where: { key } });
