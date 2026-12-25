@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { databaseUrl, latestEmail, testEmail } from "./helpers";
 import { withOwnApp } from "./own-app";
+import { test } from "./test";
 
 // D-052: a report must not wait until someone happens to open Admin.
 databaseUrl(); // loads .env.local for local runs

@@ -1,7 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Phase 18: page weight and load time budgets for the main screens, measured on the production
 // build. JavaScript is counted compressed, as it travels. Budgets leave room to grow but catch a

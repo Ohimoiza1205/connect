@@ -3,11 +3,12 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { Client } from "pg";
 import { joinFromInvite, ownerInvitePath, staffSignIn } from "./admin-helpers";
 import { databaseUrl, testEmail } from "./helpers";
 import { withOwnApp } from "./own-app";
+import { test } from "./test";
 
 // D-054: losing the database, practised with the real script (deploy/restore.sh).
 databaseUrl(); // loads .env.local for local runs

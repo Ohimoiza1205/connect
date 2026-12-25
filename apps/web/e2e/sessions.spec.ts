@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { Client } from "pg";
 import {
   callMenu,
@@ -10,6 +10,7 @@ import {
   signIn,
   testEmail,
 } from "./helpers";
+import { test } from "./test";
 
 // D-056: what the host decides in a call counts for that session of the meeting, all of it and no
 // longer. Through a real local LiveKit server.

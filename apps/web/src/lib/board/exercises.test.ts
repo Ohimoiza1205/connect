@@ -111,7 +111,11 @@ const solve: Record<string, (e: Exercise) => void> = {
   },
   density(e) {
     const [a, b] = numbers(e.ask.replaceAll("cm³", "")) as [number, number];
-    const is = e.ask.includes("cube") ? b / a ** 3 : e.ask.includes("mass") ? a * b : b / a;
+    const is = e.ask.includes("cube")
+      ? b / a ** 3
+      : e.ask.startsWith("What is the mass")
+        ? a * b
+        : b / a;
     expect(first(e.answer)).toBe(is);
   },
 };

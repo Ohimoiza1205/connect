@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { databaseUrl, finishWelcome, openPeople, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Phase 08 exit check: a 10-person call stays up and each person joins in under 3 seconds.
 // Heavy on CPU, so it only runs when asked: LOAD_TEST=1 npm run test:e2e -- load.spec.ts

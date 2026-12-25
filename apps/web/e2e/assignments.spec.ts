@@ -1,5 +1,6 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { finishWelcome, randomIp, signIn, sql, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Assignments (Phase 12): create with attachments, hand in, unsubmit, grade, return,
 // private comments, the gradebook with CSV export, closed late work and access rules.

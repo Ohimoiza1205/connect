@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page, type Request } from "@playwright/test";
+import { expect, type Page, type Request } from "@playwright/test";
 import { finishWelcome, randomIp, signIn, sql, testEmail } from "./helpers";
+import { test } from "./test";
 
 // One account cannot use up what everybody shares: email, video minutes, disk, attention (D-070).
 

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   finishWelcome,
   signOut,
@@ -9,6 +9,7 @@ import {
   signIn,
   testEmail,
 } from "./helpers";
+import { test } from "./test";
 
 // A fresh client address per test, so per-IP rate limits never leak between tests.
 test.beforeEach(async ({ context }) => {

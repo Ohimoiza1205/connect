@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { finishWelcome, latestCode, signOut, testEmail } from "./helpers";
+import { test } from "./test";
 
 /* The drawing from the home page becomes a real whiteboard, by the visitor's own choice (D-044). */
 

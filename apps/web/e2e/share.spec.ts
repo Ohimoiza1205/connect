@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import {
   callMenu,
   databaseUrl,
@@ -9,6 +9,7 @@ import {
   signIn,
   testEmail,
 } from "./helpers";
+import { test } from "./test";
 
 // Screen sharing and annotations (Phase 10) through a local LiveKit server. Chrome's fake media
 // flags also answer the screen picker with a fake screen.

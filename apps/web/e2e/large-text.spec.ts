@@ -1,4 +1,5 @@
-import { chromium, expect, test } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
+import { test } from "./test";
 
 // Many people set their browser to larger text. Every size on the website follows that setting,
 // and nothing is cut off or runs out of the page (WCAG 1.4.4 and 1.4.10).

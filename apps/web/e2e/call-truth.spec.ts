@@ -1,4 +1,4 @@
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, type Browser } from "@playwright/test";
 import {
   callMenu,
   databaseUrl,
@@ -10,6 +10,7 @@ import {
   sql,
   testEmail,
 } from "./helpers";
+import { test } from "./test";
 
 // D-055: what the call says is true, hands are dealt with in order, and the whiteboard and the
 // chat survive leaving, coming back and breakout rooms.
