@@ -69,6 +69,8 @@ export class Timeline {
   readonly files: ReplayFile[] = [];
   /** When each thing was first drawn. Not in here: what was there from the beginning. */
   readonly drawnAt = new Map<string, number>();
+  /** Drawn while nothing was kept: in a pause, or before the sync server was back. */
+  readonly meanwhile = new Set<string>();
   /** The words on the board, as they were last, also those that were erased later. */
   readonly texts = new Map<string, string>();
   readonly views: { t: number; box: Box }[] = [];
@@ -108,6 +110,7 @@ export class Timeline {
           const id = String(record(e[3]).id);
           // The first picture of the board is written down in the moment it is opened.
           if (!known.has(id) && (began || t > restart + STEP_MS)) this.drawnAt.set(id, t);
+          if (!known.has(id) && began && t <= restart + STEP_MS) this.meanwhile.add(id);
           known.add(id);
         }
         const [id, now] = what === "s" ? [record(e[3]).id, e[3]] : [e[2], e[3]];

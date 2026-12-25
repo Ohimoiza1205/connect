@@ -360,7 +360,7 @@ test("a pause keeps nothing, and the replay goes straight on", async ({ browser 
   const began = Date.now();
   const write = async (text: string, y: number) => {
     const box = (await surface.boundingBox())!;
-    await host.keyboard.press("t");
+    await host.locator('[data-board-canvas] [data-testid="toolbar-text"]').click({ force: true });
     await host.mouse.click(box.x + 260, box.y + y);
     await host.keyboard.type(text);
     await host.keyboard.press("Escape");
@@ -414,9 +414,7 @@ test("a pause keeps nothing, and the replay goes straight on", async ({ browser 
   await expect(lines).toHaveCount(2);
   await expect(lines.nth(0)).toContainText("Before the pause");
   await expect(lines.nth(1)).toContainText("After the pause");
-  await host.getByRole("searchbox", { name: "Search the board" }).fill("after");
-  await expect(lines).toHaveCount(1);
-  await lines.getByRole("button").click();
+  await lines.nth(1).getByRole("button").click();
   const slider = host.getByRole("slider", { name: "Moment" });
   await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(durationMs / 2);
 

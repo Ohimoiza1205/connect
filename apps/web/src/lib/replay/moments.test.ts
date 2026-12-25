@@ -61,6 +61,18 @@ describe("what there is to go to in a lesson", () => {
     ).toEqual([[5000, "16 + 9 = 25", false]]);
   });
 
+  it("leaves out what was written in a pause", () => {
+    expect(
+      at([
+        [5000, "s", "a1", text("one", 0, "Before")],
+        [9000, "x"],
+        [9000, "s", "a1", text("one", 0, "Before")],
+        [9000, "s", "a2", text("two", 0, "Private")],
+        [12_000, "s", "a3", text("three", 0, "After")],
+      ]).map((m) => m[1]),
+    ).toEqual(["Before", "After"]);
+  });
+
   it("cuts very long text, and has nothing to say about an empty board", () => {
     const [m] = at([[5000, "s", "a1", text("long", 0, "word ".repeat(200))]]);
     expect(String(m![1]).length).toBeLessThanOrEqual(120);

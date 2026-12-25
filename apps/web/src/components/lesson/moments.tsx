@@ -11,6 +11,8 @@ const TAB =
   "h-11 border-b-2 border-transparent px-1 font-medium text-text-2 aria-selected:border-accent aria-selected:text-text";
 
 const TABS = { words: "Spoken", board: "Board", marks: "Marks" };
+/** A shorter list is read quicker than it is searched, and a phone has no room to spare. */
+const SEARCH_FROM = 8;
 type Tab = keyof typeof TABS;
 
 /** What was said and written, to read and search, and this person's own marks. Pressing one goes there. */
@@ -42,7 +44,6 @@ export function Moments({
   const tab = chosen && tabs.includes(chosen) ? chosen : tabs[0]!;
   const [find, setFind] = useState("");
   const list = useRef<HTMLOListElement>(null);
-  const look = find.trim().toLowerCase();
   const lines = useMemo(
     () =>
       tab === "board"
@@ -50,6 +51,7 @@ export function Moments({
         : words.map((w) => ({ ...w, page: false })),
     [tab, words, board],
   );
+  const look = lines.length >= SEARCH_FROM ? find.trim().toLowerCase() : "";
   const found = useMemo(
     () => (look ? lines.filter((l) => l.text.toLowerCase().includes(look)) : lines),
     [lines, look],
@@ -102,15 +104,17 @@ export function Moments({
       >
         {tab !== "marks" ? (
           <>
-            <input
-              type="search"
-              value={find}
-              data-kept
-              onChange={(e) => setFind(e.target.value)}
-              aria-label={tab === "words" ? "Search what was said" : "Search the board"}
-              placeholder="Search"
-              className="mx-4 mt-3 h-11 rounded-md border border-border-strong bg-raised px-3"
-            />
+            {lines.length >= SEARCH_FROM ? (
+              <input
+                type="search"
+                value={find}
+                data-kept
+                onChange={(e) => setFind(e.target.value)}
+                aria-label={tab === "words" ? "Search what was said" : "Search the board"}
+                placeholder="Search"
+                className="mx-4 mt-3 h-11 rounded-md border border-border-strong bg-raised px-3"
+              />
+            ) : null}
             {found.length === 0 ? (
               <p role="status" className="px-4 py-3 text-text-2">
                 Nothing found
@@ -127,7 +131,7 @@ export function Moments({
                       type="button"
                       aria-current={i === now ? "true" : undefined}
                       onClick={() => onGo(w.t)}
-                      className="w-full rounded-md px-2 py-1.5 text-left hover:bg-surface aria-[current]:bg-accent-subtle"
+                      className={`w-full rounded-md px-2 py-1.5 text-left hover:bg-surface aria-[current]:bg-accent-subtle ${w.who ? "" : "flex min-h-11 items-center gap-3"}`}
                     >
                       <span className="block text-sm text-muted">
                         <span className="tabular-nums">{clockText(w.t)}</span> {w.who}

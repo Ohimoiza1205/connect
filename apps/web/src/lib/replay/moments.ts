@@ -76,7 +76,8 @@ export function momentsOf(timeline: Timeline, durationMs: number): Moment[] {
 
   for (const [id, text] of timeline.texts) {
     const t = timeline.drawnAt.get(id);
-    if (t !== undefined && saysSomething(text)) out.push({ t, text: oneLine(text), page: false });
+    if (t === undefined || timeline.meanwhile.has(id)) continue;
+    if (saysSomething(text)) out.push({ t, text: oneLine(text), page: false });
   }
   return out.sort((a, b) => a.t - b.t || Number(b.page) - Number(a.page)).slice(0, MOST);
 }
