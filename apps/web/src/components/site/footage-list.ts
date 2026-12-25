@@ -26,6 +26,7 @@ export const shots = {
   maths: { id: "maths", alt: "A typed formula and a graph land on the whiteboard" },
   mind: { id: "mind", alt: "A typed list becomes a mind map" },
   vote: { id: "vote", alt: "Six people vote on sticky notes" },
+  replay: { id: "replay", alt: "A lesson on the whiteboard is played back and forth" },
   templates: { id: "templates", alt: "Ready-made layouts on the whiteboard, one after another" },
   present: { id: "present", alt: "Parts of a whiteboard shown full screen, one after another" },
   classroom: {

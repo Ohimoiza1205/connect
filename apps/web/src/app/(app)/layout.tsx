@@ -61,7 +61,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </aside>
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="app-bar sticky top-0 z-20 flex h-14 items-center justify-between gap-3 bg-bg px-5 lg:h-16 lg:bg-canvas lg:pr-5 lg:pl-0">
-              <Link href="/home" aria-label="Connect home" className="rounded-md lg:hidden">
+              <Link
+                href="/home"
+                aria-label="Connect home"
+                className="-ml-2 grid size-11 place-items-center rounded-md lg:hidden"
+              >
                 <LogoMark />
               </Link>
               <SoonTop />

@@ -28,6 +28,7 @@ export const products: Product[] = [
     shows: [
       { shot: "board", name: "Whiteboard in the call", text: "Everyone draws at the same time." },
       { shot: "vote", name: "Votes", text: "On sticky notes, with a shared result." },
+      { shot: "replay", name: "Lesson replay", text: "Go back to any moment of the lesson." },
     ],
     items: [
       "Instant and scheduled meetings",
@@ -93,7 +94,9 @@ export const products: Product[] = [
     line: "Classes, assignments and grades, with the lesson one click away.",
     hero: "classroom",
     shows: [
+      { shot: "lessons", name: "Ready-made lessons", text: "12 in math and physics." },
       { shot: "marking", name: "Grading", text: "Write on the work itself." },
+      { shot: "replay", name: "Lesson replay", text: "The board and the voice, from any moment." },
       { shot: "gradebook", name: "Gradebook", text: "Every grade in one table." },
     ],
     items: [
@@ -103,6 +106,7 @@ export const products: Product[] = [
       "Quizzes",
       "Grading tables",
       "Whiteboard worksheets",
+      "Lesson replay",
       "Grading on the work itself",
       "Grades and feedback",
       "Private comments",
