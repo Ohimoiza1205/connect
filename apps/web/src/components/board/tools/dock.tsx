@@ -11,6 +11,7 @@ import { curveOf } from "@/lib/board/expression";
 import { ideasOf, placeIdeas } from "@/lib/board/mind-map";
 import { LESSONS } from "@/lib/board/lessons";
 import { DIAGRAMS } from "@/lib/board/diagrams";
+import { Calculator } from "./calculator";
 import { DiagramPicture } from "./diagram-picture";
 import { LessonPicture } from "../lesson-picture";
 import { addDiagram, addLesson } from "./lesson";
@@ -59,6 +60,7 @@ type Panel =
   | "templates"
   | "lessons"
   | "diagrams"
+  | "calculator"
   | "paper"
   | null;
 
@@ -74,6 +76,7 @@ const TITLES: Record<Exclude<Panel, null>, string> = {
   templates: "Templates",
   lessons: "Lessons",
   diagrams: "Diagrams",
+  calculator: "Calculator",
   paper: "Paper",
 };
 
@@ -222,6 +225,7 @@ export function Dock(props: DockProps) {
             {panel === "table" ? <TableForm {...tool} /> : null}
             {panel === "templates" ? <Templates {...tool} /> : null}
             {panel === "lessons" ? <Lessons {...tool} /> : null}
+            {panel === "calculator" ? <Calculator api={api} /> : null}
             {panel === "diagrams" ? <Diagrams {...tool} /> : null}
             {panel === "paper" ? <Papers live={live} /> : null}
             {panel === "stamps" ? (
@@ -362,6 +366,9 @@ function AddMenu({
         </Tile>
         <Tile icon="graph" onClick={() => open("graph")}>
           Graph
+        </Tile>
+        <Tile icon="calculator" onClick={() => open("calculator")}>
+          Calculator
         </Tile>
         <Tile icon="diagram" onClick={() => open("diagrams")}>
           Diagrams

@@ -20,6 +20,8 @@ import { InCall, type Admitted } from "./in-call";
 import { ShareLesson } from "@/components/classes/share-lesson";
 import { OnceForm } from "@/components/ui/once-form";
 import { startPractice } from "@/server/actions/meetings";
+import type { BoardCopy } from "@/components/board/export";
+import { KeepBoard } from "./keep-board";
 import { PreJoin, type JoinChoices } from "./prejoin";
 
 type Phase =
@@ -157,6 +159,8 @@ export function CallApp(props: {
   const [busy, setBusy] = useState(false);
   const [chat, setChat] = useState<ChatLine[]>([]);
   const [error, setError] = useState<string | null>(null);
+  /** The whiteboard as it was when it was last seen. In this page only. */
+  const [board, setBoard] = useState<BoardCopy | null>(null);
   // Pressed Call or Answer a moment ago: no second press on this page.
   const [intent] = useState(() => (props.other ? peekCallIntent() : null));
   const [opening, setOpening] = useState(intent !== null);
@@ -319,6 +323,7 @@ export function CallApp(props: {
         className={props.classroom?.name ?? null}
         signedIn={!props.isGuest}
         practice={props.practice}
+        onBoardLeft={setBoard}
         onMove={(choices, arrival) => void enter(choices, arrival, 30)}
         onLeave={(reason, again) => {
           leaveCallHistory();
@@ -425,6 +430,7 @@ export function CallApp(props: {
               </Link>
             )}
           </div>
+          {board && phase.inside ? <KeepBoard board={board} title={props.title} /> : null}
           {props.classroom?.teacher && phase.inside ? (
             <ShareLesson
               classId={props.classroom.id}

@@ -47,7 +47,8 @@ function clearView(api: ExcalidrawImperativeAPI): Box {
   const { zoom, width } = api.getAppState();
   const [left, right, top, bottom] = [
     width >= 1000 ? 232 : 12,
-    12,
+    // Beside an open panel, which some tools leave open.
+    width >= 1024 ? 12 + (document.querySelector("[data-board-panel]")?.clientWidth ?? 0) : 12,
     width < 1024 ? 140 : 84,
     76,
   ].map((n) => n / zoom.value) as [number, number, number, number];

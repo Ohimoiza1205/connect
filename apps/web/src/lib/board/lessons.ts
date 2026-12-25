@@ -235,6 +235,20 @@ const sine = (
     Math.round((y - high * Math.sin((i / 16) * 2 * Math.PI)) * 10) / 10,
   ]);
 
+/** The curve that shows an angle, from the right and against the clock. */
+const turn = (x: number, y: number, r: number, degrees: number): [number, number][] =>
+  Array.from({ length: 9 }, (_, i) => {
+    const a = ((i / 8) * degrees * Math.PI) / 180;
+    return [Math.round(x + r * Math.cos(a)), Math.round(y - r * Math.sin(a))];
+  });
+
+/** The way of something thrown: up to a height and down again. */
+const flight = (x: number, y: number, far: number, high: number): [number, number][] =>
+  Array.from({ length: 25 }, (_, i) => {
+    const t = i / 24;
+    return [Math.round(x + t * far), Math.round(y - 4 * high * t * (1 - t))];
+  });
+
 export const LESSONS: readonly Lesson[] = [
   {
     id: "straight-lines",
@@ -408,6 +422,125 @@ export const LESSONS: readonly Lesson[] = [
         ["One third plus one sixth", "1/2"],
         ["One half plus one third", "5/6"],
         ["Three quarters minus one half", "1/4"],
+      ]),
+    ],
+  },
+  {
+    id: "trigonometry",
+    name: "Sine and cosine",
+    subject: "Math",
+    slides: [
+      {
+        title: "Sine, cosine and tangent",
+        parts: [
+          formula(
+            64,
+            220,
+            "\\sin\\theta = \\frac{\\text{opposite}}{\\text{hypotenuse}}",
+            1.7,
+            "blue",
+          ),
+          formula(
+            64,
+            370,
+            "\\cos\\theta = \\frac{\\text{adjacent}}{\\text{hypotenuse}}",
+            1.7,
+            "blue",
+          ),
+          formula(
+            64,
+            520,
+            "\\tan\\theta = \\frac{\\text{opposite}}{\\text{adjacent}}",
+            1.7,
+            "blue",
+          ),
+          ...triangle(700, 540, 380, 280),
+          path(turn(700, 540, 86, 36.4), { color: "blue" }),
+          label(806, 492, "θ", "blue"),
+          label(890, 562, "adjacent"),
+          label(1160, 384, "opposite"),
+          label(810, 340, "hypotenuse"),
+        ],
+      },
+      {
+        title: "Example",
+        parts: [
+          say(64, 150, "The hypotenuse is 10 cm and the angle is 30°. Find the opposite side."),
+          ...steps([
+            ["We know", "\\sin 30^\\circ = \\frac{x}{10}"],
+            ["So", "x = 10 \\times \\sin 30^\\circ"],
+            ["", "x = 10 \\times 0.5 = 5 \\text{ cm}"],
+          ]),
+          ...triangle(760, 560, 346, 200),
+          path(turn(760, 560, 86, 30), { color: "blue" }),
+          label(876, 518, "30°", "blue"),
+          label(890, 400, "10 cm"),
+          label(1140, 444, "x", "blue"),
+        ],
+      },
+      {
+        title: "Values to know",
+        parts: [
+          ...["0^\\circ", "30^\\circ", "45^\\circ", "60^\\circ", "90^\\circ"].map((a, i) =>
+            formula(330 + i * 180, 220, a, 1.5, "blue"),
+          ),
+          formula(64, 350, "\\sin\\theta", 1.5),
+          ...["0", "\\frac{1}{2}", "\\frac{\\sqrt{2}}{2}", "\\frac{\\sqrt{3}}{2}", "1"].map(
+            (v, i) => formula(330 + i * 180, 350, v, 1.5),
+          ),
+          formula(64, 490, "\\cos\\theta", 1.5),
+          ...["1", "\\frac{\\sqrt{3}}{2}", "\\frac{\\sqrt{2}}{2}", "\\frac{1}{2}", "0"].map(
+            (v, i) => formula(330 + i * 180, 490, v, 1.5),
+          ),
+          path(
+            [
+              [64, 280],
+              [1200, 280],
+            ],
+            { color: "grey", width: 2 },
+          ),
+        ],
+      },
+      tryIt([
+        ["Opposite 3, hypotenuse 5. What is sin θ?", "\\frac{3}{5}"],
+        ["Hypotenuse 8, angle 60°. The adjacent side?", "8 \\times 0.5 = 4"],
+        ["tan θ = 1. How large is θ?", "45^\\circ"],
+      ]),
+    ],
+  },
+  {
+    id: "percentages",
+    name: "Percentages",
+    subject: "Math",
+    slides: [
+      {
+        title: "Percentages",
+        parts: [
+          formula(64, 200, "30\\% = \\frac{30}{100} = 0.3", 2, "blue"),
+          ...parts(10, 3, 300, "30\\%"),
+          say(64, 470, "Percent means out of a hundred."),
+          say(64, 540, "30% of 80"),
+          formula(300, 560, "0.3 \\times 80 = 24", 1.5),
+        ],
+      },
+      {
+        title: "More and less",
+        parts: [
+          say(64, 190, "20% more", 32),
+          formula(330, 210, "100\\% + 20\\% = 120\\%", 1.5),
+          formula(860, 210, "\\times 1.2", 1.8, "blue"),
+          say(64, 310, "20% less", 32),
+          formula(330, 330, "100\\% - 20\\% = 80\\%", 1.5),
+          formula(860, 330, "\\times 0.8", 1.8, "blue"),
+          say(64, 460, "A coat costs $50. Today it is 20% less."),
+          formula(64, 580, "50 \\times 0.8 = 40", 1.8),
+          say(440, 562, "It costs $40."),
+        ],
+      },
+      tryIt([
+        ["10% of 250", "25"],
+        ["$60, and 25% less. The new price?", "60 \\times 0.75 = 45"],
+        ["From 40 to 50. How many percent more?", "\\frac{10}{40} = 25\\%"],
       ]),
     ],
   },
@@ -591,6 +724,136 @@ export const LESSONS: readonly Lesson[] = [
           ),
         ],
       },
+    ],
+  },
+  {
+    id: "energy",
+    name: "Energy",
+    subject: "Physics",
+    slides: [
+      {
+        title: "Kinetic and potential energy",
+        parts: [
+          formula(64, 220, "E_k = \\frac{1}{2} m v^2", 2, "blue"),
+          formula(64, 350, "E_p = m g h", 2, "blue"),
+          ...letters(64, 430, [
+            ["m", "mass (kg)"],
+            ["v", "speed (m/s)"],
+            ["g", "9.8 m/s² on Earth"],
+            ["h", "height (m)"],
+          ]),
+          path(
+            [
+              [700, 600],
+              [1200, 600],
+            ],
+            { color: "grey" },
+          ),
+          { kind: "circle", x: 800, y: 180, size: 60, fill: "#a5c4fb", edge: "ink" },
+          { kind: "circle", x: 800, y: 540, size: 60, fill: "#a5c4fb", edge: "ink" },
+          arrow(830, 270, 0, 240, "red"),
+          path(
+            [
+              [740, 240],
+              [740, 600],
+            ],
+            { arrow: "both", color: "grey" },
+          ),
+          label(712, 402, "h"),
+          say(900, 192, "all potential", 26, "grey"),
+          say(900, 552, "all kinetic", 26, "grey"),
+        ],
+      },
+      {
+        title: "Example",
+        parts: [
+          say(64, 150, "A 2 kg ball falls from 5 m. How fast is it at the ground?"),
+          ...steps([
+            ["At the top", "E_p = 2 \\times 9.8 \\times 5 = 98 \\text{ J}"],
+            ["At the ground", "\\frac{1}{2} \\times 2 \\times v^2 = 98"],
+            ["Speed", "v = \\sqrt{98} \\approx 9.9 \\text{ m/s}"],
+          ]),
+          say(64, 600, "Without air resistance no energy is lost.", 26, "grey"),
+        ],
+      },
+      tryIt([
+        ["3 kg moves at 4 m/s. The kinetic energy?", "24 \\text{ J}"],
+        ["2 kg is lifted 10 m. The potential energy?", "196 \\text{ J}"],
+        ["Twice the speed. The kinetic energy is…", "4 times as large", false],
+      ]),
+    ],
+  },
+  {
+    id: "projectiles",
+    name: "Projectiles",
+    subject: "Physics",
+    slides: [
+      {
+        title: "Projectiles",
+        parts: [
+          say(64, 170, "Sideways, the speed stays the same."),
+          formula(64, 260, "x = v_x t", 1.8, "blue"),
+          say(64, 350, "Up and down, gravity pulls."),
+          formula(64, 450, "y = v_y t - \\frac{1}{2} g t^2", 1.8, "blue"),
+          path(
+            [
+              [660, 560],
+              [1220, 560],
+            ],
+            { color: "grey" },
+          ),
+          path(flight(700, 560, 480, 300), { dashed: true, width: 4 }),
+          arrow(700, 560, 120, 0, "green"),
+          arrow(700, 560, 0, -170, "red"),
+          formula(776, 606, "v_x", 1.3, "green"),
+          formula(714, 396, "v_y", 1.3, "red"),
+          { kind: "circle", x: 926, y: 246, size: 28, fill: "#1d5bd6", edge: "blue" },
+          arrow(940, 274, 0, 110, "red"),
+          say(956, 320, "g", 26, "red"),
+        ],
+      },
+      {
+        title: "Example",
+        parts: [
+          say(64, 150, "A ball leaves a 20 m high roof sideways at 15 m/s. Take g = 10 m/s²."),
+          ...steps([
+            ["Down", "20 = \\frac{1}{2} \\times 10 \\times t^2"],
+            ["Time", "t = 2 \\text{ s}"],
+            ["Sideways", "x = 15 \\times 2 = 30 \\text{ m}"],
+          ]),
+          {
+            kind: "box",
+            x: 740,
+            y: 280,
+            width: 120,
+            height: 320,
+            fill: "#dbe7fd",
+            edge: "ink",
+          },
+          path(
+            [
+              [700, 600],
+              [1220, 600],
+            ],
+            { color: "grey" },
+          ),
+          path(
+            Array.from({ length: 13 }, (_, i): [number, number] => [
+              860 + (i / 12) * 300,
+              Math.round(280 + (i / 12) ** 2 * 320),
+            ]),
+            { dashed: true, width: 4 },
+          ),
+          arrow(860, 280, 120, 0, "green"),
+          label(930, 226, "15 m/s", "green"),
+          label(800, 420, "20 m"),
+        ],
+      },
+      tryIt([
+        ["Sideways at 8 m/s, it falls for 3 s. How far?", "24 \\text{ m}"],
+        ["Dropped from 45 m, g = 10 m/s². The time?", "3 \\text{ s}"],
+        ["Up at 20 m/s, g = 10 m/s². Time to the top?", "2 \\text{ s}"],
+      ]),
     ],
   },
   {

@@ -73,6 +73,7 @@ import {
   permissionAllowsShare,
   screenShareSupported,
 } from "./share";
+import type { BoardCopy } from "@/components/board/export";
 import { BackInCall } from "./back-button";
 import { PracticeBar } from "./practice-bar";
 import type { JoinChoices } from "./prejoin";
@@ -144,6 +145,7 @@ export function InCall(props: {
   setChat: React.Dispatch<React.SetStateAction<ChatLine[]>>;
   /** `again` when the connection went: how they were in the call, to go back in like that. */
   onLeave: (reason: LeaveReason, again?: JoinChoices) => void;
+  onBoardLeft: (board: BoardCopy | null) => void;
   /** Reconnect to another room of this meeting (breakout rooms, HOST-06). */
   onMove: (choices: JoinChoices, arrival: string | null) => void;
 }) {
@@ -1568,6 +1570,7 @@ export function InCall(props: {
                   signedIn={props.signedIn}
                   onClose={toggleBoard}
                   onEveryoneDraws={setEveryoneDraws}
+                  onLeft={props.onBoardLeft}
                   drawers={drawers}
                   onStopDrawing={(id) =>
                     void post("moderate", { action: "revoke_draw", identity: id })

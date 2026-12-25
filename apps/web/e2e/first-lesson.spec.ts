@@ -99,6 +99,31 @@ test.describe("whiteboards", () => {
     await ctx.close();
   });
 
+  test("the calculator writes a sum on the board with its answer", async ({ browser }) => {
+    const { page, ctx } = await person(browser, "sums", "Tola Teacher");
+    await page.goto("/boards");
+    await page.getByRole("button", { name: "New whiteboard" }).click();
+    await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 30_000 });
+    await openAdd(page, "Calculator");
+    const sum = panel(page).getByLabel("Sum", { exact: true });
+    const write = panel(page).getByRole("button", { name: "Add to whiteboard" });
+    await sum.fill("2 +");
+    await expect(write).toBeDisabled();
+    await sum.fill("20 * sin(30°)");
+    await expect(panel(page).getByLabel("Answer")).toHaveText("10");
+    await sum.press("Enter");
+    await expect.poll(() => things(page)).toBe(1);
+    // It is a formula like any other, and the sum can be used again.
+    await panel(page).getByRole("button", { name: "20 * sin(30°)" }).click();
+    await expect(sum).toHaveValue("20 * sin(30°)");
+    await panel(page).getByRole("button", { name: "Close", exact: true }).click();
+    await page.getByRole("button", { name: "Change formula" }).click();
+    await expect(panel(page).getByRole("textbox", { name: "Formula" })).toHaveValue(
+      "20 * sin(30°) = 10",
+    );
+    await ctx.close();
+  });
+
   test("no other product is named on the board", async ({ browser }) => {
     const { page, ctx } = await person(browser, "names", "Tola Teacher");
     await page.goto("/boards");
@@ -174,5 +199,36 @@ test("a practice call: let the student in, hear yourself, the board, a hand, don
   await page.goto("/meetings");
   await expect(page.getByRole("heading", { name: "Meetings" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Practice call/ })).toHaveCount(0);
+  await ctx.close();
+});
+
+test("a student without an account keeps the whiteboard after the call", async ({
+  browser,
+}, info) => {
+  test.skip(!process.env.LIVEKIT_URL, "needs a media server (LIVEKIT_URL)");
+  test.skip(!process.env.COLLAB_URL, "needs the whiteboard sync server (COLLAB_URL)");
+  test.skip(info.project.name === "phone", "the same page on every screen");
+  const { page, ctx } = await person(browser, "keeps", "Tola Teacher");
+  await page.getByRole("button", { name: "New meeting" }).click();
+  await expect(page).toHaveURL(/\/m\/[a-z-]+$/);
+  await page.getByRole("button", { name: "Start meeting" }).click();
+  const guest = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
+  const student = await guest.newPage();
+  await student.goto(page.url());
+  await student.getByLabel(/name/i).fill("Sol Student");
+  await student.getByRole("button", { name: "Ask to join" }).click();
+  await page.getByRole("button", { name: "Admit", exact: true }).click({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Whiteboard", exact: true }).click();
+  await openAdd(page, "Diagrams");
+  await panel(page).getByRole("button", { name: "Ramp" }).click();
+  await expect.poll(() => things(student), { timeout: 30_000 }).toBeGreaterThan(3);
+  await page.getByRole("button", { name: "Leave", exact: true }).click();
+  await page.getByText("End meeting for everyone").click();
+  const kept = student.getByRole("region", { name: "Whiteboard from this call" });
+  const file = student.waitForEvent("download");
+  await kept.getByRole("button", { name: "Download as a PDF" }).click({ timeout: 20_000 });
+  expect((await file).suggestedFilename()).toBe("Tola Teacher's meeting.pdf");
+  await expect(kept).toContainText("Saved in your downloads.");
+  await guest.close();
   await ctx.close();
 });

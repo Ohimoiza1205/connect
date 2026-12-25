@@ -9,6 +9,7 @@ export const FAILURES = {
   call_connect: "A call did not connect",
   call_dropped: "A call was cut off and did not come back",
   call_silent: "Someone's sound or picture did not arrive in a call",
+  board_keep: "The whiteboard of a call could not be saved after it",
   board_lesson: "A ready-made lesson could not be put on a whiteboard",
   board_sync: "A whiteboard did not connect for 30 seconds",
   practice_call: "The practice student did not come into a call, or could not be heard",

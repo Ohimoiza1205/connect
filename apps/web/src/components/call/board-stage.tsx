@@ -1,6 +1,6 @@
 "use client";
-import { useCallback, useRef, useState } from "react";
-import { exportBoard } from "@/components/board/export";
+import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { copyOf, exportBoard, type BoardCopy } from "@/components/board/export";
 import { importFile } from "@/components/board/import-file";
 import {
   STATUS_TEXT,
@@ -30,6 +30,8 @@ export function BoardStage(props: {
   /** People the host gave a pen to while everyone else watches. */
   drawers: { id: string; name: string }[];
   onStopDrawing: (id: string) => void;
+  /** When it closes, whoever closed it: what was on it, to save after the call. */
+  onLeft: (board: BoardCopy | null) => void;
 }) {
   const { onEveryoneDraws } = props;
   const [status, setStatus] = useState<SyncStatus>("connecting");
@@ -51,6 +53,12 @@ export function BoardStage(props: {
   const onReady = useCallback((h: WhiteboardHandle | null) => {
     handle.current = h;
   }, []);
+
+  const left = useEffectEvent(() => {
+    if (handle.current) props.onLeft(copyOf(handle.current));
+  });
+  // Before the drawing itself is taken down, which an ordinary effect would come after.
+  useLayoutEffect(() => () => left(), []);
 
   async function setEveryoneDraws(value: boolean) {
     const before = ticket;
