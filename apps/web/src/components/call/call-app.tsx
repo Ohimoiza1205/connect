@@ -548,6 +548,7 @@ export function CallApp(props: {
   return (
     <Frame signedIn={!props.isGuest}>
       <PreJoin
+        code={props.code}
         title={props.other ? `Call with ${props.other.name}` : props.title}
         hostName={props.other || props.isHost ? null : props.hostName}
         when={props.when}

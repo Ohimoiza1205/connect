@@ -33,6 +33,9 @@ async function countSent(page: Page) {
     };
   });
 }
+/** The model runs without a graphics chip here, so on a busy machine it may really be too slow. */
+const neverTooSlow = (page: Page) =>
+  page.addInitScript(() => Object.defineProperty(document, "hidden", { get: () => true }));
 const sent = (page: Page) => page.evaluate(() => (window as unknown as { sent: string[] }).sent);
 
 test("a saved background is there before anyone sees the room, and stops when it is too heavy", async ({
@@ -89,6 +92,7 @@ test("a background chosen for one call is still there after coming back", async 
   });
   const page = await ctx.newPage();
   await countSent(page);
+  await neverTooSlow(page);
   await signIn(page, testEmail("background2"));
   await finishWelcome(page, "Bo Back", 4, 1980);
   await startCall(page);
@@ -113,4 +117,35 @@ test("a background chosen for one call is still there after coming back", async 
     "true",
   );
   await ctx.close();
+});
+
+test("a background can be chosen before joining", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const ctx = await browser.newContext({
+    permissions: ["camera", "microphone"],
+    extraHTTPHeaders: { "x-forwarded-for": randomIp() },
+  });
+  const page = await ctx.newPage();
+  await countSent(page);
+  await neverTooSlow(page);
+  await signIn(page, testEmail("background3"));
+  await finishWelcome(page, "Bix Before", 4, 1980);
+  await page.getByRole("button", { name: "New meeting" }).click();
+  await expect(page.getByLabel("Your camera preview")).toBeVisible();
+  await page.getByText(/^Change/).click();
+  await page.getByLabel("Background").selectOption({ label: "Plain" });
+  await page.getByText(/^Change/).click();
+  await page.waitForTimeout(3000);
+  // The camera is off when the background fails: this one works.
+  await expect(page.getByLabel("Your camera preview")).toBeVisible();
+  await page.getByRole("button", { name: "Start meeting" }).click();
+  await expect(page.getByRole("button", { name: "Stop video" })).toBeVisible({ timeout: 40_000 });
+  await expect.poll(async () => (await sent(page)).length, { timeout: 30_000 }).toBeGreaterThan(0);
+  expect((await sent(page)).filter((label) => /fake/i.test(label))).toEqual([]);
+  await callMenu(page, "Background and sound");
+  await expect(page.getByRole("button", { name: "Plain", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(await page.evaluate(() => localStorage.getItem("connect.background"))).toBeNull();
 });

@@ -7,10 +7,19 @@ import {
   type LocalVideoTrack,
 } from "livekit-client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Avatar } from "@/components/app/avatar";
 import { CopyButton } from "@/components/meetings/copy-button";
 import { settingsPlace, whichBrowser } from "@/lib/media-help";
+import {
+  applyEffect,
+  EFFECTS,
+  effectsSupported,
+  saveEffect,
+  savedEffect,
+  watchSlow,
+  type EffectId,
+} from "./effects";
 import { problemText } from "./device-problem";
 import { cn } from "@/lib/cn";
 import { firstName } from "@/lib/names";
@@ -33,6 +42,7 @@ type Devices = { mics: MediaDeviceInfo[]; cams: MediaDeviceInfo[] };
  * guests, a name. Permission problems are explained in words, and joining without devices works.
  */
 export function PreJoin(props: {
+  code: string;
   title: string;
   /** Nothing for a call between two people, whose name is the title. */
   hostName: string | null;
@@ -80,6 +90,34 @@ export function PreJoin(props: {
   /** The browser asks once for both. Asked one by one, it would ask twice. */
   const [asked] = useState(() => (typeof window === "undefined" ? null : askForBoth()));
 
+  // A background can be chosen before anyone sees the room, not only once the call has begun.
+  const [background, setBackground] = useState<EffectId>(() =>
+    typeof window === "undefined" ? "none" : savedEffect(props.code).id,
+  );
+  const wanted = useRef(background);
+  const [backgrounds, setBackgrounds] = useState(false);
+  useEffect(() => setBackgrounds(effectsSupported()), []);
+  const noBackground = useEffectEvent((why: string) => {
+    wanted.current = "none";
+    setBackground("none");
+    saveEffect(props.code, "none", false);
+    setFailed((f) => ({ ...f, cam: why }));
+    setCamOn(false);
+  });
+  function chooseBackground(id: EffectId) {
+    setBackground(id);
+    saveEffect(props.code, id, savedEffect(props.code).everyCall);
+  }
+  useEffect(() => {
+    if (wanted.current === background) return;
+    wanted.current = background;
+    const track = videoTrack.current;
+    if (track) void applyEffect(track, background).catch(() => noBackground(NO_EFFECT));
+  }, [background]);
+  useEffect(() => {
+    if (camOn && background !== "none") return watchSlow(() => noBackground(TOO_SLOW));
+  }, [camOn, background]);
+
   // Camera preview follows the switch and the chosen device.
   useEffect(() => {
     let cancelled = false;
@@ -97,6 +135,15 @@ export function PreJoin(props: {
         });
         if (cancelled) return track.stop();
         videoTrack.current = track;
+        if (wanted.current !== "none" && effectsSupported()) {
+          try {
+            await applyEffect(track, wanted.current);
+          } catch {
+            if (!cancelled) noBackground(NO_EFFECT);
+            return track.stop();
+          }
+          if (cancelled) return track.stop();
+        }
         if (videoRef.current) track.attach(videoRef.current);
         setFailed((f) => ({ ...f, cam: undefined }));
       } catch (error) {
@@ -263,9 +310,28 @@ export function PreJoin(props: {
         />
         <details className="group ml-auto max-sm:w-full">
           <summary className="flex h-12 cursor-pointer list-none items-center rounded-md px-3 text-text-2 underline-offset-4 hover:underline max-sm:px-0 [&::-webkit-details-marker]:hidden">
-            Change<span className="flat:sr-only">&nbsp;microphone or camera</span>
+            Change<span className="flat:sr-only">&nbsp;devices or background</span>
           </summary>
           <div className="grid gap-2 sm:absolute sm:z-10 sm:w-80 sm:rounded-xl sm:border sm:border-border sm:bg-raised sm:p-4 sm:shadow-[0_8px_28px_rgba(20,23,28,0.14)]">
+            {backgrounds ? (
+              <div>
+                <label htmlFor="dev-background" className="mb-1 block text-sm font-medium">
+                  Background
+                </label>
+                <select
+                  id="dev-background"
+                  value={background}
+                  onChange={(e) => chooseBackground(e.target.value as EffectId)}
+                  className="h-12 w-full rounded-lg border border-border-strong bg-raised px-3"
+                >
+                  {EFFECTS.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
             <DeviceSelect
               label="Microphone"
               value={micId}
@@ -551,6 +617,10 @@ function DeviceSelect(props: {
     </div>
   );
 }
+
+const TOO_SLOW = "This device is too slow for a background. Turn the camera on to go without one.";
+const NO_EFFECT =
+  "The background could not start on this device. Turn the camera on to go without one.";
 
 const NAME_KEY = "connect.guest-name";
 function keptName(): string | null {
