@@ -52,7 +52,7 @@ test("a mistake, a lost connection or a double press never costs a teacher their
   await box.fill("Bring goggles on Monday.");
   await ctx.setOffline(true);
   await page.getByRole("button", { name: "Post", exact: true }).click();
-  await expect(page.getByText(/Not sent. Nothing was lost/)).toBeVisible();
+  await expect(page.getByText(/Not sent\. Check your connection/)).toBeVisible();
   await expect(box).toHaveValue("Bring goggles on Monday.");
   await ctx.setOffline(false);
 

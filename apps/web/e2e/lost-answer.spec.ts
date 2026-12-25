@@ -49,7 +49,7 @@ test("sent again after a lost answer is not sent twice", async ({ browser }) => 
   let lost = await loseNextAnswer(t);
   await t.getByRole("button", { name: "Post", exact: true }).click();
   await lost();
-  await expect(t.getByText(/Not sent. Nothing was lost/)).toBeVisible();
+  await expect(t.getByText(/Not sent\. Check your connection/)).toBeVisible();
   await t.waitForTimeout(800);
   await t.getByRole("button", { name: "Post", exact: true }).click();
   await expect(t.getByText("Posted.")).toBeVisible();
@@ -65,7 +65,7 @@ test("sent again after a lost answer is not sent twice", async ({ browser }) => 
   lost = await loseNextAnswer(t);
   await t.getByRole("button", { name: "Schedule meeting" }).click();
   await lost();
-  await expect(t.getByText(/Not sent. Nothing was lost/)).toBeVisible();
+  await expect(t.getByText(/Not sent\. Check your connection/)).toBeVisible();
   await t.getByRole("button", { name: "Schedule meeting" }).click();
   await expect(t.getByRole("heading", { level: 1, name: "Field trip" })).toBeVisible();
   await t.goto("/meetings");

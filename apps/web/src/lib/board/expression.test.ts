@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { curveOf } from "./expression";
+import { curveOf, lettersOf } from "./expression";
 import { graphSvg, piecesOf } from "./graph";
 
 const at = (s: string, x: number) => curveOf(s)?.(x);
@@ -40,6 +40,20 @@ describe("curves", () => {
       "(".repeat(150),
     ])
       expect(curveOf(s)).toBeNull();
+  });
+  it("reads letters for numbers that can be changed, only where they are asked for", () => {
+    const with_ = (s: string, v: Record<string, number>) => curveOf(s, false, true, v)?.(2);
+    expect(with_("ax^2 + bx + c", { a: 3, b: -1, c: 5 })).toBe(15);
+    expect(with_("y = mx + c", { m: 2 })).toBe(5);
+    expect(with_("a cos(pi x)", { a: 4 })).toBeCloseTo(4);
+    expect(with_("abs(x) p", { p: 3 })).toBe(6);
+    expect(lettersOf(["bx + a", "ax", "2x", "a +", "pi e"])).toEqual(["a", "b"]);
+    expect(curveOf("ax")).toBeNull();
+    for (const s of ["alert(1)", "constructor", "window", "x = y"])
+      expect(with_(s, {}), s).toBeUndefined();
+    const svg = graphSvg({ curves: ["ax"], reach: 10, values: { a: -2 } });
+    expect(svg).toContain("a = \u22122");
+    expect(svg).toContain('height="532"');
   });
   it("does not join the two halves of a curve that jumps", () => {
     expect(piecesOf(curveOf("1/x")!, 10)).toHaveLength(2);

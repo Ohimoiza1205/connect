@@ -68,7 +68,9 @@
 | Whiteboards | Multiple pages | WB-09 | P1 | 20 | Built (imported pages, D-073, and slides, D-087; a separate board for each page is not planned) |
 | Whiteboards | Notes, formulas, graphs, templates, mind maps, tables, stamps, covers, paper, tidy shapes | WB-10 | P1 | 09 | Built (D-087) |
 | Whiteboards | Timer, voting, everyone writes first, follow me, presenting | WB-11 | P1 | 09 | Built (D-087) |
-| Whiteboards | Ready-made math and physics lessons, diagrams, flowchart from text | WB-13 | P1 | 09 | Built (8 lessons, 24 diagrams, D-095) |
+| Whiteboards | Ready-made math and physics lessons, practice questions, diagrams, flowchart from text | WB-13 | P1 | 09 | Built (12 lessons, 12 topics of questions, 24 diagrams, D-095) |
+| Whiteboards | Calculator, graphs with sliders, ruler and protractor | WB-14 | P2 | 09 | Built (D-095) |
+| Whiteboards | Keep the whiteboard of a call as a PDF, without an account | WB-15 | P1 | 09 | Built (made on the person's own device, D-095) |
 | Whiteboards | Video of the board with your voice | WB-12 | P2 | 09 | Built (made and kept on the device, D-087) |
 | Classrooms | Create class | CLS-01 | P0 | 11 | Built (name, section, description) |
 | Classrooms | Invite and class codes | CLS-02 | P0 | 11 | Built (7-character code and link, rate limited; email invites bound to the invited address; optional teacher approval; code reset) |

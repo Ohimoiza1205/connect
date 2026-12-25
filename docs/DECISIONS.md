@@ -1130,9 +1130,19 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 2026-12-25. The owner asked for an easier first visit (a ready-made math or physics board and a one-tap practice call) and for a whiteboard without another product's name or look on it. The person in mind teaches math and physics online, is 68, and sends students a link.
 
-**Ready-made lessons.** Eight, with three or four slides each and three questions with covered answers at the end: straight lines, quadratic equations, right triangles, adding fractions, speed and acceleration, forces, electric circuits, waves. They are plain text in `src/lib/board/lessons.ts` and become ordinary things on a board, so everything can be changed. They start from Whiteboards or Home, or are added to any board with "Add", "Lessons". A teacher should still check them: they were written here, not taken from a course book.
+**Ready-made lessons.** Twelve, with three or four slides each and three questions with covered answers at the end: straight lines, quadratic equations, right triangles, sine and cosine, adding fractions, percentages, speed and acceleration, forces, energy, projectiles, electric circuits, waves. They are plain text in `src/lib/board/lessons.ts` and become ordinary things on a board, so everything can be changed. They start from Whiteboards or Home, or are added to any board with "Add", "Lessons". A teacher should still check them: they were written here, not taken from a course book.
 
 **Diagrams.** 24 small drawings for circuits, forces and geometry (`src/lib/board/diagrams.ts`), each added in one piece. The little pictures in the panel are drawn from the same parts, so they cannot differ from what is added.
+
+**Practice questions.** Twelve topics, easier or harder, with new numbers every time and the answers covered (`src/lib/board/exercises.ts`). The numbers are chosen so that no calculator is needed. No AI: every answer is worked out by the code, and the tests solve every kind of question a second way, from its words alone.
+
+**Graphs that move.** A letter in a graph, as in "ax^2 + b", gets a slider. On a computer the panel stays open after adding, and the graph on the board follows whenever the slider rests, so a class sees what "a" does. Not at every step of the slider: each position is a picture that is kept with the board.
+
+**Calculator, ruler, protractor.** The calculator writes the sum on the board as a formula with its answer. The ruler and the protractor are pictures one can see through, and are moved and turned like any other thing. The ruler was turned down in D-087; the first teacher here teaches geometry and physics, so it is worth the one picture it costs.
+
+**The whiteboard after the call.** Everyone who leaves a call can download its whiteboard as a PDF, without an account. It is made on their own device from what they were just looking at, so nothing is stored for it and nobody gets to see more than they saw.
+
+**Copy invitation.** The time, the link and what to do, as one message to paste anywhere (`src/lib/invitation.ts`).
 
 **Practice call.** A real call: the real lobby, the real call screen and a real media room. The practice student is a second participant that runs in the teacher's own browser. It knocks, sends a picture and sound through the media server, says back what the teacher said, and raises a hand. One line above the controls says what to try next, and is ticked off by doing it.
 
@@ -1151,15 +1161,21 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 2026-12-25. The owner asked for it: after class, a student scrolls back through the whiteboard and hears what was said at each moment.
 
-**Built.** A host or co-host chooses More, Lesson replay. Afterwards the lesson is under Lessons in the class, or on the page of the meeting. The board and the voices follow one clock. Pressing something drawn goes to when it was drawn. Also: speed, skip pauses, the whole board with later parts faint, what was said as text with search (when captions were on), and private marks, also during the lesson.
+**Built.** A host or co-host chooses More, Lesson replay. Afterwards the lesson is under Lessons in the class, or on the page of the meeting. The board and the voices follow one clock. Pressing something drawn goes to when it was drawn. Also: speed, skip pauses, the whole board with later parts faint, what was said as text with search (when captions were on), a list of the pages and everything written on the board (worked out in the browser, `lib/replay/moments.ts`), and private marks, also during the lesson.
 
 **Not a video.** The board is kept as its changes, about 2 MB an hour or less, and each voice at 24 kbit/s, about 11 MB an hour. A video would be hundreds. It counts in the file space of whoever keeps it (1 lesson at a time, 3 hours at most, 40 MB must be free).
 
 **Who is kept.** The whiteboard, and the voice of the person who keeps the lesson. Everyone else is asked, and only people of 18 and over with an account can say yes. The media server tells the recording browser who said yes, so nobody can say it for someone else. Each voice is a file of its own, so it can be taken out again, at any time, by its owner. In a breakout room nothing is kept.
 
+**Pause.** Whoever keeps the lesson can pause it for a private moment. The sound stops at once in their browser, the whiteboard and the words on the server, and everyone sees "paused". The lesson's own clock stands still (`lessonTime`), so the replay goes straight on. When it is not known whether a pause worked, the sound stays off.
+
 **Who may open it.** The class as it is now, or whoever was in the meeting that day and was not removed. Decided only in `server/policy/replay.ts`; every byte goes through `openedLesson`. The teachers, the host and whoever kept it can rename, unshare and delete it. It goes with the account of whoever kept it, because it is their voice.
 
-**How.** `apps/collab/src/replay.ts` writes the board's changes, `components/call/lesson-keeper.ts` the sound, `server/replay/build.ts` puts them together, `components/lesson` plays them. No new dependency, no new service: the WebM files are written by `lib/replay/webm.ts`. Sound goes through the virus scan. Migration `20261225100000_lesson_replay` only adds.
+**How.** `apps/collab/src/replay.ts` writes the board's changes, `components/call/lesson-keeper.ts` the sound, `server/replay/build.ts` puts them together, `components/lesson` plays them. No new dependency, no new service: the WebM files are written by `lib/replay/webm.ts`. Sound goes through the virus scan. Migrations `20261225100000_lesson_replay` and `20261225120000_lesson_pause` only add.
+
+**When things go wrong.** The teacher's page may be loaded again: the same lesson goes on. If their computer is gone, the server ends the lesson after three minutes and saves what it has. A sound file that a browser cannot play is left out, and the whiteboard plays on.
+
+**Found on the way, and fixed.** The call was left as soon as the browser asked "Leave this page?", also for someone who chose to stay (this was so for ordinary recordings too).
 
 **Turned down.** Video of faces and shared screens (storage, and children), asking children or their parents for their voice, summaries by AI, public links.
 

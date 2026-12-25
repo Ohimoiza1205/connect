@@ -1,6 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
 
-export const NOT_THROUGH = "Not sent. Nothing was lost, try again.";
+export const NOT_THROUGH = "Not sent. Check your connection and try again. Nothing was lost.";
 
 /** A form action that answers with a sentence when the connection fails, and never ends the page. */
 export function steady<S extends { error?: string }, D>(

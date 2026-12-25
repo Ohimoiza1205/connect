@@ -62,7 +62,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
         <h2 id="shows-title" className="sr-only">
           What it looks like
         </h2>
-        <ul className={cn("shows", product.shows.length > 2 ? "shows-3" : "shows-2")}>
+        <ul className={cn("shows", product.shows.length % 3 === 0 ? "shows-3" : "shows-2")}>
           {product.shows.map((s) => (
             <li key={s.shot}>
               <Footage shot={s.shot} sizes="(min-width: 64rem) 45vw, 100vw" />

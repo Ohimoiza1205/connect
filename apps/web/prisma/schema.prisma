@@ -1347,6 +1347,10 @@ model LessonReplay {
   /// Last sign of life from the browser that keeps it.
   beatAt     DateTime  @default(now())
   endedAt    DateTime?
+  /// Nothing is kept since then, until it goes on. Earlier pauses are added up in pausedMs, and all
+  /// times in a replay leave them out.
+  pausedAt   DateTime?
+  pausedMs   Int       @default(0)
   /// "live", "ending" (the last sound is still coming in), "making", "ready" or "failed".
   state      String    @default("live")
   tries      Int       @default(0)

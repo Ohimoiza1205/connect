@@ -4,14 +4,14 @@ import { audit } from "@/server/audit";
 import { readJson } from "@/server/body";
 import { callerInMeeting } from "@/server/calls/caller";
 import { json } from "@/server/calls/http";
-import { startLesson, stopRecording } from "@/server/calls/recording";
+import { holdLesson, startLesson, stopRecording } from "@/server/calls/recording";
 import { isModerator } from "@/server/calls/rules";
 import { db } from "@/server/db";
 import { consume } from "@/server/rate";
 import { addWords, hasRoomForLesson, markNow, setVoice } from "@/server/replay/live";
 
 const body = z.discriminatedUnion("action", [
-  z.object({ action: z.enum(["start", "stop", "mark"]) }),
+  z.object({ action: z.enum(["start", "stop", "pause", "resume", "mark"]) }),
   z.object({ action: z.literal("voice"), on: z.boolean() }),
   z.object({ action: z.literal("words"), text: z.string().trim().min(1).max(500) }),
 ]);
@@ -55,7 +55,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     return json(answer);
   }
 
-  if (!isModerator(attendee.role) || meeting.kind === "call")
+  // A direct call and a practice call are not lessons.
+  if (what.action === "pause" || what.action === "resume") {
+    if (!(await consume(`replay-pause:${userId}`, 60, 600)))
+      return json({ error: "slow_down" }, 429);
+    const at = await holdLesson(meeting, userId, what.action === "pause");
+    return at ? json(at) : json({ error: "not_done" }, 409);
+  }
+  if (!isModerator(attendee.role) || meeting.kind === "call" || meeting.kind === "practice")
     return json({ error: "forbidden" }, 403);
   const log = async (action: string) =>
     audit("meeting_moderated", {

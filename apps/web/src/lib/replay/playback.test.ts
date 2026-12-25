@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { Playback, clockText, spokenTime, type Sound } from "./playback";
 
-const sound = (): Sound & { currentTime: number; paused: boolean } => {
+const refuse = (name: string) => () => Promise.reject(Object.assign(new Error("no"), { name }));
+type Fake = { -readonly [K in keyof Sound]: Sound[K] } & { paused: boolean };
+const sound = (): Fake => {
   const s = {
     currentTime: 0,
     playbackRate: 1,
     paused: true,
-    muted: false,
-    readyState: 4,
+    ended: false,
+    error: null,
     pause: () => void (s.paused = true),
     play: async () => void (s.paused = false),
   };
@@ -55,11 +57,37 @@ describe("playing a lesson", () => {
     expect(a.paused && b.paused).toBe(true);
   });
 
-  it("says so when the browser does not allow sound", async () => {
-    const s = { ...sound(), play: () => Promise.reject(new Error("no")) };
+  it("says so when the browser wants a press first", async () => {
     const p = new Playback(1000);
+    p.setSounds([{ ...sound(), play: refuse("NotAllowedError") }]);
+    expect(await p.play()).toBe("blocked");
+    expect(p.playing).toBe(false);
+  });
+
+  it("goes on without a voice that cannot be played", async () => {
+    let now = 0;
+    const p = new Playback(10_000, () => now);
+    const good = sound();
+    p.setSounds([{ ...sound(), play: refuse("NotSupportedError") }, good]);
+    p.seek(4000);
+    expect(await p.play()).toBe("silent");
+    good.currentTime = 5;
+    expect(p.time()).toBe(5000);
+    // The other one breaks as well, on the way: the whiteboard counts on by itself.
+    good.error = {} as MediaError;
+    now = 100;
+    expect(p.step()).toBe(false);
+    now = 1100;
+    expect(p.time()).toBe(6000);
+  });
+
+  it("is over when the sound is over", async () => {
+    const s = sound();
+    const p = new Playback(10_000);
     p.setSounds([s]);
-    expect(await p.play()).toBe(false);
+    await p.play();
+    Object.assign(s, { currentTime: 9.7, ended: true });
+    expect(p.step()).toBe(true);
     expect(p.playing).toBe(false);
   });
 

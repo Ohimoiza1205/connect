@@ -576,13 +576,15 @@ The owner chose to see a hosting plan before anything goes live.
 
 ## 2026-12-25: The first lesson without preparation (D-095)
 
-- Eight ready-made lessons and 24 diagrams for math and physics, flowcharts from text, a practice call with a practice student, the whiteboard in Connect's own look.
+- Twelve ready-made lessons, practice questions on twelve topics and 24 diagrams for math and physics, a calculator, graphs with sliders, a ruler and a protractor, flowcharts from text, a practice call with a practice student, the whiteboard in Connect's own look.
+- The whiteboard of a call as a PDF for everyone who was in it, and "Copy invitation" on a meeting.
 - No migration, no new dependency. One new route, `/api/meetings/[code]/practice`, for the host of a practice call only.
 - Fixed: calls ended at once under `npm run dev`; slides opened behind the buttons on a phone.
-- Tests: `e2e/first-lesson.spec.ts`, one more line in `e2e/authz.spec.ts`, unit tests for `flowchart`, `lessons` and `diagrams`.
+- Tests: `e2e/first-lesson.spec.ts`, `e2e/board-teaching.spec.ts`, one more line in `e2e/authz.spec.ts`, unit tests for `flowchart`, `lessons`, `diagrams`, `exercises`, `calculate`, `measure` and `invitation`.
 
 ## 2026-12-25: Lesson replay (D-096)
 
+- Pause during the lesson, and a list of what was written on the board to jump to.
 - Keep a lesson from the call, go through it again from the class or the meeting. Code in `apps/collab/src/replay.ts`, `apps/web/src/server/replay`, `src/lib/replay`, `src/components/lesson`.
 - Migration `20261225100000_lesson_replay`: four new tables, `meeting.recordingKind`. No new dependency.
 - Privacy policy 0.22 (draft), asked to be accepted again. Retention, download, restore and Settings, Privacy know about it.

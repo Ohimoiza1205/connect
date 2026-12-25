@@ -15,7 +15,7 @@ export const pairFor = (id: string): number => hash(id) % PAIRS;
 
 /** The same colors, deep enough for white words on them in light and dark: the top of a class. */
 const DEEP = [
-  "#5f4b32",
+  "#76306a",
   "#17603c",
   "#8a4500",
   "#8f2440",

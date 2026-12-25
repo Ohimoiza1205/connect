@@ -2,7 +2,12 @@
 import { CallIcon } from "./icons";
 
 /** What is said about a recording in a call: a video of it, or a lesson kept for a replay (D-096). */
-export type Kept = { by: string; kind: "local" | "lesson"; voiceId?: string | null };
+export type Kept = {
+  by: string;
+  kind: "local" | "lesson";
+  voiceId?: string | null;
+  paused?: boolean;
+};
 
 const LINK = "h-9 rounded-md px-2 text-[#8ab4f8] hover:bg-white/10";
 
@@ -11,7 +16,9 @@ export function KeptLabel({
   kept,
   mine,
   away,
+  above,
   onStop,
+  onPause,
   onVoice,
   onMark,
 }: {
@@ -20,20 +27,24 @@ export function KeptLabel({
   mine: boolean;
   /** In a breakout room, where a lesson is not kept. */
   away: boolean;
+  /** A whiteboard or a shared screen has its own heading: the label goes above it, not on it. */
+  above: boolean;
   onStop: (() => void) | null;
+  /** For whoever keeps the lesson. */
+  onPause: ((on: boolean) => void) | null;
   onVoice: ((on: boolean) => void) | null;
   onMark: (() => void) | null;
 }) {
   const lesson = kept.kind === "lesson";
-  const paused = lesson && away;
+  const paused = lesson && (away || Boolean(kept.paused));
   return (
     <div
-      className="absolute top-2 left-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-2 rounded-md bg-black/70 px-3 py-1 text-sm font-medium"
+      className={`flex flex-wrap items-center gap-x-2 rounded-md px-3 py-1 text-sm font-medium ${above ? "mb-2 self-start bg-[#222936]" : "absolute top-2 left-2 z-10 max-w-[calc(100%-1rem)] bg-black/70"}`}
       data-testid="recording-indicator"
     >
       <span
         aria-hidden="true"
-        className={`size-2.5 rounded-full ${paused ? "border-2 border-[#bdc1c6]" : "bg-[#ea4335]"}`}
+        className={`size-2.5 rounded-full ${paused ? "border-2 border-[#b6bfcd]" : "bg-[#ea4335]"}`}
       />
       {lesson ? (paused ? "Lesson replay paused" : "Lesson replay on") : "Recording"}
       <span className="sr-only">
@@ -50,6 +61,11 @@ export function KeptLabel({
       {onVoice && !paused ? (
         <button type="button" onClick={() => onVoice(!kept.voiceId)} className={LINK}>
           {kept.voiceId ? "Remove my voice" : "Keep my voice"}
+        </button>
+      ) : null}
+      {onPause && !away ? (
+        <button type="button" onClick={() => onPause(!kept.paused)} className={LINK}>
+          {kept.paused ? "Resume" : "Pause"}
         </button>
       ) : null}
       {onStop ? (
@@ -82,7 +98,7 @@ export function KeptNotice({
       role="alertdialog"
       aria-labelledby="rec-notice-title"
       aria-describedby="rec-notice-text"
-      className="absolute top-12 left-1/2 z-20 w-[calc(100%-1rem)] max-w-md -translate-x-1/2 rounded-xl border border-[#44474c] bg-[#2d2f33] p-5 shadow-lg"
+      className="absolute top-12 left-1/2 z-20 w-[calc(100%-1rem)] max-w-md -translate-x-1/2 rounded-xl border border-[#3a4352] bg-[#222936] p-5 shadow-lg"
     >
       <h2 id="rec-notice-title" className="flex items-center gap-2 text-lg font-semibold">
         <CallIcon name="rec" size={20} />

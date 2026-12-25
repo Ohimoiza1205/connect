@@ -117,11 +117,12 @@ export function postgresStore(databaseUrl: string): BoardStore {
       async live(boardId) {
         const r = await pool.query<{ id: string; author: string; since: number; bytes: number }>(
           `SELECT r.id, r."authorId" AS author,
-             (extract(epoch FROM (now() AT TIME ZONE 'UTC') - r."startedAt") * 1000)::float8 AS since,
+             (extract(epoch FROM (now() AT TIME ZONE 'UTC') - r."startedAt") * 1000
+               - r."pausedMs")::float8 AS since,
              COALESCE((SELECT sum(length(data)) FROM replay_part p
                        WHERE p."replayId" = r.id AND p.kind = 'board_raw'), 0)::float8 AS bytes
            FROM lesson_replay r JOIN board b ON b."meetingId" = r."meetingId"
-           WHERE b.id = $1 AND r.state = 'live' ORDER BY r."startedAt" DESC LIMIT 1`,
+           WHERE b.id = $1 AND r.state = 'live' AND r."pausedAt" IS NULL ORDER BY r."startedAt" DESC LIMIT 1`,
           [boardId],
         );
         const row = r.rows[0];

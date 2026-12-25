@@ -7,11 +7,13 @@ import { viewportCoordsToSceneCoords } from "@excalidraw/excalidraw";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { CURVE_COLORS, graphSvg, GRAPH_SIZE, REACHES } from "@/lib/board/graph";
-import { curveOf } from "@/lib/board/expression";
+import { curveOf, lettersOf, type Values } from "@/lib/board/expression";
 import { ideasOf, placeIdeas } from "@/lib/board/mind-map";
 import { LESSONS } from "@/lib/board/lessons";
 import { DIAGRAMS } from "@/lib/board/diagrams";
+import { MEASURES } from "@/lib/board/measure";
 import { Calculator } from "./calculator";
+import { Questions } from "./questions";
 import { DiagramPicture } from "./diagram-picture";
 import { LessonPicture } from "../lesson-picture";
 import { addDiagram, addLesson } from "./lesson";
@@ -61,6 +63,7 @@ type Panel =
   | "lessons"
   | "diagrams"
   | "calculator"
+  | "questions"
   | "paper"
   | null;
 
@@ -77,6 +80,7 @@ const TITLES: Record<Exclude<Panel, null>, string> = {
   lessons: "Lessons",
   diagrams: "Diagrams",
   calculator: "Calculator",
+  questions: "Practice questions",
   paper: "Paper",
 };
 
@@ -219,13 +223,14 @@ export function Dock(props: DockProps) {
             {panel === "add" ? <AddMenu {...props} open={open} close={close} /> : null}
             {panel === "together" ? <TogetherMenu {...props} close={close} /> : null}
             {panel === "formula" ? <FormulaForm key={from?.id} {...tool} /> : null}
-            {panel === "graph" ? <GraphForm key={from?.id} {...tool} /> : null}
+            {panel === "graph" ? <GraphForm key={from?.id} {...tool} onMade={setFrom} /> : null}
             {panel === "mind" ? <MindForm key={from?.id} {...tool} /> : null}
             {panel === "flow" ? <FlowForm key={from?.id} {...tool} /> : null}
             {panel === "table" ? <TableForm {...tool} /> : null}
             {panel === "templates" ? <Templates {...tool} /> : null}
             {panel === "lessons" ? <Lessons {...tool} /> : null}
             {panel === "calculator" ? <Calculator api={api} /> : null}
+            {panel === "questions" ? <Questions api={api} close={close} /> : null}
             {panel === "diagrams" ? <Diagrams {...tool} /> : null}
             {panel === "paper" ? <Papers live={live} /> : null}
             {panel === "stamps" ? (
@@ -357,6 +362,9 @@ function AddMenu({
       <div className="grid grid-cols-3 gap-2">
         <Tile icon="lesson" onClick={() => open("lessons")}>
           Lessons
+        </Tile>
+        <Tile icon="questions" onClick={() => open("questions")}>
+          Questions
         </Tile>
         <Tile icon="template" onClick={() => open("templates")}>
           Templates
@@ -703,35 +711,69 @@ function FormulaForm({ api, close, from }: ToolProps) {
 
 const svgUrl = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
 
-function GraphForm({ api, close, from }: ToolProps) {
+/** From one end to the other for letters in a graph. */
+const FAR = 10;
+
+function GraphForm({
+  api,
+  close,
+  from,
+  onMade,
+}: ToolProps & { onMade: (e: ExcalidrawElement) => void }) {
   const before = madeOf(from ?? undefined) as Extract<Made, { kind: "graph" }> | undefined;
   const [curves, setCurves] = useState<string[]>(before?.curves ?? ["x^2"]);
   const [reach, setReach] = useState<number>(before?.reach ?? 10);
+  const [values, setValues] = useState<Values>(before?.values ?? {});
   const drawn = curves.filter((c) => c.trim());
-  const svg = graphSvg({ curves, reach });
-  const readable = drawn.filter((c) => curveOf(c));
+  const svg = graphSvg({ curves, reach, values });
+  const readable = drawn.filter((c) => curveOf(c, false, true, {}));
+  const letters = lettersOf(curves);
+  function put(numbers: Values) {
+    const kept = {
+      curves: readable,
+      reach,
+      ...(letters.length
+        ? { values: Object.fromEntries(letters.map((l) => [l, numbers[l] ?? 1])) }
+        : {}),
+    };
+    const picture = graphSvg(kept);
+    const height = Number(/height="(\d+)"/.exec(picture)?.[1] ?? GRAPH_SIZE);
+    return addPicture(
+      api,
+      { svg: picture, width: GRAPH_SIZE, height },
+      { kind: "graph", ...kept },
+      from ?? undefined,
+    );
+  }
+  /** A graph that is on the board already moves there too, whenever the slider rests. */
+  const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(rest.current), []);
+  function move(letter: string, to: number) {
+    const next = { ...values, [letter]: to };
+    setValues(next);
+    clearTimeout(rest.current);
+    if (from && drawn.length === readable.length)
+      rest.current = setTimeout(() => void put(next), 150);
+  }
   return (
     <form
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        const kept = readable.length > 0 ? readable : [];
-        const picture = graphSvg({ curves: kept, reach });
-        const height = Number(/height="(\d+)"/.exec(picture)?.[1] ?? GRAPH_SIZE);
-        void addPicture(
-          api,
-          { svg: picture, width: GRAPH_SIZE, height },
-          { kind: "graph", curves: kept, reach },
-          from ?? undefined,
-        );
-        close();
+        clearTimeout(rest.current);
+        // Letters are there to be moved, so beside the board the sliders stay.
+        const stay = !from && letters.length > 0 && api.getAppState().width >= 1024;
+        void put(values).then((made) => {
+          if (stay && made) onMade(made);
+        });
+        if (!stay) close();
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- drawn here, in this browser */}
       <img src={svgUrl(svg)} alt="" className="mx-auto h-64 rounded-lg bg-white" />
       <ul className="space-y-2">
         {curves.map((c, i) => {
-          const wrong = c.trim() !== "" && !curveOf(c);
+          const wrong = c.trim() !== "" && !curveOf(c, false, true, {});
           return (
             <li key={i}>
               <div className="flex items-center gap-2">
@@ -772,8 +814,25 @@ function GraphForm({ api, close, from }: ToolProps) {
           );
         })}
       </ul>
+      {letters.map((l) => (
+        <label key={l} className="flex h-11 items-center gap-3">
+          <span className="w-16 shrink-0 tabular-nums">
+            <i>{l}</i> = {String(values[l] ?? 1).replace("-", "\u2212")}
+          </span>
+          <input
+            type="range"
+            aria-label={l}
+            min={-FAR}
+            max={FAR}
+            step={0.5}
+            value={values[l] ?? 1}
+            onChange={(e) => move(l, Number(e.target.value))}
+            className="h-11 min-w-0 flex-1 accent-accent"
+          />
+        </label>
+      ))}
       <div className="flex items-center gap-2">
-        <label className="mr-auto flex items-center gap-2 text-sm">
+        <label className="mr-auto flex shrink-0 items-center gap-2 text-sm">
           Up to
           <select
             value={reach}
@@ -1014,6 +1073,14 @@ function Lessons({ api, close }: ToolProps) {
 /** Parts of circuits, forces and solids, to put into a drawing. */
 function Diagrams({ api, close }: ToolProps) {
   const [failed, setFailed] = useState(false);
+  // A circuit takes several. Where the panel covers the board, it goes.
+  const put = (added: Promise<unknown>) =>
+    added.then(
+      () => (api.getAppState().width < 1024 ? close() : setFailed(false)),
+      () => setFailed(true),
+    );
+  const tile =
+    "rounded-lg p-1 text-center text-sm font-medium hover:bg-accent-subtle hover:text-accent";
   return (
     <div className="space-y-5">
       {failed ? (
@@ -1027,17 +1094,7 @@ function Diagrams({ api, close }: ToolProps) {
           <ul className="grid grid-cols-3 gap-2">
             {g.items.map((d) => (
               <li key={d.id} className="contents">
-                <button
-                  type="button"
-                  onClick={() =>
-                    addDiagram(api, d).then(
-                      // A circuit takes several. Where the panel covers the board, it goes.
-                      () => (api.getAppState().width < 1024 ? close() : setFailed(false)),
-                      () => setFailed(true),
-                    )
-                  }
-                  className="rounded-lg p-1 text-center text-sm font-medium hover:bg-accent-subtle hover:text-accent"
-                >
+                <button type="button" onClick={() => put(addDiagram(api, d))} className={tile}>
                   <DiagramPicture parts={d.parts} />
                   <span className="mt-1 block leading-tight">{d.name}</span>
                 </button>
@@ -1046,6 +1103,26 @@ function Diagrams({ api, close }: ToolProps) {
           </ul>
         </section>
       ))}
+      <section aria-label="Measure">
+        <h3 className="mb-2 font-medium">Measure</h3>
+        <ul className="grid grid-cols-3 gap-2">
+          {MEASURES.map((m) => (
+            <li key={m.id} className="contents">
+              <button
+                type="button"
+                onClick={() => put(addPicture(api, m, { kind: "measure", id: m.id }))}
+                className={tile}
+              >
+                <span className="grid aspect-[4/3] place-items-center rounded-md border border-border bg-white p-1.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- drawn here, in this browser */}
+                  <img src={svgUrl(m.svg)} alt="" className="max-h-full max-w-full" />
+                </span>
+                <span className="mt-1 block leading-tight">{m.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

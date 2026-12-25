@@ -175,6 +175,8 @@ export function InCall(props: {
         dynacast: true,
         videoCaptureDefaults: { resolution: { width: 1280, height: 720 } },
         audioCaptureDefaults: { echoCancellation: true, noiseSuppression: savedNoise() },
+        // It would already leave when the browser asks "Leave this page?", also for who stays.
+        disconnectOnPageLeave: false,
       }),
     [],
   );
@@ -499,6 +501,9 @@ export function InCall(props: {
               if (recorderRef.current) void finishRecording(false);
             } else
               setAnnounce(`${sm.by} ${lesson ? "is keeping this lesson" : "started recording"}`);
+          } else if (sm.t === "rec_paused") {
+            followPause(sm);
+            setAnnounce(`Lesson replay ${sm.paused ? "paused" : "on"}`);
           } else if (sm.t === "you") {
             setNotice(
               sm.action === "cohost"
@@ -614,7 +619,7 @@ export function InCall(props: {
       const is = (await res.json()) as {
         room: number | null;
         permissions: Permissions;
-        recording: Kept | null;
+        recording: (Kept & { sinceMs: number }) | null;
       };
       if (!alive) return;
       if (is.room !== breakout.room) return move(is.room === null);
@@ -624,7 +629,10 @@ export function InCall(props: {
         if (is.recording && !was) setRecordNotice(!is.recording.voiceId);
         return is.recording;
       });
-      if (is.recording) return;
+      if (is.recording) {
+        followPause({ paused: is.recording.paused ?? false, sinceMs: is.recording.sinceMs });
+        return;
+      }
       setRecordNotice(false);
       if (keeper.current) lessonOver();
     }
@@ -728,7 +736,10 @@ export function InCall(props: {
       void start();
     }, 0);
     // Closing the page while recording: tell the server so the notice goes away.
-    const onHide = () => {
+    const onHide = (e: PageTransitionEvent) => {
+      // The page is going, perhaps only to be loaded again: that is not leaving the meeting, and a
+      // lesson goes on when they are back. If they never are, the server ends it.
+      if (!e.persisted) alive = false;
       if (recorderRef.current) {
         void fetch(`/api/meetings/${props.code}/recording`, {
           method: "POST",
@@ -738,6 +749,7 @@ export function InCall(props: {
         });
       }
       handDown();
+      void room.disconnect();
     };
     // Leaving with a hand up in a breakout room: nobody waits for it any more.
     const handDown = () => {
@@ -1221,7 +1233,8 @@ export function InCall(props: {
 
   // The words of a kept voice, so that the replay can be searched. Made on this device, like
   // captions, and only where the browser can already do that.
-  const keepsWords = recording?.kind === "lesson" && Boolean(recording.voiceId) && !inBreakout;
+  const keepsWords =
+    recording?.kind === "lesson" && Boolean(recording.voiceId) && !recording.paused && !inBreakout;
   const keepWords = useEffectEvent((text: string) => {
     if (keepsWords) void askReplay({ action: "words", text: text.slice(0, 500) });
   });
@@ -1388,6 +1401,35 @@ export function InCall(props: {
     if (!res?.ok) return setNotice("It could not be stopped. Try again.");
     setRecording(null);
     lessonOver();
+  }
+
+  /** What our server says about a pause, however it reaches us. */
+  function followPause({ paused, sinceMs }: { paused: boolean; sinceMs: number }) {
+    if (paused) keeper.current?.pause();
+    else keeper.current?.resume(sinceMs);
+    setRecording((r) => (r?.kind === "lesson" ? { ...r, paused } : r));
+  }
+
+  /** A private moment. The sound stops here at once, the rest with the answer. */
+  async function pauseLesson(on: boolean) {
+    if (recBusy) return;
+    setRecBusy(true);
+    if (on) keeper.current?.pause();
+    let res = await askReplay({ action: on ? "pause" : "resume" });
+    // Without an answer it may have happened or not. Asking again does no harm.
+    for (let i = 0; i < 3 && (!res || res.status >= 500); i++) {
+      await new Promise((r) => setTimeout(r, 1000));
+      res = await askReplay({ action: on ? "pause" : "resume" });
+    }
+    setRecBusy(false);
+    if (res?.ok) {
+      const { sinceMs } = (await res.json()) as { sinceMs: number };
+      return followPause({ paused: on, sinceMs });
+    }
+    // The sound stays off until they know more: better a gap than a private word too many.
+    setNotice(
+      on ? "The whiteboard is still kept. Press Pause again." : "It is still paused. Try again.",
+    );
   }
 
   async function keepMyVoice(on: boolean) {
@@ -1678,6 +1720,7 @@ export function InCall(props: {
               kept={recording}
               mine={keepingMine || recordingMine}
               away={inBreakout}
+              above={boardOpen || presenter !== null}
               onStop={
                 recordingMine
                   ? () => void finishRecording(false)
@@ -1685,6 +1728,7 @@ export function InCall(props: {
                     ? () => void stopLesson()
                     : null
               }
+              onPause={keepingMine ? (on) => void pauseLesson(on) : null}
               onVoice={
                 recording.kind === "lesson" && props.admitted.adult && !keepingMine
                   ? (on) => void keepMyVoice(on)
@@ -1697,7 +1741,7 @@ export function InCall(props: {
           ) : lessonDone ? (
             <p
               role="status"
-              className="absolute top-2 left-2 z-10 flex items-center gap-2 rounded-md bg-black/70 py-1 pr-1 pl-3 text-sm font-medium"
+              className={`flex items-center gap-2 rounded-md py-1 pr-1 pl-3 text-sm font-medium ${boardOpen || presenter ? "mb-2 self-start bg-[#222936]" : "absolute top-2 left-2 z-10 bg-black/70"}`}
             >
               Lesson replay saved
               <a
@@ -2346,6 +2390,7 @@ export function InCall(props: {
               !direct &&
               !inBreakout &&
               !recording &&
+              !props.practice &&
               props.admitted.adult &&
               lessonSupported() ? (
                 <MenuItem
