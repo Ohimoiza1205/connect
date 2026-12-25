@@ -50,28 +50,40 @@ test.describe("whiteboards", () => {
     await ctx.close();
   });
 
-  test("diagrams, a flowchart from text, clearing and undoing", async ({ browser }) => {
+  test("diagrams, a flowchart from text, clearing and undoing", async ({ browser }, info) => {
+    const phone = info.project.name === "phone";
     const { page, ctx } = await person(browser, "diagram", "Tola Teacher");
     await page.goto("/boards");
     await page.getByRole("button", { name: "New whiteboard" }).click();
     await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 30_000 });
 
+    await openAdd(page, "Flowchart");
+    const steps = panel(page).getByRole("textbox", { name: "Steps" });
+    await steps.fill("Read the question\nIs there a diagram?\nYes: Label it\nNo: Draw one\nSolve");
+    await panel(page).getByRole("button", { name: "Add", exact: true }).click();
+    await expect.poll(() => things(page)).toBeGreaterThan(8);
+    const flow = await things(page);
+    // Picked again, it can be changed as text.
+    await page.locator("[data-board-canvas] .excalidraw-container").focus();
+    await page.keyboard.press("Control+a");
+    await page.getByRole("button", { name: "Change flowchart" }).click();
+    await expect(steps).toHaveValue(/Is there a diagram/);
+    await steps.press("End");
+    await steps.fill((await steps.inputValue()) + "\nCheck the units");
+    await panel(page).getByRole("button", { name: "Change", exact: true }).click();
+    await expect.poll(() => things(page)).toBeGreaterThan(flow);
+    const before = await things(page);
+
     await openAdd(page, "Diagrams");
     await panel(page).getByRole("button", { name: "Battery" }).click();
-    await expect.poll(() => things(page)).toBe(6);
-    // The panel stays, because a circuit has several parts.
+    await expect.poll(() => things(page)).toBe(before + 6);
+    // On a computer the panel stays, because a circuit has several parts.
+    if (phone) await openAdd(page, "Diagrams");
     await panel(page).getByRole("button", { name: "Lamp" }).click();
-    await expect.poll(() => things(page)).toBe(11);
-    await page.keyboard.press("Escape");
-
-    await openAdd(page, "Flowchart");
-    await panel(page)
-      .getByRole("textbox", { name: "Steps" })
-      .fill("Read the question\nIs there a diagram?\nYes: Label it\nNo: Draw one\nSolve");
-    await panel(page).getByRole("button", { name: "Add", exact: true }).click();
-    await expect.poll(() => things(page)).toBeGreaterThan(18);
+    await expect.poll(() => things(page)).toBe(before + 11);
+    if (!phone) await panel(page).getByRole("button", { name: "Close" }).click();
+    await expect(panel(page)).toHaveCount(0);
     const all = await things(page);
-    await expect(page.getByRole("button", { name: "Change flowchart" })).toBeVisible();
 
     await page.getByTestId("main-menu-trigger").click();
     await page.getByText("Clear whiteboard").click();
@@ -109,7 +121,7 @@ test.describe("whiteboards", () => {
 
 test("a practice call: let the student in, hear yourself, the board, a hand, done", async ({
   browser,
-}) => {
+}, info) => {
   test.skip(!process.env.LIVEKIT_URL, "needs a media server (LIVEKIT_URL)");
   test.skip(!process.env.COLLAB_URL, "needs the whiteboard sync server (COLLAB_URL)");
   const { page, ctx } = await person(browser, "practice", "Tola Teacher");
@@ -145,7 +157,12 @@ test("a practice call: let the student in, hear yourself, the board, a hand, don
   await page.getByRole("button", { name: "Mute", exact: true }).click();
   await page.getByRole("button", { name: "Unmute", exact: true }).click();
   await expect(bar).toContainText("Open the whiteboard");
-  await page.getByRole("button", { name: "Whiteboard", exact: true }).click();
+  // On a phone it is in the menu, and the line says so.
+  if (info.project.name === "phone") {
+    await expect(bar).toContainText("Press More");
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await page.locator("[data-menu]").getByText("Whiteboard", { exact: true }).click();
+  } else await page.getByRole("button", { name: "Whiteboard", exact: true }).click();
   await expect(bar).toContainText("Answer a raised hand");
   await page.getByRole("button", { name: "Let them talk" }).click();
   await expect(bar).toContainText("You are ready");
