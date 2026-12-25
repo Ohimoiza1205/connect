@@ -268,7 +268,7 @@ function Classes({ home, now, timeZone }: { home: HomeData; now: Date; timeZone:
       </div>
       <ul className="mt-1">
         {rows.slice(0, 4).map((r) => (
-          <ClassRow key={r.c.id} {...r} small />
+          <ClassRow key={r.c.id} c={r.c} news={r.news} />
         ))}
       </ul>
     </section>

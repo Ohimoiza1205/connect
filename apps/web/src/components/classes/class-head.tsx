@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { ClassTile } from "@/components/app/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { pairFor } from "@/lib/person-colour";
+import { deepFor } from "@/lib/person-colour";
 
 /**
  * The top of a class, the same height on every tab, so the tabs stay under the finger that
@@ -36,12 +36,11 @@ export function ClassHead(props: {
     );
   }
   // The class has a color of its own everywhere; here it fills the top of the page.
-  const pair = pairFor(props.id);
   return (
     <header className="space-y-3">
       <div
-        className="flex min-h-26 flex-wrap items-end justify-between gap-x-6 gap-y-4 rounded-xl px-5 py-5 sm:min-h-34 sm:px-8 sm:py-7"
-        style={{ background: `var(--pair-${pair}-bg)`, color: `var(--pair-${pair}-fg)` }}
+        className="flex min-h-26 flex-wrap items-end justify-between gap-x-6 gap-y-4 rounded-xl px-5 text-white py-5 sm:min-h-34 sm:px-8 sm:py-7"
+        style={{ background: deepFor(props.id) }}
       >
         <div className="min-w-0 flex-1 basis-48">
           <h1 className="text-[1.75rem] leading-[1.1] font-semibold tracking-tight wrap-anywhere sm:text-[2.25rem]">
@@ -62,10 +61,7 @@ export function ClassHead(props: {
 export function StartMeeting({ classId }: { classId: string }) {
   const stream = usePathname() === `/classes/${classId}`;
   return (
-    <button
-      type="submit"
-      className={buttonVariants({ size: "lg", variant: stream ? "primary" : "secondary" })}
-    >
+    <button type="submit" className={buttonVariants({ size: "lg", variant: "secondary" })}>
       Start class meeting
     </button>
   );
