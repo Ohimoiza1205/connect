@@ -43,6 +43,19 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
     test.info().project.name === "phone" ? 0 : 1,
   );
 
+  // The way out is never off the screen: the smallest phone, with the largest letters.
+  if (test.info().project.name === "phone") {
+    const usual = host.viewportSize()!;
+    const larger = (on: boolean) =>
+      host.evaluate((x) => document.documentElement.classList.toggle("letters-larger", x), on);
+    await host.setViewportSize({ width: 320, height: 640 });
+    await larger(true);
+    for (const name of ["Mute", "More", "Leave"])
+      await expect(host.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+    await larger(false);
+    await host.setViewportSize(usual);
+  }
+
   // Background blur runs on the device, with assets from our own site (D-026).
   const blocked: string[] = [];
   host.on("console", (m) => {

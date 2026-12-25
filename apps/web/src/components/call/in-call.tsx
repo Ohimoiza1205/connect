@@ -2304,7 +2304,7 @@ export function InCall(props: {
               className={direct ? undefined : "@3xl/bar:hidden"}
             />
             {direct ? null : (
-              <ToolMenu icon="smile" label="React" className="@max-5xl/bar:hidden">
+              <ToolMenu icon="smile" label="React" wide>
                 <ReactionRow onReact={react} />
               </ToolMenu>
             )}

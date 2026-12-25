@@ -17,7 +17,7 @@ export type Tool = {
 };
 
 const toolClass =
-  "group/tool relative flex h-15 shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-xs whitespace-nowrap flat:h-11 flat:gap-0";
+  "group/tool relative flex h-15 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg text-xs whitespace-nowrap @max-3xl/bar:text-[min(0.75rem,3.6vw)] @3xl/bar:w-[4.75rem] @3xl/bar:flex-none flat:h-11 flat:gap-0";
 
 /** The round ground under a tool's picture, the same shape as in the app's bar on a phone. */
 const pill =
@@ -32,7 +32,7 @@ export function ToolButton(props: Tool & { className?: string }) {
       aria-keyshortcuts={props.keys}
       title={props.keys ? `${props.label} (${props.keys.replace("Control", "Ctrl")})` : undefined}
       onClick={props.onClick}
-      className={`${toolClass} min-w-12 flex-1 @3xl/bar:w-[4.75rem] @3xl/bar:flex-none ${props.className ?? ""}`}
+      className={`${toolClass} ${props.className ?? ""}`}
     >
       <span
         className={`${pill} ${
@@ -74,7 +74,10 @@ export function ToolMenu({
   className,
   children,
   align = "center",
+  wide = false,
 }: {
+  /** Only where there is room. The whole of it goes, or an empty place stays in the row. */
+  wide?: boolean;
   icon: IconName;
   label: string;
   badge?: number;
@@ -114,13 +117,16 @@ export function ToolMenu({
     };
   }, [open]);
   return (
-    <div ref={root} className="relative flex min-w-12 @max-3xl/bar:flex-1">
+    <div
+      ref={root}
+      className={`relative flex min-w-0 @max-3xl/bar:flex-1 ${wide ? "@max-5xl/bar:hidden" : ""}`}
+    >
       <button
         ref={button}
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`${toolClass} min-w-12 flex-1 @3xl/bar:w-[4.75rem] @3xl/bar:flex-none ${className ?? ""}`}
+        className={`${toolClass} ${className ?? ""}`}
       >
         <span className={`${pill} ${open ? "bg-white/25" : rest}`}>
           <CallIcon name={icon} size={22} />
