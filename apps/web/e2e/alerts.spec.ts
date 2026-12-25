@@ -1,8 +1,9 @@
 import { createDecipheriv, createECDH, hkdfSync, randomBytes } from "node:crypto";
 import { createServer, type IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { databaseUrl, finishWelcome, randomIp, signIn, signOut, sql, testEmail } from "./helpers";
+import { test } from "./test";
 
 // D-059: a message on someone's device when they are called and Connect is closed. The browser's
 // own push service is played by a small server here, which reads what our server sends it.

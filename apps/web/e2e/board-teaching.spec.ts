@@ -1,5 +1,6 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Teaching tools of the whiteboard: practice questions, graphs with sliders, ruler (D-095).
 databaseUrl();
@@ -81,5 +82,33 @@ test("a ruler and a protractor lie on the board as one piece each", async ({ bro
   if (info.project.name === "phone") await openAdd(page, "Diagrams");
   await panel(page).getByRole("button", { name: "Protractor" }).click();
   await expect.poll(() => things(page)).toBe(2);
+  await ctx.close();
+});
+
+test("who watches sees which page the teacher is on, and goes there", async ({ browser }) => {
+  const { page, ctx } = await board(browser, "pages");
+  await openAdd(page, "Questions");
+  await panel(page).getByLabel("How many").selectOption("12");
+  await panel(page).getByRole("button", { name: "Add to whiteboard" }).click();
+  await expect(page.getByText("Page 1 of 3")).toBeVisible();
+  await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByLabel("Link sharing").selectOption("view");
+  await page.getByRole("button", { name: "Close" }).click();
+
+  const second = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
+  const student = await second.newPage();
+  await signIn(student, testEmail("pages-s"));
+  await finishWelcome(student, "Sol Student", 3, 1998);
+  await expect(student).toHaveURL(/\/home$/);
+  await student.goto(page.url());
+  await expect(student.getByText("Page 1 of 3")).toBeVisible({ timeout: 30_000 });
+  await expect(student.getByRole("button", { name: /is on page/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Next page" }).click();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await student.getByRole("button", { name: "Tola is on page 3" }).click();
+  await expect(student.getByText("Page 3 of 3")).toBeVisible();
+  await expect(student.getByRole("button", { name: /is on page/ })).toHaveCount(0);
+  await second.close();
   await ctx.close();
 });

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { joinFromInvite, ownerInvitePath } from "./admin-helpers";
 import {
   callMenu,
@@ -10,6 +10,7 @@ import {
   sql,
   testEmail,
 } from "./helpers";
+import { test } from "./test";
 
 // "Send feedback" from any page, and the place in Admin where it is read and answered (D-090).
 databaseUrl();

@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { callMenu, databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Backgrounds in a call (D-098): the room behind a person is never sent before the background is
 // there, and a background that is too heavy for the device does not take the call down.

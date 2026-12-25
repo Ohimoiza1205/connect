@@ -1,5 +1,6 @@
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, type Browser } from "@playwright/test";
 import { callMenu, databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // D-055: after a class meeting the teacher can give the class a picture of the whiteboard.
 databaseUrl();

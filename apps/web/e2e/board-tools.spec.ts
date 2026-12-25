@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // What a whiteboard can do besides drawing: "Add" and "Together" (D-087).
 databaseUrl(); // loads .env.local, where COLLAB_URL is set for local runs
@@ -229,10 +230,17 @@ test("every panel can be used without a mouse and read by a screen reader", asyn
       "Table",
       "Stamps",
       "Paper",
+      "Lessons",
+      "Diagrams",
+      "Calculator",
+      "Questions",
+      "Flowchart",
     ]) {
+      const title =
+        { Questions: "Practice questions", Flowchart: "Flowchart from text" }[name] ?? name;
       if (name === "Together") await together(page);
       else await openAdd(page, name === "Add" ? undefined : name);
-      await expect(panel(page).getByRole("heading", { name, exact: true })).toBeVisible();
+      await expect(panel(page).getByRole("heading", { name: title, exact: true })).toBeVisible();
       // The keyboard is in the panel, and Escape gives it back to the button.
       await expect(panel(page).locator(":focus")).toHaveCount(1);
       const axe = await new AxeBuilder({ page })

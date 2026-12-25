@@ -1,5 +1,6 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { finishWelcome, keptLesson, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Phase 18: access control across the app. A stranger (signed in, but not invited, not in the
 // class, not in the conversation) and a student get nothing from a teacher's meeting, board,

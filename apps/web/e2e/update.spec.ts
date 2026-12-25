@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
 import { withOwnApp } from "./own-app";
+import { test } from "./test";
 
 // D-060: what people have open when a new version goes online keeps working.
 databaseUrl(); // loads .env.local

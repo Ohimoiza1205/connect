@@ -845,11 +845,11 @@ function GraphForm({
           </select>
         </label>
         {curves.length < CURVE_COLORS.length ? (
-          <Button variant="ghost" onClick={() => setCurves([...curves, ""])}>
+          <Button variant="ghost" className="!px-3" onClick={() => setCurves([...curves, ""])}>
             One more
           </Button>
         ) : null}
-        <Button type="submit" disabled={drawn.length !== readable.length}>
+        <Button type="submit" className="!px-4" disabled={drawn.length !== readable.length}>
           {from ? "Change" : "Add"}
         </Button>
       </div>

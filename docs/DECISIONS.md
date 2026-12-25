@@ -1136,6 +1136,10 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Practice questions.** Twelve topics, easier or harder, with new numbers every time and the answers covered (`src/lib/board/exercises.ts`). The numbers are chosen so that no calculator is needed. No AI: every answer is worked out by the code, and the tests solve every kind of question a second way, from its words alone.
 
+**Homework from the same questions.** In a self-grading quiz, "Math and physics questions" adds them with their right answers. Where a question has two answers it asks for the larger one, and fractions are accepted in every way of writing the lowest terms. The unit is in the question, because an answer in another unit would otherwise count as right.
+
+**Which page the teacher is on.** On a board with pages, whoever leads tells their page number with their pointer. Everyone else reads "Rosa is on page 3" and can go there. It does not move anyone's screen: that is what "Everyone follows me" is for.
+
 **Graphs that move.** A letter in a graph, as in "ax^2 + b", gets a slider. On a computer the panel stays open after adding, and the graph on the board follows whenever the slider rests, so a class sees what "a" does. Not at every step of the slider: each position is a picture that is kept with the board.
 
 **Calculator, ruler, protractor.** The calculator writes the sum on the board as a formula with its answer. The ruler and the protractor are pictures one can see through, and are moved and turned like any other thing. The ruler was turned down in D-087; the first teacher here teaches geometry and physics, so it is worth the one picture it costs.
@@ -1169,11 +1173,11 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Pause.** Whoever keeps the lesson can pause it for a private moment. The sound stops at once in their browser, the whiteboard and the words on the server, and everyone sees "paused". The lesson's own clock stands still (`lessonTime`), so the replay goes straight on. When it is not known whether a pause worked, the sound stays off.
 
-**Who may open it.** The class as it is now, or whoever was in the meeting that day and was not removed. Decided only in `server/policy/replay.ts`; every byte goes through `openedLesson`. The teachers, the host and whoever kept it can rename, unshare and delete it. It goes with the account of whoever kept it, because it is their voice.
+**Who may open it.** The class as it is now, or whoever was in the call while it was kept and was not removed (`replay_person`). Not whoever was there that day: a tutor can use one link for a different student every hour. Decided only in `server/policy/replay.ts`; every byte goes through `openedLesson`. The teachers, the host and whoever kept it can rename, unshare and delete it. It goes with the account of whoever kept it, because it is their voice.
 
-**How.** `apps/collab/src/replay.ts` writes the board's changes, `components/call/lesson-keeper.ts` the sound, `server/replay/build.ts` puts them together, `components/lesson` plays them. No new dependency, no new service: the WebM files are written by `lib/replay/webm.ts`. Sound goes through the virus scan. Migrations `20261225100000_lesson_replay` and `20261225120000_lesson_pause` only add.
+**How.** `apps/collab/src/replay.ts` writes the board's changes, `components/call/lesson-keeper.ts` the sound, `server/replay/build.ts` puts them together, `components/lesson` plays them. No new dependency, no new service: the WebM files are written by `lib/replay/webm.ts`. Sound goes through the virus scan. Migrations `20261225100000_lesson_replay`, `20261225120000_lesson_pause` and `20261225130000_lesson_people` only add.
 
-**When things go wrong.** The teacher's page may be loaded again: the same lesson goes on. If their computer is gone, the server ends the lesson after three minutes and saves what it has. A sound file that a browser cannot play is left out, and the whiteboard plays on.
+**When things go wrong.** The teacher's page may be loaded again: the same lesson goes on. Up to the last 5 seconds of sound before that are lost. If their computer is gone, the server ends the lesson after three minutes and saves what it has. A sound file that a browser cannot play is left out, and the whiteboard plays on.
 
 **Found on the way, and fixed.** The call was left as soon as the browser asked "Leave this page?", also for someone who chose to stay (this was so for ordinary recordings too).
 

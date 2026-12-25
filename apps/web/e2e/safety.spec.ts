@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { joinFromInvite, ownerInvitePath } from "./admin-helpers";
 import {
   databaseUrl,
@@ -11,6 +11,7 @@ import {
   testEmail,
   removeFromClass,
 } from "./helpers";
+import { test } from "./test";
 
 // Ways around removing, blocking and reporting, each one done for real in an attack (D-063).
 databaseUrl();

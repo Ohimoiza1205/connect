@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import {
   callMenu,
   databaseUrl,
@@ -9,6 +9,7 @@ import {
   signIn,
   testEmail,
 } from "./helpers";
+import { test } from "./test";
 
 // D-098: what was said while someone was cut off reaches them when they are back.
 databaseUrl();
@@ -72,12 +73,12 @@ async function together(browser: Browser) {
   await expect(host).toHaveURL(/\/m\/[a-z-]+$/);
   const link = host.url();
   await host.getByRole("button", { name: "Start meeting" }).click();
-  await expect(host.getByRole("toolbar", controls)).toBeVisible();
+  await expect(host.getByRole("toolbar", controls)).toBeVisible({ timeout: 30_000 });
   await mia.goto(link);
   await mia.getByLabel("Your name").fill("Mia Moss");
   await mia.getByRole("button", { name: "Ask to join" }).click();
   await host.getByRole("button", { name: "Admit", exact: true }).click({ timeout: 30_000 });
-  await expect(mia.getByRole("toolbar", controls)).toBeVisible();
+  await expect(mia.getByRole("toolbar", controls)).toBeVisible({ timeout: 30_000 });
   await expect(mia.getByText("Hana Host", { exact: true })).toBeVisible({ timeout: 20_000 });
   return { host, mia };
 }

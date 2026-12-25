@@ -40,6 +40,8 @@ export type Person = {
   name: string;
   me: boolean;
   view: Box | null;
+  /** For whoever leads here: the page they have before them, from 0. */
+  page: number | null;
   ballot: { vote: string; on: Record<string, number> } | null;
   ideas: { round: string; count: number; given: string[] } | null;
 };
@@ -108,6 +110,7 @@ function readPerson(client: number, state: Loose, me: boolean): Person {
     name: text(thing(state.user)?.name, 80) || "Someone",
     me,
     view: width! > 0 && height! > 0 ? { x: x!, y: y!, width: width!, height: height! } : null,
+    page: typeof state.page === "number" ? whole(state.page, 10_000) : null,
     ballot: ballot
       ? {
           vote: text(ballot.vote, 60),
@@ -206,7 +209,7 @@ export class Live {
     this.look.set("paper", paper);
   }
   /** Something of one's own, for as long as this page is open. */
-  mine(key: "view" | "ballot" | "ideas", value: unknown) {
+  mine(key: "view" | "page" | "ballot" | "ideas", value: unknown) {
     this.awareness.setLocalStateField(key, value);
   }
   destroy() {

@@ -1,8 +1,9 @@
 import { connect, createServer, type Server, type Socket } from "node:net";
 import { randomBytes } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
 import { withOwnApp } from "./own-app";
+import { test } from "./test";
 
 // D-080: every upload goes past the virus scanner. Here a small stand-in answers. With
 // CLAMAV_TEST_URL=tcp://localhost:3310 it passes everything on to a real one instead.

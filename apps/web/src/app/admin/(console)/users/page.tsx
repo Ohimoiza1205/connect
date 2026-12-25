@@ -90,7 +90,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
                   {u.emailVerified ? "" : ", email not checked"}
                 </AccountStatus>
               </td>
-              <td className="max-md:!hidden">
+              <td className="whitespace-nowrap max-md:!hidden">
                 <When date={u.createdAt} day />
               </td>
               <td>

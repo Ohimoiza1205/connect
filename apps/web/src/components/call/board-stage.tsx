@@ -99,7 +99,15 @@ export function BoardStage(props: {
     >
       <div className="relative flex items-center gap-3 border-b border-border-subtle px-3 py-1.5 text-sm">
         <h2 className="shrink-0 font-semibold whitespace-nowrap">Whiteboard</h2>
-        <span className="min-w-0 truncate text-muted" role="status" aria-live="polite">
+        <span
+          // On a phone there is only room to say when something is wrong.
+          className={cn(
+            "min-w-0 truncate text-muted",
+            !note && status === "saved" && "max-sm:sr-only",
+          )}
+          role="status"
+          aria-live="polite"
+        >
           {note ?? STATUS_TEXT[status]}
         </span>
         {ticket && (ticket.isHost || !ticket.readOnly) ? (

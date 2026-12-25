@@ -303,17 +303,17 @@ export const TOPICS: readonly Topic[] = [
       if (harder) {
         const t = r.one([0.01, 0.02, 0.05, 0.1, 0.2]);
         return {
-          ask: `A wave of ${long} m has a period of ${t} s. How fast does it travel?`,
+          ask: `A wave has a wavelength of ${long} m and a period of ${t} s. How fast does it travel?`,
           answer: unit(long / t, "m/s"),
         };
       }
       return r.one([
         {
-          ask: `A wave has ${f} Hz and is ${long} m long. How fast does it travel?`,
+          ask: `A wave has a frequency of ${f} Hz and a wavelength of ${long} m. How fast does it travel?`,
           answer: unit(f * long, "m/s"),
         },
         {
-          ask: `A wave travels at ${f * long} m/s with ${f} Hz. How long is one wave?`,
+          ask: `A wave travels at ${f * long} m/s with a frequency of ${f} Hz. What is its wavelength?`,
           answer: unit(long, "m"),
         },
       ]);
@@ -329,13 +329,13 @@ export const TOPICS: readonly Topic[] = [
       if (harder) {
         const side = r.one([2, 3, 4, 5]);
         return {
-          ask: `A cube with sides of ${side} cm weighs ${d * side ** 3} g. What is its density?`,
+          ask: `A cube with sides of ${side} cm has a mass of ${d * side ** 3} g. What is its density?`,
           answer: `${d} \\text{ g/cm}^3`,
         };
       }
       return r.one([
         {
-          ask: `${v} cm\u00b3 of a metal weighs ${d * v} g. What is its density?`,
+          ask: `${v} cm\u00b3 of a metal has a mass of ${d * v} g. What is its density?`,
           answer: `${d} \\text{ g/cm}^3`,
         },
         { ask: `What is the mass of ${v} cm\u00b3 with ${per}?`, answer: unit(d * v, "g") },
@@ -432,4 +432,41 @@ export function exerciseSlides(topic: Topic, list: readonly Exercise[]): Lesson 
     slides.push({ title: page > 1 ? `${topic.name}, page ${page}` : topic.name, parts });
   }
   return { id: `practice-${topic.id}`, name: topic.name, subject: topic.subject, slides };
+}
+
+/** A question of a quiz that grades itself: what to ask, and the number or words that are right. */
+export function quizQuestion(
+  topic: Topic,
+  e: Exercise,
+): { text: string } & ({ number: number } | { words: string[] }) {
+  const math = e.math ? plainMath(e.math) : "";
+  if (topic.id === "fractions") {
+    const [top, bottom] = e.answer.split("/").map(Number) as [number, number | undefined];
+    const words = [e.answer];
+    if (bottom) {
+      words.push(`${top} / ${bottom}`);
+      if (top > bottom) words.push(`${Math.floor(top / bottom)} ${top % bottom}/${bottom}`);
+    }
+    return { text: `${math} = ? Answer in lowest terms, like 3/4.`, words };
+  }
+  if (topic.id === "powers") {
+    const [base, power] = e.answer.replace(/[()]/g, "").split("^") as [string, string];
+    return {
+      text: `${math} is one power of ${base}. What is its exponent?`,
+      number: Number(power),
+    };
+  }
+  if (e.math) {
+    const roots = e.answer.match(/-?\d+/g)!.map(Number);
+    return {
+      text: roots.length > 1 ? `${math}. What is the larger x?` : `${math}. What is x?`,
+      number: Math.max(...roots),
+    };
+  }
+  const said = plainMath(e.answer);
+  const [, number, unit] = /^\$?(\u2212?[\d.]+) ?(.*)$/.exec(said)!;
+  return {
+    text: unit ? `${e.ask} Answer in ${unit}.` : e.ask,
+    number: Number(number!.replace("\u2212", "-")),
+  };
 }

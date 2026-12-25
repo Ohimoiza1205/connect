@@ -150,13 +150,31 @@ async function build(r: { id: string; startedAt: Date; endedAt: Date | null; pau
   return "ready";
 }
 
+/** Outside a class: of those who were there, whoever was not removed since (policy/replay.ts). */
+async function whoMayOpen(meetingId: string, authorId: string, userIds: string[]) {
+  const out = await db().meetingAttendee.findMany({
+    where: { meetingId, userId: { in: userIds }, state: { in: ["removed", "ask", "denied"] } },
+    select: { userId: true },
+  });
+  const people = await db().user.findMany({
+    where: {
+      id: { in: userIds, notIn: out.flatMap((a) => a.userId ?? []) },
+      meetingVisits: { some: { meetingId } },
+      blocking: { none: { blockedId: authorId } },
+      blockedBy: { none: { blockerId: authorId } },
+    },
+    select: { id: true },
+  });
+  return people.map((u) => ({ userId: u.id }));
+}
+
 /** The lesson can be opened: told to the class, or to whoever was there, unless it is private. */
 async function tellPeople(id: string) {
   const r = await db().lessonReplay.findUnique({
     where: { id },
     select: {
       title: true,
-      day: true,
+      people: { select: { userId: true } },
       authorId: true,
       sharedAt: true,
       tell: true,
@@ -179,10 +197,11 @@ async function tellPeople(id: string) {
   if (mine.count === 0) return;
   const people =
     r.meeting.classroom?.members ??
-    (await db().meetingVisit.findMany({
-      where: { meetingId: r.meeting.id, day: r.day },
-      select: { userId: true },
-    }));
+    (await whoMayOpen(
+      r.meeting.id,
+      r.authorId,
+      r.people.map((p) => p.userId),
+    ));
   await notify(
     people.map((p) => p.userId),
     {

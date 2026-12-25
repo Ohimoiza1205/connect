@@ -20,6 +20,11 @@ describe("fitVideo", () => {
     expect(f.width).toBe(1);
     expect(f.height * 752).toBeCloseTo((366 / wide) * 1.5);
   });
+  it("cuts more in the tall tiles of a group on a phone", () => {
+    const f = fitVideo(wide, 0.72);
+    expect(f.width).toBe(1);
+    expect(f.height).toBeCloseTo(0.891);
+  });
   it("shows a phone held upright whole in a wide tile", () => {
     const f = fitVideo(9 / 16, wide);
     expect(f.width * wide).toBeCloseTo(9 / 16);

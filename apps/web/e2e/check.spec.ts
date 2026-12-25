@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./test";
 
 // D-057: a real camera, microphone and speaker check before a call. Chromium's fake devices show
 // a green test picture and beep, so the whole path runs for real.

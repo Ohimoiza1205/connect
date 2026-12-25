@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { formulaPicture } from "@/components/board/tools/formula-picture";
-import { exercises, exerciseSlides, fraction, plainMath, TOPICS, type Exercise } from "./exercises";
+import {
+  exercises,
+  exerciseSlides,
+  fraction,
+  plainMath,
+  quizQuestion,
+  TOPICS,
+  type Exercise,
+} from "./exercises";
+import { isRight, readQuiz } from "@/lib/quiz";
 import { calculate, curveOf } from "./expression";
 import { SLIDE } from "./lessons";
 
@@ -102,7 +111,11 @@ const solve: Record<string, (e: Exercise) => void> = {
   },
   density(e) {
     const [a, b] = numbers(e.ask.replaceAll("cm³", "")) as [number, number];
-    const is = e.ask.includes("cube") ? b / a ** 3 : e.ask.includes("mass") ? a * b : b / a;
+    const is = e.ask.includes("cube")
+      ? b / a ** 3
+      : e.ask.startsWith("What is the mass")
+        ? a * b
+        : b / a;
     expect(first(e.answer)).toBe(is);
   },
 };
@@ -136,6 +149,43 @@ describe.each(TOPICS.map((t) => [t.name, t] as const))("%s", (_, topic) => {
           expect(420 + formulaPicture(p.text)!.width * 1.5 * 0.62, p.text).toBeLessThan(850);
       }
     }
+  });
+});
+
+it("becomes a quiz that grades itself, with the same answers", () => {
+  const rand = throws(5);
+  for (const topic of TOPICS)
+    for (const harder of [false, true])
+      for (const e of exercises(topic, harder, 40, rand)) {
+        const q = quizQuestion(topic, e);
+        const made = readQuiz({
+          questions: [
+            {
+              id: "a",
+              kind: "number" in q ? "number" : "short",
+              text: q.text,
+              points: 1,
+              ...("number" in q ? { number: q.number } : { words: q.words }),
+            },
+          ],
+        });
+        if ("error" in made) throw new Error(`${q.text}: ${made.error}`);
+        const numbers = e.answer.match(/-?\d+(\.\d+)?/g)!.map(Number);
+        const own =
+          topic.id === "fractions"
+            ? e.answer
+            : topic.id === "powers"
+              ? String(numbers[1])
+              : e.math
+                ? String(Math.max(...numbers))
+                : String(numbers[0]);
+        expect(isRight(made.quiz.questions[0]!, own), `${q.text} ${own}`).toBe(true);
+        expect(isRight(made.quiz.questions[0]!, `${own}1`)).toBe(false);
+        expect(q.text).not.toMatch(/\\|undefined|NaN/);
+      }
+  const fractions = TOPICS[0]!;
+  expect(quizQuestion(fractions, { ask: "", math: "x", answer: "17/12" })).toMatchObject({
+    words: ["17/12", "17 / 12", "1 5/12"],
   });
 });
 

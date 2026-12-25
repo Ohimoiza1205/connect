@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, type Browser } from "@playwright/test";
 import { finishWelcome, randomIp, signIn, sql, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Nothing people made disappears without a word (D-068).
 

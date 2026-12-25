@@ -54,6 +54,7 @@ You act as founding CTO, principal architect, senior product designer, security 
 - Premium whiteboard (owner request, 2026-12-24, D-087): "Add" and "Together" in `apps/web/src/components/board/tools`, the thinking in `src/lib/board`. What all share now is in `live.ts` (`live` and `look` in the document), what one person does goes only through awareness. Take things off a board with `remove` or `add(..., { instead })`, never by leaving them out of the list. Nothing outside the canvas may import `@excalidraw/excalidraw` directly (`tools/box.ts` for sizes). Tests in `e2e/board-tools.spec.ts`.
 - Film on Home (owner request, 2026-12-25, D-093, D-094): `apps/web/src/components/site/film.tsx`, files in `public/media/film`. It plays by itself without sound while on screen, with a pause and a sound button and no words around it. New words in the voice also go into `captions.en.vtt` and the hidden description in `(site)/page.tsx`. Entries of a shared whiteboard are read only through `elementIn` or `changedIds` (`packages/whiteboard-sync/src/diff.ts`), because an undo can leave an empty one.
 - First lesson (owner request, 2026-12-25, D-095): ready-made lessons in `apps/web/src/lib/board/lessons.ts` (new pictures with `npm run lessons:pictures`), diagrams in `diagrams.ts`, flowcharts from text in `flowchart.ts`, practice questions in `exercises.ts` (every new kind needs its own check in `exercises.test.ts`), practice call in `src/server/calls/practice.ts` and `src/components/call/practice-bar.tsx` (kind `practice`: never in a list or a count). The drawing library's look and offers are changed only in `src/components/board/board.css` and the canvas. Its name never shows. Tests in `e2e/first-lesson.spec.ts` and `e2e/board-teaching.spec.ts`.
+- Browser tests import `test` from `e2e/test.ts`, never from Playwright: it closes the windows a test opens for other people. Left open, they slow the whole run down until tests fail.
 - Weak connections (2026-12-25, D-098): after a break a call asks how things stand (`catchUp` in `apps/web/src/components/call/in-call.tsx`, `POST /api/meetings/[code]/room`). Anything new that is only told to people in the call must be asked for there too. Coming back by itself is in `call-app.tsx`, sounds in `src/lib/sound.ts`, "Sound only" is `soundOnly`. Turn the camera on only with `cameraWith` (`effects.ts`), or others see the room behind a blurred person. Tests cut the connection in `e2e/weak-connection.spec.ts`.
 - Lesson replay (owner request, 2026-12-25, D-096): `apps/web/src/server/replay` and `src/components/lesson`, board changes in `apps/collab/src/replay.ts`. Who may open one is decided only in `src/server/policy/replay.ts`, and every byte goes through `openedLesson`. Nobody under 18 and no guest ever has their voice kept. Tests in `e2e/replay.spec.ts`.
 - Phase 17 (monitoring, analytics, IT operations): **complete** (D-038). Code in `apps/web/src/server/ops`, Admin page `admin/(console)/operations`, readiness at `/api/health/ready`, runbooks in `docs/RUNBOOKS.md`.
@@ -139,37 +140,37 @@ Then append an entry to `docs/DEVELOPMENT_LOG.md`, record any decisions in `docs
 
 ## Document map
 
-| File | Purpose |
-| --- | --- |
-| `README.md` | Project entry point |
-| `AUTONOMOUS_LOG.md` | Debates, findings and decisions from work done without the owner present |
-| `docs/COMPANY_OVERVIEW.md` | Mission, audience, positioning, principles |
-| `docs/PRODUCT_REQUIREMENTS.md` | Scope, requirements, acceptance criteria |
-| `docs/FEATURE_MATRIX.md` | Every feature, its phase, priority and status |
-| `docs/USER_ROLES.md` | Roles and permissions |
-| `docs/USER_FLOWS.md` | Primary user journeys |
-| `docs/DESIGN_PRINCIPLES.md` | UX and visual rules |
-| `docs/BRAND.md` | Name, logo, colour, type, voice (Phase 01) |
-| `docs/DESIGN_SYSTEM.md` | Components, states, layout, responsive and keyboard rules (Phase 02) |
-| `docs/UX_SCREENS.md` | Screen inventory and key screen specs (Phase 02) |
-| `design/` | Design tokens and static mockups (Phase 02) |
-| `docs/ARCHITECTURE.md` | System design, options and trade-offs |
-| `docs/ADMIN_REQUIREMENTS.md` | Connect Admin console |
-| `docs/SECURITY.md` | Security requirements and threat model |
-| `docs/PRIVACY_REQUIREMENTS.md` | Data handling and privacy |
-| `docs/LEGAL_REQUIREMENTS.md` | Policies, consent, open legal tasks |
-| `docs/INFRASTRUCTURE.md` | Environments, hosting, operations, cost |
-| `docs/ROADMAP.md` | Phases 00 to 20 with exit criteria |
-| `docs/DECISIONS.md` | Architecture and product decision records |
-| `docs/DEVELOPMENT.md` | Local setup on Windows, commands, repo layout, CI (Phase 03) |
-| `apps/web/` | The Next.js application (Phase 03 onward) |
-| `spikes/` | Throwaway experiments, not part of the app |
-| `docs/DPIA_RECORDING.md` | Draft DPIA for recording and captions (Phase 15) |
-| `docs/QUALITY_REPORT.md` | Test coverage, accessibility, access control and performance results (Phase 18) |
-| `docs/HOSTING_PLAN.md` | Hosting options, free-tier limits, cost and recommendation (Phase 19 prep) |
-| `docs/GO_LIVE.md` | Owner's step-by-step list to deploy the private beta (Phase 19) |
-| `deploy/` | Production Docker Compose, Caddy, backups and env template (Phase 19 prep) |
-| `docs/RUNBOOKS.md` | What to do when something breaks (Phase 17) |
-| `docs/SECURITY_REVIEW.md` | Security and privacy status against SEC and PRIV requirements (Phase 16) |
-| `docs/MEDIA_CREDITS.md` | Sources and licences of photos and video on the website (D-042) |
-| `docs/DEVELOPMENT_LOG.md` | Chronological log of phase work |
+| File                           | Purpose                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| `README.md`                    | Project entry point                                                             |
+| `AUTONOMOUS_LOG.md`            | Debates, findings and decisions from work done without the owner present        |
+| `docs/COMPANY_OVERVIEW.md`     | Mission, audience, positioning, principles                                      |
+| `docs/PRODUCT_REQUIREMENTS.md` | Scope, requirements, acceptance criteria                                        |
+| `docs/FEATURE_MATRIX.md`       | Every feature, its phase, priority and status                                   |
+| `docs/USER_ROLES.md`           | Roles and permissions                                                           |
+| `docs/USER_FLOWS.md`           | Primary user journeys                                                           |
+| `docs/DESIGN_PRINCIPLES.md`    | UX and visual rules                                                             |
+| `docs/BRAND.md`                | Name, logo, colour, type, voice (Phase 01)                                      |
+| `docs/DESIGN_SYSTEM.md`        | Components, states, layout, responsive and keyboard rules (Phase 02)            |
+| `docs/UX_SCREENS.md`           | Screen inventory and key screen specs (Phase 02)                                |
+| `design/`                      | Design tokens and static mockups (Phase 02)                                     |
+| `docs/ARCHITECTURE.md`         | System design, options and trade-offs                                           |
+| `docs/ADMIN_REQUIREMENTS.md`   | Connect Admin console                                                           |
+| `docs/SECURITY.md`             | Security requirements and threat model                                          |
+| `docs/PRIVACY_REQUIREMENTS.md` | Data handling and privacy                                                       |
+| `docs/LEGAL_REQUIREMENTS.md`   | Policies, consent, open legal tasks                                             |
+| `docs/INFRASTRUCTURE.md`       | Environments, hosting, operations, cost                                         |
+| `docs/ROADMAP.md`              | Phases 00 to 20 with exit criteria                                              |
+| `docs/DECISIONS.md`            | Architecture and product decision records                                       |
+| `docs/DEVELOPMENT.md`          | Local setup on Windows, commands, repo layout, CI (Phase 03)                    |
+| `apps/web/`                    | The Next.js application (Phase 03 onward)                                       |
+| `spikes/`                      | Throwaway experiments, not part of the app                                      |
+| `docs/DPIA_RECORDING.md`       | Draft DPIA for recording and captions (Phase 15)                                |
+| `docs/QUALITY_REPORT.md`       | Test coverage, accessibility, access control and performance results (Phase 18) |
+| `docs/HOSTING_PLAN.md`         | Hosting options, free-tier limits, cost and recommendation (Phase 19 prep)      |
+| `docs/GO_LIVE.md`              | Owner's step-by-step list to deploy the private beta (Phase 19)                 |
+| `deploy/`                      | Production Docker Compose, Caddy, backups and env template (Phase 19 prep)      |
+| `docs/RUNBOOKS.md`             | What to do when something breaks (Phase 17)                                     |
+| `docs/SECURITY_REVIEW.md`      | Security and privacy status against SEC and PRIV requirements (Phase 16)        |
+| `docs/MEDIA_CREDITS.md`        | Sources and licences of photos and video on the website (D-042)                 |
+| `docs/DEVELOPMENT_LOG.md`      | Chronological log of phase work                                                 |

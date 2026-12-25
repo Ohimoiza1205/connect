@@ -1164,3 +1164,5 @@ Should email over the allowance wait instead of being left out? No: it would arr
 | Films that begin empty                       | A whiteboard film began with a white page, so a row of them looked broken. Each begins with its result, then shows how.    |
 
 **Found while filming.** The label of a recording lay on top of the whiteboard's heading and hid "All changes saved": it now stands above it. "Up to" broke over two lines beside a graph's sliders. Home could be scrolled sideways at 320 px.
+
+**Tried in other browsers.** Safari's engine and Firefox, website and app, a whiteboard and a lesson replay with sound. One fault, older than this night: Safari never says that a whiteboard's letters have arrived, so every note stayed in a stand-in font until somebody touched it (`components/board/letters.ts`). Not tried: a real iPhone, iPad or Mac.

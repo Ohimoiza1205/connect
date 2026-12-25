@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { joinFromInvite, ownerInvitePath } from "./admin-helpers";
 import { databaseUrl, finishWelcome, randomIp, signIn, sql, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Browser problems nobody would hear about otherwise (D-061).
 databaseUrl();

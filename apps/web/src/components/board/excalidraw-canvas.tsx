@@ -18,6 +18,7 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
+import { hearLetters } from "./letters";
 import { fixPages, hasFixedPages, isPage } from "./pages";
 import { PageArrows, panelRoom } from "./page-arrows";
 import { allInView, goTo, lookAt, lookAtPage, pagesOf } from "./view";
@@ -88,6 +89,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     return () => box?.querySelector<HTMLElement>("textarea.excalidraw-wysiwyg")?.blur();
   }, []);
 
+  useEffect(() => (api ? hearLetters(api) : undefined), [api]);
   useEffect(() => {
     if (!api || !wrap.current) return;
     const doc = new Y.Doc();
@@ -219,7 +221,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
             const pages = pagesOf(drawn);
             const place =
               pages.length > 1
-                ? lookAtPage(pages[0]!, v, panelRoom(v.width, readOnly))
+                ? lookAtPage(pages[0]!, v, panelRoom(v.width, readOnly), false, readOnly)
                 : lookAt(drawn, v);
             if (place) goTo(api, place);
             else if (drawn.length > 0) api.scrollToContent(drawn, { fitToContent: true });
@@ -447,7 +449,9 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           See what is being drawn
         </Button>
       ) : null}
-      {api && !presenting ? <PageArrows api={api} readOnly={readOnly} /> : null}
+      {api && live && !presenting ? (
+        <PageArrows api={api} live={live} lead={props.mayClear} readOnly={readOnly} />
+      ) : null}
       {api && live ? (
         <>
           <OnBoard api={api} live={live} lead={props.mayClear} readOnly={readOnly} />

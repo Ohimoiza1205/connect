@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { Client } from "pg";
 import {
   databaseUrl,
@@ -10,6 +10,7 @@ import {
   testEmail,
   removeFromClass,
 } from "./helpers";
+import { test } from "./test";
 
 // Classrooms (Phase 11): create, join by code and link, approval, email invites, stream,
 // classwork with safe uploads, roles, removal, archive and the class meeting.

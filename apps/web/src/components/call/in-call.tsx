@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import {
   ConnectionError,
   ConnectionErrorReason,
@@ -93,8 +94,10 @@ import {
 } from "./share";
 import type { BoardCopy } from "@/components/board/export";
 import { BackInCall } from "./back-button";
-import { PracticeBar } from "./practice-bar";
 import type { JoinChoices } from "./prejoin";
+
+// Only in a practice call.
+const PracticeBar = dynamic(() => import("./practice-bar").then((m) => m.PracticeBar));
 
 const PANEL_TITLES = {
   none: "",

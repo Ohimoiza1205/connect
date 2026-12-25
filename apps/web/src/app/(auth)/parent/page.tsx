@@ -56,7 +56,7 @@ export default async function ParentPage({ searchParams }: PageProps<"/parent">)
           : null}
       </StepHeading>
       {often ? (
-        <p role="alert" className="border-l-2 border-danger pl-3">
+        <p role="alert" className="rounded-lg bg-danger-subtle p-4">
           You changed this very often today. Your permission is still taken back. You can give it
           again tomorrow.
         </p>
