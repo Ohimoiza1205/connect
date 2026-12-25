@@ -18,6 +18,7 @@ import type { Awareness } from "y-protocols/awareness";
 import {
   applyAssetOperations,
   applyElementOperations,
+  changedIds,
   getDeltaOperationsForElements,
   knownElements,
   sameElements,
@@ -100,11 +101,7 @@ export class ExcalidrawBinding {
 
     const onRemoteElements = (events: Y.YEvent<Y.AbstractType<unknown>>[], txn: Y.Transaction) => {
       if (txn.origin === this) return;
-      const changed = new Set(
-        events.flatMap((e) =>
-          e instanceof Y.YMapEvent ? [(e.target.get("el") as ExcalidrawElement).id] : [],
-        ),
-      );
+      const changed = changedIds(events);
       const current = new Map(this.api.getSceneElements().map((el) => [el.id, el] as const));
       const elements = yjsToElements<ExcalidrawElement>(this.yElements).map((el) =>
         changed.has(el.id) ? el : (current.get(el.id) ?? el),

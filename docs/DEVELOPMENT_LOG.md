@@ -557,3 +557,9 @@ The owner chose to see a hosting plan before anything goes live.
 - "Add" and "Together" on every whiteboard, PDF with a page for each slide, videos of the board. Code in `src/components/board/tools` and `src/lib/board`.
 - New dependency `mathjax-full` 3.2.2. No migration, no new server route, no running cost.
 - Tests: `e2e/board-tools.spec.ts` (computer and phone, two people), unit tests beside the code.
+
+## 2026-12-25: The film on the home page (D-093)
+
+- `src/components/site/film.tsx` on Home, files in `public/media/film`, credits in `docs/MEDIA_CREDITS.md`. No new dependency.
+- Fixed: a whiteboard that stopped when an undo crossed someone else's change (`packages/whiteboard-sync/src/diff.ts`, `binding.ts`).
+- Tests: `e2e/landing.spec.ts` (film), `packages/whiteboard-sync/src/diff.test.ts` (undo).

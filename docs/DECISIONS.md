@@ -1085,6 +1085,23 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Known limits.** The clock of a timer is the server's, asked for when the board opens. Votes of someone who leaves before the result are not counted. A video is made in real time and kept in memory until it is saved, so a very long lesson may be too much for a small phone. Not tried on a real phone, tablet or in Safari.
 
+## D-093: A film with sound on the home page
+
+2026-12-25. The owner asked for a promotional film with music and a voice, with the whiteboard in the lead and people seen as in a real call, because visitors do not know what Connect can do until they see it.
+
+**Built.** One minute (63 seconds), under the sample call on Home, with a link to it in the first screen. Every screen in it was filmed in the running app, with six accounts in one real call; only the camera pictures were replaced by clips from Pexels, because the app has no users yet. Text, cuts and sounds sit on the beat of the music (120 a minute).
+
+- It never starts by itself, since it has sound. Before the button is pressed only a still picture is loaded (61 KB). Then 9.5 MB at 1080p, or 5.3 MB at 720p on small screens.
+- Captions for the voice, and the film in words for people who cannot see it.
+- "Other apps charge for this" rests on the price pages listed in D-087. Check them again before launch.
+- Sources and licences: `docs/MEDIA_CREDITS.md`.
+
+**Unlike D-037.** That film was the page. This one is one part of a page that works without it.
+
+**Found while filming, and fixed.** A whiteboard could stop with "This page did not load" when several people drew and somebody undid a step at the same moment: the undo could leave an entry in the shared document with nothing in it. `packages/whiteboard-sync` now skips such entries. In a model of three people drawing at random, such an entry appeared in 17 of 63,574 runs: rare, but it stopped the board for everyone on it.
+
+**When a scene changes.** If the look of the whiteboard or the call changes much, the film has to be made again, or taken off.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |
