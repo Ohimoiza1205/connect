@@ -18,6 +18,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import type { ChatLine } from "./chat-panel";
 import { InCall, type Admitted } from "./in-call";
 import { ShareLesson } from "@/components/classes/share-lesson";
+import { OnceForm } from "@/components/ui/once-form";
+import { startPractice } from "@/server/actions/meetings";
 import { PreJoin, type JoinChoices } from "./prejoin";
 
 type Phase =
@@ -91,6 +93,37 @@ function Frame({ signedIn, children }: { signedIn: boolean; children: React.Reac
   );
 }
 
+/** After a practice call: on to a real one. */
+function PracticeOver() {
+  return (
+    <div className="mx-auto w-full max-w-[30rem] px-5 py-16">
+      <h1
+        ref={takeFocus}
+        tabIndex={-1}
+        className="text-[1.75rem] leading-tight font-semibold tracking-tight outline-none"
+      >
+        Practice finished
+      </h1>
+      <div className="mt-7 flex flex-wrap gap-3">
+        <Link href="/meetings/new" className={buttonVariants({ size: "lg" })}>
+          Schedule a meeting
+        </Link>
+        <OnceForm action={startPractice}>
+          <Button type="submit" variant="secondary" size="lg">
+            Practice again
+          </Button>
+        </OnceForm>
+      </div>
+      <Link
+        href="/home"
+        className="mt-4 inline-flex min-h-11 items-center font-medium text-accent hover:underline"
+      >
+        Back to Home
+      </Link>
+    </div>
+  );
+}
+
 /** Pre-join, lobby and call, in one page at the meeting link (F3, F4, F6). */
 export function CallApp(props: {
   code: string;
@@ -100,6 +133,8 @@ export function CallApp(props: {
   when: string | null;
   isHost: boolean;
   isGuest: boolean;
+  /** A call with a pretend student, to try everything (D-095). */
+  practice: boolean;
   /** New accounts are only for invited people now (D-072). */
   inviteOnly: boolean;
   goesToLobby: boolean;
@@ -283,9 +318,20 @@ export function CallApp(props: {
         invited={props.invited}
         className={props.classroom?.name ?? null}
         signedIn={!props.isGuest}
+        practice={props.practice}
         onMove={(choices, arrival) => void enter(choices, arrival, 30)}
         onLeave={(reason, again) => {
           leaveCallHistory();
+          if (props.practice && (reason === "left" || reason === "ended")) {
+            void fetch(`/api/meetings/${props.code}/practice`, {
+              method: "POST",
+              keepalive: true,
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ do: "end" }),
+            }).catch(() => undefined);
+            setPhase({ kind: "done", message: "", rejoin: false, inside: true });
+            return;
+          }
           // Signing out this device from another one also ends the call here (D-063).
           if (reason === "removed" && !props.isGuest) {
             void fetch("/api/me/pulse", { cache: "no-store" })
@@ -338,6 +384,13 @@ export function CallApp(props: {
       <Reachable signedIn={!props.isGuest}>
         <CallOver other={props.other} lost={phase.lost} />
       </Reachable>
+    );
+  }
+  if (phase.kind === "done" && props.practice && !phase.rejoin) {
+    return (
+      <Frame signedIn>
+        <PracticeOver />
+      </Frame>
     );
   }
   if (phase.kind === "done") {
@@ -464,7 +517,9 @@ export function CallApp(props: {
           props.other
             ? "Join the call"
             : props.isHost
-              ? "Start meeting"
+              ? props.practice
+                ? "Start practice call"
+                : "Start meeting"
               : props.goesToLobby
                 ? "Ask to join"
                 : "Join now"

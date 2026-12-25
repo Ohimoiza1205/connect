@@ -74,6 +74,7 @@ import {
   screenShareSupported,
 } from "./share";
 import { BackInCall } from "./back-button";
+import { PracticeBar } from "./practice-bar";
 import type { JoinChoices } from "./prejoin";
 
 const PANEL_TITLES = {
@@ -136,6 +137,8 @@ export function InCall(props: {
   /** The class this meeting belongs to, by name. */
   className: string | null;
   signedIn: boolean;
+  /** A practice call: nobody else can come, and a line says what to try (D-095). */
+  practice: boolean;
   /** Kept outside, so going to a breakout room and back does not lose what was written. */
   chat: ChatLine[];
   setChat: React.Dispatch<React.SetStateAction<ChatLine[]>>;
@@ -619,7 +622,13 @@ export function InCall(props: {
         onLeave("error");
       }
     }
-    void start();
+    // A moment later: while developing, React mounts everything twice, and the first of the two
+    // must not begin a connection that its own end then cuts off for the second.
+    let begun = false;
+    const begin = setTimeout(() => {
+      begun = true;
+      void start();
+    }, 0);
     // Closing the page while recording: tell the server so the notice goes away.
     const onHide = () => {
       if (recorderRef.current) {
@@ -651,7 +660,8 @@ export function InCall(props: {
       // Leaving this room (breakout move or leaving): save the recording first.
       if (recorderRef.current) void finishRecording(true);
       handDown();
-      void room.disconnect();
+      clearTimeout(begin);
+      if (begun) void room.disconnect();
     };
     // The room is created once per call; props are fixed for its lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1619,7 +1629,7 @@ export function InCall(props: {
                 hands={hands}
                 onMore={() => setPanel("people")}
               />
-              {remotes.length === 0 && panel === "none" && !inBreakout ? (
+              {remotes.length === 0 && panel === "none" && !inBreakout && !props.practice ? (
                 <div className="shrink-0 self-center max-md:w-full md:w-80">
                   <AlonePanel
                     title={props.title}
@@ -1803,6 +1813,18 @@ export function InCall(props: {
           </aside>
         ) : null}
       </div>
+      {props.practice ? (
+        <PracticeBar
+          code={props.code}
+          here={remotes.length > 0}
+          handUp={waitingHands.length > 0}
+          micOn={micOn}
+          boardOpen={boardOpen}
+          mic={() =>
+            local.getTrackPublication(Track.Source.Microphone)?.track?.mediaStreamTrack ?? null
+          }
+        />
+      ) : null}
       {isMod ? (
         <HandsLine
           hands={waitingHands}

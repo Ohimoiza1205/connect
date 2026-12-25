@@ -11,6 +11,7 @@ export const FAILURES = {
   call_silent: "Someone's sound or picture did not arrive in a call",
   board_lesson: "A ready-made lesson could not be put on a whiteboard",
   board_sync: "A whiteboard did not connect for 30 seconds",
+  practice_call: "The practice student did not come into a call, or could not be heard",
   camera_effect: "A camera background did not start",
 } as const;
 export type Failure = keyof typeof FAILURES;

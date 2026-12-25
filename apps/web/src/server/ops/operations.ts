@@ -137,7 +137,7 @@ async function made(gte: Date, lt: Date) {
   const createdAt = { gte, lt };
   const [people, meetings, boards, classes, messages, recordings] = await Promise.all([
     prisma.user.count({ where: { createdAt } }),
-    prisma.meeting.count({ where: { createdAt } }),
+    prisma.meeting.count({ where: { createdAt, kind: { not: "practice" } } }),
     prisma.board.count({ where: { createdAt } }),
     prisma.classroom.count({ where: { createdAt } }),
     prisma.directMessage.count({ where: { createdAt } }),

@@ -21,6 +21,7 @@ import {
   cancelMeeting,
   changeOneDate,
   createInstantMeeting,
+  createPracticeMeeting,
   saveScheduledMeeting,
   type Told,
 } from "@/server/meetings/service";
@@ -48,6 +49,15 @@ export async function startInstantMeeting() {
     meta: { kind: "instant" },
   });
   redirect(`/m/${meeting.code}`);
+}
+
+/** A call with a pretend student, to try everything before the first lesson (D-095). */
+export async function startPractice() {
+  const { user } = await requireActiveUser();
+  if (!(await consume(`new-meeting:${user.id}`, NEW_ITEMS_PER_HOUR, 3600))) {
+    redirect("/meetings?slow=1");
+  }
+  redirect(`/m/${(await createPracticeMeeting(user)).code}`);
 }
 
 /** Join box on Home: accepts a link or a code. */
