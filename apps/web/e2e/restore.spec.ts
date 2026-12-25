@@ -145,7 +145,7 @@ test("everything comes back from a backup, and what was erased stays erased", as
         );
       }
       await db.query(
-        `INSERT INTO meeting (id, code, title, "hostId", "updatedAt") VALUES ('meeting', 'aaa-bbbb-ccc', 'Maths', $1, now())`,
+        `INSERT INTO meeting (id, code, kind, title, "hostId", "updatedAt") VALUES ('meeting', 'aaa-bbbb-ccc', 'instant', 'Maths', $1, now())`,
         [stays],
       );
       for (const id of ["deleted", "private", "kept"]) {

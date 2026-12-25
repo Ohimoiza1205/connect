@@ -137,37 +137,37 @@ Then append an entry to `docs/DEVELOPMENT_LOG.md`, record any decisions in `docs
 
 ## Document map
 
-| File                           | Purpose                                                                         |
-| ------------------------------ | ------------------------------------------------------------------------------- |
-| `README.md`                    | Project entry point                                                             |
-| `AUTONOMOUS_LOG.md`            | Debates, findings and decisions from work done without the owner present        |
-| `docs/COMPANY_OVERVIEW.md`     | Mission, audience, positioning, principles                                      |
-| `docs/PRODUCT_REQUIREMENTS.md` | Scope, requirements, acceptance criteria                                        |
-| `docs/FEATURE_MATRIX.md`       | Every feature, its phase, priority and status                                   |
-| `docs/USER_ROLES.md`           | Roles and permissions                                                           |
-| `docs/USER_FLOWS.md`           | Primary user journeys                                                           |
-| `docs/DESIGN_PRINCIPLES.md`    | UX and visual rules                                                             |
-| `docs/BRAND.md`                | Name, logo, colour, type, voice (Phase 01)                                      |
-| `docs/DESIGN_SYSTEM.md`        | Components, states, layout, responsive and keyboard rules (Phase 02)            |
-| `docs/UX_SCREENS.md`           | Screen inventory and key screen specs (Phase 02)                                |
-| `design/`                      | Design tokens and static mockups (Phase 02)                                     |
-| `docs/ARCHITECTURE.md`         | System design, options and trade-offs                                           |
-| `docs/ADMIN_REQUIREMENTS.md`   | Connect Admin console                                                           |
-| `docs/SECURITY.md`             | Security requirements and threat model                                          |
-| `docs/PRIVACY_REQUIREMENTS.md` | Data handling and privacy                                                       |
-| `docs/LEGAL_REQUIREMENTS.md`   | Policies, consent, open legal tasks                                             |
-| `docs/INFRASTRUCTURE.md`       | Environments, hosting, operations, cost                                         |
-| `docs/ROADMAP.md`              | Phases 00 to 20 with exit criteria                                              |
-| `docs/DECISIONS.md`            | Architecture and product decision records                                       |
-| `docs/DEVELOPMENT.md`          | Local setup on Windows, commands, repo layout, CI (Phase 03)                    |
-| `apps/web/`                    | The Next.js application (Phase 03 onward)                                       |
-| `spikes/`                      | Throwaway experiments, not part of the app                                      |
-| `docs/DPIA_RECORDING.md`       | Draft DPIA for recording and captions (Phase 15)                                |
-| `docs/QUALITY_REPORT.md`       | Test coverage, accessibility, access control and performance results (Phase 18) |
-| `docs/HOSTING_PLAN.md`         | Hosting options, free-tier limits, cost and recommendation (Phase 19 prep)      |
-| `docs/GO_LIVE.md`              | Owner's step-by-step list to deploy the private beta (Phase 19)                 |
-| `deploy/`                      | Production Docker Compose, Caddy, backups and env template (Phase 19 prep)      |
-| `docs/RUNBOOKS.md`             | What to do when something breaks (Phase 17)                                     |
-| `docs/SECURITY_REVIEW.md`      | Security and privacy status against SEC and PRIV requirements (Phase 16)        |
-| `docs/MEDIA_CREDITS.md`        | Sources and licences of photos and video on the website (D-042)                 |
-| `docs/DEVELOPMENT_LOG.md`      | Chronological log of phase work                                                 |
+| File | Purpose |
+| --- | --- |
+| `README.md` | Project entry point |
+| `AUTONOMOUS_LOG.md` | Debates, findings and decisions from work done without the owner present |
+| `docs/COMPANY_OVERVIEW.md` | Mission, audience, positioning, principles |
+| `docs/PRODUCT_REQUIREMENTS.md` | Scope, requirements, acceptance criteria |
+| `docs/FEATURE_MATRIX.md` | Every feature, its phase, priority and status |
+| `docs/USER_ROLES.md` | Roles and permissions |
+| `docs/USER_FLOWS.md` | Primary user journeys |
+| `docs/DESIGN_PRINCIPLES.md` | UX and visual rules |
+| `docs/BRAND.md` | Name, logo, colour, type, voice (Phase 01) |
+| `docs/DESIGN_SYSTEM.md` | Components, states, layout, responsive and keyboard rules (Phase 02) |
+| `docs/UX_SCREENS.md` | Screen inventory and key screen specs (Phase 02) |
+| `design/` | Design tokens and static mockups (Phase 02) |
+| `docs/ARCHITECTURE.md` | System design, options and trade-offs |
+| `docs/ADMIN_REQUIREMENTS.md` | Connect Admin console |
+| `docs/SECURITY.md` | Security requirements and threat model |
+| `docs/PRIVACY_REQUIREMENTS.md` | Data handling and privacy |
+| `docs/LEGAL_REQUIREMENTS.md` | Policies, consent, open legal tasks |
+| `docs/INFRASTRUCTURE.md` | Environments, hosting, operations, cost |
+| `docs/ROADMAP.md` | Phases 00 to 20 with exit criteria |
+| `docs/DECISIONS.md` | Architecture and product decision records |
+| `docs/DEVELOPMENT.md` | Local setup on Windows, commands, repo layout, CI (Phase 03) |
+| `apps/web/` | The Next.js application (Phase 03 onward) |
+| `spikes/` | Throwaway experiments, not part of the app |
+| `docs/DPIA_RECORDING.md` | Draft DPIA for recording and captions (Phase 15) |
+| `docs/QUALITY_REPORT.md` | Test coverage, accessibility, access control and performance results (Phase 18) |
+| `docs/HOSTING_PLAN.md` | Hosting options, free-tier limits, cost and recommendation (Phase 19 prep) |
+| `docs/GO_LIVE.md` | Owner's step-by-step list to deploy the private beta (Phase 19) |
+| `deploy/` | Production Docker Compose, Caddy, backups and env template (Phase 19 prep) |
+| `docs/RUNBOOKS.md` | What to do when something breaks (Phase 17) |
+| `docs/SECURITY_REVIEW.md` | Security and privacy status against SEC and PRIV requirements (Phase 16) |
+| `docs/MEDIA_CREDITS.md` | Sources and licences of photos and video on the website (D-042) |
+| `docs/DEVELOPMENT_LOG.md` | Chronological log of phase work |

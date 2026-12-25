@@ -151,7 +151,8 @@ export async function keptLesson(classId: string): Promise<{ id: string; voiceId
   const meeting = c!.meeting ?? randomUUID();
   if (!c!.meeting) {
     await sql(
-      `INSERT INTO meeting (id, code, title, "hostId", "updatedAt") VALUES ($1, $1, $2, $3, now())`,
+      `INSERT INTO meeting (id, code, kind, title, "hostId", "updatedAt")
+       VALUES ($1, $1, 'instant', $2, $3, now())`,
       [meeting, c!.name, c!.owner],
     );
     await sql(`UPDATE classroom SET "meetingId" = $1 WHERE id = $2`, [meeting, classId]);

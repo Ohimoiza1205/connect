@@ -324,7 +324,7 @@ export function LessonPlayer({
             step={1}
             defaultValue={0}
             data-kept
-            className="lesson-scrub absolute inset-x-0 bottom-0 h-10 w-full"
+            className="lesson-scrub absolute inset-x-0 bottom-0 h-10 w-full rounded-md"
             onPointerDown={(e) => {
               dragging.current = Number(e.currentTarget.value);
             }}
@@ -390,7 +390,7 @@ export function LessonPlayer({
           <Toggle on={whole} onChange={setWhole}>
             Whole board
           </Toggle>
-          <Button variant="ghost" className="px-3" onClick={() => void addMark()}>
+          <Button variant="ghost" className="px-2 sm:px-3" onClick={() => void addMark()}>
             Mark
           </Button>
           <Toggle on={side} onChange={setSide}>
@@ -421,7 +421,7 @@ function Toggle(props: { on: boolean; onChange: (on: boolean) => void; children:
       type="button"
       aria-pressed={props.on}
       onClick={() => props.onChange(!props.on)}
-      className="h-11 rounded-full px-3 font-medium text-text-2 hover:bg-surface hover:text-text aria-pressed:bg-accent-subtle aria-pressed:text-accent"
+      className="h-11 rounded-full px-2 font-medium text-text-2 hover:bg-surface hover:text-text sm:px-3 aria-pressed:bg-accent-subtle aria-pressed:text-accent"
     >
       {props.children}
     </button>

@@ -189,7 +189,9 @@ test("a class goes through its lesson again: what was drawn, and what was said",
       went = await minor.getByRole("button", { name: "Pause", exact: true }).isVisible();
     }
   expect(went).toBe(true);
-  expect(Number(await slider.inputValue())).toBeLessThan(length - 2000);
+  await expect
+    .poll(async () => Number(await slider.inputValue()), { timeout: 2000 })
+    .toBeLessThan(length - 2000);
   await minor.getByRole("button", { name: "Pause", exact: true }).click();
 
   // The mark from the lesson is there, takes a note, and stays.
