@@ -146,7 +146,7 @@ export default async function ClassworkPage({
                         <span className="min-w-0 flex-1">
                           <span className="block font-medium wrap-anywhere">{a.title}</span>
                           <span className="block text-sm text-text-2">
-                            {dueText(a.dueAt, timeZone)}
+                            {dueText(a.dueAt, timeZone, false)}
                             {a.points ? `. ${a.points} points` : ". Not graded"}
                             {a.quiz ? ". Quiz" : ""}
                             {a.topic && !topic ? `. ${a.topic}` : ""}

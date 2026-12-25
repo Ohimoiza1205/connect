@@ -1,3 +1,4 @@
+import { cn } from "@/lib/cn";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppIcon } from "@/components/app/icons";
@@ -132,10 +133,7 @@ export default async function CalendarPage({
             </Link>
           ) : null}
         </nav>
-        <Link
-          href="/meetings/new"
-          className={buttonVariants({ className: "hidden min-h-11 week:inline-flex" })}
-        >
+        <Link href="/meetings/new" className={cn(buttonVariants(), "hidden week:inline-flex")}>
           Schedule
         </Link>
       </div>

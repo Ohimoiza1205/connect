@@ -33,7 +33,7 @@ export function BookingForm({
       <Field label="What is it for?" htmlFor="title">
         <TextInput id="title" name="title" defaultValue={values.title} maxLength={80} required />
       </Field>
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="mb-1.5 text-[0.9375rem] font-medium">When you are free</legend>
         <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle">
           {MONDAY_FIRST.map((d) => {
@@ -56,7 +56,7 @@ export function BookingForm({
                   />
                   {day}
                 </label>
-                <span hidden={!on.has(d)}>
+                <span hidden={!on.has(d)} className="min-w-0 max-sm:basis-full">
                   <span className="flex items-center gap-2">
                     <TextInput
                       type="time"
@@ -64,7 +64,7 @@ export function BookingForm({
                       aria-label={`${day} from`}
                       defaultValue={from}
                       required={on.has(d)}
-                      className="w-38"
+                      className="w-38 min-w-0 max-sm:flex-1"
                     />
                     <span aria-hidden="true">to</span>
                     <TextInput
@@ -73,7 +73,7 @@ export function BookingForm({
                       aria-label={`${day} to`}
                       defaultValue={to}
                       required={on.has(d)}
-                      className="w-38"
+                      className="w-38 min-w-0 max-sm:flex-1"
                     />
                   </span>
                 </span>

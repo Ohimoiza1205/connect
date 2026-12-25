@@ -218,6 +218,7 @@ test("messages and calendar work on a phone and pass accessibility checks", asyn
   await a.page.goto("/calendar");
   const week = a.page.getByText("Press a time to plan a meeting.");
   await expect(week).toBeHidden();
+  await expect(a.page.getByRole("link", { name: "Schedule", exact: true })).toHaveCount(1);
   await a.page.setViewportSize({ width: 820, height: 1180 });
   await expect(week).toBeVisible();
   await a.ctx.close();

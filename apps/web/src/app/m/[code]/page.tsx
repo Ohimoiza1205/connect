@@ -17,7 +17,6 @@ import { whoIsHere } from "@/server/calls/presence";
 import { meetingBoard } from "@/server/boards/service";
 import { db } from "@/server/db";
 import { guestCookieName } from "@/server/calls/http";
-import { describeWhen } from "@/server/meetings/format";
 import { nextOf } from "@/server/meetings/series";
 import { isMeetingCode } from "@/server/meetings/code";
 import { passCookieName } from "@/server/meetings/pass";
@@ -86,7 +85,13 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
   const next = m.kind === "scheduled" ? nextOf(m) : null;
   const when =
     next && next.start.getTime() - now.getTime() > 5 * 60_000
-      ? describeWhen(next.start, next.durationMin, user?.timeZone ?? m.timeZone, "none", now)
+      ? {
+          start: next.start.toISOString(),
+          minutes: next.durationMin,
+          zone: user?.timeZone ?? m.timeZone,
+          guess: !user?.timeZone,
+          now: now.toISOString(),
+        }
       : null;
   const backHere = `?next=${encodeURIComponent(`/m/${code}`)}`;
   // Uninvited people see only the title and host's name, never the invite list or settings.

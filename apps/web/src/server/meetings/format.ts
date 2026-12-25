@@ -3,7 +3,8 @@ import { utcToZoned, type Recurrence } from "./time";
 
 /**
  * "Mon, Dec 28, 2026, 1:30 to 2:15 PM CST, every week", in the reader's time zone. With `now`,
- * the year is left out when it is this year: on a page read today it says nothing.
+ * the year is left out when it is this year: on a page read today it says nothing. A short list
+ * leaves out the zone.
  */
 export function describeWhen(
   start: Date,
@@ -11,6 +12,7 @@ export function describeWhen(
   timeZone: string,
   recurrence: Recurrence = "none",
   now?: Date,
+  zone = true,
 ): string {
   const end = new Date(start.getTime() + durationMin * 60_000);
   const yearOf = (d: Date) =>
@@ -27,7 +29,7 @@ export function describeWhen(
     timeZone,
     hour: "numeric",
     minute: "2-digit",
-    timeZoneName: "short",
+    ...(zone ? { timeZoneName: "short" } : {}),
   }).format(end);
   const repeat = repeatText(recurrence, utcToZoned(start, timeZone).date);
   return `${day}, ${time.format(start)} to ${endText}${repeat ? `, ${repeat}` : ""}`;
