@@ -1,24 +1,38 @@
 /** Space between tiles, in pixels. */
 export const GAP = 8;
 const WIDE = 16 / 9;
-
-/** On an upright phone, four people or more are square: two side by side are larger than a wide one. */
-export const shapeFor = (n: number, width: number, height: number) =>
-  n >= 4 && width < 640 && height > width ? 1 : WIDE;
+/** The narrowest tile on a phone held upright. */
+const TALL = 0.72;
 
 /**
  * The biggest equal tiles that fit n people into a box: every number of columns is tried
  * and the one with the largest tile wins. The caller centres the last row.
  */
-export function bestFit(n: number, width: number, height: number, shape = WIDE) {
+export function bestFit(n: number, width: number, height: number) {
+  if (width < 640 && height > width) return uprightFit(n, width, height);
   let best = { cols: 1, width: 0, height: 0 };
   for (let cols = 1; cols <= Math.max(n, 1); cols++) {
     const rows = Math.ceil(n / cols);
     const w = Math.min(
       (width - GAP * (cols - 1)) / cols,
-      ((height - GAP * (rows - 1)) / rows) * shape,
+      ((height - GAP * (rows - 1)) / rows) * WIDE,
     );
-    if (w > best.width) best = { cols, width: w, height: w / shape };
+    if (w > best.width) best = { cols, width: w, height: w / WIDE };
+  }
+  return { cols: best.cols, width: Math.floor(best.width), height: Math.floor(best.height) };
+}
+
+/**
+ * A phone held upright: tiles may be taller than wide, because what counts is how large a face is,
+ * and that follows from the height of a tile. One below the other unless side by side is clearly larger.
+ */
+function uprightFit(n: number, width: number, height: number) {
+  let best = { cols: 1, width: 0, height: 0 };
+  for (let cols = 1; cols <= Math.min(Math.max(n, 1), 3); cols++) {
+    const rows = Math.ceil(n / cols);
+    const w = (width - GAP * (cols - 1)) / cols;
+    const h = Math.min((height - GAP * (rows - 1)) / rows, w / TALL);
+    if (h > best.height * 1.1) best = { cols, width: Math.min(w, h * WIDE), height: h };
   }
   return { cols: best.cols, width: Math.floor(best.width), height: Math.floor(best.height) };
 }

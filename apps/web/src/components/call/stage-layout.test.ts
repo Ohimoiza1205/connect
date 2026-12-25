@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestFit, bringIntoView, keepOrder, shapeFor } from "./stage-layout";
+import { bestFit, bringIntoView, keepOrder } from "./stage-layout";
 
 describe("bestFit", () => {
   it("fills a wide screen with three over two for five people", () => {
@@ -14,11 +14,12 @@ describe("bestFit", () => {
     expect(bestFit(3, 366, 740).cols).toBe(1);
     expect(bestFit(6, 366, 640).cols).toBe(2);
   });
-  it("shows six people on an upright phone as squares, two by two", () => {
-    const f = bestFit(6, 366, 740, shapeFor(6, 366, 740));
-    expect(f).toEqual({ cols: 2, width: 179, height: 179 });
-    expect(shapeFor(3, 366, 740)).toBeGreaterThan(1);
-    expect(shapeFor(6, 844, 330)).toBeGreaterThan(1);
+  it("shows four and six people on an upright phone two by two, taller than wide", () => {
+    expect(bestFit(4, 366, 740)).toEqual({ cols: 2, width: 179, height: 248 });
+    expect(bestFit(6, 366, 740)).toEqual({ cols: 2, width: 179, height: 241 });
+    // On its side the same phone has wide ones.
+    const side = bestFit(6, 844, 330);
+    expect(side.width).toBeGreaterThan(side.height);
   });
   it("never overflows its box", () => {
     for (let n = 1; n <= 25; n++) {
@@ -26,6 +27,10 @@ describe("bestFit", () => {
       const rows = Math.ceil(n / f.cols);
       expect(f.width * f.cols + 8 * (f.cols - 1)).toBeLessThanOrEqual(900);
       expect(f.height * rows + 8 * (rows - 1)).toBeLessThanOrEqual(500);
+      const u = bestFit(n, 366, 600);
+      const tall = Math.ceil(n / u.cols);
+      expect(u.width * u.cols + 8 * (u.cols - 1)).toBeLessThanOrEqual(366);
+      expect(u.height * tall + 8 * (tall - 1)).toBeLessThanOrEqual(600);
     }
   });
 });
