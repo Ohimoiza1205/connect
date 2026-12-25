@@ -1,10 +1,13 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { pressedCall } from "@/lib/call-intent";
 import { firstName } from "@/lib/names";
 import type { PulseState } from "@/server/home/pulse";
 
 /** Someone rings while this person is already in a call: a quiet notice, no ringing in their ear. */
 export function OtherCall() {
+  const router = useRouter();
   const [call, setCall] = useState<PulseState["call"]>(null);
   const [done, setDone] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -46,10 +49,12 @@ export function OtherCall() {
     setFailed(!body);
     if (!body) return;
     setDone(call.id);
-    // A whole new page: this call ends for them, as it does when they close the window.
     if (accept && !body.code) setLate(call.callerName);
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- on purpose
-    if (accept && body.code) window.location.assign(`/m/${body.code}`);
+    if (accept && body.code) {
+      // They answered, so no second press on the next page. Leaving this one ends this call for them.
+      pressedCall(false);
+      router.push(`/m/${body.code}`);
+    }
   }
   return (
     <div role="alert" className={CARD}>

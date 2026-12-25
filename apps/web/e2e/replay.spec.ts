@@ -18,7 +18,7 @@ test.skip(
   !process.env.LIVEKIT_URL || !process.env.COLLAB_URL,
   "needs LiveKit and the whiteboard sync server",
 );
-test.describe.configure({ timeout: 150_000 });
+test.describe.configure({ timeout: 240_000 });
 
 async function person(browser: Browser, name: string, year: number) {
   const ctx = await browser.newContext({

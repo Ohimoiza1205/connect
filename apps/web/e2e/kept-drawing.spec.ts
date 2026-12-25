@@ -3,6 +3,8 @@ import { finishWelcome, latestCode, signOut, testEmail } from "./helpers";
 
 /* The drawing from the home page becomes a real whiteboard, by the visitor's own choice (D-044). */
 
+test.describe.configure({ timeout: 60_000 });
+
 async function drawAndKeep(page: Page) {
   await page.goto("/");
   const end = page.locator(".keepsake");

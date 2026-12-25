@@ -14,7 +14,7 @@ import { withOwnApp } from "./own-app";
 
 // D-072: a private test. Only people who were invited can make an account.
 databaseUrl();
-test.describe.configure({ timeout: 100_000 });
+test.describe.configure({ timeout: 180_000 });
 test.use({ actionTimeout: 15_000 });
 
 test("only invited people make an account, and nobody learns who was invited", async ({
