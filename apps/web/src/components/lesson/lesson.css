@@ -1,4 +1,4 @@
-/* The lesson player (D-098). Everything of the drawing library except the drawing is put away. */
+/* The lesson player (D-096). Everything of the drawing library except the drawing is put away. */
 .lesson-canvas .excalidraw .layer-ui__wrapper,
 .lesson-canvas .excalidraw .App-bottom-bar {
   display: none;

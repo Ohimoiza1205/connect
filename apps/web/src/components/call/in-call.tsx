@@ -143,7 +143,7 @@ export function InCall(props: {
   /** Kept outside, so going to a breakout room and back does not lose what was written. */
   chat: ChatLine[];
   setChat: React.Dispatch<React.SetStateAction<ChatLine[]>>;
-  /** Keeping the lesson goes on while its teacher changes rooms or comes back (D-098). */
+  /** Keeping the lesson goes on while its teacher changes rooms or comes back (D-096). */
   keeper: React.RefObject<LessonKeeper | null>;
   /** `again` when the connection went: how they were in the call, to go back in like that. */
   onLeave: (reason: LeaveReason, again?: JoinChoices) => void;

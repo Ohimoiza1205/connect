@@ -393,7 +393,7 @@ model Meeting {
   /// Set while someone is recording (REC-03): everyone in the call and everyone joining is told.
   recordingSince DateTime?
   recordingBy    String?
-  /// What is being kept: "local" (a video on their computer) or "lesson" (a lesson replay, D-098).
+  /// What is being kept: "local" (a video on their computer) or "lesson" (a lesson replay, D-096).
   recordingKind  String    @default("local")
   /// Calendar SEQUENCE, increased on every change so calendars update the event.
   icsSequence    Int       @default(0)
@@ -1322,7 +1322,7 @@ model MeetingRecording {
   attendeeId String
   userId     String?
   name       String
-  /// "local" (on the recorder's device) or "lesson" (kept in Connect as a replay, D-098).
+  /// "local" (on the recorder's device) or "lesson" (kept in Connect as a replay, D-096).
   kind       String    @default("local")
   startedAt  DateTime  @default(now())
   endedAt    DateTime?
@@ -1331,7 +1331,7 @@ model MeetingRecording {
   @@map("meeting_recording")
 }
 
-/// A lesson to go through again (D-098): the whiteboard as it was drawn, with the voices of those
+/// A lesson to go through again (D-096): the whiteboard as it was drawn, with the voices of those
 /// who agreed. Content: staff tooling never reads it.
 model LessonReplay {
   id         String    @id

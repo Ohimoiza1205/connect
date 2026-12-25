@@ -1,5 +1,5 @@
 BEGIN;
--- Lesson replay: a lesson's whiteboard over time, with the voices of those who agreed (D-098).
+-- Lesson replay: a lesson's whiteboard over time, with the voices of those who agreed (D-096).
 -- AlterTable
 ALTER TABLE "meeting" ADD COLUMN     "recordingKind" TEXT NOT NULL DEFAULT 'local';
 

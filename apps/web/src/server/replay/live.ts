@@ -13,7 +13,7 @@ import type { Series } from "../meetings/series";
 import { errorText, log } from "../ops/log";
 
 /**
- * Keeping a lesson while it goes on (D-098): the whiteboard's history, written down by the sync
+ * Keeping a lesson while it goes on (D-096): the whiteboard's history, written down by the sync
  * server, and the voice of each person who said yes, sent by the browser of whoever keeps it.
  * Everyone is told before anything is kept (server/calls/recording.ts).
  */

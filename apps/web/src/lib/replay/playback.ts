@@ -11,7 +11,7 @@ export type Started = "ok" | "blocked" | "silent";
 const APART_MS = 200;
 
 /**
- * One clock for a lesson (D-098). With sound, the first voice is the clock: when it waits for the
+ * One clock for a lesson (D-096). With sound, the first voice is the clock: when it waits for the
  * network, the whiteboard waits too. Without sound, the time is counted here.
  */
 export class Playback {

@@ -10,7 +10,7 @@
 | Recording notice (REC-03) | Connect records who started recording, in which meeting, and when it started and stopped (`meeting_recording`). Everyone in every room is told at once; people joining are told before they join. | Connect database (metadata only), kept with meeting details (12 months). |
 | Live captions (REC-04) | Each speaker's browser turns their own speech into text on their device (`processLocally`), then sends the text to the people in the call over the media server's data channel. | Shown on screen for a few seconds. Not stored by Connect, except as the words of a lesson replay whose speaker said yes. |
 | Transcript (REC-05) | While someone records and has captions on, the caption lines they receive are saved as a text file next to the recording. | The recorder's computer only. |
-| Lesson replay (REC-07, D-098) | While a teacher keeps a lesson, the sync server writes down each change of the whiteboard with its time. The teacher's browser records their own voice, and separately the voice of each adult who pressed "Keep my voice". | Connect database, 12 months. |
+| Lesson replay (REC-07, D-096) | While a teacher keeps a lesson, the sync server writes down each change of the whiteboard with its time. The teacher's browser records their own voice, and separately the voice of each adult who pressed "Keep my voice". | Connect database, 12 months. |
 | Cloud recording (REC-02), playback in Connect (REC-06) | **Not built.** Needs object storage and a recording service (LiveKit Egress) chosen at launch. | n/a |
 
 ## 2. Necessity and proportionality

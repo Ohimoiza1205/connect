@@ -25,7 +25,7 @@ export async function mediaToken(opts: {
   sources: Sources;
   /** The host let this person draw on the whiteboard. */
   draw?: boolean;
-  /** Their voice is kept with the lesson, because they said yes (D-098). */
+  /** Their voice is kept with the lesson, because they said yes (D-096). */
   keep?: string | null;
 }): Promise<{ url: string; token: string } | null> {
   const env = mediaEnv();

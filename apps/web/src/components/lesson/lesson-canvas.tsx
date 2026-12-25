@@ -1,6 +1,6 @@
 "use client";
 /**
- * The whiteboard of a lesson as it was at one moment (D-098). Excalidraw only shows it here:
+ * The whiteboard of a lesson as it was at one moment (D-096). Excalidraw only shows it here:
  * nothing on it can be changed, and nothing goes to the sync server.
  */
 import { CaptureUpdateAction, Excalidraw } from "@excalidraw/excalidraw";

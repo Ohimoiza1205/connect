@@ -565,7 +565,7 @@ The owner chose to see a hosting plan before anything goes live.
 - Fixed: a whiteboard that stopped when an undo crossed someone else's change (`packages/whiteboard-sync/src/diff.ts`, `binding.ts`).
 - Tests: `e2e/landing.spec.ts` (film), `packages/whiteboard-sync/src/diff.test.ts` (undo).
 
-## 2026-12-25: Lesson replay (D-098)
+## 2026-12-25: Lesson replay (D-096)
 
 - Keep a lesson from the call, go through it again from the class or the meeting. Code in `apps/collab/src/replay.ts`, `apps/web/src/server/replay`, `src/lib/replay`, `src/components/lesson`.
 - Migration `20261225100000_lesson_replay`: four new tables, `meeting.recordingKind`. No new dependency.

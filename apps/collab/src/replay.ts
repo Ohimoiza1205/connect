@@ -4,7 +4,7 @@ import type { Document } from "@hocuspocus/server";
 import * as Y from "yjs";
 
 /**
- * Lesson replay (D-098): while a lesson is being kept, everything that happens on its whiteboard is
+ * Lesson replay (D-096): while a lesson is being kept, everything that happens on its whiteboard is
  * written down with the moment it happened. One change is one JSON array, `[ms, what, ...]`, one on
  * a line:
  *   x                      what follows starts from an empty board (the first lines, or after a restart)

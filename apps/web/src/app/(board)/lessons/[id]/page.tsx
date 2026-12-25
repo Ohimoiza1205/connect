@@ -11,7 +11,7 @@ import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Lesson replay" };
 
-/** One lesson to go through again (D-098). Who may is decided again for every part of it. */
+/** One lesson to go through again (D-096). Who may is decided again for every part of it. */
 export default async function LessonPage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = await requireActiveUser();
   const lesson = await lessonForViewer((await params).id, user.id);

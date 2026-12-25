@@ -7,7 +7,7 @@ export interface BoardStore {
   /** The saved state, an empty array for a new board, or null if the board does not exist. */
   load(boardId: string): Promise<Uint8Array | null>;
   save(boardId: string, state: Uint8Array): Promise<void>;
-  /** Lessons that are being kept (D-098). */
+  /** Lessons that are being kept (D-096). */
   replays?: ReplayStore;
   close(): Promise<void>;
 }

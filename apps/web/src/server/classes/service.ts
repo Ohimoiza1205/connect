@@ -795,7 +795,7 @@ export async function usedBytes(
     where: { ownerId: userId },
     _sum: { sizeBytes: true },
   });
-  // Lessons they kept (D-098) take from the same space.
+  // Lessons they kept (D-096) take from the same space.
   const lessons = await prisma.lessonReplay.aggregate({
     where: { authorId: userId },
     _sum: { sizeBytes: true },

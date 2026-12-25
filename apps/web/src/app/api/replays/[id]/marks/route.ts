@@ -12,7 +12,7 @@ const body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("remove"), id: z.uuid() }),
 ]);
 
-/** Somebody's own marks in a lesson (D-098). Nobody else sees them. */
+/** Somebody's own marks in a lesson (D-096). Nobody else sees them. */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(req)) return json({ error: "bad_origin" }, 403);
   const session = await getActiveSession();

@@ -1,7 +1,7 @@
 import { Room, Track, type Participant } from "livekit-client";
 
 /**
- * Keeps the voices of a lesson for its replay (D-098), in the browser of the person who keeps it.
+ * Keeps the voices of a lesson for its replay (D-096), in the browser of the person who keeps it.
  * Each voice is recorded on its own: theirs, and those of people who said yes. Who that is comes
  * from our server (the `keep` attribute, which nobody can set for themselves or for others); the
  * sound of everyone else is never touched. It outlives one media room, because the teacher can

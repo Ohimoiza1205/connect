@@ -2,7 +2,7 @@ import { json } from "@/server/calls/http";
 import { boardData, openedLesson } from "@/server/replay/service";
 import { getActiveSession } from "@/server/session";
 
-/** The history of the whiteboard (D-098), packed as it is stored. Only for people of the lesson. */
+/** The history of the whiteboard (D-096), packed as it is stored. Only for people of the lesson. */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getActiveSession();
   const lesson = session && (await openedLesson((await ctx.params).id, session.user.id));

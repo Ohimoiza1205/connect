@@ -1,5 +1,5 @@
 /**
- * What the whiteboard looked like at any moment of a lesson (D-098). The sync server wrote down
+ * What the whiteboard looked like at any moment of a lesson (D-096). The sync server wrote down
  * every change (apps/collab/src/replay.ts says how). This plays them forwards from the nearest
  * kept moment, so going back an hour is as quick as going back a second.
  */

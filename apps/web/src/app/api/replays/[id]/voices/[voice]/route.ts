@@ -7,7 +7,7 @@ import { getActiveSession } from "@/server/session";
 /** At most this much is read from the database for one answer; the browser then asks for more. */
 const AT_ONCE = 2 * PIECE_BYTES;
 
-/** One voice of a lesson (D-098), in the parts a browser asks for, so that it can start anywhere. */
+/** One voice of a lesson (D-096), in the parts a browser asks for, so that it can start anywhere. */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string; voice: string }> }) {
   const session = await getActiveSession();
   const { id, voice } = await ctx.params;

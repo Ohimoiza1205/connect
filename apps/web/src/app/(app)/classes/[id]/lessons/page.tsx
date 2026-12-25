@@ -7,7 +7,7 @@ import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Lessons" };
 
-/** The class's lessons to go through again (D-098). */
+/** The class's lessons to go through again (D-096). */
 export default async function LessonsPage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = await requireActiveUser();
   const view = await classForMember((await params).id, user.id);
