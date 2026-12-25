@@ -36,6 +36,7 @@ async function enterAll(page: Page, code: string, names: string[], keys: string[
 
 test("a big class: let in together, found by name, and all hands lowered at once", async ({
   browser,
+  isMobile,
 }) => {
   test.setTimeout(120_000);
   const options = {
@@ -59,7 +60,14 @@ test("a big class: let in together, found by name, and all hands lowered at once
   const from = randomIp();
   const asked = await enterAll(host, code, names, keys, from);
   expect(asked.every((a) => a.kind === "waiting")).toBe(true);
+  // The buttons on an open whiteboard once lay over this question.
+  const board = host.getByRole("button", { name: "Whiteboard", exact: true });
+  if (!isMobile) {
+    await board.click();
+    await expect(host.getByRole("button", { name: "Together" })).toBeVisible({ timeout: 30_000 });
+  }
   await host.getByRole("button", { name: "Admit all" }).first().click();
+  if (!isMobile) await host.getByRole("button", { name: "Close whiteboard" }).click();
   let places = asked;
   await expect
     .poll(async () => {

@@ -95,7 +95,7 @@ export function BoardStage(props: {
   return (
     <section
       aria-label="Whiteboard"
-      className="@container/board flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-white text-text"
+      className="@container/board isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-white text-text"
     >
       <div className="relative flex items-center gap-3 border-b border-border-subtle px-3 py-1.5 text-sm">
         <h2 className="shrink-0 font-semibold whitespace-nowrap">Whiteboard</h2>
