@@ -135,7 +135,7 @@ export function CallApp(props: {
   const lately = () => returns.current.filter((t) => Date.now() - t < 3 * 60_000).length;
   /** Not again and again: a call that keeps breaking off waits for a press. */
   const mayReturn = (choices: JoinChoices | undefined) =>
-    choices !== undefined && !props.other && lately() < RETURN_AFTER.length;
+    choices !== undefined && lately() < RETURN_AFTER.length;
 
   /** Was in the call and went to another of its rooms, so a failed way in is a lost connection. */
   const moved = useRef(false);
@@ -347,7 +347,12 @@ export function CallApp(props: {
   if (phase.kind === "done" && props.other) {
     return (
       <Reachable signedIn={!props.isGuest}>
-        <CallOver other={props.other} lost={phase.lost} />
+        <CallOver
+          other={props.other}
+          lost={phase.lost}
+          returning={phase.again !== undefined}
+          onRejoin={() => (phase.again ? void enter(phase.again, null, 3) : choose())}
+        />
       </Reachable>
     );
   }

@@ -120,3 +120,34 @@ test("someone cut off in a breakout room is not left behind there", async ({ bro
   await expect(mia.getByText("Hana Host", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(mia.getByText("Room 1", { exact: true })).toHaveCount(0);
 });
+
+test("a call between two people goes on after one of them was cut off", async ({ browser }) => {
+  test.skip(test.info().project.name === "phone", "two browsers in a call are enough on desktop");
+  const [ada, ben] = await Promise.all([open(browser), open(browser)]);
+  const email = testEmail("weakben");
+  await Promise.all([
+    signIn(ada, testEmail("weakada")).then(() => finishWelcome(ada, "Ada Caller", 4, 1980)),
+    signIn(ben, email).then(() => finishWelcome(ben, "Ben Callee", 4, 1980)),
+  ]);
+  await expect(ada).toHaveURL(/\/home$/);
+  await expect(ben).toHaveURL(/\/home$/);
+  await ada.goto("/messages");
+  await ada.getByLabel(/email/i).fill(email);
+  await ada.getByLabel(/email/i).press("Enter");
+  await ada.getByRole("button", { name: "Call", exact: true }).click();
+  await ben.getByRole("button", { name: "Voice only" }).click({ timeout: 20_000 });
+  await expect(ben.locator("video").first()).toBeVisible({ timeout: 20_000 });
+
+  // Long enough for the call to give up on Ben, and for Ada to see that.
+  await cut(ben);
+  await expect(ada.getByText(/^Ben lost the connection/)).toBeVisible({ timeout: 60_000 });
+  await expect(ben.getByRole("heading", { name: "The connection was lost" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await mend(ben);
+  await expect(ben.locator("video").first()).toBeVisible({ timeout: 60_000 });
+  await expect(ada.getByText(/^Ben lost the connection/)).toHaveCount(0);
+  await expect(ben.getByRole("button", { name: "Start video" })).toBeVisible();
+  await ada.getByRole("button", { name: "End call" }).click();
+  await expect(ben.getByRole("heading", { name: "Call ended" })).toBeVisible();
+});

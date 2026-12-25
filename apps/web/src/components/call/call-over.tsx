@@ -3,7 +3,7 @@ import { takeFocus } from "@/lib/take-focus";
 import Link from "next/link";
 import { useActionState } from "react";
 import { Avatar } from "@/components/app/avatar";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { askFeedback } from "@/lib/feedback";
 import { startConversationAction } from "@/server/actions/messages";
@@ -11,7 +11,19 @@ import { CallButton } from "./call-button";
 import type { Other } from "./calling";
 
 /** After a call between two people: call again, write, or go Home. */
-export function CallOver({ other, lost }: { other: Other; lost?: boolean }) {
+export function CallOver({
+  other,
+  lost,
+  returning,
+  onRejoin,
+}: {
+  other: Other;
+  /** The connection went, and the call may still be on: the other person waits in it. */
+  lost?: boolean;
+  /** This page goes back into the call by itself. */
+  returning?: boolean;
+  onRejoin: () => void;
+}) {
   const [state, write] = useActionState(startConversationAction, {});
   const size = "h-13 w-full text-lg";
   return (
@@ -29,11 +41,21 @@ export function CallOver({ other, lost }: { other: Other; lost?: boolean }) {
           {lost ? "The connection was lost" : "Call ended"}
         </h1>
         <p className="mt-1 text-lg wrap-anywhere text-text-2">{other.name}</p>
+        <p role="status" className="mt-3 text-text-2 empty:hidden">
+          {returning ? "Connecting you again." : ""}
+        </p>
       </div>
       <div className="w-full space-y-3 [&_form]:w-full">
-        <CallButton personId={other.id} className={cn(buttonVariants(), size)}>
-          Call again
-        </CallButton>
+        {lost ? (
+          // Calling again would ring someone who is still in this call.
+          <Button className={size} onClick={onRejoin}>
+            Rejoin
+          </Button>
+        ) : (
+          <CallButton personId={other.id} className={cn(buttonVariants(), size)}>
+            Call again
+          </CallButton>
+        )}
         <form action={write}>
           <input type="hidden" name="to" value={other.id} />
           <button type="submit" className={cn(buttonVariants({ variant: "secondary" }), size)}>

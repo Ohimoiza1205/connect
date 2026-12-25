@@ -256,6 +256,8 @@ export function InCall(props: {
   const [order, setOrder] = useState<string[]>([]);
   const spokeAt = useRef(new Map<string, number>());
   const [hadCompany, setHadCompany] = useState(false);
+  /** The last one to go did not choose to: their connection was lost. */
+  const [cutOff, setCutOff] = useState(false);
   // "Can you hear me?", answered: who played the first thing this person said.
   const [heardBy, setHeardBy] = useState<string[] | null>(null);
   const heardDone = useRef(false);
@@ -308,7 +310,8 @@ export function InCall(props: {
         if (isHost && boardRef.current) say(room, { t: "board", open: true });
         if (isHost && spotRef.current) say(room, { t: "spot", id: spotRef.current });
       })
-      .on(RoomEvent.ParticipantDisconnected, (p) => {
+      .on(RoomEvent.ParticipantDisconnected, (p, why) => {
+        setCutOff(why !== DisconnectReason.CLIENT_INITIATED);
         setCcWanted((w) => {
           if (!w.has(p.identity)) return w;
           const next = new Set(w);
@@ -1335,14 +1338,14 @@ export function InCall(props: {
     if (props.direct) await endDirectCall(props.direct.meetingId);
     await room.disconnect();
   }
-  // Left alone after talking: a moment for a lost connection to come back, then it is over.
+  // Left alone after talking: over soon, and later when a lost connection may come back.
   const alone = props.direct !== null && hadCompany && remotes.length === 0;
   const goodbye = useEffectEvent(() => void hangUp());
   useEffect(() => {
     if (!alone) return;
-    const t = setTimeout(goodbye, 12_000);
+    const t = setTimeout(goodbye, cutOff ? 90_000 : 12_000);
     return () => clearTimeout(t);
-  }, [alone]);
+  }, [alone, cutOff]);
   // Closing the page while it still rings stops the ringing.
   const rings = props.direct?.caller && !hadCompany ? props.direct.meetingId : null;
   useEffect(() => {
@@ -1719,7 +1722,7 @@ export function InCall(props: {
               )}
             </div>
           ) : props.direct && remotes.length === 0 ? (
-            <Calling {...props.direct} left={hadCompany}>
+            <Calling {...props.direct} left={hadCompany} cutOff={cutOff}>
               {camOn ? <Tile participant={local} hand={false} small /> : null}
             </Calling>
           ) : (
