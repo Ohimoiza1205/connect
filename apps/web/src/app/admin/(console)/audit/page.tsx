@@ -70,7 +70,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
       <form
         // A new form for each filter, or the fields would go on showing the one before.
         key={auditQuery(filter)}
-        className="mb-5 grid gap-x-3 gap-y-3 rounded-lg bg-surface px-4 pt-3 pb-2 sm:grid-cols-2 xl:grid-cols-[14rem_20rem_11rem_auto] xl:items-end"
+        className="mb-5 grid gap-x-3 gap-y-3 rounded-lg bg-surface px-4 pt-3 pb-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,14rem)_minmax(0,20rem)_minmax(0,11rem)_auto] xl:items-end"
       >
         <div>
           <label htmlFor="who" className="mb-1 block text-sm font-medium">
