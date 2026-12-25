@@ -1173,11 +1173,11 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Pause.** Whoever keeps the lesson can pause it for a private moment. The sound stops at once in their browser, the whiteboard and the words on the server, and everyone sees "paused". The lesson's own clock stands still (`lessonTime`), so the replay goes straight on. When it is not known whether a pause worked, the sound stays off.
 
-**Who may open it.** The class as it is now, or whoever was in the meeting that day and was not removed. Decided only in `server/policy/replay.ts`; every byte goes through `openedLesson`. The teachers, the host and whoever kept it can rename, unshare and delete it. It goes with the account of whoever kept it, because it is their voice.
+**Who may open it.** The class as it is now, or whoever was in the call while it was kept and was not removed (`replay_person`). Not whoever was there that day: a tutor can use one link for a different student every hour. Decided only in `server/policy/replay.ts`; every byte goes through `openedLesson`. The teachers, the host and whoever kept it can rename, unshare and delete it. It goes with the account of whoever kept it, because it is their voice.
 
-**How.** `apps/collab/src/replay.ts` writes the board's changes, `components/call/lesson-keeper.ts` the sound, `server/replay/build.ts` puts them together, `components/lesson` plays them. No new dependency, no new service: the WebM files are written by `lib/replay/webm.ts`. Sound goes through the virus scan. Migrations `20261225100000_lesson_replay` and `20261225120000_lesson_pause` only add.
+**How.** `apps/collab/src/replay.ts` writes the board's changes, `components/call/lesson-keeper.ts` the sound, `server/replay/build.ts` puts them together, `components/lesson` plays them. No new dependency, no new service: the WebM files are written by `lib/replay/webm.ts`. Sound goes through the virus scan. Migrations `20261225100000_lesson_replay`, `20261225120000_lesson_pause` and `20261225130000_lesson_people` only add.
 
-**When things go wrong.** The teacher's page may be loaded again: the same lesson goes on. If their computer is gone, the server ends the lesson after three minutes and saves what it has. A sound file that a browser cannot play is left out, and the whiteboard plays on.
+**When things go wrong.** The teacher's page may be loaded again: the same lesson goes on. Up to the last 5 seconds of sound before that are lost. If their computer is gone, the server ends the lesson after three minutes and saves what it has. A sound file that a browser cannot play is left out, and the whiteboard plays on.
 
 **Found on the way, and fixed.** The call was left as soon as the browser asked "Leave this page?", also for someone who chose to stay (this was so for ordinary recordings too).
 
@@ -1200,6 +1200,12 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 **Messages from strangers to the call.** A message of someone whose arrival is not known yet is kept until it is. Before, one in eight hands raised right after joining was lost, and such a message passed for one of Connect's own.
 
 **Sign-in.** A code works once. When the answer to it is lost, the page first looks whether it is signed in, and only then tries again.
+
+**An answer that got lost.** Pressing Answer again within a minute works, also when the first press did reach the server. Answering someone who just hung up says so.
+
+**Write on a tablet.** More, Write on a tablet, shows a code to scan. The host's whiteboard opens on the tablet as an ordinary whiteboard page, and the call stays on the computer. Opening the meeting's link on a second device offers "Only the whiteboard" too. Only the owner of the board can do this: nobody else can open a meeting's board outside the call, and that stays. No new rights and no new link: the address is useless to anyone else.
+
+**Invitations to a class.** The emailed link names the class and who invited, before anyone presses. Once used, it opens the class for whoever is in it (`?class=` in the link). It used to say that the invitation had expired.
 
 **Turned down.** Keeping what was said in the chat during a break (the chat is not stored, on purpose), and trying to come back forever (a battery, and a call the person has given up on).
 

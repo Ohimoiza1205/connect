@@ -368,7 +368,7 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     }),
   ]);
 
-  const [lessonsKept, voices, moments] = await Promise.all([
+  const [lessonsKept, voices, moments, lessonsAttended] = await Promise.all([
     prisma.lessonReplay.findMany({
       where: { authorId: userId },
       select: { title: true, startedAt: true, durationMs: true, sharedAt: true },
@@ -385,6 +385,10 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     prisma.replayMark.findMany({
       where: { userId },
       select: { atMs: true, note: true, createdAt: true, replay: { select: { title: true } } },
+    }),
+    prisma.replayPerson.findMany({
+      where: { userId },
+      select: { replay: { select: { title: true, startedAt: true } } },
     }),
   ]);
 
@@ -459,6 +463,7 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
       path: "lessons.json",
       data: json({
         lessonsYouKept: lessonsKept,
+        lessonsYouWereIn: lessonsAttended.map((l) => l.replay),
         yourVoice: voices.map(({ words, agreedAt, replay }) => ({
           lesson: replay.title,
           startedAt: replay.startedAt,

@@ -86,6 +86,7 @@ model User {
   lessonsKept       LessonReplay[]
   replayVoices      ReplayVoice[]
   replayMarks       ReplayMark[]
+  lessonsAttended   ReplayPerson[]
 
   /// SHA-256 of the secret in the person's private calendar feed address (CAL-03). Null when off.
   calendarTokenHash String? @unique
@@ -1364,11 +1365,25 @@ model LessonReplay {
   voices ReplayVoice[]
   parts  ReplayPart[]
   marks  ReplayMark[]
+  people ReplayPerson[]
 
   @@index([meetingId, startedAt])
   @@index([authorId])
   @@index([state, beatAt])
   @@map("lesson_replay")
+}
+
+/// Someone with an account was in the call while a lesson was kept. Outside a class, only they can
+/// open it: one meeting link can bring a different student every hour.
+model ReplayPerson {
+  replayId String
+  replay   LessonReplay @relation(fields: [replayId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([replayId, userId])
+  @@index([userId])
+  @@map("replay_person")
 }
 
 /// One person's voice in a lesson replay, on its own, so that it can be taken out again.

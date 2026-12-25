@@ -30,6 +30,7 @@ import { PollCard } from "./poll-parts";
 import { REACTIONS, ReactionRow, ReactionsShown, type Reaction } from "./reactions";
 import { useActivities } from "./use-activities";
 import { EffectsPanel } from "./effects-panel";
+import { TabletPanel } from "./tablet-panel";
 import { OtherCall } from "./other-call";
 import { Gallery, ROOM_FOR } from "./gallery";
 import { CallIcon } from "./icons";
@@ -94,6 +95,7 @@ const PANEL_TITLES = {
   rooms: "Breakout rooms",
   notes: "Notes",
   activities: "Polls and questions",
+  tablet: "Write on a tablet",
 } as const;
 type PanelId = keyof typeof PANEL_TITLES;
 
@@ -2063,6 +2065,8 @@ export function InCall(props: {
                 tab={actTab}
                 onTab={setActTab}
               />
+            ) : panel === "tablet" ? (
+              <TabletPanel code={props.code} />
             ) : panel === "effects" ? (
               <EffectsPanel
                 effect={effect}
@@ -2303,6 +2307,17 @@ export function InCall(props: {
                   pressed={boardOpen}
                   onClick={toggleBoard}
                   className={direct ? undefined : "@3xl/bar:hidden"}
+                />
+              ) : null}
+              {!inBreakout && isHost ? (
+                <MenuItem
+                  icon="pen"
+                  label="Write on a tablet"
+                  detail="The whiteboard there, the call here."
+                  onClick={() => {
+                    if (!boardOpen) toggleBoard();
+                    setPanel("tablet");
+                  }}
                 />
               ) : null}
               {canShareHere ? (

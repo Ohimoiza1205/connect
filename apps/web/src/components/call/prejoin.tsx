@@ -6,6 +6,7 @@ import {
   type LocalAudioTrack,
   type LocalVideoTrack,
 } from "livekit-client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/app/avatar";
 import { CopyButton } from "@/components/meetings/copy-button";
@@ -47,6 +48,8 @@ export function PreJoin(props: {
   recordingBy?: string | null;
   recordingKind?: "local" | "lesson";
   onJoin: (choices: JoinChoices) => void;
+  /** Already in the call on another device: the whiteboard alone can come to this one. */
+  boardHere?: string | null;
   /** The person asked to join and waits for the host. The preview stays, so they can check it. */
   waiting?: { text: string; onLeave: () => void } | null;
 }) {
@@ -390,6 +393,14 @@ export function PreJoin(props: {
               {props.busy ? "Joining..." : props.buttonLabel}
             </button>
             {props.note ? <p className="text-text-2">{props.note}</p> : null}
+            {props.boardHere ? (
+              <Link
+                href={props.boardHere}
+                className="flex h-13 items-center justify-center rounded-full border border-border-strong text-lg font-medium hover:bg-surface"
+              >
+                Only the whiteboard
+              </Link>
+            ) : null}
           </div>
         </form>
       )}

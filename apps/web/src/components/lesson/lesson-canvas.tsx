@@ -135,6 +135,7 @@ export default function LessonCanvas({
   }, [api, timeline]);
 
   const down = useRef<{ x: number; y: number } | null>(null);
+  const fingers = useRef(new Set<number>());
   return (
     <div
       ref={wrap}
@@ -142,7 +143,12 @@ export default function LessonCanvas({
       className="lesson-canvas relative h-full w-full overflow-hidden"
       onWheelCapture={onLook}
       onPointerDownCapture={(e) => {
+        fingers.current.add(e.pointerId);
         down.current = { x: e.clientX, y: e.clientY };
+        if (fingers.current.size < 2) return;
+        // Two fingers make the board larger. They do not press anything on it.
+        down.current = null;
+        onLook();
       }}
       onPointerMoveCapture={(e) => {
         const from = down.current;
@@ -151,7 +157,13 @@ export default function LessonCanvas({
           onLook();
         }
       }}
+      onPointerCancelCapture={(e) => {
+        fingers.current.delete(e.pointerId);
+        down.current = null;
+      }}
+      onPointerLeave={(e) => void fingers.current.delete(e.pointerId)}
       onPointerUpCapture={(e) => {
+        fingers.current.delete(e.pointerId);
         const from = down.current;
         down.current = null;
         if (!from || !api || !wrap.current) return;

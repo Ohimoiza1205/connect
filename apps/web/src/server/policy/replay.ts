@@ -2,7 +2,7 @@ import type { ClassRole } from "./classroom";
 
 /**
  * Who may open, change or delete a lesson replay (D-096). Only people of that lesson: the class it
- * was for, or whoever was in the meeting on that day.
+ * was for, or whoever was in the meeting while it was kept.
  */
 export interface ReplayFacts {
   isAuthor: boolean;
@@ -17,7 +17,7 @@ export interface ReplayFacts {
   classRole: ClassRole | null | undefined;
   /** Without a class: they host the meeting. */
   isHost: boolean;
-  /** Without a class: they were there that day, and nobody took them out. */
+  /** Without a class: they were there while it was kept, and nobody took them out. */
   wasThere: boolean;
   /** Without a class: one of the two blocked the other. */
   blocked: boolean;

@@ -95,7 +95,7 @@ export function BoardStage(props: {
   return (
     <section
       aria-label="Whiteboard"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-white text-text"
+      className="@container/board flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-white text-text"
     >
       <div className="relative flex items-center gap-3 border-b border-border-subtle px-3 py-1.5 text-sm">
         <h2 className="shrink-0 font-semibold whitespace-nowrap">Whiteboard</h2>
@@ -115,7 +115,7 @@ export function BoardStage(props: {
             type="button"
             aria-expanded={options}
             onClick={() => setOptions((o) => !o)}
-            className="ml-auto hidden h-11 shrink-0 rounded-md px-3 font-medium hover:bg-surface cramped:block"
+            className="ml-auto hidden h-11 shrink-0 rounded-md px-3 font-medium hover:bg-surface boardbar:block"
           >
             Options
           </button>
@@ -124,8 +124,8 @@ export function BoardStage(props: {
           className={cn(
             "ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap",
             // One row on a small screen: what is drawn needs the space.
-            "cramped:absolute cramped:top-full cramped:right-2 cramped:z-20 cramped:flex-col cramped:items-stretch cramped:rounded-lg cramped:border cramped:border-border cramped:bg-raised cramped:p-3 cramped:shadow-[0_8px_28px_rgba(20,23,28,0.2)]",
-            options ? null : "cramped:hidden",
+            "boardbar:absolute boardbar:top-full boardbar:right-2 boardbar:z-20 boardbar:flex-col boardbar:items-stretch boardbar:rounded-lg boardbar:border boardbar:border-border boardbar:bg-raised boardbar:p-3 boardbar:shadow-[0_8px_28px_rgba(20,23,28,0.2)]",
+            options ? null : "boardbar:hidden",
           )}
         >
           {ticket?.isHost ? (
@@ -196,7 +196,7 @@ export function BoardStage(props: {
           aria-label="Close whiteboard"
           className="h-11 shrink-0 rounded-md px-3 hover:bg-surface"
         >
-          Close<span className="cramped:hidden"> whiteboard</span>
+          Close<span className="boardbar:hidden"> whiteboard</span>
         </button>
       </div>
       <div className="relative min-h-0 flex-1">

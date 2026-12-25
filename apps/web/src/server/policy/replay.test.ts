@@ -44,7 +44,7 @@ describe("who may open a lesson", () => {
     expect(replayRights(facts({ classRole: null, wasThere: true, isHost: true }))).toEqual(none);
   });
 
-  it("opens for whoever was in a meeting without a class, on that day", () => {
+  it("opens for whoever was in a meeting without a class while it was kept", () => {
     expect(replayRights(facts({}))).toEqual(none);
     expect(replayRights(facts({ wasThere: true }))).toEqual(view);
     expect(replayRights(facts({ wasThere: true, blocked: true }))).toEqual(none);

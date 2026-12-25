@@ -67,7 +67,7 @@ export function Moments({
   return (
     <section
       aria-label="Moments"
-      className="flex min-h-0 flex-col border-border-subtle bg-bg max-lg:h-2/5 max-lg:border-t lg:w-80 lg:border-l"
+      className="lesson-moments flex min-h-0 flex-col border-border-subtle bg-bg max-lg:h-2/5 max-lg:border-t lg:w-80 lg:border-l"
     >
       <div className="flex items-center gap-4 border-b border-border-subtle pr-1 pl-4">
         <div role="tablist" aria-label="Moments" className="mr-auto flex gap-4">

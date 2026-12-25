@@ -1,7 +1,7 @@
 "use client";
 import { Track, type Participant } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
-import { GAP, bestFit, shapeFor } from "./stage-layout";
+import { GAP, bestFit } from "./stage-layout";
 import { Tile } from "./tile";
 
 /** How many people are shown at once. The rest are one tap away, in People. */
@@ -42,12 +42,7 @@ export function Gallery({
   const cap = narrow ? ROOM_FOR.narrow : ROOM_FOR.wide;
   const people = [...remotes.slice(0, cap - 1), local];
   const more = remotes.length + 1 - people.length;
-  const fit = bestFit(
-    people.length,
-    size.width,
-    size.height,
-    shapeFor(people.length, size.width, size.height),
-  );
+  const fit = bestFit(people.length, size.width, size.height);
   // Your own small picture has the shape of your camera, so it is not mostly grey.
   const own = local.getTrackPublication(Track.Source.Camera)?.dimensions;
   const upright = own ? own.height > own.width : false;

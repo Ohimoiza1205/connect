@@ -40,10 +40,11 @@ export async function lessonForViewer(id: string, userId: string) {
               members: { where: { userId, state: "active" }, select: { role: true } },
             },
           },
-          visits: { where: { userId }, select: { day: true } },
+          visits: { where: { userId }, select: { day: true }, take: 1 },
           attendees: { where: { userId }, select: { state: true } },
         },
       },
+      people: { where: { userId }, select: { userId: true } },
       voices: {
         select: { id: true, userId: true, sizeBytes: true, user: { select: { name: true } } },
         orderBy: { agreedAt: "asc" },
@@ -62,7 +63,9 @@ export async function lessonForViewer(id: string, userId: string) {
     classRole: m.classroom ? ((m.classroom.members[0]?.role as ClassRole) ?? null) : undefined,
     isHost: m.hostId === userId,
     wasThere:
-      m.visits.some((v) => v.day === r.day) &&
+      r.people.length > 0 &&
+      // Taken away again when somebody loses their place in a meeting.
+      m.visits.length > 0 &&
       !m.attendees.some((a) => ["removed", "ask", "denied"].includes(a.state)),
     blocked: !m.classroom && !isAuthor && (await blockBetween(r.authorId, userId)),
   });
