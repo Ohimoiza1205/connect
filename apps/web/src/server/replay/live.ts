@@ -62,6 +62,28 @@ export async function tellBoard(meetingId: string): Promise<boolean> {
 export const hasRoomForLesson = async (userId: string) =>
   (await usedBytes(userId)) + ROOM_NEEDED <= USER_QUOTA_BYTES;
 
+/** Everyone with an account who is in the main room of the call now was at this lesson. */
+async function rememberPeople(meetingId: string, replayId: string) {
+  const here = await roomService()?.listParticipants(roomName(meetingId, null));
+  if (!here || here.length === 0) return;
+  const places = await db().meetingAttendee.findMany({
+    where: { meetingId, id: { in: here.map((p) => p.identity) }, userId: { not: null } },
+    select: { userId: true },
+  });
+  await db().replayPerson.createMany({
+    data: places.map((p) => ({ replayId, userId: p.userId! })),
+    skipDuplicates: true,
+  });
+}
+
+/** Someone comes into the main room while a lesson is kept. */
+export async function cameToLesson(meetingId: string, userId: string) {
+  await db().$executeRaw`
+    INSERT INTO replay_person ("replayId", "userId")
+    SELECT id, ${userId} FROM lesson_replay WHERE "meetingId" = ${meetingId} AND state = 'live'
+    ON CONFLICT DO NOTHING`;
+}
+
 export type MyLesson = { id: string; voiceId: string; sinceMs: number };
 
 /** The meeting is already claimed for this (recordingKind), so there is never a second one. */
@@ -86,6 +108,7 @@ export async function openLesson(
       voices: { create: { id: voiceId, userId: authorId } },
     },
   });
+  await rememberPeople(meeting.id, id);
   await tellBoard(meeting.id);
   return { id, voiceId, sinceMs: Date.now() - now.getTime() };
 }
@@ -321,6 +344,16 @@ export async function endLesson(tx: Prisma.TransactionClient, meetingId: string)
 /** After endLesson: the sync server writes down the last strokes, and nobody's voice is asked for. */
 export async function lessonEnded(meetingId: string) {
   await tellBoard(meetingId);
+  // Also who came in the moment it began. It ends all the same if the media server does not answer.
+  const last = await db().lessonReplay.findFirst({
+    where: { meetingId, state: "ending" },
+    orderBy: { startedAt: "desc" },
+    select: { id: true },
+  });
+  if (last)
+    await rememberPeople(meetingId, last.id).catch((error: unknown) =>
+      log("warn", "replay_people_unknown", { error: errorText(error) }),
+    );
   const voices = await db().replayVoice.findMany({
     where: { replay: { meetingId, state: "ending" } },
     select: { userId: true },

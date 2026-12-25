@@ -5,6 +5,7 @@ import {
   databaseUrl,
   endForEveryone,
   finishWelcome,
+  openPeople,
   randomIp,
   signIn,
   sql,
@@ -428,4 +429,91 @@ test("a pause keeps nothing, and the replay goes straight on", async ({ browser 
   // The sound is as long as the lesson without the pause.
   const sound = await host.locator("audio").evaluate((a) => (a as HTMLAudioElement).duration);
   expect(Math.abs(sound * 1000 - durationMs)).toBeLessThan(1500);
+});
+
+test("outside a class, only who was there while it was kept can open it", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name === "phone", "the lesson is given on a computer");
+  const [tutor, early, late, out] = await Promise.all([
+    person(browser, "Tom Tutor", 1980),
+    person(browser, "Eli Early", 1990),
+    person(browser, "Lea Late", 1991),
+    person(browser, "Oda Out", 1992),
+  ]);
+  await tutor.getByRole("button", { name: "New meeting" }).click();
+  await expect(tutor).toHaveURL(/\/m\/[a-z-]+$/);
+  const link = tutor.url();
+  const code = new URL(link).pathname.split("/").at(-1)!;
+  await tutor.getByRole("button", { name: "Start meeting" }).click();
+  await inCall(tutor);
+  const comeIn = async (p: Page) => {
+    await p.goto(link);
+    await p.getByRole("button", { name: "Ask to join" }).click();
+    await tutor
+      .getByRole("button", { name: "Admit", exact: true })
+      .first()
+      .click({ timeout: 30_000 });
+    await inCall(p);
+  };
+  // One link, one student after the other.
+  await comeIn(early);
+  await early.getByRole("button", { name: "Leave", exact: true }).click();
+  await expect(early.getByRole("toolbar", { name: "Call controls" })).toHaveCount(0);
+  await early.goto("/home");
+  await expect(tutor.getByText("Eli Early", { exact: true })).toHaveCount(0, { timeout: 30_000 });
+
+  await callMenu(tutor, "Lesson replay");
+  await expect(label(tutor)).toContainText("Lesson replay on");
+  await comeIn(late);
+  await comeIn(out);
+  for (const p of [late, out]) {
+    await p.getByRole("alertdialog").getByRole("button", { name: "Keep my voice" }).click();
+    await expect(label(p)).toContainText("Your voice is kept");
+  }
+  // Two or three talk at the same time.
+  await tutor.waitForTimeout(7000);
+  await openPeople(tutor);
+  await tutor.getByRole("button", { name: "More options for Oda Out" }).click();
+  await tutor.getByRole("button", { name: /^Remove/ }).click();
+  const sure = tutor.getByRole("button", { name: "Remove", exact: true });
+  if (await sure.isVisible().catch(() => false)) await sure.click();
+  await expect(out.getByRole("toolbar", { name: "Call controls" })).toHaveCount(0, {
+    timeout: 20_000,
+  });
+  await tutor.waitForTimeout(2000);
+  await label(tutor).getByRole("button", { name: "Stop" }).click();
+  await expect(tutor.getByText("Lesson replay saved")).toBeVisible();
+
+  const [{ id }] = (await sql<{ id: string }>(
+    `SELECT r.id FROM lesson_replay r JOIN meeting m ON m.id = r."meetingId" WHERE m.code = $1`,
+    [code],
+  )) as [{ id: string }];
+  const board = async (p: Page) => (await p.request.get(`/api/replays/${id}/board`)).status();
+  await expect.poll(() => board(late), { timeout: 30_000 }).toBe(200);
+  expect(await board(tutor)).toBe(200);
+  expect(await board(early)).toBe(404);
+  expect(await board(out)).toBe(404);
+  const told = await sql<{ name: string }>(
+    `SELECT u.name FROM notification n JOIN "user" u ON u.id = n."userId" WHERE n.href = $1`,
+    [`/lessons/${id}`],
+  );
+  expect(told.map((t) => t.name)).toEqual(["Lea Late"]);
+
+  // Everyone who spoke is heard at the same moment.
+  const loud = await sql<{ loud: string }>(`SELECT loud FROM replay_voice WHERE "replayId" = $1`, [
+    id,
+  ]);
+  expect(loud).toHaveLength(3);
+  const together = [...loud[0]!.loud].filter((_, s) =>
+    loud.every((l) => Number(l.loud[s] ?? 0) > 0),
+  );
+  expect(together.length).toBeGreaterThan(2);
+
+  // Thrown out and without a way in, they can still take their voice back.
+  await out.goto("/settings/privacy");
+  await out.getByRole("button", { name: /^Remove my voice from / }).click();
+  await out.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(out.getByRole("heading", { name: "Your voice in lessons" })).toHaveCount(0);
+  expect(await sql(`SELECT 1 FROM replay_voice WHERE "replayId" = $1`, [id])).toHaveLength(2);
 });
