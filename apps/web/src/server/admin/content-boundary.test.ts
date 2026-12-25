@@ -41,6 +41,7 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   ReplayVoice: "content",
   ReplayPart: "content",
   ReplayMark: "content",
+  ReplayPerson: "content",
   // What people write down in a meeting (D-047).
   MeetingDay: "content",
   MeetingVisit: "content",

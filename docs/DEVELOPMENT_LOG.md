@@ -586,6 +586,7 @@ The owner chose to see a hosting plan before anything goes live.
 ## 2026-12-25: Lesson replay (D-096)
 
 - Pause during the lesson, and a list of what was written on the board to jump to.
+- Outside a class, a replay opens only for who was in the call while it was kept (`replay_person`). Tried with a 75 minute lesson of 4,000 strokes and three voices: put together in 1 second, 17 MB. A break in the teacher's connection, and phones held sideways, have tests in `e2e/replay.spec.ts`.
 - Keep a lesson from the call, go through it again from the class or the meeting. Code in `apps/collab/src/replay.ts`, `apps/web/src/server/replay`, `src/lib/replay`, `src/components/lesson`.
 - Migration `20261225100000_lesson_replay`: four new tables, `meeting.recordingKind`. No new dependency.
 - Privacy policy 0.22 (draft), asked to be accepted again. Retention, download, restore and Settings, Privacy know about it.

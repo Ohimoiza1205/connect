@@ -30,7 +30,7 @@ import {
   type PublicPermissions,
 } from "./rules";
 import { recordingKind, type RecordingKind } from "./recording";
-import { lessonEnded, lessonFor, type MyLesson } from "../replay/live";
+import { cameToLesson, lessonEnded, lessonFor, type MyLesson } from "../replay/live";
 import { closeSession, sawLive, startSessionIfOver } from "./session";
 import { MAX_WAITING, enterStep, type AttendeeState, type EnterResult } from "./steps";
 
@@ -346,6 +346,7 @@ export async function enterMeeting(opts: {
   const breakout = currentBreakout(m, attendee);
   const lesson =
     m.recordingSince && m.recordingKind === "lesson" ? await lessonFor(m.id, viewer?.id) : null;
+  if (lesson && viewer && breakout === null) await cameToLesson(m.id, viewer.id);
   const adult = viewer
     ? (
         await prisma.user.findUniqueOrThrow({
