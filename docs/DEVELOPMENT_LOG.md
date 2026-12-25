@@ -525,6 +525,7 @@ The owner chose to see a hosting plan before anything goes live.
 - About half of the words on the website are gone, and helper text is shorter across sign-in, the app and Admin.
 - New Home with tabs, picture cards, a photo and a row of facts. Tinted panels on Features, About, Security and Accessibility.
 - No migration, no new dependency. Browser tests follow the new words and the tabs.
+
 ## 2026-12-23: Fewer GitHub Actions minutes (D-074)
 
 - A push starts nothing. The label `ready to merge` runs the full checks once, quick checks first. `npm run check:full` does the same locally.
@@ -579,3 +580,10 @@ The owner chose to see a hosting plan before anything goes live.
 - No migration, no new dependency. One new route, `/api/meetings/[code]/practice`, for the host of a practice call only.
 - Fixed: calls ended at once under `npm run dev`; slides opened behind the buttons on a phone.
 - Tests: `e2e/first-lesson.spec.ts`, one more line in `e2e/authz.spec.ts`, unit tests for `flowchart`, `lessons` and `diagrams`.
+
+## 2026-12-25: Lesson replay (D-096)
+
+- Keep a lesson from the call, go through it again from the class or the meeting. Code in `apps/collab/src/replay.ts`, `apps/web/src/server/replay`, `src/lib/replay`, `src/components/lesson`.
+- Migration `20261225100000_lesson_replay`: four new tables, `meeting.recordingKind`. No new dependency.
+- Privacy policy 0.22 (draft), asked to be accepted again. Retention, download, restore and Settings, Privacy know about it.
+- Tests: `e2e/replay.spec.ts` (four people in a real call), unit tests beside the code, `e2e/restore.spec.ts`.

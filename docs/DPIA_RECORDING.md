@@ -8,8 +8,9 @@
 | --- | --- | --- |
 | Local recording (REC-01) | A host or co-host records the call tab and everyone's sound in their own browser. | A video file on the recorder's computer. Never uploaded to Connect. |
 | Recording notice (REC-03) | Connect records who started recording, in which meeting, and when it started and stopped (`meeting_recording`). Everyone in every room is told at once; people joining are told before they join. | Connect database (metadata only), kept with meeting details (12 months). |
-| Live captions (REC-04) | Each speaker's browser turns their own speech into text on their device (`processLocally`), then sends the text to the people in the call over the media server's data channel. | Shown on screen for a few seconds. Not stored by Connect. |
+| Live captions (REC-04) | Each speaker's browser turns their own speech into text on their device (`processLocally`), then sends the text to the people in the call over the media server's data channel. | Shown on screen for a few seconds. Not stored by Connect, except as the words of a lesson replay whose speaker said yes. |
 | Transcript (REC-05) | While someone records and has captions on, the caption lines they receive are saved as a text file next to the recording. | The recorder's computer only. |
+| Lesson replay (REC-07, D-096) | While a teacher keeps a lesson, the sync server writes down each change of the whiteboard with its time. The teacher's browser records their own voice, and separately the voice of each adult who pressed "Keep my voice". | Connect database, 12 months. |
 | Cloud recording (REC-02), playback in Connect (REC-06) | **Not built.** Needs object storage and a recording service (LiveKit Egress) chosen at launch. | n/a |
 
 ## 2. Necessity and proportionality
@@ -31,9 +32,15 @@
 | Inaccurate captions or transcripts | High | Low | Transcripts say "made automatically and may contain mistakes". |
 | Notice left on after a crash | Medium | Low | Closing the page sends a stop; the jobs tick clears notices older than 12 hours. |
 
+| A child's voice kept in a lesson replay | Low | High | Refused by the server for anyone under 18 and for guests, not only hidden. A child near an adult's open microphone can still be heard: the teacher can delete the lesson or take out that voice. |
+| A child's drawing kept in a lesson replay | High | Low | The notice says that the whiteboard is kept. Names are not stored with strokes. Only the class can open it. |
+| Someone regrets having said yes | Medium | Medium | Each voice is its own file. Its owner removes it in the call, in the lesson or in Settings, without asking anyone, and sound and text are deleted at once. |
+| A replay opened by outsiders | Low | High | Every piece is asked for through one access check (`policy/replay.ts`). No public links. Leaving the class, a block or an unshared lesson ends access at once. |
+
 ## 4. Open items for the lawyer
 
 1. Is the notice plus Leave button enough in all-party-consent places (for example California, Illinois, Germany)? Should joiners click "I agree" instead?
 2. School use: FERPA, COPPA (users aged 12), and parental notice for recorded classes.
 3. Whether the `meeting_recording` metadata needs its own retention period.
 4. Wording of the in-meeting notice (drafted in `apps/web/src/components/call/in-call.tsx`).
+5. Lesson replays: is notice enough for what children draw? Is "Keep my voice" valid consent for a teacher employed by a school? Is 12 months right?

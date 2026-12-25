@@ -43,6 +43,7 @@ export function PreJoin(props: {
   note?: string;
   /** Someone is recording (REC-03): people are told before they join. */
   recordingBy?: string | null;
+  recordingKind?: "local" | "lesson";
   onJoin: (choices: JoinChoices) => void;
   /** The person asked to join and waits for the host. The preview stays, so they can check it. */
   waiting?: { text: string; onLeave: () => void } | null;
@@ -297,8 +298,18 @@ export function PreJoin(props: {
       ) : null}
       {props.recordingBy ? (
         <p role="alert" className="rounded-lg border border-danger bg-danger-subtle px-4 py-3">
-          <span className="font-semibold">This meeting is being recorded</span> by{" "}
-          {props.recordingBy}. If you join, you will be in the recording. You can leave at any time.
+          {props.recordingKind === "lesson" ? (
+            <>
+              <span className="font-semibold">This lesson is being kept.</span> {props.recordingBy}{" "}
+              keeps the whiteboard and their own voice. Your voice is not kept unless you allow it.
+            </>
+          ) : (
+            <>
+              <span className="font-semibold">This meeting is being recorded</span> by{" "}
+              {props.recordingBy}. If you join, you will be in the recording. You can leave at any
+              time.
+            </>
+          )}
         </p>
       ) : null}
       {waiting ? (

@@ -1,6 +1,7 @@
 import "server-only";
 import type { Meeting, Prisma } from "@/generated/prisma/client";
 import { db } from "../db";
+import { endLesson } from "../replay/live";
 import { roomService } from "./media";
 import { allRooms } from "./rules";
 
@@ -93,6 +94,7 @@ export async function closeSession(
     where: { meetingId, endedAt: null },
     data: { endedAt: new Date() },
   });
+  await endLesson(tx, meetingId);
   // Nobody can answer a poll of a call that is over.
   await tx.meetingPoll.updateMany({
     where: { meetingId, state: "open" },

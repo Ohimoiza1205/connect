@@ -3,7 +3,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-export function ClassTabs({ classId, teacher }: { classId: string; teacher: boolean }) {
+export function ClassTabs({
+  classId,
+  teacher,
+  lessons,
+}: {
+  classId: string;
+  teacher: boolean;
+  /** Lessons were kept, so there is something to go through again. */
+  lessons: boolean;
+}) {
   const path = usePathname();
   const bar = useRef<HTMLElement>(null);
   // With large text the tabs do not all fit: the one that is open is always in view.
@@ -16,6 +25,7 @@ export function ClassTabs({ classId, teacher }: { classId: string; teacher: bool
   const tabs = [
     [base, "Stream"],
     [`${base}/classwork`, "Classwork"],
+    ...(lessons ? [[`${base}/lessons`, "Lessons"]] : []),
     [`${base}/grades`, "Grades"],
     [`${base}/people`, "People"],
     ...(teacher ? [[`${base}/settings`, "Settings"]] : []),

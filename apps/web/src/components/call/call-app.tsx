@@ -16,6 +16,7 @@ import { CallOver } from "./call-over";
 import type { Other } from "./calling";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ChatLine } from "./chat-panel";
+import type { LessonKeeper } from "./lesson-keeper";
 import { InCall, type Admitted } from "./in-call";
 import { ShareLesson } from "@/components/classes/share-lesson";
 import { OnceForm } from "@/components/ui/once-form";
@@ -142,6 +143,7 @@ export function CallApp(props: {
   goesToLobby: boolean;
   defaultName: string;
   recordingBy?: string | null;
+  recordingKind?: "local" | "lesson";
   tip?: { id: string; title: string; body: string } | null;
   userId: string | null;
   /** Where a signed-in person can look back at this meeting. */
@@ -158,6 +160,9 @@ export function CallApp(props: {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
   const [busy, setBusy] = useState(false);
   const [chat, setChat] = useState<ChatLine[]>([]);
+  const keeper = useRef<LessonKeeper | null>(null);
+  /** The lesson this person kept until they left, to look at. */
+  const [kept, setKept] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** The whiteboard as it was when it was last seen. In this page only. */
   const [board, setBoard] = useState<BoardCopy | null>(null);
@@ -302,6 +307,24 @@ export function CallApp(props: {
     };
   }, [back, enter]);
 
+  // Left for good: the lesson they kept ends here. While they are brought back in, it goes on.
+  const { code } = props;
+  const left = phase.kind === "prejoin" || (phase.kind === "done" && !phase.again);
+  useEffect(() => {
+    const keeps = keeper.current;
+    if (!left || !keeps) return;
+    keeper.current = null;
+    setKept(keeps.id);
+    void fetch(`/api/meetings/${code}/replay`, {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "stop" }),
+    })
+      .catch(() => null)
+      .then(() => keeps.finish());
+  }, [left, code]);
+
   if (phase.kind === "call") {
     return (
       <InCall
@@ -324,6 +347,7 @@ export function CallApp(props: {
         signedIn={!props.isGuest}
         practice={props.practice}
         onBoardLeft={setBoard}
+        keeper={keeper}
         onMove={(choices, arrival) => void enter(choices, arrival, 30)}
         onLeave={(reason, again) => {
           leaveCallHistory();
@@ -431,6 +455,14 @@ export function CallApp(props: {
             )}
           </div>
           {board && phase.inside ? <KeepBoard board={board} title={props.title} /> : null}
+          {kept ? (
+            <Link
+              href={`/lessons/${kept}`}
+              className="mt-6 inline-flex min-h-11 items-center gap-2 font-medium text-accent hover:underline"
+            >
+              Open the lesson replay
+            </Link>
+          ) : null}
           {props.classroom?.teacher && phase.inside ? (
             <ShareLesson
               classId={props.classroom.id}
@@ -494,6 +526,7 @@ export function CallApp(props: {
         isGuest={props.isGuest}
         defaultName={props.defaultName}
         recordingBy={props.recordingBy}
+        recordingKind={props.recordingKind}
         busy={busy}
         userId={props.userId}
         waiting={
