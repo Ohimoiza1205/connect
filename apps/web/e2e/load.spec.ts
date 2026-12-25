@@ -6,6 +6,8 @@ import { databaseUrl, finishWelcome, openPeople, randomIp, signIn, testEmail } f
 databaseUrl();
 test.skip(!process.env.LOAD_TEST || !process.env.LIVEKIT_URL, "set LOAD_TEST=1 to run");
 
+test.use({ actionTimeout: 15_000 });
+
 test("ten people join one call", async ({ browser }) => {
   test.setTimeout(240_000);
   const hostCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
@@ -16,6 +18,7 @@ test("ten people join one call", async ({ browser }) => {
   // Lobby off, so guests join directly.
   await host.goto("/meetings/new");
   await host.getByLabel("Title").fill("Load check");
+  await host.getByText("Security", { exact: true }).click();
   await host.getByRole("radio", { name: /Nobody/ }).check();
   await host.getByRole("button", { name: "Schedule meeting" }).click();
   const code = (await host.locator("text=/^Code: /").textContent())!.match(
