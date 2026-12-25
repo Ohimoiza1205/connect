@@ -20,7 +20,7 @@ const app = `<img class="app" src="/media/app/call.webp" alt="">`;
 const pictures = [
   {
     file: "opengraph-image.png",
-    words: ["Video", "meetings.", "Whiteboard", "included."],
+    words: ["Video", "meetings", "with a", "whiteboard"],
     art: app,
   },
   {
