@@ -24,7 +24,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     room: currentBreakout(meeting, attendee),
     permissions: publicPermissions(meeting),
     recording: meeting.recordingSince
-      ? { by: meeting.recordingBy ?? "The host", kind, voiceId: lesson?.voiceId ?? null }
+      ? {
+          by: meeting.recordingBy ?? "The host",
+          kind,
+          voiceId: lesson?.voiceId ?? null,
+          paused: lesson?.paused ?? false,
+          sinceMs: lesson?.sinceMs ?? 0,
+        }
       : null,
   });
 }

@@ -69,9 +69,11 @@ export class Timeline {
   readonly files: ReplayFile[] = [];
   /** When each thing was first drawn. Not in here: what was there from the beginning. */
   readonly drawnAt = new Map<string, number>();
+  /** The words on the board, as they were last, also those that were erased later. */
+  readonly texts = new Map<string, string>();
+  readonly views: { t: number; box: Box }[] = [];
   private readonly events: Event[] = [];
   private readonly kept: State[] = [];
-  private readonly views: { t: number; box: Box }[] = [];
   private readonly pointers: { t: number; at: [number, number, boolean] | null }[] = [];
   private now: State = { at: 0, index: 0, shown: new Map(), paper: "plain" };
   private last: State;
@@ -108,6 +110,9 @@ export class Timeline {
           if (!known.has(id) && (began || t > restart + STEP_MS)) this.drawnAt.set(id, t);
           known.add(id);
         }
+        const [id, now] = what === "s" ? [record(e[3]).id, e[3]] : [e[2], e[3]];
+        const text = what === "s" || what === "p" ? record(now).text : undefined;
+        if (typeof text === "string" && text.trim()) this.texts.set(String(id), text);
         if (t > restart + STEP_MS) began = true;
         this.events.push(e);
       }

@@ -342,3 +342,85 @@ test("a lesson goes on through a reload, and is saved when its computer is gone"
   await expect(adult.getByTestId("lesson-time")).toContainText("/ 0:20");
   expect((await guest.request.get(`/api/replays/${id}/board`)).status()).toBe(404);
 });
+
+test("a pause keeps nothing, and the replay goes straight on", async ({ browser }, info) => {
+  test.skip(info.project.name === "phone", "the lesson is given on a computer");
+  const host = await person(browser, "Pia Pause", 1980);
+  await host.getByRole("button", { name: "New meeting" }).click();
+  await expect(host).toHaveURL(/\/m\/[a-z-]+$/);
+  const code = new URL(host.url()).pathname.split("/").at(-1)!;
+  await host.getByRole("button", { name: "Start meeting" }).click();
+  await inCall(host);
+  await host.getByRole("button", { name: "Whiteboard", exact: true }).click();
+  const surface = host.locator("[data-board-canvas] canvas.interactive").first();
+  await expect(surface).toBeVisible({ timeout: 30_000 });
+  await expect(host.getByText("All changes saved").first()).toBeAttached({ timeout: 30_000 });
+  await callMenu(host, "Lesson replay");
+  await expect(label(host)).toContainText("Lesson replay on");
+  const began = Date.now();
+  const write = async (text: string, y: number) => {
+    const box = (await surface.boundingBox())!;
+    await host.keyboard.press("t");
+    await host.mouse.click(box.x + 260, box.y + y);
+    await host.keyboard.type(text);
+    await host.keyboard.press("Escape");
+  };
+  await host.waitForTimeout(2000);
+  await write("Before the pause", 200);
+  await host.waitForTimeout(3000);
+
+  // The answer to it is lost on the way: it is asked again, and nothing is kept meanwhile.
+  await host.route(
+    "**/replay",
+    async (route) => {
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await label(host).getByRole("button", { name: "Pause" }).click();
+  await expect(label(host)).toContainText("Lesson replay paused");
+  const paused = Date.now();
+  await expect(label(host).getByRole("button", { name: "Mark this moment" })).toHaveCount(0);
+  await write("A private word", 280);
+  await host.waitForTimeout(8000);
+  const resume = label(host).getByRole("button", { name: "Resume" });
+  await resume.click();
+  await expect(label(host)).toContainText("Lesson replay on");
+  const away = Date.now() - paused;
+  await host.waitForTimeout(2000);
+  await write("After the pause", 360);
+  await host.waitForTimeout(3000);
+  await label(host).getByRole("button", { name: "Stop" }).click();
+  const took = Date.now() - began;
+  await expect(host.getByText("Lesson replay saved")).toBeVisible();
+
+  const lesson = async () =>
+    (
+      await sql<{ id: string; state: string; durationMs: number }>(
+        `SELECT r.id, r.state, r."durationMs" FROM lesson_replay r
+         JOIN meeting m ON m.id = r."meetingId" WHERE m.code = $1`,
+        [code],
+      )
+    )[0]!;
+  await expect.poll(async () => (await lesson()).state, { timeout: 30_000 }).toBe("ready");
+  const { id, durationMs } = await lesson();
+  expect(Math.abs(durationMs - (took - away))).toBeLessThan(2500);
+
+  // What was written is a list to go through. What was written in the pause is not in it.
+  await host.goto(`/lessons/${id}`);
+  await expect(host.getByRole("tab", { name: "Board" })).toBeVisible({ timeout: 30_000 });
+  const lines = host.getByRole("tabpanel").getByRole("listitem");
+  await expect(lines).toHaveCount(2);
+  await expect(lines.nth(0)).toContainText("Before the pause");
+  await expect(lines.nth(1)).toContainText("After the pause");
+  await host.getByRole("searchbox", { name: "Search the board" }).fill("after");
+  await expect(lines).toHaveCount(1);
+  await lines.getByRole("button").click();
+  const slider = host.getByRole("slider", { name: "Moment" });
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(durationMs / 2);
+
+  // The sound is as long as the lesson without the pause.
+  const sound = await host.locator("audio").evaluate((a) => (a as HTMLAudioElement).duration);
+  expect(Math.abs(sound * 1000 - durationMs)).toBeLessThan(1500);
+});

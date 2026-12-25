@@ -31,11 +31,22 @@ export const MAX_VOICES = 12;
 const ROOM_NEEDED = 40 * 1024 * 1024;
 const MAX_PHRASES = 5000;
 
+/**
+ * How far the lesson is, in milliseconds. This clock stands still while it is paused, so in the
+ * replay it goes straight on.
+ */
+export function lessonTime(
+  r: { startedAt: Date; pausedAt: Date | null; pausedMs: number },
+  now = Date.now(),
+): number {
+  return Math.max(0, (r.pausedAt?.getTime() ?? now) - r.startedAt.getTime() - r.pausedMs);
+}
+
 /** Has the sync server look again. False when it did not answer; it also looks when a board opens. */
 export async function tellBoard(meetingId: string): Promise<boolean> {
   const env = collabEnv();
   const board = await db().board.findUnique({ where: { meetingId }, select: { id: true } });
-  if (!env || !board) return false;
+  if (!env || !board) return true;
   const path = "/internal/replay";
   const { ts, mac } = signInternal(path, board.id, env.secret, Math.floor(Date.now() / 1000));
   try {
@@ -88,6 +99,8 @@ export async function lessonFor(meetingId: string, userId: string | undefined) {
       id: true,
       authorId: true,
       startedAt: true,
+      pausedAt: true,
+      pausedMs: true,
       voices: { where: { userId }, select: { id: true } },
     },
   });
@@ -95,9 +108,11 @@ export async function lessonFor(meetingId: string, userId: string | undefined) {
   const voiceId = r.voices[0]?.id ?? null;
   return {
     voiceId,
+    paused: r.pausedAt !== null,
+    sinceMs: lessonTime(r),
     mine:
       r.authorId === userId && voiceId
-        ? { id: r.id, voiceId, sinceMs: Date.now() - r.startedAt.getTime() }
+        ? { id: r.id, voiceId, sinceMs: lessonTime(r), paused: r.pausedAt !== null }
         : null,
   };
 }
@@ -212,23 +227,67 @@ export async function beat(replayId: string, authorId: string): Promise<boolean>
   return count > 0;
 }
 
+/**
+ * Nothing is kept until it goes on: not the whiteboard, no voice, no words. Only for whoever keeps
+ * the lesson. Asked twice, it answers the same. Null when there is no such lesson, or when the
+ * whiteboard could not be paused as well.
+ */
+export async function pauseLesson(
+  meetingId: string,
+  authorId: string,
+  on: boolean,
+  tell: (at: { paused: boolean; sinceMs: number }) => Promise<void>,
+): Promise<{ sinceMs: number } | null> {
+  const prisma = db();
+  const change = (pause: boolean) =>
+    pause
+      ? prisma.$executeRaw`
+          UPDATE lesson_replay SET "pausedAt" = now() AT TIME ZONE 'UTC'
+          WHERE "meetingId" = ${meetingId} AND "authorId" = ${authorId} AND state = 'live'
+            AND "pausedAt" IS NULL`
+      : prisma.$executeRaw`
+          UPDATE lesson_replay
+          SET "pausedMs" = "pausedMs"
+                + round(extract(epoch FROM (now() AT TIME ZONE 'UTC') - "pausedAt") * 1000)::int,
+              "pausedAt" = NULL
+          WHERE "meetingId" = ${meetingId} AND "authorId" = ${authorId} AND state = 'live'
+            AND "pausedAt" IS NOT NULL`;
+  const changed = (await change(on)) > 0;
+  const r = await prisma.lessonReplay.findFirst({
+    where: { meetingId, authorId, state: "live" },
+    select: { startedAt: true, pausedAt: true, pausedMs: true },
+  });
+  if (!r || (r.pausedAt !== null) !== on) return null;
+  const sinceMs = lessonTime(r);
+  // People hear that it goes on before anything is kept again.
+  if (!on) await tell({ paused: false, sinceMs });
+  if (!(await tellBoard(meetingId)) && on) {
+    if (changed) await change(false);
+    await tellBoard(meetingId);
+    return null;
+  }
+  if (on) await tell({ paused: true, sinceMs });
+  return { sinceMs };
+}
+
 /** What somebody said, as text their own browser made, while their voice is kept. */
 export async function addWords(meetingId: string, userId: string, text: string): Promise<void> {
   await db().$executeRaw`
     UPDATE replay_voice v
     SET words = v.words || jsonb_build_array(jsonb_build_object(
-      't', GREATEST(0, round(extract(epoch FROM (now() AT TIME ZONE 'UTC') - r."startedAt") * 1000)),
+      't', GREATEST(0, round(extract(epoch FROM (now() AT TIME ZONE 'UTC') - r."startedAt") * 1000)
+                          - r."pausedMs"),
       'text', ${text}::text))
     FROM lesson_replay r
     WHERE r.id = v."replayId" AND r."meetingId" = ${meetingId} AND r.state = 'live'
-      AND v."userId" = ${userId} AND jsonb_array_length(v.words) < ${MAX_PHRASES}`;
+      AND r."pausedAt" IS NULL AND v."userId" = ${userId} AND jsonb_array_length(v.words) < ${MAX_PHRASES}`;
 }
 
 /** A moment to come back to, marked during the lesson by someone who can open it afterwards. */
 export async function markNow(meetingId: string, userId: string): Promise<boolean> {
   const r = await db().lessonReplay.findFirst({
-    where: { meetingId, state: "live" },
-    select: { id: true, startedAt: true },
+    where: { meetingId, state: "live", pausedAt: null },
+    select: { id: true, startedAt: true, pausedAt: true, pausedMs: true },
   });
   if (!r) return false;
   const marks = await db().replayMark.count({ where: { replayId: r.id, userId } });
@@ -239,7 +298,7 @@ export async function markNow(meetingId: string, userId: string): Promise<boolea
       replayId: r.id,
       userId,
       // People press it just after what they mean.
-      atMs: Math.max(0, Date.now() - r.startedAt.getTime() - 8000),
+      atMs: Math.max(0, lessonTime(r) - 8000),
     },
   });
   return true;
@@ -254,7 +313,7 @@ export async function endLesson(tx: Prisma.TransactionClient, meetingId: string)
   return tx.$executeRaw`
     UPDATE lesson_replay
     SET state = 'ending',
-        "endedAt" = LEAST(now() AT TIME ZONE 'UTC', "beatAt" + interval '60 seconds',
+        "endedAt" = LEAST("pausedAt", now() AT TIME ZONE 'UTC', "beatAt" + interval '60 seconds',
                           "startedAt" + interval '3 hours')
     WHERE "meetingId" = ${meetingId} AND state = 'live'`;
 }

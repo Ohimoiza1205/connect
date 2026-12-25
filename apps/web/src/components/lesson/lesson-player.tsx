@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppIcon } from "@/components/app/icons";
 import { Button } from "@/components/ui/button";
 import { firstName } from "@/lib/names";
+import { momentsOf } from "@/lib/replay/moments";
 import { Playback, clockText, spokenTime } from "@/lib/replay/playback";
 import { Timeline, pauses } from "@/lib/replay/timeline";
 import { setOwnAssetPath } from "../board/asset-path";
@@ -58,7 +59,7 @@ export function LessonPlayer({
   const [follow, setFollow] = useState(true);
   const [whole, setWhole] = useState(false);
   const [skip, setSkip] = useState(false);
-  const [side, setSide] = useState(lesson.words.length > 0 || lesson.marks.length > 0);
+  const [sideAsked, setSide] = useState<boolean | null>(null);
   const [marks, setMarks] = useState(lesson.marks);
   const [said, setSaid] = useState("");
   const [play] = useState(() => new Playback(durationMs));
@@ -105,6 +106,14 @@ export function LessonPlayer({
     [timeline, lesson.loud, durationMs],
   );
   const bars = useMemo(() => timeline?.activity(BARS, durationMs) ?? [], [timeline, durationMs]);
+
+  const board = useMemo(
+    () => (timeline ? momentsOf(timeline, durationMs) : []),
+    [timeline, durationMs],
+  );
+
+  // Open from the start when there is something in it.
+  const side = sideAsked ?? lesson.words.length + board.length + lesson.marks.length > 0;
 
   /** Everything on the screen follows one clock, once for each picture. */
   useEffect(() => {
@@ -264,6 +273,7 @@ export function LessonPlayer({
         {side ? (
           <Moments
             words={lesson.words}
+            board={board}
             marks={marks}
             time={time}
             onGo={(t) => goTo(t)}

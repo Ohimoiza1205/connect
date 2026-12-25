@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppIcon } from "@/components/app/icons";
+import type { Moment } from "@/lib/replay/moments";
 import { clockText } from "@/lib/replay/playback";
 
 export type Word = { t: number; who: string; text: string };
@@ -9,9 +10,13 @@ export type Mark = { id: string; atMs: number; note: string };
 const TAB =
   "h-11 border-b-2 border-transparent px-1 font-medium text-text-2 aria-selected:border-accent aria-selected:text-text";
 
-/** What was said, to read and search, and this person's own marks. Pressing one goes there. */
+const TABS = { words: "Spoken", board: "Board", marks: "Marks" };
+type Tab = keyof typeof TABS;
+
+/** What was said and written, to read and search, and this person's own marks. Pressing one goes there. */
 export function Moments({
   words,
+  board,
   marks,
   time,
   onGo,
@@ -20,6 +25,7 @@ export function Moments({
   onRemove,
 }: {
   words: Word[];
+  board: Moment[];
   marks: Mark[];
   time: number;
   onGo: (ms: number) => void;
@@ -27,22 +33,35 @@ export function Moments({
   onNote: (id: string, note: string) => void;
   onRemove: (id: string) => void;
 }) {
-  const [tab, setTab] = useState<"words" | "marks">(words.length > 0 ? "words" : "marks");
+  const tabs = [
+    ...(words.length > 0 ? (["words"] as const) : []),
+    ...(board.length > 0 ? (["board"] as const) : []),
+    "marks" as const,
+  ];
+  const [chosen, setTab] = useState<Tab | null>(null);
+  const tab = chosen && tabs.includes(chosen) ? chosen : tabs[0]!;
   const [find, setFind] = useState("");
   const list = useRef<HTMLOListElement>(null);
   const look = find.trim().toLowerCase();
-  const found = useMemo(
-    () => (look ? words.filter((w) => w.text.toLowerCase().includes(look)) : words),
-    [words, look],
+  const lines = useMemo(
+    () =>
+      tab === "board"
+        ? board.map((m) => ({ ...m, who: "" }))
+        : words.map((w) => ({ ...w, page: false })),
+    [tab, words, board],
   );
-  const now = look ? -1 : words.findLastIndex((w) => w.t <= time);
+  const found = useMemo(
+    () => (look ? lines.filter((l) => l.text.toLowerCase().includes(look)) : lines),
+    [lines, look],
+  );
+  const now = look ? -1 : found.findLastIndex((l) => l.t <= time);
   useEffect(() => {
     const el = list.current;
     const line = el?.children[now] as HTMLElement | undefined;
     // Only this list moves, and not while somebody reads elsewhere in it.
     if (!el || !line || el.matches(":hover, :focus-within")) return;
     el.scrollTop = line.offsetTop - el.offsetTop - el.clientHeight / 3;
-  }, [now]);
+  }, [now, tab]);
   return (
     <section
       aria-label="Moments"
@@ -50,7 +69,7 @@ export function Moments({
     >
       <div className="flex items-center gap-4 border-b border-border-subtle pr-1 pl-4">
         <div role="tablist" aria-label="Moments" className="mr-auto flex gap-4">
-          {(words.length > 0 ? (["words", "marks"] as const) : (["marks"] as const)).map((t) => (
+          {tabs.map((t) => (
             <button
               key={t}
               type="button"
@@ -61,7 +80,7 @@ export function Moments({
               onClick={() => setTab(t)}
               className={TAB}
             >
-              {t === "words" ? "What was said" : "My marks"}
+              {TABS[t]}
             </button>
           ))}
         </div>
@@ -81,14 +100,14 @@ export function Moments({
         aria-labelledby={`tab-${tab}`}
         className="flex min-h-0 flex-1 flex-col"
       >
-        {tab === "words" ? (
+        {tab !== "marks" ? (
           <>
             <input
               type="search"
               value={find}
               data-kept
               onChange={(e) => setFind(e.target.value)}
-              aria-label="Search what was said"
+              aria-label={tab === "words" ? "Search what was said" : "Search the board"}
               placeholder="Search"
               className="mx-4 mt-3 h-11 rounded-md border border-border-strong bg-raised px-3"
             />
@@ -113,7 +132,7 @@ export function Moments({
                       <span className="block text-sm text-muted">
                         <span className="tabular-nums">{clockText(w.t)}</span> {w.who}
                       </span>
-                      {w.text}
+                      <span className={w.page ? "font-semibold" : undefined}>{w.text}</span>
                     </button>
                   </li>
                 ))}

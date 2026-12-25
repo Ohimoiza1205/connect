@@ -2,7 +2,14 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { Meeting, MeetingAttendee } from "@/generated/prisma/client";
 import { db } from "../db";
-import { endLesson, lessonEnded, lostLessons, openLesson, type MyLesson } from "../replay/live";
+import {
+  endLesson,
+  lessonEnded,
+  lostLessons,
+  openLesson,
+  pauseLesson,
+  type MyLesson,
+} from "../replay/live";
 import type { Series } from "../meetings/series";
 import { roomService, serverMessage } from "./media";
 import { allRooms } from "./rules";
@@ -70,6 +77,10 @@ export async function startLesson(
     throw error;
   }
 }
+
+/** A private moment: everyone sees that nothing is kept, and that it goes on. */
+export const holdLesson = (meeting: Meeting, userId: string, on: boolean) =>
+  pauseLesson(meeting.id, userId, on, (at) => tellEveryone(meeting, { t: "rec_paused", ...at }));
 
 export async function stopRecording(meeting: Meeting, now = new Date()) {
   const lesson = await db().$transaction(async (tx) => {
