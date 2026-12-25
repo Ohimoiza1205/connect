@@ -178,7 +178,10 @@ export function applyElementOperations<E extends SyncElement>(
   doc.transact(() => {
     const indexOf: Record<string, number> = {};
     const refresh = () => {
-      for (let i = 0; i < yElements.length; i++) indexOf[elementOf(yElements.get(i)).id] = i;
+      for (let i = 0; i < yElements.length; i++) {
+        const el = elementIn(yElements.get(i));
+        if (el) indexOf[el.id] = i;
+      }
     };
     refresh();
     const entry = (pos: string, el: E) =>
@@ -236,9 +239,24 @@ export function applyAssetOperations<A>(
   }, origin);
 }
 
+/**
+ * The element in an entry, or undefined. An undo that crosses with somebody else's change can leave
+ * an entry with nothing in it. It is not on the board, and must never stop the board.
+ */
+const elementIn = (entry: YElement) => entry.get("el") as SyncElement | undefined;
+
+/** Which elements a change was about. */
+export function changedIds(events: readonly Y.YEvent<Y.AbstractType<unknown>>[]): Set<string> {
+  const ids = events.map((e) =>
+    e instanceof Y.YMapEvent ? elementIn(e.target as YElement)?.id : undefined,
+  );
+  return new Set(ids.filter((id) => id !== undefined));
+}
+
 /** Sort entries by their key, giving the elements in drawing order. */
 export function sortedEntries(yElements: Y.Array<YElement>): YElement[] {
-  return yElements.toArray().sort((a, b) => {
+  const filled = yElements.toArray().filter((e) => elementIn(e));
+  return filled.sort((a, b) => {
     const x = a.get("pos") as string;
     const y = b.get("pos") as string;
     return x > y ? 1 : x < y ? -1 : 0;

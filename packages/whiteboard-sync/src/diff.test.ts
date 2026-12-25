@@ -3,6 +3,7 @@ import * as Y from "yjs";
 import {
   applyAssetOperations,
   applyElementOperations,
+  changedIds,
   getDeltaOperationsForElements,
   knownElements,
   withoutErased,
@@ -136,6 +137,27 @@ describe("element diff", () => {
     expect(b.read()).toEqual(a.read());
     expect(b.read().map((e) => e.id)).toEqual(["a", "b", "c"]);
     expect(b.read()[0].version).toBe(2);
+  });
+
+  it("goes on when an undo left an entry with nothing in it", () => {
+    const a = side();
+    const b = side();
+    link(a.doc, b.doc);
+    a.write(["a", "b"].map((id) => ({ id, version: 1 })));
+    b.resync();
+    const seen: string[][] = [];
+    b.arr.observeDeep((events) => seen.push([...changedIds(events)]));
+    a.arr.get(0).delete("el");
+    expect(seen).toEqual([[]]);
+    expect(b.read().map((e) => e.id)).toEqual(["b"]);
+    b.resync();
+    b.write([
+      { id: "b", version: 2 },
+      { id: "c", version: 1 },
+    ]);
+    expect(seen.at(-1)).toEqual(["b"]);
+    expect(a.read()).toEqual(b.read());
+    expect(a.read().map((e) => e.id)).toEqual(["b", "c"]);
   });
 
   it("survives a reload from the saved state", () => {

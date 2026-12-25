@@ -20,6 +20,23 @@ Each clip was cut to 7 seconds, cropped to the face, scaled to 640 x 360, stripp
 
 The sign-in and sign-up screens use two stills from these same videos: `ring-family.webp` (8439256, square crop with the plain wall extended upwards) and `ring-caller.webp` (8685438, cropped to the face).
 
+## The film (`media/film/`)
+
+One minute, made for the home page (D-093). The people in the call are clips from Pexels, placed in the tiles of the real app. Their names in the film are made up.
+
+| Name in the film | Pexels video | Creator |
+| --- | --- | --- |
+| Carlos Ruiz | [7790378](https://www.pexels.com/video/7790378/) | On the Pexels page |
+| Ada Mensah | [8136213](https://www.pexels.com/video/8136213/) | On the Pexels page |
+| Sam Park | [8136218](https://www.pexels.com/video/8136218/) | On the Pexels page |
+| Lin Zhao | [8048249](https://www.pexels.com/video/8048249/) | On the Pexels page |
+| Theo Silva | [8360267](https://www.pexels.com/video/8360267/) | On the Pexels page |
+| Maya Cole ("You") | [6706804](https://www.pexels.com/video/6706804/) | On the Pexels page |
+| Faces at the end only | [7790375](https://www.pexels.com/video/7790375/), [5754815](https://www.pexels.com/video/5754815/) | On the Pexels page |
+
+- **Music and sound effects:** written for Connect, no recording by anyone else. Played with the FluidR3 GM soundfont (MIT).
+- **Voice:** computer-made, with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), voice `af_heart`.
+
 ## Photos (`media/photos/`)
 
 Resized to 1600 or 2400 pixels wide and saved as WebP. The Pexels pages do not open from the build machine, so the creators' names still have to be copied from them.
