@@ -40,18 +40,19 @@
 | Meetings | Captions translated on the reader's own device | MEET-15 | P2 | App round 13 | Built (Chrome and Edge on computers only, D-083). Not tried with real speech |
 | Meetings | Booking page | MEET-16 | P2 | App round 13 | Built (adults only, D-083) |
 | Meetings | Back in the call by itself after a lost connection, sound only, hint when talking while muted | MEET-18 | P1 | 08 | Built (D-098). Tried in Chrome and Firefox, not on a real iPhone |
+| Meetings | Write on a tablet while the call stays on the computer | MEET-19 | P1 | 09 | Built (hosts, signed in on both, D-098). Not tried on a real tablet |
 | Meetings | Practice call with a practice student | MEET-17 | P1 | 08 | Built (a real call, closed to everyone else, nothing kept, D-095) |
 | Home | Search across a person's own things, and planning a meeting by typing it (D-047) | HOME-01 | P1 | 07 | Built (Ctrl+K or the search box; messages are not searched) |
 | Home | A class that is meeting now shows on Home, in Classes and as a notification (D-049) | HOME-02 | P1 | 11 | Built |
 | Home | Missed calls with the caller's note and Call back (D-051) | HOME-02 | P2 | 13 | Built |
 | Home | Where the whiteboard was left at the last meeting, for the host (D-051) | HOME-02 | P2 | 09 | Built |
 | Video and audio | HD adaptive video | AV-01 | P0 | 08 | Built (720p, simulcast, adaptive stream) |
-| Video and audio | Device selection | AV-02 | P0 | 08 | Built (before joining; switching during a call comes later) |
+| Video and audio | Device selection | AV-02 | P0 | 08 | Built (before joining and during the call, under Effects) |
 | Video and audio | Noise suppression | AV-03 | P1 | 14 | Built (browser noise suppression, on by default, switch in Effects) |
 | Video and audio | Background blur and images, on device (D-026) | AV-04 | P0 | 08 | Built (slight blur, blur, 4 built-in images; own uploads later) |
 | Video and audio | Gallery and speaker views | AV-05 | P0 | 08 | Built (gallery, speaker view on computers, presenter layout with a video strip) |
 | Video and audio | Connection quality, reconnection | AV-06 | P0 | 08 | Built (plain-words warnings, automatic reconnect, rejoin) |
-| Video and audio | Mute, raise hand, reactions | AV-07 | P0 | 08 | In progress (mute and raise hand built; reactions later) |
+| Video and audio | Mute, raise hand, reactions | AV-07 | P0 | 08 | Built |
 | Screen sharing | Screen, window, tab | SHARE-01 | P0 | 10 | Built (screen, window or tab on computer browsers; one presenter at a time, a new share replaces the old; phones cannot share, so no button there) |
 | Screen sharing | Tab audio | SHARE-02 | P1 | 10 | Built (tab or system sound where the browser offers it, shown as "with sound") |
 | Screen sharing | Annotations | SHARE-03 | P2 | 10 | Built (pen in 5 colours over the shared screen for everyone in the call; presenter and host always, others when the presenter allows; not saved; not drawn on the presenter's real screen) |

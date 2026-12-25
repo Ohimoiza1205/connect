@@ -154,6 +154,16 @@
   }
 }
 
+/* The same for the row above a call's whiteboard, which also gets narrow next to an open panel. */
+@custom-variant boardbar {
+  @media (width < 48rem), (max-height: 480px) {
+    @slot;
+  }
+  @container board (width < 56rem) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-bg: var(--c-bg);
   --color-canvas: var(--c-canvas);

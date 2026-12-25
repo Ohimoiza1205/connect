@@ -13,6 +13,7 @@ import { inviteOnly } from "@/server/admission";
 import { meetingByCode, routeForPage } from "@/server/calls/attendees";
 import { recordingKind } from "@/server/calls/recording";
 import { whoIsHere } from "@/server/calls/presence";
+import { meetingBoard } from "@/server/boards/service";
 import { db } from "@/server/db";
 import { guestCookieName } from "@/server/calls/http";
 import { describeWhen } from "@/server/meetings/format";
@@ -35,6 +36,14 @@ export function generateMetadata(): Metadata {
       alt: "Join the meeting",
     }),
   };
+}
+
+/** The host is in this call already, on another device: where its whiteboard is. */
+async function boardElsewhere(m: Parameters<typeof meetingBoard>[0], here: string[]) {
+  const there = await db().meetingAttendee.count({
+    where: { meetingId: m.id, userId: m.hostId, id: { in: here } },
+  });
+  return there > 0 ? `/boards/${(await meetingBoard(m)).id}` : null;
 }
 
 export default async function MeetingLinkPage({ params }: { params: Promise<{ code: string }> }) {
@@ -97,6 +106,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
       const tip = prefs
         ? pickTip("call", new Set(prefs.tipDismissals.map((d) => d.tipId)), prefs.tipsOff)
         : null;
+      const here = route === "join" ? await whoIsHere(m) : null;
       return (
         <>
           <CallApp
@@ -113,7 +123,8 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
             classroom={myClass}
             other={other}
             invited={user?.id === m.hostId ? m.invites.length : 0}
-            peopleHere={route === "join" ? (await whoIsHere(m)).people : 0}
+            peopleHere={here?.people ?? 0}
+            boardHere={here && user?.id === m.hostId ? await boardElsewhere(m, here.ids) : null}
             goesToLobby={route === "lobby"}
             defaultName={user?.name ?? ""}
             recordingBy={m.recordingSince ? (m.recordingBy ?? "Someone") : null}

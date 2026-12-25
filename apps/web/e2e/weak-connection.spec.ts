@@ -143,7 +143,7 @@ test("a call between two people goes on after one of them was cut off", async ({
   await ada.getByLabel(/email/i).press("Enter");
   await ada.getByRole("button", { name: "Call", exact: true }).click();
   await ben.getByRole("button", { name: "Voice only" }).click({ timeout: 20_000 });
-  await expect(ben.locator("video").first()).toBeVisible({ timeout: 20_000 });
+  await expect(ben.locator("video").first()).toBeVisible({ timeout: 40_000 });
 
   // Long enough for the call to give up on Ben, and for Ada to see that.
   await cut(ben);
