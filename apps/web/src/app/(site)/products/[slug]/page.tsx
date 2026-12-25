@@ -18,7 +18,7 @@ export async function generateMetadata({
   params,
 }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const product = productBySlug((await params).slug);
-  return product ? { title: product.name, description: product.line } : {};
+  return product ? { title: product.name, description: product.line } : { title: "Page not found" };
 }
 
 /** Small working samples, for the products that have one. */
