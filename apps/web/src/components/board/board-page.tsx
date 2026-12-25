@@ -515,7 +515,7 @@ function SharePanel({
   onClose: () => void;
 }) {
   const [pending, start] = useTransition();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState("");
   const [given, setGiven] = useState<string | null>(null);
   const router = useRouter();
   // An action that fails on the way would otherwise take the whole whiteboard off the screen.
@@ -591,11 +591,14 @@ function SharePanel({
               size="sm"
               variant="secondary"
               onClick={async () => {
-                await navigator.clipboard.writeText(link);
-                setCopied(true);
+                const ok = await navigator.clipboard.writeText(link).then(
+                  () => true,
+                  () => false,
+                );
+                setCopied(ok ? "Copied" : "Could not copy");
               }}
             >
-              {copied ? "Copied" : "Copy link"}
+              {copied || "Copy link"}
             </Button>
           </div>
         ) : null}
