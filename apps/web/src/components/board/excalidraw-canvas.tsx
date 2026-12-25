@@ -15,7 +15,7 @@ import type { ExcalidrawImperativeAPI, BinaryFileData } from "@excalidraw/excali
 import { HocuspocusProvider, WebSocketStatus } from "@hocuspocus/provider";
 import { ExcalidrawBinding, yjsToElements, type YElement } from "@connect/whiteboard-sync";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
 import { fixPages, hasFixedPages, isPage } from "./pages";
@@ -80,6 +80,13 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
   useEffect(() => {
     latest.current = props;
   });
+
+  // Words still being typed when the board closes are finished first. Otherwise the drawing library
+  // finishes them after it has gone, and fails.
+  useLayoutEffect(() => {
+    const box = wrap.current;
+    return () => box?.querySelector<HTMLElement>("textarea.excalidraw-wysiwyg")?.blur();
+  }, []);
 
   useEffect(() => {
     if (!api || !wrap.current) return;

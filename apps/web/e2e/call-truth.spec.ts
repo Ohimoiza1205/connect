@@ -228,3 +228,36 @@ test("the host sees who is still missing, and tells them once", async ({ browser
   await expect(host.getByText(/people? got no email/)).toBeVisible();
   for (const p of [host, ines]) await p.context().close();
 });
+
+test("words being typed on the whiteboard are kept when it closes", async ({ browser }) => {
+  const host = await open(browser);
+  const broken: string[] = [];
+  host.on("pageerror", (e) => broken.push(e.stack ?? e.message));
+  await signIn(host, testEmail("typing"));
+  await finishWelcome(host, "Tess Typing", 4, 1980);
+  await host.getByRole("button", { name: "New meeting" }).click();
+  await host.getByRole("button", { name: "Start meeting" }).click();
+  await expect(host.getByRole("toolbar", controls)).toBeVisible();
+  const toBoard = async () => {
+    const direct = host.getByRole("button", { name: "Whiteboard", exact: true });
+    if (await direct.isVisible()) await direct.click();
+    else await callMenu(host, /^Whiteboard/);
+  };
+  const board = host.locator("[data-board-canvas]");
+  await toBoard();
+  await expect(board).toHaveAttribute("data-elements", "0", { timeout: 40_000 });
+  const box = (await board.boundingBox())!;
+  await board.getByTestId("toolbar-text").check({ force: true });
+  await host.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await host.locator("textarea.excalidraw-wysiwyg").pressSequentially("Half a sent");
+  // Closed for them, by the host or a dropped permission: nobody clicked beside the words first.
+  await host
+    .getByRole("button", { name: /^Close( whiteboard)?$/ })
+    .first()
+    .evaluate((b: HTMLElement) => b.click());
+  await expect(board).toHaveCount(0);
+  await toBoard();
+  await expect(board).toHaveAttribute("data-elements", "1", { timeout: 40_000 });
+  expect(broken).toEqual([]);
+  await host.context().close();
+});

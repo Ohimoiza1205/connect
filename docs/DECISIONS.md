@@ -1203,6 +1203,8 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Invitations to a class.** The emailed link names the class and who invited, before anyone presses. Once used, it opens the class for whoever is in it (`?class=` in the link). It used to say that the invitation had expired.
 
+**Backgrounds.** A blurred or changed background is on the camera before the first picture is sent (`cameraWith` in `effects.ts`: every place that turns the camera on passes it). Before, others saw the real room for a moment, and saw it for good after a lost connection, a reload or a breakout room unless the background was kept for every call. When a background leaves the page less than half of its time for ten seconds, the video goes off together with it and the person is told. Not the background alone: someone who hid their room should not suddenly show it.
+
 **Turned down.** Keeping what was said in the chat during a break (the chat is not stored, on purpose), and trying to come back forever (a battery, and a call the person has given up on).
 
 **Not tried.** A real iPhone: ringing, voice messages, the one question for camera and microphone, a phone call that comes in during a call.
