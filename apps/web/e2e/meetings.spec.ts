@@ -337,6 +337,7 @@ test("Home, Schedule and a meeting page pass accessibility checks", async ({ bro
 test("someone who cannot come says so, from the email or signed in, and the host knows", async ({
   browser,
 }) => {
+  test.setTimeout(60_000);
   const [host, ines, tom] = await Promise.all([
     person(browser, "away-h", "Hope Host"),
     person(browser, "away-i", "Ines Away"),

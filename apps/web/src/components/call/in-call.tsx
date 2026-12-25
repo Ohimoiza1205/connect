@@ -42,6 +42,7 @@ import {
 } from "./layout";
 import { HandsLine, myHandText, type Hand } from "./hands-line";
 import { watchMutedTalk } from "./muted-talk";
+import { Connecting } from "./connecting";
 import { PeoplePanel } from "./people-panel";
 import { CallNotebook } from "@/components/meetings/notebook";
 import { isModRole, type Permissions, type Waiting } from "./roles";
@@ -128,7 +129,9 @@ const WEAK = "Your connection is weak.";
 /** Above this many people nobody asks "can you hear me?", and the answers would be a crowd. */
 const MOST_TO_ANSWER = 12;
 
-export type LeaveReason = "left" | "removed" | "ended" | "elsewhere" | "error";
+const MUTED_TALK = "You are muted. Nobody hears you.";
+
+export type LeaveReason = "left" | "removed" | "ended" | "elsewhere" | "error" | "unreached";
 
 /**
  * The call screen (Phase 08): gallery, bottom toolbar, People and Chat panels, host controls.
@@ -273,6 +276,8 @@ export function InCall(props: {
   const [order, setOrder] = useState<string[]>([]);
   const spokeAt = useRef(new Map<string, number>());
   const [hadCompany, setHadCompany] = useState(false);
+  /** The media server has answered. Before that nobody can say who else is here. */
+  const [connected, setConnected] = useState(false);
   /** The last one to go did not choose to: their connection was lost. */
   const [cutOff, setCutOff] = useState(false);
   // "Can you hear me?", answered: who played the first thing this person said.
@@ -585,7 +590,8 @@ export function InCall(props: {
         else if (reason === DisconnectReason.DUPLICATE_IDENTITY) onLeave("elsewhere");
         else {
           if (joined) reportFailure("call_dropped");
-          onLeave("error", joined ? { ...props.choices, ...heardAndSeen.current } : undefined);
+          if (joined) onLeave("error", { ...props.choices, ...heardAndSeen.current });
+          else onLeave("unreached");
         }
       });
 
@@ -672,12 +678,12 @@ export function InCall(props: {
       try {
         await room.connect(props.admitted.url, props.admitted.token);
         joined = true;
+        setConnected(true);
         if (room.remoteParticipants.size > 0) setHadCompany(true);
         if (!inBreakout && boardIsOpen(room.metadata)) setBoardOpen((boardKnown = true));
         // Rooms may have opened or closed while we were on the way in.
         if (breakout.count > 0) void catchUp();
         setAnnounce(inBreakout ? `You are in Room ${breakout.room}` : "You are in the meeting");
-        main.current?.focus({ preventScroll: true });
         // Messages from the room before stay above this line.
         const where = inBreakout ? `You are in Room ${breakout.room}.` : props.arrival;
         if (where && props.chat.length > 0) chatNote(where);
@@ -709,7 +715,7 @@ export function InCall(props: {
         // They hung up before the call had started.
         if (why === ConnectionErrorReason.Cancelled) return onLeave("left");
         if (why !== ConnectionErrorReason.LeaveRequest) reportFailure("call_connect");
-        onLeave("error");
+        onLeave("unreached");
       }
     }
     // A moment later: while developing, React mounts everything twice, and the first of the two
@@ -873,11 +879,14 @@ export function InCall(props: {
     if (!permissionAllows(room.localParticipant.permissions, "microphone")) return;
     if (t.times >= 3 || Date.now() - t.at < 60_000) return;
     told.current = { times: t.times + 1, at: Date.now() };
-    setNotice("You are muted. Nobody hears you.");
+    setNotice(MUTED_TALK);
   });
   useEffect(() => {
     if (micMuted && micTrack) return watchMutedTalk(micTrack, talksMuted);
   }, [micMuted, micTrack]);
+  useEffect(() => {
+    if (connected) main.current?.focus({ preventScroll: true });
+  }, [connected]);
 
   // Keep the chosen background on the camera, also after the camera is turned off and on.
   const cameraTrack = room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
@@ -1578,6 +1587,10 @@ export function InCall(props: {
     setNewQuestions(false);
   };
 
+  // A call to one person says "Calling" meanwhile, and shows it itself.
+  if (!connected && !direct) {
+    return <Connecting title={props.title} onLeave={() => void room.disconnect()} />;
+  }
   return (
     <div className="flex h-dvh flex-col bg-[#0f1319] text-[#eef1f6]">
       <p role="status" aria-live="polite" className="sr-only">
@@ -1909,7 +1922,7 @@ export function InCall(props: {
                 <span className="line-clamp-3 break-words">{said.text}</span>
               </button>
             ) : null}
-            {notice ? (
+            {notice && !(notice === MUTED_TALK && micOn) ? (
               <p role="alert" className="rounded-md bg-[#222936] px-4 py-2 shadow-lg">
                 {notice}
               </p>

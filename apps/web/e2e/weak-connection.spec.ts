@@ -26,8 +26,9 @@ async function open(browser: Browser) {
     })
   ).newPage();
   await page.addInitScript(() => {
-    const w = window as unknown as { cut: boolean; cutNow: () => void };
+    const w = window as unknown as { cut: boolean; walled: boolean; cutNow: () => void };
     w.cut = false;
+    w.walled = false;
     const open = new Set<{ close(): void }>();
     const Socket = window.WebSocket;
     window.WebSocket = class extends Socket {
@@ -36,11 +37,17 @@ async function open(browser: Browser) {
         open.add(this);
       }
     };
+    /** Only by way of a relay, and there is none. */
+    const walled = (config?: RTCConfiguration): RTCConfiguration | undefined =>
+      w.walled ? { ...config, iceServers: [], iceTransportPolicy: "relay" } : config;
     const Peer = window.RTCPeerConnection;
     window.RTCPeerConnection = class extends Peer {
       constructor(config?: RTCConfiguration) {
-        super(config);
+        super(walled(config));
         open.add(this);
+      }
+      setConfiguration(config?: RTCConfiguration) {
+        super.setConfiguration(walled(config));
       }
     };
     w.cutNow = () => {
@@ -150,4 +157,29 @@ test("a call between two people goes on after one of them was cut off", async ({
   await expect(ben.getByRole("button", { name: "Start video" })).toBeVisible();
   await ada.getByRole("button", { name: "End call" }).click();
   await expect(ben.getByRole("heading", { name: "Call ended" })).toBeVisible();
+});
+
+test("a network that blocks calls is named, and nobody is said to be alone meanwhile", async ({
+  browser,
+}) => {
+  const page = await open(browser);
+  await signIn(page, testEmail("walled"));
+  await finishWelcome(page, "Wanda Walled", 4, 1980);
+  await page.getByRole("button", { name: "New meeting" }).click();
+  await expect(page).toHaveURL(/\/m\/[a-z-]+$/);
+  // As in a school or an office: the page works, and sound and video get nowhere.
+  await page.evaluate(() => ((window as unknown as { walled: boolean }).walled = true));
+  await page.getByRole("button", { name: "Start meeting" }).click();
+  await expect(page.getByText("Still connecting. Your connection is slow.")).toBeVisible({
+    timeout: 12_000,
+  });
+  await expect(page.getByText("You are the only one here")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "The call did not connect" })).toBeVisible({
+    timeout: 40_000,
+  });
+  await expect(page.getByText(/^Your network may block video calls/)).toBeVisible();
+  await page.evaluate(() => ((window as unknown as { walled: boolean }).walled = false));
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "Start meeting" }).click();
+  await expect(page.getByText("You are the only one here")).toBeVisible({ timeout: 20_000 });
 });
