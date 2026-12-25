@@ -19,8 +19,8 @@ export const metadata: Metadata = {
 };
 
 /*
- * Home page (D-081): one claim and one button, a sample call to try, a one minute film with sound
- * (D-093), the products as a mosaic of pictures in layers, one large photo, one sentence of
+ * Home page (D-081): one claim and one button, a sample call to try, a one minute film that
+ * plays by itself (D-094), the products as a mosaic of pictures in layers, one large photo, one sentence of
  * promises, and a board to draw on.
  */
 export default function HomePage() {
@@ -40,11 +40,6 @@ export default function HomePage() {
             </Link>
             <JoinForm bare className="text-left" />
           </div>
-          <p className="mt-6 text-[1.0625rem]">
-            <a href="#film" className="site-link">
-              Watch the film (1 minute)
-            </a>
-          </p>
         </div>
         <div className="hero-stage">
           <div className="mx-auto max-w-[76rem]">
@@ -67,22 +62,16 @@ export default function HomePage() {
 
 function FilmSection() {
   return (
-    <section id="film" aria-labelledby="film-title" className="site-section film-section">
-      <h2 id="film-title" className="site-h2 text-center">
-        Connect in one minute. <span className="site-soft">Every screen is real.</span>
-      </h2>
-      <Film />
-      <details className="film-words">
-        <summary>The film in words</summary>
-        <p>
-          A pencil draws the Connect logo. Six people meet in a video call and open a whiteboard,
-          where all of them draw one solar system at the same time. Rough shapes turn into a neat
-          house. A typed formula and a graph land on the board. A list becomes a mind map. Everyone
-          adds a note and votes on it. Sixteen templates pass by, then presenting, recording,
-          downloading, and the same board on a phone. &ldquo;Other apps charge for this. Here,
-          it&rsquo;s free. For everyone.&rdquo;
-        </p>
-      </details>
+    <section aria-label="Connect in one minute" className="film-section">
+      <Film describedBy="film-words" />
+      <p id="film-words" className="sr-only">
+        A pencil draws the Connect logo. Six people meet in a video call and open a whiteboard,
+        where all of them draw one solar system at the same time. Rough shapes turn into a neat
+        house. A typed formula and a graph land on the board. A list becomes a mind map. Everyone
+        adds a note and votes on it. Sixteen templates pass by, then presenting, recording,
+        downloading, and the same board on a phone. &ldquo;Other apps charge for this. Here,
+        it&rsquo;s free. For everyone.&rdquo;
+      </p>
     </section>
   );
 }

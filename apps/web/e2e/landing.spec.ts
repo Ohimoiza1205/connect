@@ -248,7 +248,7 @@ test.describe("home page (D-079)", () => {
     await page.goto("/");
     await stage(page).scrollIntoViewIfNeeded();
     await page.waitForTimeout(800);
-    // The film stays: it moves only when somebody asks for it.
+    // The film stays: it moves only when somebody asks for it (tested below).
     await expect(page.locator("video:not([aria-label])")).toHaveCount(0);
     expect(clips).toEqual([]);
   });
@@ -356,44 +356,52 @@ test.describe("404 page (D-037, light since D-041)", () => {
   }
 });
 
-test.describe("the film on the home page (D-093)", () => {
-  test("nothing is downloaded before the button, then it plays with sound and captions", async ({
-    page,
-  }) => {
+test.describe("the film on the home page (D-094)", () => {
+  const film = (page: Page) => page.getByLabel("Film: Connect in one minute");
+  const state = (page: Page) =>
+    film(page).evaluate((v: HTMLVideoElement) => ({
+      paused: v.paused,
+      muted: v.muted,
+      at: v.currentTime,
+    }));
+
+  test("it plays by itself, silently, only while it is on screen", async ({ page }) => {
     const asked: string[] = [];
     page.on("request", (r) => {
       if (/\/media\/film\/.*\.mp4/.test(r.url())) asked.push(new URL(r.url()).pathname);
     });
     await page.goto("/");
-    await page.getByRole("link", { name: "Watch the film (1 minute)" }).click();
-    const film = page.getByLabel("Film: Connect in one minute");
-    await expect(film).toBeInViewport();
-    expect(asked).toEqual([]);
-
-    await page.getByRole("button", { name: "Watch with sound" }).click();
-    await expect(page.getByRole("button", { name: "Watch with sound" })).toHaveCount(0);
-    await expect(film).toBeFocused();
-    await expect(film).toHaveAttribute("controls", "");
+    await page.waitForTimeout(500);
+    expect((await state(page)).paused).toBe(true);
+    await film(page).scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await state(page)).paused).toBe(false);
+    expect((await state(page)).muted).toBe(true);
     const small = (page.viewportSize()?.width ?? 0) <= 768;
-    await expect.poll(() => asked[0]).toBe(`/media/film/connect-film${small ? "-small" : ""}.mp4`);
-    expect(await film.evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
-
-    // Every line of the voice is in the captions, in order and inside the film.
-    const cues = await film.evaluate(async (v: HTMLVideoElement) => {
-      const track = v.textTracks[0]!;
-      track.mode = "showing";
-      for (let i = 0; i < 100 && !track.cues?.length; i++)
-        await new Promise((r) => setTimeout(r, 50));
-      return Array.from(track.cues ?? [], (c) => ({ from: c.startTime, to: c.endTime }));
-    });
-    expect(cues.length).toBeGreaterThan(20);
-    expect(cues.every((c, i) => c.to > c.from && c.from >= (cues[i - 1]?.from ?? 0))).toBe(true);
-    expect(cues.at(-1)!.to).toBeLessThan(63.4);
+    expect(asked[0]).toBe(`/media/film/connect-film${small ? "-small" : ""}.mp4`);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(async () => (await state(page)).paused).toBe(true);
   });
 
-  test("the film is also there in words", async ({ page }) => {
+  test("it can be paused, and sound comes on only when asked", async ({ page }) => {
     await page.goto("/");
-    await page.getByText("The film in words").click();
-    await expect(page.getByText(/Rough shapes turn into a neat house/)).toBeVisible();
+    await film(page).scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: "Pause the film" }).click();
+    await expect.poll(async () => (await state(page)).paused).toBe(true);
+    await page.getByRole("button", { name: "Turn the sound on" }).click();
+    await expect.poll(async () => (await state(page)).paused).toBe(false);
+    expect((await state(page)).muted).toBe(false);
+    expect((await state(page)).at).toBeLessThan(4);
+    await page.getByRole("button", { name: "Turn the sound off" }).click();
+    expect(await state(page)).toMatchObject({ muted: true, paused: false });
+  });
+
+  test("with reduced motion it waits for the play button", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await film(page).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    expect((await state(page)).paused).toBe(true);
+    await page.getByRole("button", { name: "Play the film" }).click();
+    await expect.poll(async () => (await state(page)).paused).toBe(false);
   });
 });
