@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { finishWelcome, latestCode, randomIp, signIn, testEmail } from "./helpers";
 
 // The connection goes at the worst moment (D-071): the server has it, and its answer never comes.
 
@@ -110,4 +110,26 @@ test("a kept address keeps its last letter, and a key held down removes nobody",
   await p.keyboard.down("Enter");
   await p.keyboard.up("Enter");
   await expect(p.getByRole("main").getByText("Hello", { exact: true })).toBeVisible();
+});
+
+test("a right code still signs in when the answer to it is lost", async ({ page }) => {
+  await page.goto("/sign-in");
+  const email = testEmail("lostcode");
+  await page.getByLabel("Email").fill(email);
+  const started = Date.now() - 1000;
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  const code = await latestCode(email, started);
+  let lost = false;
+  await page.route("**/api/auth/sign-in/email-otp", async (route) => {
+    if (lost) return route.fallback();
+    lost = true;
+    await route.fetch();
+    await route.abort("connectionreset");
+  });
+  await page.getByLabel("Digit 1").pressSequentially(code);
+  await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeVisible({
+    timeout: 15_000,
+  });
+  expect(lost).toBe(true);
 });
