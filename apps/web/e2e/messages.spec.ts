@@ -212,5 +212,12 @@ test("messages and calendar work on a phone and pass accessibility checks", asyn
     const results = await new AxeBuilder({ page: a.page }).analyze();
     expect(results.violations, url).toEqual([]);
   }
+
+  // A phone lists the days, a tablet held upright shows the week.
+  await a.page.goto("/calendar");
+  const week = a.page.getByText("Press a time to plan a meeting.");
+  await expect(week).toBeHidden();
+  await a.page.setViewportSize({ width: 820, height: 1180 });
+  await expect(week).toBeVisible();
   await a.ctx.close();
 });

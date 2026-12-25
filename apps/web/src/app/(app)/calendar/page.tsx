@@ -134,15 +134,15 @@ export default async function CalendarPage({
         </nav>
         <Link
           href="/meetings/new"
-          className={buttonVariants({ className: "min-h-11 max-lg:hidden" })}
+          className={buttonVariants({ className: "hidden min-h-11 week:inline-flex" })}
         >
           Schedule
         </Link>
       </div>
-      <div className="max-lg:hidden">
+      <div className="hidden week:block">
         <WeekGrid days={days} timeZone={timeZone} serverNow={now.toISOString()} />
       </div>
-      <div className="lg:hidden">
+      <div className="week:hidden">
         <WeekList key={start} days={days} />
         <Link
           href="/meetings/new"
