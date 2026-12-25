@@ -234,7 +234,7 @@ export function createCollabServer(config: CollabConfig) {
         response.end();
         throw null;
       }
-      // A lesson starts or stops being kept (D-095). Answered once everything drawn until now is
+      // A lesson starts or stops being kept (D-098). Answered once everything drawn until now is
       // written down.
       if (request.method === "POST" && url.pathname === "/internal/replay") {
         const board = url.searchParams.get("board") ?? "";

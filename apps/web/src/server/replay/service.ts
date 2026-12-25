@@ -7,7 +7,7 @@ import type { ClassRole } from "../policy";
 import { buildLesson, tellWhenShared } from "./build";
 import { MAX_MARKS } from "./live";
 
-/** Opening, listing and deleting lesson replays (D-095). Who may is decided in policy/replay.ts. */
+/** Opening, listing and deleting lesson replays (D-098). Who may is decided in policy/replay.ts. */
 
 const ID = /^[0-9a-f-]{36}$/;
 const HEAD = {

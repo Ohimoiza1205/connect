@@ -192,7 +192,7 @@ SELECT was.remove('class_member', 'classId', 'classroom', 'userId', 'user'),
   was.remove('class_invite', 'classId', 'classroom'),
   was.remove('meeting_invite', 'meetingId', 'meeting'),
   was.remove('meeting_visit', 'meetingId', 'meeting', 'userId', 'user'),
-  -- A lesson that was deleted, and a voice that was taken out, stay gone (D-095).
+  -- A lesson that was deleted, and a voice that was taken out, stay gone (D-098).
   was.remove('replay_voice', 'replayId', 'lesson_replay', 'userId', 'user'),
   was.remove('lesson_replay', 'meetingId', 'meeting', 'authorId', 'user');
 SELECT was.follow(t) FROM unnest(ARRAY['guardian_request', 'staff_member', 'staff_invite', 'user_report',

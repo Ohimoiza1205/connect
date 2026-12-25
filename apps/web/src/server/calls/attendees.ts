@@ -179,7 +179,7 @@ export type EnterResponse =
         voiceId?: string | null;
         mine?: MyLesson | null;
       } | null;
-      /** Signed in and 18 or over: may keep a lesson, and may have their voice in one (D-095). */
+      /** Signed in and 18 or over: may keep a lesson, and may have their voice in one (D-098). */
       adult: boolean;
     }
   /** The lobby is full, or many guests came from this network in the last hour. */

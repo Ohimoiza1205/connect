@@ -104,7 +104,7 @@
 | Recording | Recording consent and indicator | REC-03 | P0 | 15 | Built (notice in every room, before joining, label, consent record) |
 | Recording | Live captions | REC-04 | P1 | 15 | Built (on-device speech recognition only; browsers without it see others' captions) |
 | Recording | Transcripts | REC-05 | P2 | 15 | Built (text transcript saved next to a local recording when captions are on) |
-| Recording | Lesson replay: whiteboard and voices in step, 18 and over only, with their yes | REC-07 | P1 | after 18 | Built (D-095). Not tried on a real phone or in Safari |
+| Recording | Lesson replay: whiteboard and voices in step, 18 and over only, with their yes | REC-07 | P1 | after 18 | Built (D-098). Not tried on a real phone or in Safari |
 | Recording | Playback and download | REC-06 | P1 | 15 / 20 | Partly: local recordings play in any video player; playback in Connect waits for REC-02 |
 | Calendar | Calendar view | CAL-01 | P0 | 13 | Built (D-033): a week of hours on computers, a list of days on phones (D-045, D-059) |
 | Calendar | Reminders | CAL-02 | P1 | 13 | Built (D-033): 10 minutes before meetings, 24 hours before due work, needs the worker |

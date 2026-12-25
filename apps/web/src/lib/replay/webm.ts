@@ -1,5 +1,5 @@
 /**
- * The sound of a lesson replay (D-095). A browser records a voice in pieces: a new WebM file each
+ * The sound of a lesson replay (D-098). A browser records a voice in pieces: a new WebM file each
  * time recording starts again, with no length and no index, and cut short if the page was closed.
  * Here they become one file that can be started anywhere, with silence where nothing was recorded.
  * The Opus packets themselves are not touched.

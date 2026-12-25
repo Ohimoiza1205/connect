@@ -1,7 +1,7 @@
 import type { ClassRole } from "./classroom";
 
 /**
- * Who may open, change or delete a lesson replay (D-095). Only people of that lesson: the class it
+ * Who may open, change or delete a lesson replay (D-098). Only people of that lesson: the class it
  * was for, or whoever was in the meeting on that day.
  */
 export interface ReplayFacts {

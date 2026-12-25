@@ -12,7 +12,7 @@ import { allRooms } from "./rules";
  * browser and saved on their device; the server only keeps who recorded and when, tells
  * everyone in every room, and tells people before they join.
  *
- * A lesson that is kept for a replay (D-095) uses the same notice, so there is never more than one
+ * A lesson that is kept for a replay (D-098) uses the same notice, so there is never more than one
  * of the two.
  */
 

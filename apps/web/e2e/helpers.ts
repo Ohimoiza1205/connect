@@ -141,7 +141,7 @@ export async function removeFromClass(page: Page, name: string) {
   await page.getByRole("button", { name: "Remove", exact: true }).click();
 }
 
-/** A lesson that was kept in this class and can be opened (D-095), without giving one. */
+/** A lesson that was kept in this class and can be opened (D-098), without giving one. */
 export async function keptLesson(classId: string): Promise<{ id: string; voiceId: string }> {
   const [id, voiceId] = [randomUUID(), randomUUID()];
   const [c] = await sql<{ owner: string; name: string; meeting: string | null }>(

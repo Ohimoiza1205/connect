@@ -1102,7 +1102,7 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **When a scene changes.** If the look of the whiteboard or the call changes much, the film has to be made again, or taken off.
 
-## D-095: Lesson replay
+## D-098: Lesson replay
 
 2026-12-25. The owner asked for it: after class, a student scrolls back through the whiteboard and hears what was said at each moment.
 

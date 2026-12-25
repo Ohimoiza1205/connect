@@ -9,7 +9,7 @@ const whole = z.coerce.number().int().min(0);
 const query = z.object({ voice: z.uuid(), run: whole.max(20_000_000), seq: whole.max(20_000) });
 
 /**
- * A few seconds of one voice, from the browser that keeps the lesson (D-095). Also accepted for a
+ * A few seconds of one voice, from the browser that keeps the lesson (D-098). Also accepted for a
  * short time after it ended, because the last piece is only finished then. Without a voice it only
  * says that the browser is still there.
  */

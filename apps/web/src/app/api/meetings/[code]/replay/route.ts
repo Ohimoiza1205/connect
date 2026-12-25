@@ -17,7 +17,7 @@ const body = z.discriminatedUnion("action", [
 ]);
 
 /**
- * Keeping a lesson for a replay (D-095), from inside the call. Starting and stopping is for hosts
+ * Keeping a lesson for a replay (D-098), from inside the call. Starting and stopping is for hosts
  * and co-hosts who are 18 or over. Everyone else decides about their own voice only, and nobody
  * under 18, and no guest, can have theirs kept at all.
  */

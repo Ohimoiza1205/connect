@@ -1,7 +1,7 @@
 "use client";
 import { CallIcon } from "./icons";
 
-/** What is said about a recording in a call: a video of it, or a lesson kept for a replay (D-095). */
+/** What is said about a recording in a call: a video of it, or a lesson kept for a replay (D-098). */
 export type Kept = { by: string; kind: "local" | "lesson"; voiceId?: string | null };
 
 const LINK = "h-9 rounded-md px-2 text-[#8ab4f8] hover:bg-white/10";

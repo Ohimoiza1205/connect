@@ -11,7 +11,7 @@ import {
   testEmail,
 } from "./helpers";
 
-// Lesson replay (D-095): the whiteboard and the voices of those who said yes, kept while a real
+// Lesson replay (D-098): the whiteboard and the voices of those who said yes, kept while a real
 // call goes on, and gone through again afterwards by the people of that lesson and nobody else.
 databaseUrl();
 test.skip(

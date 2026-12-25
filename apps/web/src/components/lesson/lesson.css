@@ -1,4 +1,4 @@
-/* The lesson player (D-095). Everything of the drawing library except the drawing is put away. */
+/* The lesson player (D-098). Everything of the drawing library except the drawing is put away. */
 .lesson-canvas .excalidraw .layer-ui__wrapper,
 .lesson-canvas .excalidraw .App-bottom-bar {
   display: none;
@@ -35,4 +35,20 @@
   border-radius: 999px;
   background: var(--c-accent);
   box-shadow: 0 0 0 1px var(--c-accent);
+}
+/* The keyboard is on the handle, not on the whole line. */
+@media not (forced-colors: active) {
+  .lesson-scrub:focus-visible {
+    outline: none;
+  }
+  .lesson-scrub:focus-visible::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 3px var(--c-bg),
+      0 0 0 6px var(--c-accent);
+  }
+  .lesson-scrub:focus-visible::-moz-range-thumb {
+    box-shadow:
+      0 0 0 3px var(--c-bg),
+      0 0 0 6px var(--c-accent);
+  }
 }

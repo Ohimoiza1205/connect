@@ -97,7 +97,11 @@ export function Moments({
                 Nothing found
               </p>
             ) : (
-              <ol ref={list} className="min-h-0 flex-1 overflow-y-auto p-2" tabIndex={-1}>
+              <ol
+                ref={list}
+                className="mt-2 min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+                tabIndex={-1}
+              >
                 {found.map((w, i) => (
                   <li key={`${w.t}-${i}`}>
                     <button
