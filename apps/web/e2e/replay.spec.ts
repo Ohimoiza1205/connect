@@ -242,3 +242,103 @@ test("a class goes through its lesson again: what was drawn, and what was said",
   await expect(teacher).toHaveURL(new RegExp(`${classPath}/lessons$`));
   expect(await sql(`SELECT 1 FROM replay_part WHERE "replayId" = $1`, [id])).toEqual([]);
 });
+
+test("a lesson goes on through a reload, and is saved when its computer is gone", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name === "phone", "the lesson is given on a computer");
+  test.skip(!process.env.JOBS_SECRET, "needs JOBS_SECRET");
+  const [host, adult] = await Promise.all([
+    person(browser, "Hana Host", 1980),
+    person(browser, "Abe Adult", 1990),
+  ]);
+  await host.getByRole("button", { name: "New meeting" }).click();
+  await expect(host).toHaveURL(/\/m\/[a-z-]+$/);
+  const link = host.url();
+  await host.getByRole("button", { name: "Start meeting" }).click();
+  await inCall(host);
+  await callMenu(host, "Lesson replay");
+  await expect(label(host)).toContainText("Lesson replay on");
+
+  // Told before joining, and again inside. Without an account there is no yes to give.
+  const guest = await (
+    await browser.newContext({ permissions: ["camera", "microphone"] })
+  ).newPage();
+  for (const [p, button] of [
+    [guest, "Ask to join"],
+    [adult, "Ask to join"],
+  ] as const) {
+    await p.goto(link);
+    await expect(p.getByText("This lesson is being kept.")).toBeVisible();
+    if (p === guest) await p.getByLabel("Your name").fill("Gus Guest");
+    await p.getByRole("button", { name: button }).click();
+    await expect(host.getByText(/ wants to join$/)).toBeVisible({ timeout: 30_000 });
+    await host.getByRole("button", { name: "Admit", exact: true }).click();
+    await inCall(p);
+  }
+  await expect(label(guest)).toContainText("Lesson replay on");
+  await expect(guest.getByRole("button", { name: "Keep my voice" })).toHaveCount(0);
+
+  const code = new URL(link).pathname.split("/").at(-1)!;
+  const lesson = async () =>
+    (
+      await sql<{ id: string; state: string; meeting: string }>(
+        `SELECT r.id, r.state, r."meetingId" AS meeting FROM lesson_replay r
+         JOIN meeting m ON m.id = r."meetingId" WHERE m.code = $1`,
+        [code],
+      )
+    ).at(-1)!;
+  const { id, meeting } = await lesson();
+  const pieces = (name: string) =>
+    sql<{ run: number }>(
+      `SELECT DISTINCT p.run FROM replay_part p JOIN replay_voice v ON v.id = p."voiceId"
+       JOIN "user" u ON u.id = v."userId" WHERE v."replayId" = $1 AND u.name = $2`,
+      [id, name],
+    );
+
+  // A yes, some sound, and the yes taken back while the lesson goes on: all of it is gone.
+  await label(adult).getByRole("button", { name: "Keep my voice" }).click();
+  await expect.poll(() => pieces("Abe Adult"), { timeout: 20_000 }).toHaveLength(1);
+  await label(adult).getByRole("button", { name: "Remove my voice" }).click();
+  await expect(adult.getByText("Your voice was removed.")).toBeVisible();
+  await adult.waitForTimeout(6000);
+  expect(await pieces("Abe Adult")).toHaveLength(0);
+
+  // The browser asks before the page is closed. Whoever stays is still in the call.
+  host.once("dialog", (d) => void d.dismiss());
+  const asked = host.waitForEvent("dialog");
+  await host.close({ runBeforeUnload: true });
+  await asked;
+  await host.waitForTimeout(1500);
+  await inCall(host);
+  await expect(label(host)).toContainText("Lesson replay on");
+
+  // The page is loaded again in the middle: the same lesson goes on.
+  await host.reload();
+  await host.getByRole("button", { name: /^(Start meeting|Join now|Rejoin)$/ }).click();
+  await inCall(host);
+  await expect(label(host)).toContainText("Lesson replay on");
+  await expect.poll(() => pieces("Hana Host"), { timeout: 20_000 }).toHaveLength(2);
+  expect((await lesson()).id).toBe(id);
+
+  // The computer is gone, without a word. The jobs end the lesson and put it together. Here it
+  // began ten minutes ago and was last heard of so that 20 seconds of it count.
+  await host.context().close();
+  await sql(
+    `UPDATE lesson_replay SET "startedAt" = "startedAt" - interval '10 minutes',
+       "beatAt" = "startedAt" - interval '10 minutes 40 seconds' WHERE id = $1`,
+    [id],
+  );
+  const tick = await adult.request.post("/api/jobs/tick", {
+    headers: { authorization: `Bearer ${process.env.JOBS_SECRET}` },
+  });
+  expect(tick.ok()).toBe(true);
+  await expect(label(adult)).toHaveCount(0, { timeout: 15_000 });
+  await expect.poll(async () => (await lesson())?.state, { timeout: 15_000 }).toBe("ready");
+
+  await adult.goto(`/meetings/${meeting}`);
+  await adult.getByRole("link", { name: /Hana Host's meeting, / }).click();
+  await expect(adult).toHaveURL(new RegExp(`/lessons/${id}$`));
+  await expect(adult.getByTestId("lesson-time")).toContainText("/ 0:20");
+  expect((await guest.request.get(`/api/replays/${id}/board`)).status()).toBe(404);
+});

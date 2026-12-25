@@ -170,6 +170,8 @@ export function InCall(props: {
         dynacast: true,
         videoCaptureDefaults: { resolution: { width: 1280, height: 720 } },
         audioCaptureDefaults: { echoCancellation: true, noiseSuppression: savedNoise() },
+        // It would already leave when the browser asks "Leave this page?", also for who stays.
+        disconnectOnPageLeave: false,
       }),
     [],
   );
@@ -717,7 +719,10 @@ export function InCall(props: {
       void start();
     }, 0);
     // Closing the page while recording: tell the server so the notice goes away.
-    const onHide = () => {
+    const onHide = (e: PageTransitionEvent) => {
+      // The page is going, perhaps only to be loaded again: that is not leaving the meeting, and a
+      // lesson goes on when they are back. If they never are, the server ends it.
+      if (!e.persisted) alive = false;
       if (recorderRef.current) {
         void fetch(`/api/meetings/${props.code}/recording`, {
           method: "POST",
@@ -727,6 +732,7 @@ export function InCall(props: {
         });
       }
       handDown();
+      void room.disconnect();
     };
     // Leaving with a hand up in a breakout room: nobody waits for it any more.
     const handDown = () => {
@@ -2315,6 +2321,7 @@ export function InCall(props: {
               !direct &&
               !inBreakout &&
               !recording &&
+              !props.practice &&
               props.admitted.adult &&
               lessonSupported() ? (
                 <MenuItem

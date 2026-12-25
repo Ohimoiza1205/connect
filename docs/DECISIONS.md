@@ -1161,6 +1161,10 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **How.** `apps/collab/src/replay.ts` writes the board's changes, `components/call/lesson-keeper.ts` the sound, `server/replay/build.ts` puts them together, `components/lesson` plays them. No new dependency, no new service: the WebM files are written by `lib/replay/webm.ts`. Sound goes through the virus scan. Migration `20261225100000_lesson_replay` only adds.
 
+**When things go wrong.** The teacher's page may be loaded again: the same lesson goes on. If their computer is gone, the server ends the lesson after three minutes and saves what it has. A sound file that a browser cannot play is left out, and the whiteboard plays on.
+
+**Found on the way, and fixed.** The call was left as soon as the browser asked "Leave this page?", also for someone who chose to stay (this was so for ordinary recordings too).
+
 **Turned down.** Video of faces and shared screens (storage, and children), asking children or their parents for their voice, summaries by AI, public links.
 
 **Known limits.** Can be started only in a browser that records WebM with Opus. Played with sound files made in Chrome; not tried on a real phone, in Safari or with two real microphones. A child near an adult's microphone can be heard.

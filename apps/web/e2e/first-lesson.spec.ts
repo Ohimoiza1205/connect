@@ -174,6 +174,13 @@ test("a practice call: let the student in, hear yourself, the board, a hand, don
   expect(tried.status()).toBe(403);
   await guest.close();
 
+  // It is no lesson, so there is nothing to keep of it.
+  const kept = await page.request.post(`/api/meetings/${code}/replay`, {
+    data: { action: "start" },
+    headers: { origin: new URL(link).origin },
+  });
+  expect(kept.status()).toBe(403);
+
   await bar.getByRole("button", { name: "Speak" }).click();
   await expect(bar).toContainText("Speak now");
   await expect(bar).toContainText("Did you hear yourself?", { timeout: 20_000 });
