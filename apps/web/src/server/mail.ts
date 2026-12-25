@@ -84,13 +84,37 @@ const escapeHtml = (value: string) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c,
   );
 
-/** A plain, accessible email layout. Every dynamic value is escaped. */
-export function layout(paragraphs: string[], highlight?: string): string {
-  const body = paragraphs.map((p) => `<p style="margin:0 0 16px">${escapeHtml(p)}</p>`).join("");
-  const code = highlight
-    ? `<p style="margin:0 0 16px;font-size:32px;font-weight:600;letter-spacing:6px">${escapeHtml(highlight)}</p>`
+/** Where withLink puts the button and the quieter links. Dynamic text is escaped, so it cannot hold these. */
+const BUTTON = "<!--button-->";
+const LINKS = "<!--links-->";
+
+/**
+ * The look of every email (D-095): the logo, one white card, one button. Tables and inline styles,
+ * because mail apps know little else, and no pictures, because many block them. Every dynamic value
+ * is escaped.
+ */
+export function layout(
+  paragraphs: string[],
+  part: {
+    /** A sign-in code, large enough to copy by hand. */
+    code?: string;
+    /** What the email is about, such as the name of a meeting. */
+    title?: string;
+    /** Under the title, such as its time. */
+    when?: string;
+  } = {},
+): string {
+  const text = (p: string) => `<p style="margin:0 0 16px">${escapeHtml(p)}</p>`;
+  const title = part.title
+    ? `<h1 style="margin:0 0 ${part.when ? 4 : 16}px;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;color:#0d1117">${escapeHtml(part.title)}</h1>`
     : "";
-  return `<!doctype html><html lang="en"><body style="font-family:Inter,Segoe UI,Arial,sans-serif;color:#14171c;line-height:1.5;padding:24px"><p style="margin:0 0 24px;font-weight:600;color:#1d5bd6">connect</p>${code}${body}</body></html>`;
+  const when = part.when
+    ? `<p style="margin:0 0 20px;font-size:18px;color:#0d1117">${escapeHtml(part.when)}</p>`
+    : "";
+  const code = part.code
+    ? `<p style="margin:0 0 24px;padding:18px 0;border-radius:14px;background:#e8effd;color:#0d1117;text-align:center;font-family:Menlo,Consolas,monospace;font-size:34px;line-height:1.2;font-weight:700;letter-spacing:8px">${escapeHtml(part.code)}</p>`
+    : "";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"></head><body style="margin:0;padding:0;background:#eef1f6"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f6;font-family:Inter,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.55;color:#39414e"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:left"><tr><td style="padding:0 4px 18px;font-size:20px;font-weight:600;letter-spacing:-0.02em;color:#0d1117"><span style="display:inline-block;width:12px;height:12px;margin-right:9px;border:4px solid #1d5bd6;border-radius:50%;vertical-align:-3px"></span>connect</td></tr><tr><td style="padding:32px 32px 20px;border-radius:20px;background:#ffffff">${title}${when}${code}${paragraphs.map(text).join("")}${BUTTON}</td></tr><tr><td style="padding:18px 4px 0;font-size:14px;color:#596273">${LINKS}</td></tr></table></td></tr></table></body></html>`;
 }
 
 export function signInCodeEmail(to: string, code: string): Email {
@@ -103,7 +127,7 @@ export function signInCodeEmail(to: string, code: string): Email {
         "Use this code to continue to Connect. It works for 10 minutes.",
         "If you did not ask for it, you can ignore this email. Nobody can sign in without the code.",
       ],
-      code,
+      { code },
     ),
   };
 }
@@ -113,7 +137,7 @@ function linkedEmail(to: string, subject: string, lines: string[], link: string,
     to,
     subject,
     text: [...lines, `${label}:\n${link}`].join("\n\n"),
-    html: withLink(layout(lines), link, label),
+    html: withLink(layout(lines, { title: subject }), link, label),
   };
 }
 
@@ -124,7 +148,7 @@ const oneClickStop = (link: string) => ({
 });
 
 const longDay = (d: Date) =>
-  new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(d);
+  new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(d);
 
 /** Asks a parent for permission. The page behind the link has the full explanation. */
 export function guardianRequestEmail(
@@ -250,10 +274,19 @@ export function permissionRestoredEmail(to: string, link: string): Email {
   );
 }
 
+/** The first link of an email is its button. Any other is small, under the card. */
 export function withLink(html: string, link: string, label: string): string {
+  const [href, words] = [escapeHtml(link), escapeHtml(label)];
+  if (html.includes(BUTTON))
+    return html.replace(
+      BUTTON,
+      () =>
+        `<p style="margin:8px 0 16px"><a href="${href}" style="display:inline-block;padding:14px 28px;border-radius:999px;background:#1d5bd6;color:#ffffff;font-weight:600;text-decoration:none">${words}</a></p>`,
+    );
   return html.replace(
-    "</body>",
-    `<p><a href="${escapeHtml(link)}" style="color:#1d5bd6">${escapeHtml(label)}</a></p></body>`,
+    LINKS,
+    () =>
+      `<a href="${href}" style="display:inline-block;margin:0 18px 8px 0;color:#1747a6">${words}</a>${LINKS}`,
   );
 }
 
@@ -267,7 +300,7 @@ export function accountNoticeEmail(
 ): Email {
   const { contact, erased } = about;
   const day = erased
-    ? new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(erased)
+    ? new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(erased)
     : "30 days from now";
   const mistake = `If you think this is a mistake, write to ${contact} from this address.`;
   const { subject, lines } = {
@@ -310,7 +343,7 @@ export function accountNoticeEmail(
       ],
     },
   }[notice];
-  return { to, subject, text: lines.join("\n\n"), html: layout(lines) };
+  return { to, subject, text: lines.join("\n\n"), html: layout(lines, { title: subject }) };
 }
 
 export function staffCodeEmail(to: string, code: string): Email {
@@ -323,7 +356,7 @@ export function staffCodeEmail(to: string, code: string): Email {
         "Use this code to sign in to Connect Admin. It works for 10 minutes. You will also need your authenticator app.",
         "If you did not try to sign in, someone knows your address. They cannot get in without your authenticator app.",
       ],
-      code,
+      { code },
     ),
   };
 }
@@ -334,10 +367,13 @@ export function staffInviteEmail(to: string, roleName: string, link: string): Em
     subject: "You have been invited to Connect Admin",
     text: `You have been invited to Connect Admin as ${roleName}.\n\nSet up your account here (the link works for 72 hours). You will need an authenticator app such as Google Authenticator, Microsoft Authenticator or 2FAS:\n${link}\n\nIf you were not expecting this, you can ignore it.`,
     html: withLink(
-      layout([
-        `You have been invited to Connect Admin as ${roleName}.`,
-        "You will need an authenticator app such as Google Authenticator, Microsoft Authenticator or 2FAS. The link works for 72 hours. If you were not expecting this, you can ignore it.",
-      ]),
+      layout(
+        [
+          `You have been invited to Connect Admin as ${roleName}.`,
+          "You will need an authenticator app such as Google Authenticator, Microsoft Authenticator or 2FAS. The link works for 72 hours. If you were not expecting this, you can ignore it.",
+        ],
+        { title: "Connect Admin" },
+      ),
       link,
       "Set up your staff account",
     ),
@@ -350,11 +386,14 @@ export function signupInviteEmail(to: string, from: string, link: string): Email
     subject: `${from} invited you to try Connect`,
     text: `${from} invited you to try Connect: video meetings, classes and shared whiteboards in your browser. It is a private test, and it is free.\n\nMake your account with this email address (${to}). There is no password: we send you a code each time you sign in.\n${link}\n\nIf you were not expecting this, you can ignore it. We forget your address after 60 days.`,
     html: withLink(
-      layout([
-        `${from} invited you to try Connect: video meetings, classes and shared whiteboards in your browser. It is a private test, and it is free.`,
-        `Make your account with this email address (${to}). There is no password: we send you a code each time you sign in.`,
-        "If you were not expecting this, you can ignore it. We forget your address after 60 days.",
-      ]),
+      layout(
+        [
+          `${from} invited you to try Connect: video meetings, classes and shared whiteboards in your browser. It is a private test, and it is free.`,
+          `Make your account with this email address (${to}). There is no password: we send you a code each time you sign in.`,
+          "If you were not expecting this, you can ignore it. We forget your address after 60 days.",
+        ],
+        { title: "Try Connect" },
+      ),
       link,
       "Make your account",
     ),
@@ -404,7 +443,7 @@ export function opsAlertEmail(to: string, message: string, link: string): Email 
     to,
     subject: `Connect alert: ${message}`,
     text: `${message}\n\nSee it in Connect Admin:\n${link}\n\n${outro}`,
-    html: withLink(layout([message, outro]), link, "Open in Connect Admin"),
+    html: withLink(layout([outro], { title: message }), link, "Open in Connect Admin"),
   };
 }
 
@@ -498,15 +537,16 @@ export function meetingInviteEmail(
     ].join("\n\n"),
     html: withLink(
       withLink(
-        layout([
-          what,
-          m.title,
-          m.when,
-          ...was,
-          ...again,
-          ...ask,
-          `Meeting code: ${m.code}. It opens in your browser, no download needed. This invitation is for ${to}.`,
-        ]),
+        layout(
+          [
+            what,
+            ...was,
+            ...again,
+            ...ask,
+            `Meeting code: ${m.code}. It opens in your browser, no download needed. This invitation is for ${to}.`,
+          ],
+          { title: m.title, when: m.when },
+        ),
         m.link,
         "Join the meeting",
       ),
@@ -530,7 +570,7 @@ export function hostWaitsEmail(
 ): Email {
   const what = `${m.host} is in the meeting now and is waiting for you.`;
   const html = withLink(
-    layout([what, m.title, "It opens in your browser, no download needed."]),
+    layout([what, "It opens in your browser, no download needed."], { title: m.title }),
     m.link,
     "Join the meeting",
   );
@@ -565,7 +605,7 @@ export function meetingCancelledEmail(
     to,
     subject: `${m.uninvited ? "No longer invited" : "Cancelled"}: ${m.title} (${m.when})`,
     text: `${what}\n\n${m.title}\n${m.when}`,
-    html: layout([what, m.title, m.when]),
+    html: layout([what], { title: m.title, when: m.when }),
     icalEvent: { method: "CANCEL", content: m.ics },
   };
 }
@@ -580,10 +620,13 @@ export function classInviteEmail(
     subject: `Invitation to join ${c.className} on Connect`,
     text: `${c.teacher} invited you to join ${c.className} as ${as}.\n\nJoin: ${c.link}\n\nSign in with this email address (${to}) to accept. The link works for 14 days.`,
     html: withLink(
-      layout([
-        `${c.teacher} invited you to join ${c.className} as ${as}.`,
-        `Sign in with this email address (${to}) to accept. The link works for 14 days.`,
-      ]),
+      layout(
+        [
+          `${c.teacher} invited you to join ${c.className} as ${as}.`,
+          `Sign in with this email address (${to}) to accept. The link works for 14 days.`,
+        ],
+        { title: c.className },
+      ),
       c.link,
       "Join the class",
     ),
@@ -608,7 +651,7 @@ export function notificationEmail(
     subject: n.title,
     text: `${n.title}\n\n${n.body ? `${n.body}\n\n` : ""}Open in Connect: ${n.link}\n\n${footer}`,
     html: withLink(
-      withLink(layout([n.title, ...(n.body ? [n.body] : [])]), n.link, "Open in Connect"),
+      withLink(layout(n.body ? [n.body] : [], { title: n.title }), n.link, "Open in Connect"),
       n.unsubscribe,
       `Turn off emails for "${n.typeLabel}"`,
     ),
