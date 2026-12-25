@@ -45,7 +45,7 @@ test("someone writes, the owner answers, and the answer arrives by email", async
     await route.abort();
   });
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(dialog.getByRole("alert")).toContainText("did not get through");
+  await expect(dialog.getByRole("alert")).toContainText("Not sent.");
   await expect(dialog.getByLabel("What happened?")).toHaveValue(words);
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
   await expect(dialog.getByRole("status")).toContainText("Thank you");
