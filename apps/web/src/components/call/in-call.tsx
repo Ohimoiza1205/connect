@@ -18,7 +18,7 @@ import { firstName } from "@/lib/names";
 import { knock } from "@/lib/sound";
 import { stayAwake } from "@/lib/stay-awake";
 import { reportFailure } from "@/lib/report-problem";
-import { ActivitiesPanel, type ActivityTab } from "./activities-panel";
+import type { ActivityTab } from "./activities-panel";
 import { AlonePanel } from "./alone-panel";
 import { Calling, type Other } from "./calling";
 import { ChatPanel, type ChatLine } from "./chat-panel";
@@ -28,8 +28,14 @@ import { FloatingCall, canFloat, openFloating } from "./floating";
 import { PollCard } from "./poll-parts";
 import { REACTIONS, ReactionRow, ReactionsShown, type Reaction } from "./reactions";
 import { useActivities } from "./use-activities";
-import { EffectsPanel } from "./effects-panel";
-import { TabletPanel } from "./tablet-panel";
+import {
+  ActivitiesPanel,
+  BreakoutPanel,
+  CallNotebook,
+  EffectsPanel,
+  TabletPanel,
+  fetchPanels,
+} from "./panels";
 import { OtherCall } from "./other-call";
 import { Gallery, ROOM_FOR } from "./gallery";
 import { CallIcon } from "./icons";
@@ -45,9 +51,7 @@ import { HandsLine, myHandText, type Hand } from "./hands-line";
 import { watchMutedTalk } from "./muted-talk";
 import { Connecting } from "./connecting";
 import { PeoplePanel } from "./people-panel";
-import { CallNotebook } from "@/components/meetings/notebook";
 import { isModRole, type Permissions, type Waiting } from "./roles";
-import { BreakoutPanel } from "./rooms-panel";
 import { bringIntoView, keepOrder } from "./stage-layout";
 import { Tile } from "./tile";
 import { MenuItem, ToolButton, ToolMenu } from "./toolbar";
@@ -920,6 +924,9 @@ export function InCall(props: {
 
   // A phone does not go to sleep in the middle of a call.
   useEffect(() => stayAwake(), []);
+  useEffect(() => {
+    if (connected) fetchPanels();
+  }, [connected]);
 
   // One tip per call, never in the first two minutes or while the person is talking (D-026), and
   // never in a lesson or over something that people are looking at.

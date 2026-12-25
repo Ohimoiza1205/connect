@@ -183,3 +183,39 @@ test("an answer that got lost can be pressed again, and one that came too late s
     timeout: 20_000,
   });
 });
+
+test("someone who is in a call sees who else is calling, and can say no or change over", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const [{ page: ada }, { page: ben, email }] = await Promise.all([
+    person(browser, "Ada Caller"),
+    person(browser, "Ben Callee"),
+  ]);
+  const controls = (p: typeof ada) => p.getByRole("toolbar", { name: "Call controls" });
+  await ben.getByRole("button", { name: "New meeting" }).click();
+  await ben.getByRole("button", { name: "Start meeting" }).click();
+  await expect(controls(ben)).toBeVisible();
+
+  await ada.goto("/messages");
+  await ada.getByLabel(/email/i).fill(email);
+  await ada.getByLabel(/email/i).press("Enter");
+  await expect(ada).toHaveURL(/\/messages\/.+/);
+  await ada.getByRole("button", { name: "Call", exact: true }).click();
+  const waiting = ben.getByRole("alert").filter({ hasText: "Ada Caller is calling you" });
+  await expect(waiting).toBeVisible({ timeout: 20_000 });
+  await waiting.getByRole("button", { name: "Not now" }).click();
+  await expect(ada.getByText("Ben can't talk right now")).toBeVisible({ timeout: 15_000 });
+  await expect(waiting).toHaveCount(0);
+  await expect(controls(ben)).toBeVisible();
+
+  await ada.getByRole("button", { name: "End call" }).click();
+  await ada.getByRole("button", { name: "Call again" }).click();
+  await expect(waiting).toBeVisible({ timeout: 20_000 });
+  await waiting.getByRole("button", { name: "Leave and talk to Ada" }).click();
+  await expect(ben.getByText("Ada Caller", { exact: true }).first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(ada.locator("video").first()).toBeVisible({ timeout: 20_000 });
+  await expect(controls(ben).getByRole("button", { name: "End call" })).toBeVisible();
+});
