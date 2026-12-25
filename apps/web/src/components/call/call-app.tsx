@@ -137,6 +137,9 @@ export function CallApp(props: {
   const mayReturn = (choices: JoinChoices | undefined) =>
     choices !== undefined && !props.other && lately() < RETURN_AFTER.length;
 
+  /** Was in the call and went to another of its rooms, so a failed way in is a lost connection. */
+  const moved = useRef(false);
+
   const gone = useRef(false);
   useEffect(() => {
     gone.current = false;
@@ -285,7 +288,10 @@ export function CallApp(props: {
         invited={props.invited}
         className={props.classroom?.name ?? null}
         signedIn={!props.isGuest}
-        onMove={(choices, arrival) => void enter(choices, arrival, 30)}
+        onMove={(choices, arrival) => {
+          moved.current = true;
+          void enter(choices, arrival, 30);
+        }}
         onLeave={(reason, again) => {
           leaveCallHistory();
           // Signing out this device from another one also ends the call here (D-063).
@@ -300,8 +306,8 @@ export function CallApp(props: {
               .catch(() => undefined);
           }
           // Back too early, while the connection still comes and goes: that is no reason to give up.
-          const next =
-            again ?? (reason === "error" && returns.current.length > 0 ? phase.choices : undefined);
+          const wasIn = moved.current || returns.current.length > 0;
+          const next = again ?? (reason === "error" && wasIn ? phase.choices : undefined);
           setPhase({
             kind: "done",
             message: {

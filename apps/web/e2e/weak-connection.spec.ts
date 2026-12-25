@@ -110,8 +110,11 @@ test("someone cut off in a breakout room is not left behind there", async ({ bro
   await callMenu(host, /^Breakout rooms/);
   await host.getByRole("button", { name: /^Open/ }).click();
   await expect(mia.getByText("Room 1", { exact: true })).toBeVisible({ timeout: 30_000 });
+  // At any moment, also on the way into the room.
   await cut(mia);
-  await expect(mia.getByText("Connection lost. Reconnecting...")).toBeVisible();
+  await expect(
+    mia.getByText(/Connection lost\. Reconnecting|You were disconnected/).first(),
+  ).toBeVisible({ timeout: 30_000 });
   await host.getByRole("button", { name: "Close all rooms" }).click();
   await mend(mia);
   await expect(mia.getByText("Hana Host", { exact: true })).toBeVisible({ timeout: 60_000 });

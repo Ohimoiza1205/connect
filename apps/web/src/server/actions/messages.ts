@@ -19,6 +19,7 @@ import {
   deleteMessage,
   openConversation,
   sendMessage,
+  sentAt,
   markConversationRead,
   userByEmail,
 } from "@/server/messages/service";
@@ -131,10 +132,17 @@ export async function laterMessageAction(
   return {};
 }
 
-/** Called once the conversation is really on screen, not when it is merely loaded. */
-export async function markReadAction(conversationId: string) {
+/**
+ * Called once the conversation is really on screen, not when it is merely loaded.
+ * `messageId` is the newest message on that screen: what came after it stays unread.
+ */
+export async function markReadAction(conversationId: string, messageId?: string) {
   const { user } = await authorise(conversationId);
-  await markConversationRead(conversationId, user.id);
+  await markConversationRead(
+    conversationId,
+    user.id,
+    typeof messageId === "string" ? await sentAt(conversationId, messageId) : null,
+  );
   revalidatePath("/messages", "layout");
 }
 
