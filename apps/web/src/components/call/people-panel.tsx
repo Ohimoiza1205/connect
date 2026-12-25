@@ -3,6 +3,7 @@ import { Track, type Participant } from "livekit-client";
 import { useState } from "react";
 import { CallIcon } from "./icons";
 import { CopyLink, MissingPeople } from "./missing";
+import { peopleInOrder } from "./people-order";
 import { isModRole, type Permissions, type Waiting } from "./roles";
 import { ReportInCall } from "./report-in-call";
 import { CallAvatar } from "./tile";
@@ -41,9 +42,14 @@ export function PeoplePanel(props: {
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [about, setAbout] = useState<{ id: string; name: string; account: boolean } | null>(null);
+  const [find, setFind] = useState("");
   const roleOf = (p: Participant) => p.attributes.role;
   const allowed = (key: (typeof PERMISSION_BOXES)[number]["key"]) =>
     key === "share" ? props.perms.share === "everyone" : props.perms[key];
+  const shown = peopleInOrder(
+    props.everyone.map((p) => ({ p, name: p.name ?? "", me: p.isLocal, role: roleOf(p) })),
+    props.everyone.length > 10 ? find : "",
+  ).map((x) => x.p);
   if (about) {
     const me = props.everyone.find((p) => p.isLocal);
     return (
@@ -102,8 +108,23 @@ export function PeoplePanel(props: {
           </ul>
         </section>
       ) : null}
+      {props.everyone.length > 10 ? (
+        <input
+          type="search"
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          placeholder="Find a person"
+          aria-label="Find a person"
+          className="mb-2 h-11 w-full rounded-lg border border-[#667082] bg-[#0f1319] px-3"
+        />
+      ) : null}
+      {shown.length === 0 ? (
+        <p role="status" className="py-2 text-[#b6bfcd]">
+          Nobody with this name.
+        </p>
+      ) : null}
       <ul>
-        {props.everyone.map((p) => {
+        {shown.map((p) => {
           const mic = p.getTrackPublication(Track.Source.Microphone);
           const cam = p.getTrackPublication(Track.Source.Camera);
           const isMuted = !mic || mic.isMuted;

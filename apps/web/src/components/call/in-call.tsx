@@ -2189,6 +2189,9 @@ export function InCall(props: {
               : undefined
           }
           onLower={(h) => (h.room ? roomHandDone(h) : lowerHand(h.id))}
+          onLowerAll={() =>
+            waitingHands.forEach((h) => (h.room ? roomHandDone(h) : lowerHand(h.id)))
+          }
           onJoin={(h) => {
             // The hand stays up until it is dealt with, also once we are there.
             void post("breakouts", { action: "join", to: h.room });

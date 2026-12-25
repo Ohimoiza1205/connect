@@ -1211,6 +1211,8 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **A whole school behind one address.** Forty new guests an hour may come from one network. Once the host admits people, the count begins again, so a lecture of 45 comes in. Someone who floods the lobby is not admitted and gets no further.
 
+**A class of forty.** The list of people is you, the hosts, then everyone by name, with a search from eleven people on. "Lower all" appears with three raised hands. Measured with 41 people in one call: the host's page never had a task longer than 50 milliseconds.
+
 **A clock that is wrong.** The app and calls count with the server's time (`src/lib/right-time.ts`), learned from its answers. A computer three hours ahead used to show the next lesson as ended.
 
 **Turned down.** Keeping what was said in the chat during a break (the chat is not stored, on purpose), and trying to come back forever (a battery, and a call the person has given up on).

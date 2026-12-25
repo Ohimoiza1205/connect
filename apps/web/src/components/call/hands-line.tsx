@@ -36,6 +36,7 @@ export function HandsLine(props: {
   onDraw?: (h: Hand) => void;
   onLower: (h: Hand) => void;
   onJoin: (h: Hand) => void;
+  onLowerAll: () => void;
 }) {
   const first = props.hands[0];
   if (!first) return null;
@@ -74,6 +75,11 @@ export function HandsLine(props: {
         <button type="button" onClick={() => props.onLower(first)} className={plain}>
           {first.room ? "Dismiss" : "Lower hand"}
         </button>
+        {props.hands.length > 2 ? (
+          <button type="button" onClick={props.onLowerAll} className={plain}>
+            Lower all
+          </button>
+        ) : null}
       </div>
     </section>
   );
