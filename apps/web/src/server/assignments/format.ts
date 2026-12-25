@@ -1,7 +1,8 @@
 import { STATUS_TEXT, type WorkStatus } from "./rules";
 
-/** "Due Mon, Dec 28, 11:59 PM CST" in the reader's time zone, or "No due date". */
-export function dueText(dueAt: Date | null, timeZone: string): string {
+/** "Due Mon, Dec 28, 11:59 PM CST" in the reader's time zone, or "No due date".
+ * A list says it without the zone. */
+export function dueText(dueAt: Date | null, timeZone: string, zone = true): string {
   if (!dueAt) return "No due date";
   const f = new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -10,7 +11,7 @@ export function dueText(dueAt: Date | null, timeZone: string): string {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
-    timeZoneName: "short",
+    ...(zone ? { timeZoneName: "short" } : {}),
   });
   return `Due ${f.format(dueAt)}`;
 }
