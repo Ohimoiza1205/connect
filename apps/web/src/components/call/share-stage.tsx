@@ -204,7 +204,7 @@ export function ShareStage(props: {
           aria-label="Annotation tools"
           className="flex flex-wrap items-center gap-2 rounded-lg bg-[#1a202a] px-3 py-2 text-sm"
         >
-          <div role="group" aria-label="Pen colour" className="flex gap-1">
+          <div role="group" aria-label="Pen color" className="flex gap-1">
             {ANN_COLORS.map((c, i) => (
               <button
                 key={c}

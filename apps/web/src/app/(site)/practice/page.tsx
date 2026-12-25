@@ -6,7 +6,7 @@ const description =
   "Try joining a call before the real one. Nobody is waiting, and there is nothing to install.";
 
 export const metadata: Metadata = {
-  title: "A practice call",
+  title: "Practice call",
   description,
   ...linkPreview({
     title: "A practice call for you",
@@ -20,7 +20,7 @@ export default function PracticePage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-5 pt-10 pb-24 sm:pt-14 lg:px-8">
       <p className="only-without-js mb-6 text-text-2">
-        Practising needs JavaScript, which is off in this browser.
+        The practice call needs JavaScript, which is off in this browser.
       </p>
       <PracticeFor />
     </div>

@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 export const metadata: Metadata = {
   title: "Security",
   description:
-    "What our staff can see, how Connect is protected today, and how to report a weakness.",
+    "What our staff can see, how Connect is protected today, and how to report a vulnerability.",
 };
 
 /** Only measures that exist in the code today. Update as phases add more (docs/SECURITY.md). */
@@ -23,7 +23,7 @@ const inPlace = [
   "Two-step sign-in for staff, and a log of what they change",
 ];
 
-/** What a head teacher asks first. Keep in step with docs/SECURITY_REVIEW.md and D-012. */
+/** What a principal asks first. Keep in step with docs/SECURITY_REVIEW.md and D-012. */
 const schools = [
   "An agreement a school can sign",
   "Policies approved by a lawyer",
@@ -35,7 +35,7 @@ const planned = ["Passkeys", "Encryption of stored data and backups"];
 export default function SecurityPage() {
   return (
     <>
-      <PageIntro title="What we can see, and what we cannot." />
+      <PageIntro title="Security" />
       <Section className="pt-0 pb-6">
         <TwoViews />
         <div className="mt-8 grid gap-x-12 gap-y-4 text-[1.0625rem] leading-relaxed text-text-2 md:grid-cols-2">
@@ -57,19 +57,19 @@ export default function SecurityPage() {
       </Section>
       <Section className="pt-16">
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="tint tint-green p-7 md:col-span-2 lg:p-10">
-            <h2 className="site-h2-stop">Working today</h2>
+          <div className="tint p-7 md:col-span-2 lg:p-10">
+            <h2 className="site-h2-stop">In place</h2>
             <List items={inPlace} wide />
           </div>
-          <div id="schools" className="tint tint-yellow scroll-mt-20 p-7 lg:p-10">
-            <h2 className="site-h2-stop">Not ready for schools yet</h2>
+          <div id="schools" className="tint scroll-mt-20 p-7 lg:p-10">
+            <h2 className="site-h2-stop">Schools</h2>
             <p className="mt-3 text-[1.0625rem] text-text-2">
-              Please do not put pupils on Connect. Still missing:
+              Not ready for schools yet. Still missing:
             </p>
             <List items={schools} />
           </div>
           <div className="tint p-7 lg:p-10">
-            <h2 className="site-h2-stop">Planned before launch</h2>
+            <h2 className="site-h2-stop">Before launch</h2>
             <p className="mt-3 text-[1.0625rem] text-text-2">
               Connect holds no security certifications.
             </p>
@@ -79,7 +79,7 @@ export default function SecurityPage() {
       </Section>
       <Section id="report" className="scroll-mt-16 pt-16 pb-28">
         <div className="page-split">
-          <h2 className="site-h2-stop">Report a weakness</h2>
+          <h2 className="site-h2-stop">Report a vulnerability</h2>
           <Prose>
             <p>
               Write to <ContactAddress kind="security" /> first: what you found, how to repeat it,

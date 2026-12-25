@@ -356,21 +356,21 @@ export function LostConnection() {
           />
 
           <div className="relative z-20 mx-auto mt-[min(30vw,15rem,17vh)] w-full max-w-xl text-center wrap-anywhere">
-            <h1 className="text-4xl leading-[1.02] font-semibold tracking-[-0.03em] sm:text-6xl">
-              {connected ? <>Back online.</> : <>We lost the connection.</>}
+            <h1 className="text-4xl leading-[1.04] font-bold tracking-[-0.03em] sm:text-6xl">
+              {connected ? <>Reconnected</> : <>Page not found</>}
             </h1>
             <p
               className="mx-auto mt-5 max-w-md text-lg text-balance text-text-2"
               aria-live="polite"
             >
               {connected ? (
-                "This page still doesn't exist, but these do."
+                "The page is still missing. These are not."
               ) : (
                 <>
-                  This page doesn&apos;t exist.
+                  The address may be wrong, or the page has moved.
                   <span className="[@media(scripting:none)]:hidden">
                     {" "}
-                    Drag the dot back into the ring, or head home.
+                    You can still drag the dot back.
                   </span>
                 </>
               )}
@@ -379,14 +379,14 @@ export function LostConnection() {
               <Link
                 ref={home}
                 href="/"
-                className="inline-flex h-12 items-center rounded-full bg-accent px-6 font-medium text-on-accent hover:bg-accent-hover"
+                className="inline-flex h-12 items-center rounded-full bg-accent px-6 font-semibold text-on-accent hover:bg-accent-hover"
               >
-                Take me home
+                Go to Home
               </Link>
               {connected ? (
                 <Link
                   href="/sign-in"
-                  className="connect-step inline-flex h-12 items-center rounded-lg border border-border-strong px-5 font-medium hover:bg-surface"
+                  className="connect-step inline-flex h-12 items-center rounded-full border border-border-strong px-6 font-medium hover:bg-surface"
                 >
                   Sign in
                 </Link>
@@ -394,7 +394,7 @@ export function LostConnection() {
                 <button
                   type="button"
                   onClick={reconnect}
-                  className="[@media(scripting:none)]:hidden inline-flex h-12 items-center rounded-lg border border-border-strong px-5 font-medium hover:bg-surface"
+                  className="[@media(scripting:none)]:hidden inline-flex h-12 items-center rounded-full border border-border-strong px-6 font-medium hover:bg-surface"
                 >
                   Reconnect for me
                 </button>
