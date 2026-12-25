@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     title: "Check your camera and sound",
     description,
     picture: "check",
-    alt: "Check your camera and sound. A hand-drawn person, waving.",
+    alt: "Camera and sound check",
   }),
 };
 

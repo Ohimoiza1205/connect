@@ -19,7 +19,7 @@ export function generateMetadata(): Metadata {
           url: "/opengraph-image.png",
           width: 1200,
           height: 630,
-          alt: "Meetings, whiteboards and classes in one place. A hand-drawn circle with three quarters shaded.",
+          alt: "Meetings, whiteboards and classes in one place. A Connect call with six people.",
         },
       ],
     },

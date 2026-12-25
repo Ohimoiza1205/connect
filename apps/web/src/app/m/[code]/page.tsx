@@ -31,7 +31,7 @@ export function generateMetadata(): Metadata {
       title: "You are invited to a call",
       description: "Open the link and type your name. There is nothing to install.",
       picture: "invitation",
-      alt: "You are invited to a call. A hand-drawn open door.",
+      alt: "Join the meeting",
     }),
   };
 }

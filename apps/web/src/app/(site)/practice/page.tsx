@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     title: "A practice call for you",
     description,
     picture: "practice",
-    alt: "Hand-drawn: a smile on a call, and you in the corner.",
+    alt: "Practice call",
   }),
 };
 
