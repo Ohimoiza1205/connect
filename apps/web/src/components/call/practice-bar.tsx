@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { reportFailure } from "@/lib/report-problem";
 import { CallIcon } from "./icons";
 import { listen, practiceStudent, type Student } from "./practice-student";
@@ -35,7 +35,7 @@ export function PracticeBar(props: {
   const student = useRef<Student | null>(null);
   const audio = useRef<AudioContext | null>(null);
   /** What has been seen since the step began: muted, or the hand in the air. */
-  const seen = useRef(false);
+  const [seen, setSeen] = useState(false);
 
   useEffect(() => {
     const s = practiceStudent(props.code);
@@ -55,22 +55,15 @@ export function PracticeBar(props: {
   }, [props.code, round]);
   useEffect(() => () => void audio.current?.close().catch(() => undefined), []);
 
-  const next = useEffectEvent((from: Step) => {
-    seen.current = false;
-    setStep(STEPS[STEPS.indexOf(from) + 1] ?? "end");
-  });
-  useEffect(() => {
-    if (step === "admit" && here) next("admit");
-    if (step === "board" && boardOpen) next("board");
-    if (step === "mute") {
-      if (!micOn) seen.current = true;
-      else if (seen.current) next("mute");
-    }
-    if (step === "hand") {
-      if (handUp) seen.current = true;
-      else if (seen.current) next("hand");
-    }
-  }, [step, here, boardOpen, micOn, handUp]);
+  const next = () => {
+    setSeen(false);
+    setStep(STEPS[STEPS.indexOf(step) + 1] ?? "end");
+  };
+  const begun = step === "mute" ? !micOn : step === "hand" ? handUp : false;
+  const done =
+    step === "admit" ? here : step === "board" ? boardOpen : seen && !begun && step !== "sound";
+  if (done) next();
+  else if (begun && !seen) setSeen(true);
   useEffect(() => {
     if (step !== "hand") return;
     const t = setTimeout(() => student.current?.raiseHand(), 1500);
@@ -142,7 +135,7 @@ export function PracticeBar(props: {
           {step === "sound" && micOn && sound !== "speak" && sound !== "back" ? (
             <>
               {sound === "heard" ? (
-                <button type="button" onClick={() => next("sound")} className={filled}>
+                <button type="button" onClick={next} className={filled}>
                   Yes
                 </button>
               ) : null}
@@ -168,7 +161,7 @@ export function PracticeBar(props: {
             </button>
           ) : null}
           {canSkip ? (
-            <button type="button" onClick={() => next(step)} className={plain}>
+            <button type="button" onClick={next} className={plain}>
               Skip
             </button>
           ) : null}

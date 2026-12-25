@@ -45,9 +45,12 @@ const meet = (a: Box, b: Box) =>
 function clearView(api: ExcalidrawImperativeAPI): Box {
   const v = viewBox(api);
   const { zoom, width } = api.getAppState();
-  const [left, right, top, bottom] = [width >= 1000 ? 232 : 12, 12, 84, 76].map(
-    (n) => n / zoom.value,
-  ) as [number, number, number, number];
+  const [left, right, top, bottom] = [
+    width >= 1000 ? 232 : 12,
+    12,
+    width < 1024 ? 140 : 84,
+    76,
+  ].map((n) => n / zoom.value) as [number, number, number, number];
   return {
     x: v.x + left,
     y: v.y + top,
@@ -240,6 +243,15 @@ export async function addPicture(
   ]);
   add(api, drawn);
   see(api, drawn);
+}
+
+/** Takes everything off, in a step that "Undo" brings back. */
+export function clear(api: ExcalidrawImperativeAPI) {
+  api.updateScene({
+    elements: without(api, () => true),
+    appState: { selectedElementIds: {} },
+    captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+  });
 }
 
 /** Takes one thing off, in a step that "Undo" brings back. The board has the keyboard after it. */

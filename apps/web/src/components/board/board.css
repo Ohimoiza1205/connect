@@ -48,6 +48,10 @@
   :is(.App-toolbar__extra-tools-trigger, [data-testid="font-family-show-fonts"]) {
   display: none;
 }
+/* Shapes are drawn clean here, so there is nothing to choose. */
+[data-board-canvas] .excalidraw fieldset:has(input[name="sloppiness"]) {
+  display: none;
+}
 [data-board-canvas] .excalidraw .HelpDialog {
   visibility: hidden;
 }

@@ -25,6 +25,7 @@ import { Dock } from "./tools/dock";
 import { addLesson } from "./tools/lesson";
 import { Live } from "./tools/live";
 import { PaperSheet } from "./tools/paper";
+import { ClearBoard } from "./tools/clear-board";
 import { Shortcuts } from "./tools/shortcuts";
 import { Presenting } from "./tools/present";
 import { tidyLast } from "./tools/tidy-pen";
@@ -33,6 +34,11 @@ import { useLiveState } from "./tools/use-live";
 
 /** Pointer colours for other people, from the design system's data colours. */
 const COLORS = ["#1d5bd6", "#0f7b5f", "#b4540a", "#8a3ffc", "#c8302a", "#00708a", "#6b6b00"];
+
+/** Straight lines and clear letters, instead of the library's wobbly ones (D-095). */
+const CLEAN = {
+  appState: { currentItemRoughness: 0, currentItemFontFamily: 6, currentItemFillStyle: "solid" },
+} as const;
 
 export interface CanvasProps {
   /** Asks the web app for a ticket. Throws "gone" when access was removed. */
@@ -68,6 +74,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
   const [presenting, setPresenting] = useState(false);
   const [tidy, setTidy] = useState(readTidy);
   const [help, setHelp] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const catchUp = useRef(() => {});
   const latest = useRef(props);
   useEffect(() => {
@@ -374,6 +381,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
         }}
         aiEnabled={false}
         langCode="en"
+        initialData={CLEAN}
         theme={props.theme ?? "light"}
         validateEmbeddable={false}
         UIOptions={{
@@ -382,7 +390,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
             saveToActiveFile: false,
             export: false,
             saveAsImage: false,
-            clearCanvas: props.mayClear && !readOnly,
+            clearCanvas: false,
             toggleTheme: true,
             changeViewBackgroundColor: !readOnly,
           },
@@ -413,12 +421,15 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
               {pages === "fixed" ? "Move or remove pages" : "Fix pages in place"}
             </MainMenu.Item>
           ) : null}
-          {props.mayClear && !readOnly ? <MainMenu.DefaultItems.ClearCanvas /> : null}
+          {props.mayClear && !readOnly ? (
+            <MainMenu.Item onSelect={() => setClearing(true)}>Clear whiteboard</MainMenu.Item>
+          ) : null}
           <MainMenu.Separator />
           <MainMenu.DefaultItems.ToggleTheme />
           {readOnly ? null : <MainMenu.DefaultItems.ChangeCanvasBackground />}
         </MainMenu>
       </Excalidraw>
+      {clearing && api ? <ClearBoard api={api} onClose={() => setClearing(false)} /> : null}
       {help && api ? <Shortcuts api={api} onClose={() => setHelp(false)} /> : null}
       {behind ? (
         <Button

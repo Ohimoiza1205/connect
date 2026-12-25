@@ -1,6 +1,7 @@
 "use client";
 import type { ExcalidrawElement, FileId } from "@excalidraw/excalidraw/element/types";
 import type { BinaryFileData, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+import { extent, placed, type Diagram } from "@/lib/board/diagrams";
 import { graphSvg } from "@/lib/board/graph";
 import { SLIDE, type Ink, type Lesson, type Part } from "@/lib/board/lessons";
 import { importedPlace } from "../import-file";
@@ -8,7 +9,17 @@ import { panelRoom } from "../page-arrows";
 import { goTo, lookAtPage } from "../view";
 import type { Picture } from "./formula-picture";
 import { lettersReady } from "./large";
-import { add, make, svgFile, type Made, type Skeleton, type Skeletons } from "./scene";
+import {
+  add,
+  freePlace,
+  make,
+  see,
+  svgFile,
+  viewBox,
+  type Made,
+  type Skeleton,
+  type Skeletons,
+} from "./scene";
 
 const INKS: Record<Ink, string> = {
   ink: "#1e1e1e",
@@ -21,8 +32,8 @@ const INKS: Record<Ink, string> = {
 const GAP = 96;
 const PLAIN = { roughness: 0, fillStyle: "solid", strokeWidth: 3 } as const;
 
-/** A lesson as things for a board, with its first slide at 0, 0. */
-export async function drawLesson(lesson: Lesson) {
+/** Turns parts into things for a board, and collects the pictures they need. */
+async function drawer() {
   const [{ formulaPicture }] = await Promise.all([import("./formula-picture"), lettersReady()]);
   const files: BinaryFileData[] = [];
 
@@ -134,6 +145,12 @@ export async function drawLesson(lesson: Lesson) {
     }
   }
 
+  return { draw, words, files };
+}
+
+/** A lesson as things for a board, with its first slide at 0, 0. */
+export async function drawLesson(lesson: Lesson) {
+  const { draw, words, files } = await drawer();
   const elements: ExcalidrawElement[] = [];
   for (const [i, slide] of lesson.slides.entries()) {
     const y = i * (SLIDE.height + GAP);
@@ -166,4 +183,25 @@ export async function addLesson(api: ExcalidrawImperativeAPI, lesson: Lesson) {
   );
   const v = api.getAppState();
   goTo(api, lookAtPage({ ...at, ...SLIDE }, v, panelRoom(v.width, false)));
+}
+
+/** Puts a small drawing in a free place, as one piece. */
+export async function addDiagram(api: ExcalidrawImperativeAPI, diagram: Diagram) {
+  const { draw } = await drawer();
+  const own = extent(diagram.parts);
+  const room = viewBox(api);
+  // Never larger than the screen, and on a board seen from far away not a speck.
+  const by = Math.min(
+    Math.max(1, 0.8 / api.getAppState().zoom.value),
+    (room.width * 0.8) / own.width,
+    (room.height * 0.5) / own.height,
+  );
+  const at = freePlace(api, { width: own.width * by, height: own.height * by });
+  const plan: Skeletons = [];
+  for (const p of placed(diagram.parts, by, at.x - own.x * by, at.y - own.y * by))
+    plan.push(...(await draw(p)));
+  const group = crypto.randomUUID();
+  const made = make(plan).map((e) => ({ ...e, groupIds: [group] }));
+  add(api, made);
+  see(api, made);
 }

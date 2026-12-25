@@ -10,8 +10,10 @@ import { CURVE_COLORS, graphSvg, GRAPH_SIZE, REACHES } from "@/lib/board/graph";
 import { curveOf } from "@/lib/board/expression";
 import { ideasOf, placeIdeas } from "@/lib/board/mind-map";
 import { LESSONS } from "@/lib/board/lessons";
+import { DIAGRAMS } from "@/lib/board/diagrams";
+import { DiagramPicture } from "./diagram-picture";
 import { LessonPicture } from "../lesson-picture";
-import { addLesson } from "./lesson";
+import { addDiagram, addLesson } from "./lesson";
 import { boardPicture, type DrawnElement } from "@/server/boards/picture";
 import { importedPlace } from "../import-file";
 import { FlowForm } from "./flow-form";
@@ -56,6 +58,7 @@ type Panel =
   | "stamps"
   | "templates"
   | "lessons"
+  | "diagrams"
   | "paper"
   | null;
 
@@ -70,6 +73,7 @@ const TITLES: Record<Exclude<Panel, null>, string> = {
   stamps: "Stamps",
   templates: "Templates",
   lessons: "Lessons",
+  diagrams: "Diagrams",
   paper: "Paper",
 };
 
@@ -218,6 +222,7 @@ export function Dock(props: DockProps) {
             {panel === "table" ? <TableForm {...tool} /> : null}
             {panel === "templates" ? <Templates {...tool} /> : null}
             {panel === "lessons" ? <Lessons {...tool} /> : null}
+            {panel === "diagrams" ? <Diagrams {...tool} /> : null}
             {panel === "paper" ? <Papers live={live} /> : null}
             {panel === "stamps" ? (
               <Stamps
@@ -357,6 +362,9 @@ function AddMenu({
         </Tile>
         <Tile icon="graph" onClick={() => open("graph")}>
           Graph
+        </Tile>
+        <Tile icon="diagram" onClick={() => open("diagrams")}>
+          Diagrams
         </Tile>
         <Tile icon="mind" onClick={() => open("mind")}>
           Mind map
@@ -986,6 +994,45 @@ function Lessons({ api, close }: ToolProps) {
                 >
                   <LessonPicture id={l.id} />
                   <span className="mt-1 block">{l.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Parts of circuits, forces and solids, to put into a drawing. */
+function Diagrams({ api, close }: ToolProps) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="space-y-5">
+      {failed ? (
+        <p role="alert" className="text-danger">
+          That did not work. Try again.
+        </p>
+      ) : null}
+      {DIAGRAMS.map((g) => (
+        <section key={g.name} aria-label={g.name}>
+          <h3 className="mb-2 font-medium">{g.name}</h3>
+          <ul className="grid grid-cols-3 gap-2">
+            {g.items.map((d) => (
+              <li key={d.id} className="contents">
+                <button
+                  type="button"
+                  onClick={() =>
+                    addDiagram(api, d).then(
+                      // A circuit takes several. Where the panel covers the board, it goes.
+                      () => (api.getAppState().width < 1024 ? close() : setFailed(false)),
+                      () => setFailed(true),
+                    )
+                  }
+                  className="rounded-lg p-1 text-center text-sm font-medium hover:bg-accent-subtle hover:text-accent"
+                >
+                  <DiagramPicture parts={d.parts} />
+                  <span className="mt-1 block leading-tight">{d.name}</span>
                 </button>
               </li>
             ))}
