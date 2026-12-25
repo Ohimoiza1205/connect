@@ -64,6 +64,16 @@ export function layoutTwo<T extends Span>(events: T[]): { shown: Placed<T>[]; mo
 }
 
 /**
+ * A week with nothing before the afternoon opens an hour before its first meeting: who teaches in
+ * the evening would otherwise see an empty day and have to scroll.
+ */
+export function startOfWeek(usual: number, events: Span[]): number {
+  const first = Math.min(...events.filter((e) => e.endMin > usual).map((e) => e.startMin));
+  if (first < 13 * 60 || first === Infinity) return usual;
+  return Math.max(usual, Math.min(Math.floor(first / 60 - 1), 16) * 60);
+}
+
+/**
  * The minute the week opens at: never in the middle of a meeting, whose name is at its top. Going
  * up for one meeting can land in another, so it looks again until nothing is cut.
  */

@@ -1935,7 +1935,7 @@ export function InCall(props: {
                 onMore={() => setPanel("people")}
               />
               {remotes.length === 0 && panel === "none" && !inBreakout && !props.practice ? (
-                <div className="shrink-0 self-center max-md:w-full md:w-80">
+                <div className="max-h-full shrink-0 self-center overflow-y-auto rounded-lg max-md:w-full md:w-80">
                   <AlonePanel
                     title={props.title}
                     isHost={isHost}
@@ -2273,7 +2273,7 @@ export function InCall(props: {
               className={direct ? undefined : "@3xl/bar:hidden"}
             />
             {direct ? null : (
-              <ToolMenu icon="smile" label="React" className="@max-5xl/bar:hidden">
+              <ToolMenu icon="smile" label="React" wide>
                 <ReactionRow onReact={react} />
               </ToolMenu>
             )}

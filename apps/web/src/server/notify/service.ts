@@ -165,10 +165,6 @@ export async function notify(
   );
 }
 
-export async function unreadCount(userId: string): Promise<number> {
-  return db().notification.count({ where: { userId, readAt: null } });
-}
-
 export async function listNotifications(userId: string, take = 100) {
   return db().notification.findMany({
     where: { userId },

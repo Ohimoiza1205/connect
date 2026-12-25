@@ -261,3 +261,37 @@ test("every panel can be used without a mouse and read by a screen reader", asyn
   expect(problems).toEqual([]);
   await ctx.close();
 });
+
+test("on a phone held sideways, or with large letters, no button covers another", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== "phone", "phones only");
+  const { page, ctx } = await person(browser, "sideways", "Sana Small");
+  await newBoard(page);
+  const hand = page.locator('.mobile-misc-tools-container label[title^="Hand"]');
+  const menu = page.getByTestId("main-menu-trigger");
+  for (const [width, height, large] of [
+    [844, 390, false],
+    [360, 720, true],
+    [390, 844, false],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(
+      (on) => document.documentElement.classList.toggle("letters-larger", on),
+      large,
+    );
+    for (const it of [hand, menu]) {
+      await expect(it).toBeVisible();
+      await expect
+        .poll(() =>
+          it.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const on = (x: number) => el.contains(document.elementFromPoint(x, r.y + r.height / 2));
+            return on(r.x + 4) && on(r.right - 4);
+          }),
+        )
+        .toBe(true);
+    }
+  }
+  await ctx.close();
+});
