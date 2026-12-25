@@ -211,6 +211,14 @@
     font-size: 0.9375rem;
     line-height: 1.5;
   }
+  /* An iPhone zooms into a field with smaller letters and does not zoom out again. */
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: max(1rem, 16px);
+    }
+  }
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;

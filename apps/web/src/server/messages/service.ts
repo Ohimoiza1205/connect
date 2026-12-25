@@ -170,9 +170,33 @@ export async function missedUnseen(userId: string): Promise<Set<string>> {
   return new Set(rows.map((n) => n.href?.split("/").at(-1) ?? ""));
 }
 
-/** Marks the conversation, and its message notifications, as read. */
-export async function markConversationRead(conversationId: string, userId: string) {
+/**
+ * Marks the conversation, and its message notifications, as read. With `seen`, only up to that
+ * moment: a message that arrived while the page was being read has not been seen.
+ */
+export async function markConversationRead(
+  conversationId: string,
+  userId: string,
+  seen: Date | null = null,
+) {
   const now = new Date();
+  const newer = seen
+    ? await db().directMessage.findFirst({
+        where: { conversationId, authorId: { not: userId }, createdAt: { gt: seen } },
+        select: { id: true },
+      })
+    : null;
+  if (seen && newer) {
+    await db().conversationMember.updateMany({
+      where: {
+        conversationId,
+        userId,
+        OR: [{ lastReadAt: null }, { lastReadAt: { lt: seen } }],
+      },
+      data: { lastReadAt: seen },
+    });
+    return;
+  }
   await db().$transaction([
     db().conversationMember.update({
       where: { conversationId_userId: { conversationId, userId } },

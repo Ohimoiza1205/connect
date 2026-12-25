@@ -39,6 +39,7 @@
 | Meetings | Timer, reactions, one person large for everyone, hold space to talk, small window | MEET-15 | P2 | App round 13 | Built (D-083) |
 | Meetings | Captions translated on the reader's own device | MEET-15 | P2 | App round 13 | Built (Chrome and Edge on computers only, D-083). Not tried with real speech |
 | Meetings | Booking page | MEET-16 | P2 | App round 13 | Built (adults only, D-083) |
+| Meetings | Back in the call by itself after a lost connection, sound only, hint when talking while muted | MEET-18 | P1 | 08 | Built (D-098). Tried in Chrome and Firefox, not on a real iPhone |
 | Meetings | Practice call with a practice student | MEET-17 | P1 | 08 | Built (a real call, closed to everyone else, nothing kept, D-095) |
 | Home | Search across a person's own things, and planning a meeting by typing it (D-047) | HOME-01 | P1 | 07 | Built (Ctrl+K or the search box; messages are not searched) |
 | Home | A class that is meeting now shows on Home, in Classes and as a notification (D-049) | HOME-02 | P1 | 11 | Built |

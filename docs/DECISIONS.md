@@ -1181,6 +1181,26 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Known limits.** Can be started only in a browser that records WebM with Opus. Played with sound files made in Chrome; not tried on a real phone, in Safari or with two real microphones. A child near an adult's microphone can be heard.
 
+## D-098: A call stays true through a bad connection
+
+2026-12-25. Calls were tested with the connection cut, with a network that blocks calls, with ten people, and in Firefox.
+
+**After a break.** What our server and the others said meanwhile never arrived, so someone who came back saw an old call: a board that was closed, a chat that was off, a hand nobody saw. The page now asks how things stand (`POST /api/meetings/[code]/room`, changes nothing) and says again what the others should know. Someone cut off in a breakout room that has closed goes to the main room.
+
+**Coming back by itself.** Up to five tries in three minutes, each after a longer wait, also in a call between two people. The other person waits 90 seconds for someone who lost the connection and 12 seconds for someone who closed the page. The media server says which of the two it was.
+
+**Said as it is.** "Connecting" until the call has begun, instead of "You are the only one here". A network that blocks calls is named, with what to try. A microphone that stopped is not blamed on the host. Someone who talks while muted is told, three times in a call at most.
+
+**Sound only.** Under More, and offered when the connection is weak. The videos of others are not sent to this device. Its own camera stays as it was.
+
+**Messages from strangers to the call.** A message of someone whose arrival is not known yet is kept until it is. Before, one in eight hands raised right after joining was lost, and such a message passed for one of Connect's own.
+
+**Sign-in.** A code works once. When the answer to it is lost, the page first looks whether it is signed in, and only then tries again.
+
+**Turned down.** Keeping what was said in the chat during a break (the chat is not stored, on purpose), and trying to come back forever (a battery, and a call the person has given up on).
+
+**Not tried.** A real iPhone: ringing, voice messages, the one question for camera and microphone, a phone call that comes in during a call.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

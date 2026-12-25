@@ -26,8 +26,9 @@ async function open(browser: Browser) {
     })
   ).newPage();
   await page.addInitScript(() => {
-    const w = window as unknown as { cut: boolean; cutNow: () => void };
+    const w = window as unknown as { cut: boolean; walled: boolean; cutNow: () => void };
     w.cut = false;
+    w.walled = false;
     const open = new Set<{ close(): void }>();
     const Socket = window.WebSocket;
     window.WebSocket = class extends Socket {
@@ -36,11 +37,17 @@ async function open(browser: Browser) {
         open.add(this);
       }
     };
+    /** Only by way of a relay, and there is none. */
+    const walled = (config?: RTCConfiguration): RTCConfiguration | undefined =>
+      w.walled ? { ...config, iceServers: [], iceTransportPolicy: "relay" } : config;
     const Peer = window.RTCPeerConnection;
     window.RTCPeerConnection = class extends Peer {
       constructor(config?: RTCConfiguration) {
-        super(config);
+        super(walled(config));
         open.add(this);
+      }
+      setConfiguration(config?: RTCConfiguration) {
+        super.setConfiguration(walled(config));
       }
     };
     w.cutNow = () => {
@@ -110,10 +117,69 @@ test("someone cut off in a breakout room is not left behind there", async ({ bro
   await callMenu(host, /^Breakout rooms/);
   await host.getByRole("button", { name: /^Open/ }).click();
   await expect(mia.getByText("Room 1", { exact: true })).toBeVisible({ timeout: 30_000 });
+  // At any moment, also on the way into the room.
   await cut(mia);
-  await expect(mia.getByText("Connection lost. Reconnecting...")).toBeVisible();
+  await expect(
+    mia.getByText(/Connection lost\. Reconnecting|You were disconnected/).first(),
+  ).toBeVisible({ timeout: 30_000 });
   await host.getByRole("button", { name: "Close all rooms" }).click();
   await mend(mia);
   await expect(mia.getByText("Hana Host", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(mia.getByText("Room 1", { exact: true })).toHaveCount(0);
+});
+
+test("a call between two people goes on after one of them was cut off", async ({ browser }) => {
+  test.skip(test.info().project.name === "phone", "two browsers in a call are enough on desktop");
+  const [ada, ben] = await Promise.all([open(browser), open(browser)]);
+  const email = testEmail("weakben");
+  await Promise.all([
+    signIn(ada, testEmail("weakada")).then(() => finishWelcome(ada, "Ada Caller", 4, 1980)),
+    signIn(ben, email).then(() => finishWelcome(ben, "Ben Callee", 4, 1980)),
+  ]);
+  await expect(ada).toHaveURL(/\/home$/);
+  await expect(ben).toHaveURL(/\/home$/);
+  await ada.goto("/messages");
+  await ada.getByLabel(/email/i).fill(email);
+  await ada.getByLabel(/email/i).press("Enter");
+  await ada.getByRole("button", { name: "Call", exact: true }).click();
+  await ben.getByRole("button", { name: "Voice only" }).click({ timeout: 20_000 });
+  await expect(ben.locator("video").first()).toBeVisible({ timeout: 20_000 });
+
+  // Long enough for the call to give up on Ben, and for Ada to see that.
+  await cut(ben);
+  await expect(ada.getByText(/^Ben lost the connection/)).toBeVisible({ timeout: 60_000 });
+  await expect(ben.getByRole("heading", { name: "The connection was lost" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await mend(ben);
+  await expect(ben.locator("video").first()).toBeVisible({ timeout: 60_000 });
+  await expect(ada.getByText(/^Ben lost the connection/)).toHaveCount(0);
+  await expect(ben.getByRole("button", { name: "Start video" })).toBeVisible();
+  await ada.getByRole("button", { name: "End call" }).click();
+  await expect(ben.getByRole("heading", { name: "Call ended" })).toBeVisible();
+});
+
+test("a network that blocks calls is named, and nobody is said to be alone meanwhile", async ({
+  browser,
+}) => {
+  const page = await open(browser);
+  await signIn(page, testEmail("walled"));
+  await finishWelcome(page, "Wanda Walled", 4, 1980);
+  await page.getByRole("button", { name: "New meeting" }).click();
+  await expect(page).toHaveURL(/\/m\/[a-z-]+$/);
+  // As in a school or an office: the page works, and sound and video get nowhere.
+  await page.evaluate(() => ((window as unknown as { walled: boolean }).walled = true));
+  await page.getByRole("button", { name: "Start meeting" }).click();
+  await expect(page.getByText("Still connecting. Your connection is slow.")).toBeVisible({
+    timeout: 12_000,
+  });
+  await expect(page.getByText("You are the only one here")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "The call did not connect" })).toBeVisible({
+    timeout: 40_000,
+  });
+  await expect(page.getByText(/^Your network may block video calls/)).toBeVisible();
+  await page.evaluate(() => ((window as unknown as { walled: boolean }).walled = false));
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "Start meeting" }).click();
+  await expect(page.getByText("You are the only one here")).toBeVisible({ timeout: 20_000 });
 });

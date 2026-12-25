@@ -12,7 +12,7 @@ import { IncomingCall } from "./incoming-call";
 import { PulseProvider } from "@/components/app/pulse";
 import type { PulseState } from "@/server/home/pulse";
 import { leaveCallHistory } from "./back-button";
-import { CallOver } from "./call-over";
+import { CallOver, NOT_REACHED } from "./call-over";
 import type { Other } from "./calling";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ChatLine } from "./chat-panel";
@@ -35,6 +35,8 @@ type Phase =
       rejoin: boolean;
       inside: boolean;
       lost?: boolean;
+      /** The call never began: something between this device and the call is in the way. */
+      unreached?: boolean;
       /** The connection went: they are brought back like this when it returns. */
       again?: JoinChoices;
     };
@@ -179,7 +181,10 @@ export function CallApp(props: {
   const lately = () => returns.current.filter((t) => Date.now() - t < 3 * 60_000).length;
   /** Not again and again: a call that keeps breaking off waits for a press. */
   const mayReturn = (choices: JoinChoices | undefined) =>
-    choices !== undefined && !props.other && lately() < RETURN_AFTER.length;
+    choices !== undefined && lately() < RETURN_AFTER.length;
+
+  /** Was in the call and went to another of its rooms, so a failed way in is a lost connection. */
+  const moved = useRef(false);
 
   const gone = useRef(false);
   useEffect(() => {
@@ -350,9 +355,15 @@ export function CallApp(props: {
         practice={props.practice}
         onBoardLeft={setBoard}
         keeper={keeper}
-        onMove={(choices, arrival) => void enter(choices, arrival, 30)}
-        onLeave={(reason, again) => {
+        onMove={(choices, arrival) => {
+          moved.current = true;
+          void enter(choices, arrival, 30);
+        }}
+        onLeave={(why, again) => {
           leaveCallHistory();
+          // Back too early, while the connection still comes and goes: that is no reason to give up.
+          const wasIn = moved.current || returns.current.length > 0;
+          const reason = why === "unreached" && wasIn ? "error" : why;
           if (props.practice && (reason === "left" || reason === "ended")) {
             void fetch(`/api/meetings/${props.code}/practice`, {
               method: "POST",
@@ -374,9 +385,7 @@ export function CallApp(props: {
               })
               .catch(() => undefined);
           }
-          // Back too early, while the connection still comes and goes: that is no reason to give up.
-          const next =
-            again ?? (reason === "error" && returns.current.length > 0 ? phase.choices : undefined);
+          const next = again ?? (reason === "error" && wasIn ? phase.choices : undefined);
           setPhase({
             kind: "done",
             message: {
@@ -387,8 +396,10 @@ export function CallApp(props: {
                 : `${props.hostName} ended the meeting`,
               elsewhere: "You joined from another tab or device",
               error: "You were disconnected",
+              unreached: "The call did not connect",
             }[reason],
-            rejoin: reason === "left" || reason === "elsewhere" || reason === "error",
+            rejoin: reason !== "removed" && reason !== "ended",
+            unreached: reason === "unreached",
             inside: reason !== "removed",
             lost: reason === "error",
             again: mayReturn(next) ? next : undefined,
@@ -416,7 +427,13 @@ export function CallApp(props: {
   if (phase.kind === "done" && props.other) {
     return (
       <Reachable signedIn={!props.isGuest}>
-        <CallOver other={props.other} lost={phase.lost} />
+        <CallOver
+          other={props.other}
+          lost={phase.lost}
+          unreached={phase.unreached}
+          returning={phase.again !== undefined}
+          onRejoin={() => (phase.again ? void enter(phase.again, null, 3) : choose())}
+        />
       </Reachable>
     );
   }
@@ -439,12 +456,16 @@ export function CallApp(props: {
             {phase.message}
           </h1>
           <p role="status" className="mt-3 text-lg text-text-2 empty:hidden">
-            {phase.again ? "You rejoin when the connection returns." : ""}
+            {phase.unreached
+              ? NOT_REACHED
+              : phase.again
+                ? "You rejoin when the connection returns."
+                : ""}
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             {phase.rejoin ? (
               <Button size="lg" onClick={choose}>
-                Rejoin
+                {phase.unreached ? "Try again" : "Rejoin"}
               </Button>
             ) : null}
             {props.isGuest ? null : (

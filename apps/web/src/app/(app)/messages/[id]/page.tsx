@@ -142,7 +142,7 @@ export default async function ConversationPage({
         maxMb={MAX_FILE_BYTES / 1024 / 1024}
         accept={ACCEPT}
         unreadId={newest?.id ?? missed?.id ?? null}
-        markRead={markReadAction.bind(null, id)}
+        markRead={markReadAction.bind(null, id, newest?.id)}
         earlier={from ? `/messages/${id}?before=${messages[0]!.id}` : null}
         closed={
           until ? (

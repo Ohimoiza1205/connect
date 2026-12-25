@@ -110,6 +110,30 @@ function purposeOf(next: string): string | null {
   return null;
 }
 
+type AuthError = { status?: number; code?: string };
+
+/**
+ * A code works once. On a weak connection the yes can get lost on its way back, and asking again
+ * would then be answered with "that code isn't right". So look first whether we are signed in.
+ */
+async function checkCode(email: string, otp: string): Promise<AuthError | null> {
+  let last: AuthError = {};
+  for (let tries = 0; tries < 4; tries++) {
+    if (tries > 0) {
+      await new Promise((again) => setTimeout(again, 1500 * tries));
+      const session = await authClient.getSession().catch(() => null);
+      if (session?.data) return null;
+    }
+    const answer: { error: AuthError | null } = await authClient.signIn
+      .emailOtp({ email, otp })
+      .catch(() => ({ error: {} }));
+    if (!answer.error) return null;
+    last = answer.error;
+    if (last.status && last.status < 502) return last;
+  }
+  return last;
+}
+
 const EMAIL = /^\S+@\S+\.\S+$/;
 
 /**
@@ -242,9 +266,7 @@ export function SignInFlow({
   async function verify(code: string) {
     setStep("checking");
     setError(null);
-    const { error: err } = await authClient.signIn
-      .emailOtp({ email: email.trim(), otp: code })
-      .catch(() => ({ error: {} }));
+    const err = await checkCode(email.trim(), code);
     if (err) {
       // The code was right but no account may be made now: it will not work again, so start over.
       const paused = "code" in err && REFUSED.has(String(err.code));
