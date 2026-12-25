@@ -985,7 +985,7 @@ function Lessons({ api, close }: ToolProps) {
     <div className="space-y-5">
       {failed ? (
         <p role="alert" className="text-danger">
-          That did not work. Try again.
+          Something went wrong. Try again.
         </p>
       ) : null}
       {(["Math", "Physics"] as const).map((subject) => (
@@ -1018,7 +1018,7 @@ function Diagrams({ api, close }: ToolProps) {
     <div className="space-y-5">
       {failed ? (
         <p role="alert" className="text-danger">
-          That did not work. Try again.
+          Something went wrong. Try again.
         </p>
       ) : null}
       {DIAGRAMS.map((g) => (

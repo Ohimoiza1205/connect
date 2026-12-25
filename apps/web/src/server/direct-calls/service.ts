@@ -204,10 +204,12 @@ export async function answerCall(
     where: { id: callId, calleeId: userId, state: "ringing" },
   });
   if (!call) return null;
-  await prisma.directCall.update({
-    where: { id: call.id },
+  // Only while it still rings: the caller may hang up, or another device answer, at this moment.
+  const mine = await prisma.directCall.updateMany({
+    where: { id: call.id, state: "ringing" },
     data: { state: accept ? "accepted" : "declined", answeredAt: new Date() },
   });
+  if (mine.count === 0) return null;
   alertOver(call.id, { answeredOn: sessionId });
   const meeting = await prisma.meeting.findUnique({
     where: { id: call.meetingId },

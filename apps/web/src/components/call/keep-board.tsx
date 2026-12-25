@@ -39,7 +39,7 @@ export function KeepBoard({ board, title }: { board: BoardCopy; title: string })
             "": "",
             busy: "",
             done: "Saved in your downloads.",
-            failed: "That did not work. Try again.",
+            failed: "Something went wrong. Try again.",
           }[state]
         }
       </p>

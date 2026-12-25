@@ -113,7 +113,7 @@ export function Calculator({ api }: { api: ExcalidrawImperativeAPI }) {
         </Button>
       </div>
       <p role="alert" className="text-danger empty:hidden">
-        {failed ? "That did not work. Try again." : ""}
+        {failed ? "Something went wrong. Try again." : ""}
       </p>
       {sums.length > 0 ? (
         <ul aria-label="Earlier sums" className="border-t border-border-subtle pt-2">

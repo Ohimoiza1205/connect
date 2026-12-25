@@ -177,5 +177,5 @@ const SOUND: Record<Sound, string> = {
   back: "Listen",
   heard: "Did you hear yourself?",
   silent: "We heard nothing. Check your microphone.",
-  failed: "That did not work. Try again.",
+  failed: "Something went wrong. Try again.",
 };

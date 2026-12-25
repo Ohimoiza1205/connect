@@ -88,7 +88,7 @@ export function BoardStage(props: {
   const download = (kind: "pdf" | "png") => {
     if (handle.current)
       void exportBoard(handle.current, props.title, kind).catch(() =>
-        setNote("That did not work. Try again."),
+        setNote("Something went wrong. Try again."),
       );
   };
 

@@ -84,15 +84,23 @@ export function startCaptions(
       if (r.isFinal) phrase = crypto.randomUUID().slice(0, 12);
     }
   });
-  // Recognition stops by itself after silence; keep it going while captions are wanted.
+  // Recognition stops by itself after silence; keep it going while captions are wanted. If it ends
+  // as soon as it starts, something is in its way: then not a hundred times a second.
+  let began = Date.now();
+  let wait: ReturnType<typeof setTimeout> | undefined;
   rec.addEventListener("end", () => {
-    if (active) {
-      try {
-        rec.start();
-      } catch {
-        // Already started.
-      }
-    }
+    if (!active) return;
+    wait = setTimeout(
+      () => {
+        began = Date.now();
+        try {
+          rec.start();
+        } catch {
+          // Already started.
+        }
+      },
+      Date.now() - began < 1000 ? 3000 : 0,
+    );
   });
   try {
     rec.start();
@@ -101,6 +109,7 @@ export function startCaptions(
   }
   return () => {
     active = false;
+    clearTimeout(wait);
     rec.abort();
   };
 }

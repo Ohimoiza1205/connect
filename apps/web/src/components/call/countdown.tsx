@@ -1,30 +1,9 @@
 "use client";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { TimerView } from "@/server/activities/rules";
+import { chime } from "@/lib/sound";
 import { CallIcon } from "./icons";
 import { timeLeft } from "./layout";
-
-/** Two soft notes, made here: there is no file to load and nothing to fail. */
-function chime() {
-  try {
-    const audio = new AudioContext();
-    [660, 880].forEach((hz, i) => {
-      const at = audio.currentTime + i * 0.22;
-      const tone = audio.createOscillator();
-      const loud = audio.createGain();
-      tone.frequency.value = hz;
-      loud.gain.setValueAtTime(0, at);
-      loud.gain.linearRampToValueAtTime(0.18, at + 0.03);
-      loud.gain.exponentialRampToValueAtTime(0.001, at + 0.6);
-      tone.connect(loud).connect(audio.destination);
-      tone.start(at);
-      tone.stop(at + 0.65);
-    });
-    setTimeout(() => void audio.close(), 1500);
-  } catch {
-    // The words on the screen say it too.
-  }
-}
 
 /** The time that is left, for everyone. `ahead`: how far this computer's clock is ahead. */
 export function Countdown({

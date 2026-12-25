@@ -1,4 +1,5 @@
 "use client";
+import { isPlainEnter } from "@/lib/enter-key";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -821,7 +822,7 @@ function Composer({
             void upload(file);
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            if (isPlainEnter(e)) {
               e.preventDefault();
               submit();
             }

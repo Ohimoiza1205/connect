@@ -1,4 +1,5 @@
 "use client";
+import { isPlainEnter } from "@/lib/enter-key";
 import {
   useCallback,
   useEffect,
@@ -883,10 +884,7 @@ function Editor({
         value={note.text}
         onChange={(e) => write(e.target.value)}
         onKeyDown={(e) => {
-          if (
-            e.key === "Escape" ||
-            (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing)
-          ) {
+          if (e.key === "Escape" || isPlainEnter(e)) {
             e.preventDefault();
             finish();
           }

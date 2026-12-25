@@ -1,4 +1,5 @@
 "use client";
+import { isPlainEnter } from "@/lib/enter-key";
 import { firstName } from "@/lib/names";
 import { useEffect, useId, useRef, useState } from "react";
 import { AppIcon } from "@/components/app/icons";
@@ -549,7 +550,7 @@ function Composer({ code, data, send }: { code: string; data: NotebookData; send
         value={line}
         onChange={(e) => setLine(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+          if (isPlainEnter(e)) {
             e.preventDefault();
             void add();
           }
