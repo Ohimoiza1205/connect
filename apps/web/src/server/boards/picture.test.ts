@@ -95,6 +95,25 @@ test("on a wide board the small picture shows what was drawn last", () => {
   expect(Number(whole[2])).toBeGreaterThan(9000);
 });
 
+test("on a board with pages the small picture shows the page that was worked on last", () => {
+  const page = (n: number, updated: number) => [
+    { type: "frame", x: 0, y: n * 800, width: 1280, height: 720, updated },
+    { ...box, type: "rectangle", x: 40, y: n * 800 + 40, updated },
+  ];
+  const middle = (elements: Parameters<typeof boardPicture>[0]) => {
+    const [, y, , height] = /viewBox="([^"]+)"/
+      .exec(boardPicture(elements)!)![1]!
+      .split(" ")
+      .map(Number);
+    return Math.floor((y! + height! / 2) / 800);
+  };
+  // A lesson that was just put there: known by its beginning.
+  const lesson = [0, 1, 2, 3].flatMap((n) => page(n, 1_000_000));
+  expect(middle(lesson)).toBe(0);
+  const later = { ...box, type: "freedraw", x: 300, y: 1900, points: [], updated: 1_060_000 };
+  expect(middle([...lesson, later])).toBe(2);
+});
+
 test("a pile of pages to be read is as wide as a page, and a small picture of it stays small", () => {
   const pages = [0, 2000, 4000].map((y) => ({ type: "image", x: 0, y, width: 1400, height: 1960 }));
   const size = (full: boolean) =>

@@ -170,10 +170,11 @@ export function PastList({
           : [{ id: m.hostId, name: m.hostName }];
         const word = dayWord(m.at, now, timeZone);
         const who = there.length
-          ? `with ${withPeople(there.map((p) => p.name))}`
+          ? `, with ${withPeople(there.map((p) => p.name))}`
           : m.guests
-            ? "with guests"
-            : "nobody else came";
+            ? ", with guests"
+            : // Guests are forgotten when a meeting ends, so nobody knows that no one came.
+              "";
         return (
           <li key={m.key}>
             <Link
@@ -200,7 +201,7 @@ export function PastList({
                 <span className="block font-medium wrap-anywhere">{m.title}</span>
                 <span className="block text-sm wrap-anywhere text-text-2">
                   {word[0]!.toUpperCase() + word.slice(1)}
-                  {`, ${clock(m.at, timeZone)}, ${who}`}
+                  {`, ${clock(m.at, timeZone)}${who}`}
                 </span>
               </span>
             </Link>

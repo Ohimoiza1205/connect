@@ -9,6 +9,7 @@ import { Notice } from "@/components/site/page";
 import { buttonVariants } from "@/components/ui/button";
 import { mediaEnv, serverEnv } from "@/lib/env";
 import { linkPreview } from "@/lib/link-preview";
+import { firstName } from "@/lib/names";
 import { inviteOnly } from "@/server/admission";
 import { meetingByCode, routeForPage } from "@/server/calls/attendees";
 import { recordingKind } from "@/server/calls/recording";
@@ -67,6 +68,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
   );
   const host = await db().user.findUnique({ where: { id: m.hostId }, select: { name: true } });
   const hostName = host?.name ?? "the host";
+  const isHost = user?.id === m.hostId;
 
   // A call between two people is named after the other one.
   const callee = m.kind === "call" ? m.invites[0]?.userId : null;
@@ -114,7 +116,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
             title={m.title}
             hostName={hostName}
             when={when}
-            isHost={user?.id === m.hostId}
+            isHost={isHost}
             isGuest={!user}
             practice={m.kind === "practice"}
             inviteOnly={!user && (await inviteOnly())}
@@ -174,15 +176,35 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
           </p>
         </>
       ) : (
-        <p className="text-text-2">
-          {route === "cancelled"
-            ? "The host cancelled this meeting. If you think this is a mistake, ask them for a new link."
-            : route === "ended"
-              ? m.kind === "call"
-                ? "This call has ended."
-                : "This meeting has ended."
-              : "The host has locked this meeting, so nobody new can join right now."}
-        </p>
+        <>
+          <p className="text-text-2">
+            {route === "cancelled"
+              ? "The host cancelled this meeting. If you think this is a mistake, ask them for a new link."
+              : route === "ended"
+                ? m.kind === "call"
+                  ? "This call has ended."
+                  : "This meeting has ended."
+                : "The host has locked this meeting, so nobody new can join right now."}
+            {route === "ended" && m.kind !== "call" && m.kind !== "practice" && !isHost
+              ? ` Ask ${host ? firstName(host.name) : "the host"} for a new link.`
+              : null}
+          </p>
+          {user ? (
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link href="/home" className={buttonVariants()}>
+                Back to Home
+              </Link>
+              {route === "ended" && isHost && m.kind !== "call" && m.kind !== "practice" ? (
+                <Link
+                  href={`/meetings/${m.id}`}
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  Notes and whiteboard
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
+        </>
       )}
     </MeetingShell>
   );

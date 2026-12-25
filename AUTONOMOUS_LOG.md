@@ -1148,6 +1148,13 @@ Should email over the allowance wait instead of being left out? No: it would arr
 - **The student's chair:** after the call the board was gone for anyone without an account. Asking them to sign up for it would be a toll. Hence the PDF, made on their own device.
 - **Not proven:** none of this was tried on a real phone, in Safari, or by a teacher. The lessons and questions should be read by one.
 
+### The day after
+
+- The meeting list said "nobody else came" although a guest had been there. Guests are forgotten when a meeting ends, so nobody can know that: the list now says nothing.
+- The small picture of a whiteboard showed the last page of a ready-made lesson. It now shows the page that was worked on last, and the first one when they came together.
+- The link of a meeting that is over led nowhere. The host now gets to the notes and the whiteboard, and others are told whom to ask for a new link.
+- Tests left about 130 browser windows open, and the overload made other tests fail. `e2e/test.ts` closes them after each test.
+
 ## The new look (2026-12-25, D-097)
 
 **Asked.** A new look by noon, a company's words instead of a blog's, and a film that plays by itself.
