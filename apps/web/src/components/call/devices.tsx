@@ -46,7 +46,7 @@ export function CallDevices({ room }: { room: CallRoom }) {
                 const ok = await room.switchActiveDevice(kind, e.target.value).catch(() => false);
                 if (!ok) setFailed(`This ${label.toLowerCase()} could not start.`);
               }}
-              className="h-11 w-full rounded-md border border-[#5f6368] bg-[#1b1c1f] px-3"
+              className="h-11 w-full rounded-md border border-[#667082] bg-[#0f1319] px-3"
             >
               {list.map((d, i) => (
                 <option key={d.deviceId} value={d.deviceId}>

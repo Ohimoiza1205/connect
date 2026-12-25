@@ -300,7 +300,7 @@ function Bubble({
     startTransition(async () => {
       showReaction(next);
       const r = await react!(m.id, next).catch(() => ({
-        error: "Your reaction was not saved. Please try again.",
+        error: "Your reaction was not saved. Try again.",
       }));
       setProblem(r?.error ?? null);
     });
@@ -642,7 +642,7 @@ function Composer({
         fd.set("laterTime", wait.time);
       }
       const r = await send({}, fd).catch(() => ({
-        error: "We could not tell if this was sent. Press Send again: it will not arrive twice.",
+        error: "This may not have been sent. Press Send again: it will not arrive twice.",
       }));
       if (r.error) {
         again.current = { body, once };
@@ -672,7 +672,7 @@ function Composer({
     const res = await fetch(uploadUrl, { method: "POST", body: fd }).catch(() => null);
     const answer = (await res?.json().catch(() => null)) as { error?: string } | null;
     setUploading(null);
-    if (!res?.ok) setProblem(answer?.error ?? "The file could not be sent. Please try again.");
+    if (!res?.ok) setProblem(answer?.error ?? "The file could not be sent. Try again.");
     else {
       setAnswering(null);
       router.refresh();
@@ -686,7 +686,7 @@ function Composer({
     if (answering) fd.set("replyTo", answering.id);
     const res = await fetch(`${uploadUrl}?voice=1`, { method: "POST", body: fd }).catch(() => null);
     const answer = (await res?.json().catch(() => null)) as { error?: string } | null;
-    if (!res?.ok) return answer?.error ?? "It could not be sent. Please try again.";
+    if (!res?.ok) return answer?.error ?? "It could not be sent. Try again.";
     setAnswering(null);
     startTransition(() => router.refresh());
     return null;

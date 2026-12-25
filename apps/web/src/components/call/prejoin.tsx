@@ -45,6 +45,7 @@ export function PreJoin(props: {
   note?: string;
   /** Someone is recording (REC-03): people are told before they join. */
   recordingBy?: string | null;
+  recordingKind?: "local" | "lesson";
   onJoin: (choices: JoinChoices) => void;
   /** The person asked to join and waits for the host. The preview stays, so they can check it. */
   waiting?: { text: string; onLeave: () => void } | null;
@@ -274,7 +275,7 @@ export function PreJoin(props: {
       </div>
       {quiet && micOn && !problem ? (
         <p role="status" className="mt-2 text-text-2">
-          We can&apos;t hear you yet. Say something, or change the microphone.
+          No sound yet. Say something, or change the microphone.
         </p>
       ) : null}
     </div>
@@ -314,8 +315,18 @@ export function PreJoin(props: {
       ) : null}
       {props.recordingBy ? (
         <p role="alert" className="rounded-lg border border-danger bg-danger-subtle px-4 py-3">
-          <span className="font-semibold">This meeting is being recorded</span> by{" "}
-          {props.recordingBy}. If you join, you will be in the recording. You can leave at any time.
+          {props.recordingKind === "lesson" ? (
+            <>
+              <span className="font-semibold">This lesson is being kept.</span> {props.recordingBy}{" "}
+              keeps the whiteboard and their own voice. Your voice is not kept unless you allow it.
+            </>
+          ) : (
+            <>
+              <span className="font-semibold">This meeting is being recorded</span> by{" "}
+              {props.recordingBy}. If you join, you will be in the recording. You can leave at any
+              time.
+            </>
+          )}
         </p>
       ) : null}
       {waiting ? (
@@ -326,7 +337,7 @@ export function PreJoin(props: {
           <button
             type="button"
             onClick={waiting.onLeave}
-            className="h-13 w-full rounded-lg border border-border-strong text-lg font-medium hover:bg-surface"
+            className="h-13 w-full rounded-full border border-border-strong text-lg font-medium hover:bg-surface"
           >
             Leave
           </button>
@@ -374,7 +385,7 @@ export function PreJoin(props: {
             <button
               type="submit"
               disabled={props.busy || (problem !== null && noCalls())}
-              className="h-13 w-full rounded-lg bg-accent text-lg font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+              className="h-13 w-full rounded-full bg-accent text-lg font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
             >
               {props.busy ? "Joining..." : props.buttonLabel}
             </button>

@@ -16,8 +16,13 @@ import { CallOver } from "./call-over";
 import type { Other } from "./calling";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ChatLine } from "./chat-panel";
+import type { LessonKeeper } from "./lesson-keeper";
 import { InCall, type Admitted } from "./in-call";
 import { ShareLesson } from "@/components/classes/share-lesson";
+import { OnceForm } from "@/components/ui/once-form";
+import { startPractice } from "@/server/actions/meetings";
+import type { BoardCopy } from "@/components/board/export";
+import { KeepBoard } from "./keep-board";
 import { PreJoin, type JoinChoices } from "./prejoin";
 
 type Phase =
@@ -94,6 +99,37 @@ function Frame({ signedIn, children }: { signedIn: boolean; children: React.Reac
   );
 }
 
+/** After a practice call: on to a real one. */
+function PracticeOver() {
+  return (
+    <div className="mx-auto w-full max-w-[30rem] px-5 py-16">
+      <h1
+        ref={takeFocus}
+        tabIndex={-1}
+        className="text-[1.75rem] leading-tight font-semibold tracking-tight outline-none"
+      >
+        Practice finished
+      </h1>
+      <div className="mt-7 flex flex-wrap gap-3">
+        <Link href="/meetings/new" className={buttonVariants({ size: "lg" })}>
+          Schedule a meeting
+        </Link>
+        <OnceForm action={startPractice}>
+          <Button type="submit" variant="secondary" size="lg">
+            Practice again
+          </Button>
+        </OnceForm>
+      </div>
+      <Link
+        href="/home"
+        className="mt-4 inline-flex min-h-11 items-center font-medium text-accent hover:underline"
+      >
+        Back to Home
+      </Link>
+    </div>
+  );
+}
+
 /** Pre-join, lobby and call, in one page at the meeting link (F3, F4, F6). */
 export function CallApp(props: {
   code: string;
@@ -103,11 +139,14 @@ export function CallApp(props: {
   when: string | null;
   isHost: boolean;
   isGuest: boolean;
+  /** A call with a pretend student, to try everything (D-095). */
+  practice: boolean;
   /** New accounts are only for invited people now (D-072). */
   inviteOnly: boolean;
   goesToLobby: boolean;
   defaultName: string;
   recordingBy?: string | null;
+  recordingKind?: "local" | "lesson";
   tip?: { id: string; title: string; body: string } | null;
   userId: string | null;
   /** Where a signed-in person can look back at this meeting. */
@@ -124,7 +163,12 @@ export function CallApp(props: {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
   const [busy, setBusy] = useState(false);
   const [chat, setChat] = useState<ChatLine[]>([]);
+  const keeper = useRef<LessonKeeper | null>(null);
+  /** The lesson this person kept until they left, to look at. */
+  const [kept, setKept] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The whiteboard as it was when it was last seen. In this page only. */
+  const [board, setBoard] = useState<BoardCopy | null>(null);
   // Pressed Call or Answer a moment ago: no second press on this page.
   const [intent] = useState(() => (props.other ? peekCallIntent() : null));
   const [opening, setOpening] = useState(intent !== null);
@@ -200,7 +244,7 @@ export function CallApp(props: {
             setError(
               reply.network
                 ? "Many guests have joined from your network in the last hour. Sign in to join now, or try again later."
-                : "The lobby is full right now. Please try again in a few minutes.",
+                : "The lobby is full right now. Try again in a few minutes.",
             );
             setPhase({ kind: "prejoin" });
             return;
@@ -268,6 +312,24 @@ export function CallApp(props: {
     };
   }, [back, enter]);
 
+  // Left for good: the lesson they kept ends here. While they are brought back in, it goes on.
+  const { code } = props;
+  const left = phase.kind === "prejoin" || (phase.kind === "done" && !phase.again);
+  useEffect(() => {
+    const keeps = keeper.current;
+    if (!left || !keeps) return;
+    keeper.current = null;
+    setKept(keeps.id);
+    void fetch(`/api/meetings/${code}/replay`, {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "stop" }),
+    })
+      .catch(() => null)
+      .then(() => keeps.finish());
+  }, [left, code]);
+
   if (phase.kind === "call") {
     return (
       <InCall
@@ -288,12 +350,25 @@ export function CallApp(props: {
         invited={props.invited}
         className={props.classroom?.name ?? null}
         signedIn={!props.isGuest}
+        practice={props.practice}
+        onBoardLeft={setBoard}
+        keeper={keeper}
         onMove={(choices, arrival) => {
           moved.current = true;
           void enter(choices, arrival, 30);
         }}
         onLeave={(reason, again) => {
           leaveCallHistory();
+          if (props.practice && (reason === "left" || reason === "ended")) {
+            void fetch(`/api/meetings/${props.code}/practice`, {
+              method: "POST",
+              keepalive: true,
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ do: "end" }),
+            }).catch(() => undefined);
+            setPhase({ kind: "done", message: "", rejoin: false, inside: true });
+            return;
+          }
           // Signing out this device from another one also ends the call here (D-063).
           if (reason === "removed" && !props.isGuest) {
             void fetch("/api/me/pulse", { cache: "no-store" })
@@ -332,13 +407,13 @@ export function CallApp(props: {
     return (
       <main
         id="main"
-        className="flex h-dvh flex-col items-center justify-center gap-5 bg-[#1b1c1f] px-5 text-center text-[#e8eaed]"
+        className="flex h-dvh flex-col items-center justify-center gap-5 bg-[#0f1319] px-5 text-center text-[#eef1f6]"
       >
         <Avatar id={props.other.id} name={props.other.name} size={144} />
         <h1 className="text-[1.75rem] leading-tight font-semibold wrap-anywhere">
           {props.other.name}
         </h1>
-        <p role="status" className="text-xl text-[#bdc1c6]">
+        <p role="status" className="text-xl text-[#b6bfcd]">
           {props.isHost ? "Calling" : "Connecting"}
         </p>
       </main>
@@ -356,6 +431,13 @@ export function CallApp(props: {
       </Reachable>
     );
   }
+  if (phase.kind === "done" && props.practice && !phase.rejoin) {
+    return (
+      <Frame signedIn>
+        <PracticeOver />
+      </Frame>
+    );
+  }
   if (phase.kind === "done") {
     return (
       <Frame signedIn={!props.isGuest}>
@@ -368,7 +450,7 @@ export function CallApp(props: {
             {phase.message}
           </h1>
           <p role="status" className="mt-3 text-lg text-text-2 empty:hidden">
-            {phase.again ? "We bring you back in as soon as the connection returns." : ""}
+            {phase.again ? "You rejoin when the connection returns." : ""}
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             {phase.rejoin ? (
@@ -388,6 +470,15 @@ export function CallApp(props: {
               </Link>
             )}
           </div>
+          {board && phase.inside ? <KeepBoard board={board} title={props.title} /> : null}
+          {kept ? (
+            <Link
+              href={`/lessons/${kept}`}
+              className="mt-6 inline-flex min-h-11 items-center gap-2 font-medium text-accent hover:underline"
+            >
+              Open the lesson replay
+            </Link>
+          ) : null}
           {props.classroom?.teacher && phase.inside ? (
             <ShareLesson
               classId={props.classroom.id}
@@ -404,7 +495,7 @@ export function CallApp(props: {
                 free account.{" "}
                 {props.inviteOnly
                   ? "Connect is by invitation for now: it works with the email address this meeting was sent to."
-                  : "You only need your email address."}
+                  : "Sign in with your email address."}
               </p>
               <Link
                 href="/sign-up"
@@ -451,6 +542,7 @@ export function CallApp(props: {
         isGuest={props.isGuest}
         defaultName={props.defaultName}
         recordingBy={props.recordingBy}
+        recordingKind={props.recordingKind}
         busy={busy}
         userId={props.userId}
         waiting={
@@ -480,7 +572,9 @@ export function CallApp(props: {
           props.other
             ? "Join the call"
             : props.isHost
-              ? "Start meeting"
+              ? props.practice
+                ? "Start practice call"
+                : "Start meeting"
               : props.goesToLobby
                 ? "Ask to join"
                 : "Join now"

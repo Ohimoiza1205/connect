@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { joinFromInvite, ownerInvitePath } from "./admin-helpers";
 import { Client } from "pg";
-import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { databaseUrl, keptLesson, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
 
 async function userIdFor(email: string): Promise<string> {
   const client = new Client({ connectionString: databaseUrl() });
@@ -124,6 +124,7 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
   await s.page.getByLabel("Message", { exact: true }).press("Enter");
   await expect(s.page.getByText("Hello", { exact: true })).toBeVisible();
   const studentId = await userIdFor(s.email);
+  const lessonPath = `/lessons/${(await keptLesson(classPath.split("/").at(-1)!)).id}`;
 
   for (const path of [
     "/home",
@@ -151,6 +152,7 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
     `${classPath}/classwork`,
     `${classPath}/people`,
     `${classPath}/grades`,
+    `${classPath}/lessons`,
     `${classPath}/attendance`,
     `${classPath}/settings`,
     `${classPath}/assignments/new`,
@@ -162,6 +164,7 @@ test("every app page passes WCAG 2.2 AA checks in light and dark", async ({ brow
   if (studentId) await check(t.page, `${assignmentPath}/students/${studentId}`, problems);
   // Full-screen pages without the app header have no skip link.
   await check(t.page, boardPath, problems, { skipLink: false });
+  await check(t.page, lessonPath, problems, { skipLink: false });
   await check(t.page, meetingCode, problems, { skipLink: false });
   for (const path of [assignmentPath, convPath, bookPath, "/classes", "/home"]) {
     await check(s.page, path, problems);

@@ -109,7 +109,7 @@ export type ServerMessage =
   /** For hosts: a hand went up or down in a breakout room they are not in. */
   | { t: "hand"; id: string; name: string; room: number; up: boolean }
   /** Someone started or stopped recording (REC-03). */
-  | { t: "rec"; on: boolean; by: string }
+  | { t: "rec"; on: boolean; by: string; kind: "local" | "lesson" }
   /** A poll, a question or the countdown changed: ask how things stand (D-083). */
   | { t: "act"; what: "poll" | "question" | "timer" };
 
@@ -132,7 +132,8 @@ export function parseServerMessage(bytes: Uint8Array): ServerMessage | null {
       return { t: "notice", from: v.from.slice(0, 100), text: v.text.slice(0, 300) };
     }
     if (v.t === "rec" && typeof v.on === "boolean") {
-      return { t: "rec", on: v.on, by: typeof v.by === "string" ? v.by.slice(0, 100) : "" };
+      const by = typeof v.by === "string" ? v.by.slice(0, 100) : "";
+      return { t: "rec", on: v.on, by, kind: v.kind === "lesson" ? "lesson" : "local" };
     }
     if (
       v.t === "hand" &&

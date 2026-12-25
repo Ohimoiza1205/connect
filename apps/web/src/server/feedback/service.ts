@@ -34,7 +34,7 @@ export async function takeFeedback(
     (from.userId !== null || (await consume("feedback:guests", GUESTS_A_DAY, 24 * HOUR)));
   if (!mayWrite) {
     return {
-      error: "We got a lot of feedback from you. Please try again in an hour.",
+      error: "We got a lot of feedback from you. Try again in an hour.",
       status: 429,
     };
   }

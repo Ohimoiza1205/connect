@@ -43,6 +43,8 @@ export interface BoardPageProps {
   locked: boolean;
   canExport: boolean;
   userName: string;
+  /** A new board that begins with this ready-made lesson. */
+  lesson?: string;
   meetingTitle: string | null;
   link: string;
   /** The homework, assignment or class this belongs to. */
@@ -193,7 +195,7 @@ export function BoardPage(props: BoardPageProps) {
   const download = (kind: "png" | "svg" | "pdf") => {
     if (handle.current)
       void exportBoard(handle.current, props.title, kind).catch(() =>
-        setNotice("That did not work. Try again."),
+        setNotice("Something went wrong. Try again."),
       );
   };
 
@@ -372,7 +374,7 @@ export function BoardPage(props: BoardPageProps) {
               ticketEndpoint={`/api/boards/${props.boardId}/ticket`}
               boardId={props.boardId}
               userName={props.userName}
-              canExport={props.canExport}
+              lesson={props.lesson}
               mine={props.role === "owner"}
               penReady={homework !== null}
               onReady={onReady}

@@ -9,3 +9,4 @@ export * from "./meeting";
 export * from "./classroom";
 export * from "./whiteboard";
 export * from "./staff";
+export * from "./replay";

@@ -1,3 +1,4 @@
+import { invitationText } from "@/lib/invitation";
 import { LeftOff } from "@/components/board/left-off";
 import { dayWord } from "@/lib/relative-time";
 import type { Metadata } from "next";
@@ -10,6 +11,7 @@ import { PageNotebook } from "@/components/meetings/notebook";
 import { CantCome, SaidNo } from "@/components/meetings/cant-come";
 import { AskedInCall } from "@/components/meetings/asked";
 import { ShareLink } from "@/components/meetings/share-link";
+import { LessonList } from "@/components/lesson/lesson-list";
 import { Notice } from "@/components/site/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogButton } from "@/components/ui/dialog";
@@ -29,6 +31,7 @@ import { answerView, invitationOf, isAway, saidToHost } from "@/server/meetings/
 import { cameTo } from "@/server/meetings/faces";
 import { meetingLink } from "@/server/meetings/service";
 import { utcToZoned, type Recurrence } from "@/server/meetings/time";
+import { lessonsOf } from "@/server/replay/service";
 import { requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Meeting" };
@@ -89,7 +92,7 @@ export default async function MeetingPage({
       : [];
   const cancelled = m.status === "cancelled";
   const over = cancelled || m.status === "ended" || (m.kind === "scheduled" && m.startsAt && !next);
-  const [names, boards, notebook, kept, held, inCall] = await Promise.all([
+  const [names, boards, notebook, kept, held, inCall, lessons] = await Promise.all([
     isHost
       ? db().user.findMany({
           where: {
@@ -117,6 +120,7 @@ export default async function MeetingPage({
         })
       : null,
     isHost ? activitiesOf(m.id) : [],
+    lessonsOf(m.id, user.id),
   ]);
   // Days it was held on, from what this person may know: their own days, or all of the host's.
   const lastMet = isHost ? held?.day : m.visits[0]?.day;
@@ -261,7 +265,7 @@ export default async function MeetingPage({
         {answer ? (
           <p role="alert" className="mt-4">
             {answer === "often"
-              ? "This was changed very often today. Please try again tomorrow."
+              ? "This was changed very often today. Try again tomorrow."
               : "The time has just changed. Please look at it once more."}
           </p>
         ) : null}
@@ -295,6 +299,16 @@ export default async function MeetingPage({
       </div>
 
       <div className="space-y-10">
+        {lessons.length > 0 ? (
+          <section aria-labelledby="l-h">
+            <h2 id="l-h" className="text-lg font-semibold tracking-tight">
+              Lesson replay
+            </h2>
+            <div className="mt-2 max-w-2xl">
+              <LessonList lessons={lessons} timeZone={viewerZone} />
+            </div>
+          </section>
+        ) : null}
         {m.board?.editedAt && (isHost || mayKeep) ? (
           <section aria-labelledby="b-h">
             <h2 id="b-h" className="text-lg font-semibold tracking-tight">
@@ -345,7 +359,25 @@ export default async function MeetingPage({
               {isHost ? "Send the link" : "Bring someone else"}
             </h2>
             <p className="mt-1 mb-3 font-medium break-all text-text-2">{link}</p>
-            <ShareLink link={link} title={m.title} />
+            <ShareLink
+              link={link}
+              title={m.title}
+              invitation={invitationText({
+                title: m.title,
+                when: next
+                  ? describeWhen(
+                      next.start,
+                      next.durationMin,
+                      viewerZone,
+                      next.moved ? "none" : recurrence,
+                      now,
+                    )
+                  : null,
+                link,
+                guests: m.allowGuests,
+                passcode: Boolean(m.passcodeHash),
+              })}
+            />
             <p className="mt-3 text-sm text-text-2">
               Code: <span className="font-medium text-text">{m.code}</span>
               {m.passcodeHash ? ". People also need the passcode." : ""}

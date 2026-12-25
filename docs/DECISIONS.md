@@ -1102,6 +1102,69 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **When a scene changes.** If the look of the whiteboard or the call changes much, the film has to be made again, or taken off.
 
+## D-094: The film plays by itself
+
+2026-12-25. The owner asked to take off the button and the words around the film, and to let it play by itself on scroll, as the product pages of large companies do. Replaces how D-093 shows it; the film itself is the same.
+
+- From edge to edge, opening up while it scrolls in (CSS only, and only without reduced motion). It plays while a third of it is on screen and stops when it is not, so it costs no data to somebody who never scrolls there.
+- Silent at first: browsers do not allow sound before a press. A small sound button starts the film from the beginning with sound. Without sound it opens on a face in the call, the same moment as the still picture, so nothing jumps.
+- A small pause button, because WCAG 2.2.2 asks for one for anything that moves by itself for more than 5 seconds. It is the same switch as for the other moving pictures.
+- With reduced motion or Save-Data it stays a picture until somebody presses play. The film in words is still there for screen readers.
+
+## D-097: One look for the website, sign-in and the app
+
+2026-12-25. The owner asked for a new look and for words like a company's, not a blog's. Website and app had grown apart: the app was small and grey with its own headings, the website had pastel panels with drawn pieces of the product.
+
+**The idea: the product is the picture.** The website shows recordings of the running app. The app got the website's headings, its buttons and one frame.
+
+- **Website.** Home: headline, the running call, the film, a tour of the four products, whiteboard tools, the sample call to try, one photo, four facts. A page for each product (`/products/meetings`, `whiteboard`, `classroom`, `messages`, content in `src/content/products.ts`) and a menu for them. Features is now the full list with the limits. The pastel mosaic (D-081) and the drawn person are gone.
+- **App.** Menu and bar on one tinted frame with the page as a sheet on it. Headings in Schibsted Grotesk. Pill buttons. Classes are cards in their own colour, and the same colour heads the class. No coloured bars at the side of rows.
+- **Calls.** Darker room, rounder tiles, larger round controls. Nothing decorative was added.
+- **Words.** A heading names the thing: "Security", not "What we can see, and what we cannot." At most one line of help. American spelling.
+
+**Turned down.** A dark website (refused before, D-041). Pictures made by AI, and drawn people. A second accent colour: blue stays the only colour for something to press.
+
+**When a screen changes.** The recordings in `public/media/app` are of the app on this date. If the look of a call or the whiteboard changes, film them again (`docs/MEDIA_CREDITS.md` says how).
+
+## D-095: The first lesson without preparation
+
+2026-12-25. The owner asked for an easier first visit (a ready-made math or physics board and a one-tap practice call) and for a whiteboard without another product's name or look on it. The person in mind teaches math and physics online, is 68, and sends students a link.
+
+**Ready-made lessons.** Eight, with three or four slides each and three questions with covered answers at the end: straight lines, quadratic equations, right triangles, adding fractions, speed and acceleration, forces, electric circuits, waves. They are plain text in `src/lib/board/lessons.ts` and become ordinary things on a board, so everything can be changed. They start from Whiteboards or Home, or are added to any board with "Add", "Lessons". A teacher should still check them: they were written here, not taken from a course book.
+
+**Diagrams.** 24 small drawings for circuits, forces and geometry (`src/lib/board/diagrams.ts`), each added in one piece. The little pictures in the panel are drawn from the same parts, so they cannot differ from what is added.
+
+**Practice call.** A real call: the real lobby, the real call screen and a real media room. The practice student is a second participant that runs in the teacher's own browser. It knocks, sends a picture and sound through the media server, says back what the teacher said, and raises a hand. One line above the controls says what to try next, and is ticked off by doing it.
+
+- Not a drawing of a call, as on the website's `/practice` for guests: the question before a first lesson is whether _this_ microphone and _this_ connection work, and only a real call answers it.
+- The student is called "Practice student" everywhere. The film is the one of "Sam" on the website (`docs/MEDIA_CREDITS.md`).
+- What the teacher says is recorded for four seconds in the browser, played into the room once, and gone. Nothing is stored.
+- A meeting of the kind `practice` is closed to everybody but its host, whatever they do with the link. It is in no list, search or count, ends for good when the host leaves, and is deleted after a day. No migration: `kind` is text.
+
+**The whiteboard's own look.** "Mermaid to Excalidraw" is now "Flowchart from text": one step on each line, answers under their question, no arrows to learn. Copied Mermaid flowcharts are read too. The library's help, its list of fonts, its menu of extra tools and its question before clearing are replaced or gone. Shapes are drawn with straight lines and typed words in clear letters by default; before, both imitated handwriting. Boards drawn earlier stay as they are.
+
+**Turned down.** A tour with arrows pointing at buttons (people close it), lessons made by AI (nobody could vouch for them), a practice call without an account (it would use the media server for anyone who asks).
+
+**Found on the way.** Calls ended at once under `npm run dev`, because React mounts everything twice while developing. On a phone, a slide opened with its title behind the buttons.
+
+## D-096: Lesson replay
+
+2026-12-25. The owner asked for it: after class, a student scrolls back through the whiteboard and hears what was said at each moment.
+
+**Built.** A host or co-host chooses More, Lesson replay. Afterwards the lesson is under Lessons in the class, or on the page of the meeting. The board and the voices follow one clock. Pressing something drawn goes to when it was drawn. Also: speed, skip pauses, the whole board with later parts faint, what was said as text with search (when captions were on), and private marks, also during the lesson.
+
+**Not a video.** The board is kept as its changes, about 2 MB an hour or less, and each voice at 24 kbit/s, about 11 MB an hour. A video would be hundreds. It counts in the file space of whoever keeps it (1 lesson at a time, 3 hours at most, 40 MB must be free).
+
+**Who is kept.** The whiteboard, and the voice of the person who keeps the lesson. Everyone else is asked, and only people of 18 and over with an account can say yes. The media server tells the recording browser who said yes, so nobody can say it for someone else. Each voice is a file of its own, so it can be taken out again, at any time, by its owner. In a breakout room nothing is kept.
+
+**Who may open it.** The class as it is now, or whoever was in the meeting that day and was not removed. Decided only in `server/policy/replay.ts`; every byte goes through `openedLesson`. The teachers, the host and whoever kept it can rename, unshare and delete it. It goes with the account of whoever kept it, because it is their voice.
+
+**How.** `apps/collab/src/replay.ts` writes the board's changes, `components/call/lesson-keeper.ts` the sound, `server/replay/build.ts` puts them together, `components/lesson` plays them. No new dependency, no new service: the WebM files are written by `lib/replay/webm.ts`. Sound goes through the virus scan. Migration `20261225100000_lesson_replay` only adds.
+
+**Turned down.** Video of faces and shared screens (storage, and children), asking children or their parents for their voice, summaries by AI, public links.
+
+**Known limits.** Can be started only in a browser that records WebM with Opus. Played with sound files made in Chrome; not tried on a real phone, in Safari or with two real microphones. A child near an adult's microphone can be heard.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

@@ -120,7 +120,7 @@ test("a teacher runs a class and students join, read, comment and download", asy
 
   // Approval: with it on, joining by link waits for a teacher.
   await tab(t.page, "Settings").click();
-  await t.page.getByLabel(/Teachers approve people/).check();
+  await t.page.getByLabel(/Teachers approve new members/).check();
   await t.page.getByRole("button", { name: "Save" }).click();
   await expect(t.page.getByText("Saved.")).toBeVisible();
   await o.page.goto(`/classes/join/${code}`);

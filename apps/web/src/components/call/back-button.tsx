@@ -74,7 +74,7 @@ export function BackInCall({
     <dialog
       ref={ask}
       aria-labelledby="leave-h"
-      className="dialog m-auto w-[min(24rem,calc(100%-2rem))] rounded-xl border border-[#44474c] bg-[#2d2f33] p-6 text-[#e8eaed]"
+      className="dialog m-auto w-[min(24rem,calc(100%-2rem))] rounded-xl border border-[#3a4352] bg-[#222936] p-6 text-[#eef1f6]"
     >
       <h2 id="leave-h" className="text-xl font-semibold">
         {direct ? "End the call?" : "Leave the call?"}
@@ -94,7 +94,7 @@ export function BackInCall({
             ask.current?.close();
             leave();
           }}
-          className={`${button} border border-[#5f6368] hover:bg-white/10`}
+          className={`${button} border border-[#667082] hover:bg-white/10`}
         >
           {direct ? "End call" : "Leave"}
         </button>

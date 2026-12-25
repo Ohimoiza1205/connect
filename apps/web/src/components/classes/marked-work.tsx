@@ -103,7 +103,7 @@ export function WriteOnWork({
       }
       line={
         full
-          ? "There is no room for more on this. Rub something out first."
+          ? "There is no room for more on this. Erase something first."
           : state === "refused"
             ? `${studentName} took this back, so nothing more can be written on it.`
             : saveText(state)
@@ -168,7 +168,7 @@ const TOOLS: { tool: Tool; label: string; icon: ReactNode }[] = [
   },
   { tool: "tick", label: "Tick", icon: <path d="m5 12.5 4.5 4.5L19 7" /> },
   { tool: "pen", label: "Pen", icon: <path d="M5 19l1-4L16.5 4.500l3 3L9 18z" /> },
-  { tool: "rub", label: "Rub out", icon: <path d="M9 19h10M5.500 14.500 14 6l5 5-7 7H9z" /> },
+  { tool: "rub", label: "Erase", icon: <path d="M9 19h10M5.500 14.500 14 6l5 5-7 7H9z" /> },
 ];
 
 function Icon({ children }: { children: ReactNode }) {

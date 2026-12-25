@@ -84,7 +84,7 @@ export async function sendMessageAction(
   const later = readLater(fd, user.timeZone);
   if ("error" in later) return later;
   if (!(await consume(`dm-send:${user.id}`, 120, 600))) {
-    return { error: "You are sending messages very fast. Please wait a few minutes." };
+    return { error: "You are sending messages very fast. Try again in a few minutes." };
   }
   const id = onceId("message", user.id, fd.get("once"), `${conversationId} ${body}`);
   const r = later.at
@@ -108,7 +108,7 @@ export async function reactAction(
   const { user, other } = await authorise(conversationId);
   if (emoji !== null && !(Number.isInteger(emoji) && REACTIONS[emoji])) notFound();
   if (!(await consume(`dm-react:${user.id}`, 240, 600))) {
-    return { error: "That is a lot of reactions. Please wait a few minutes." };
+    return { error: "That is a lot of reactions. Try again in a few minutes." };
   }
   const r = await react(conversationId, user.id, other.id, messageId, emoji);
   if (!r.ok) return { error: r.reason };

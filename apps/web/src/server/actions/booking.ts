@@ -85,7 +85,7 @@ export async function bookAction(
     error: {
       gone: "This page is closed now.",
       taken: "Someone was faster. Please choose another time.",
-      busy: "Many people are booking right now. Please try again.",
+      busy: "Many people are booking right now. Try again.",
       enough: "You have three meetings booked here already.",
     }[r.refused],
   };

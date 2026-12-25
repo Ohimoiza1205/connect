@@ -515,7 +515,7 @@ async function StudentView({
         {canUnsubmit ? (
           <form action={unsubmitAction.bind(null, classId, a.id)}>
             <Button type="submit" variant="secondary" size="lg">
-              {back ? "Improve it and turn it in again" : "Take back to change"}
+              {back ? "Improve and turn in again" : "Take back to change"}
             </Button>
             <p className="mt-2 text-sm text-text-2">
               {back

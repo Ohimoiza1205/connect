@@ -4,18 +4,19 @@
    dark is a choice in Settings (the `.dark` class, or no class to follow the device). */
 :root {
   --c-bg: #ffffff;
-  --c-surface: #f6f7f9;
+  --c-canvas: #eef1f6;
+  --c-surface: #f3f5f9;
   --c-raised: #ffffff;
-  --c-border: #c9cdd4;
-  --c-border-subtle: #e4e7eb;
-  --c-border-strong: #8a919c;
-  --c-text: #14171c;
-  --c-text-2: #3d434d;
-  --c-muted: #5f6672;
+  --c-border: #d0d6e0;
+  --c-border-subtle: #e5e9f0;
+  --c-border-strong: #828b9b;
+  --c-text: #0d1117;
+  --c-text-2: #39414e;
+  --c-muted: #596273;
   --c-on-accent: #ffffff;
   --c-accent: #1d5bd6;
   --c-accent-hover: #1747a6;
-  --c-accent-subtle: #eef3fd;
+  --c-accent-subtle: #e8effd;
   --c-danger: #c8302a;
   --c-danger-subtle: #fceeed;
   --c-success: #1e7f4f;
@@ -43,12 +44,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --c-bg: #111317;
-    --c-surface: #1a1d23;
-    --c-raised: #22262d;
-    --c-border: #2a2e36;
-    --c-border-subtle: #22262d;
-    --c-border-strong: #6b717c;
+    --c-bg: #14171d;
+    --c-canvas: #0b0d11;
+    --c-surface: #1c2028;
+    --c-raised: #232832;
+    --c-border: #343a46;
+    --c-border-subtle: #272c36;
+    --c-border-strong: #737b8a;
     --c-text: #e8eaed;
     --c-text-2: #c4c8cf;
     --c-muted: #a4aab4;
@@ -83,12 +85,13 @@
 }
 
 .dark {
-  --c-bg: #111317;
-  --c-surface: #1a1d23;
-  --c-raised: #22262d;
-  --c-border: #2a2e36;
-  --c-border-subtle: #22262d;
-  --c-border-strong: #6b717c;
+  --c-bg: #14171d;
+  --c-canvas: #0b0d11;
+  --c-surface: #1c2028;
+  --c-raised: #232832;
+  --c-border: #343a46;
+  --c-border-subtle: #272c36;
+  --c-border-strong: #737b8a;
   --c-text: #e8eaed;
   --c-text-2: #c4c8cf;
   --c-muted: #a4aab4;
@@ -153,6 +156,7 @@
 
 @theme inline {
   --color-bg: var(--c-bg);
+  --color-canvas: var(--c-canvas);
   --color-surface: var(--c-surface);
   --color-raised: var(--c-raised);
   --color-border: var(--c-border);
@@ -175,10 +179,14 @@
   --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  --font-display: "Schibsted Grotesk Variable", "Inter Variable", system-ui, sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  --tracking-tight: -0.022em;
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -228,6 +236,16 @@
       outline-offset: -2px;
     }
   }
+}
+
+/* Headings speak with the voice of the website and the film. */
+:is(h1, h2, h3):is(.font-semibold, .font-bold),
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+:is(h1, h2):is(.tracking-tight) {
+  letter-spacing: -0.028em;
 }
 
 /* The Connect logo loader: the ring turns with the dot in its gap (D-016). */
@@ -300,18 +318,19 @@
 
 .site-light {
   --c-bg: #ffffff;
-  --c-surface: #f6f7f9;
+  --c-canvas: #eef1f6;
+  --c-surface: #f3f5f9;
   --c-raised: #ffffff;
-  --c-border: #c9cdd4;
-  --c-border-subtle: #e4e7eb;
-  --c-border-strong: #8a919c;
-  --c-text: #14171c;
-  --c-text-2: #3d434d;
-  --c-muted: #5f6672;
+  --c-border: #d0d6e0;
+  --c-border-subtle: #e5e9f0;
+  --c-border-strong: #828b9b;
+  --c-text: #0d1117;
+  --c-text-2: #39414e;
+  --c-muted: #596273;
   --c-on-accent: #ffffff;
   --c-accent: #1d5bd6;
   --c-accent-hover: #1747a6;
-  --c-accent-subtle: #eef3fd;
+  --c-accent-subtle: #e8effd;
   --c-danger: #c8302a;
   --c-danger-subtle: #fceeed;
   --c-success: #1e7f4f;
@@ -336,7 +355,24 @@
   --font-hand: "Connect Hand", "Segoe Print", "Comic Sans MS", cursive;
 }
 
-/* The signed-in app. */
+/* The signed-in app. The sheet of the page keeps its round corner under the bar while it slides. */
+@media (width >= 64rem) {
+  .app-bar::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: var(--radius-xl);
+    height: var(--radius-xl);
+    background: var(--c-canvas);
+    mask: radial-gradient(
+      circle at 100% 100%,
+      #0000 calc(var(--radius-xl) - 0.5px),
+      #000 var(--radius-xl)
+    );
+    pointer-events: none;
+  }
+}
 @keyframes menu-in {
   from {
     opacity: 0;
@@ -418,16 +454,6 @@ form[aria-busy="true"] button[type="submit"] {
   --lg-icon-size: 1.25rem;
   --ui-font: var(--font-sans), system-ui, sans-serif;
   --border-radius-lg: 0.5rem;
-}
-[data-board-canvas] .excalidraw:not(.theme--dark) {
-  --color-primary: #1d5bd6;
-  --color-primary-darker: #1747a6;
-  --color-primary-darkest: #1747a6;
-  --color-primary-hover: #1747a6;
-  --color-primary-light: #eef3fd;
-  --color-surface-primary-container: #dfe9fc;
-  --color-on-primary-container: #1747a6;
-  --color-selection: #1d5bd6;
 }
 [data-board-canvas]
   .excalidraw

@@ -9,8 +9,16 @@ import { cn } from "@/lib/cn";
 import { CURVE_COLORS, graphSvg, GRAPH_SIZE, REACHES } from "@/lib/board/graph";
 import { curveOf } from "@/lib/board/expression";
 import { ideasOf, placeIdeas } from "@/lib/board/mind-map";
+import { LESSONS } from "@/lib/board/lessons";
+import { DIAGRAMS } from "@/lib/board/diagrams";
+import { Calculator } from "./calculator";
+import { DiagramPicture } from "./diagram-picture";
+import { LessonPicture } from "../lesson-picture";
+import { addDiagram, addLesson } from "./lesson";
 import { boardPicture, type DrawnElement } from "@/server/boards/picture";
 import { importedPlace } from "../import-file";
+import { FlowForm } from "./flow-form";
+import { addLarge, drawFromText, lettersReady } from "./large";
 import { goTo, pagesOf } from "../view";
 import type { Picture } from "./formula-picture";
 import { ToolIcon, type ToolIconName } from "./icons";
@@ -47,8 +55,12 @@ type Panel =
   | "graph"
   | "table"
   | "mind"
+  | "flow"
   | "stamps"
   | "templates"
+  | "lessons"
+  | "diagrams"
+  | "calculator"
   | "paper"
   | null;
 
@@ -59,18 +71,14 @@ const TITLES: Record<Exclude<Panel, null>, string> = {
   graph: "Graph",
   table: "Table",
   mind: "Mind map",
+  flow: "Flowchart from text",
   stamps: "Stamps",
   templates: "Templates",
+  lessons: "Lessons",
+  diagrams: "Diagrams",
+  calculator: "Calculator",
   paper: "Paper",
 };
-
-/** The letters a board is written in have to be there before anything is measured with them. */
-const lettersReady = () =>
-  Promise.all(
-    ['20px "Nunito"', '20px "Excalifont"'].map((f) =>
-      document.fonts.load(f, "Aa1").catch(() => undefined),
-    ),
-  );
 
 export interface DockProps {
   api: ExcalidrawImperativeAPI;
@@ -119,7 +127,7 @@ export function Dock(props: DockProps) {
     const ids = Object.keys(api.getAppState().selectedElementIds);
     const all = api.getSceneElements().filter((e) => ids.includes(e.id));
     const made = madeOf(all[0]);
-    if (made?.kind === "mind") return { id: all[0]!.id, kind: made.kind };
+    if (made?.kind === "mind" || made?.kind === "flow") return { id: all[0]!.id, kind: made.kind };
     return all.length === 1 && (made?.kind === "formula" || made?.kind === "graph")
       ? { id: all[0]!.id, kind: made.kind }
       : null;
@@ -170,7 +178,7 @@ export function Dock(props: DockProps) {
             }}
             className={cn(button, "text-accent @min-[46rem]:order-first")}
           >
-            Change {picked.kind === "mind" ? "mind map" : picked.kind}
+            Change {{ mind: "mind map", flow: "flowchart" }[picked.kind as string] ?? picked.kind}
           </button>
         ) : null}
       </div>
@@ -213,8 +221,12 @@ export function Dock(props: DockProps) {
             {panel === "formula" ? <FormulaForm key={from?.id} {...tool} /> : null}
             {panel === "graph" ? <GraphForm key={from?.id} {...tool} /> : null}
             {panel === "mind" ? <MindForm key={from?.id} {...tool} /> : null}
+            {panel === "flow" ? <FlowForm key={from?.id} {...tool} /> : null}
             {panel === "table" ? <TableForm {...tool} /> : null}
             {panel === "templates" ? <Templates {...tool} /> : null}
+            {panel === "lessons" ? <Lessons {...tool} /> : null}
+            {panel === "calculator" ? <Calculator api={api} /> : null}
+            {panel === "diagrams" ? <Diagrams {...tool} /> : null}
             {panel === "paper" ? <Papers live={live} /> : null}
             {panel === "stamps" ? (
               <Stamps
@@ -343,6 +355,9 @@ function AddMenu({
         </div>
       </fieldset>
       <div className="grid grid-cols-3 gap-2">
+        <Tile icon="lesson" onClick={() => open("lessons")}>
+          Lessons
+        </Tile>
         <Tile icon="template" onClick={() => open("templates")}>
           Templates
         </Tile>
@@ -352,8 +367,17 @@ function AddMenu({
         <Tile icon="graph" onClick={() => open("graph")}>
           Graph
         </Tile>
+        <Tile icon="calculator" onClick={() => open("calculator")}>
+          Calculator
+        </Tile>
+        <Tile icon="diagram" onClick={() => open("diagrams")}>
+          Diagrams
+        </Tile>
         <Tile icon="mind" onClick={() => open("mind")}>
           Mind map
+        </Tile>
+        <Tile icon="flow" onClick={() => open("flow")}>
+          Flowchart
         </Tile>
         <Tile icon="table" onClick={() => open("table")}>
           Table
@@ -509,7 +533,7 @@ function TogetherMenu({ api, live, close, onPresent }: DockProps & { close: () =
         }}
       >
         <label className="block font-medium" htmlFor="ideas-q">
-          Everyone writes first, then you show it all
+          Answers stay hidden until you show them
         </label>
         <input
           id="ideas-q"
@@ -780,26 +804,22 @@ function MindForm({ api, close, from }: ToolProps) {
   const root = ideasOf(text);
   async function draw() {
     if (!root) return;
-    await lettersReady();
-    const id = before?.id ?? newId();
     const placed = placeIdeas(root);
-    const size = boundsOf(placed);
-    const old = before
-      ? api.getSceneElements().filter((e) => {
-          const m = madeOf(e);
-          return m?.kind === "mind" && m.id === id;
-        })
-      : [];
-    // Where it was, or where there is room.
-    const was = old.length > 0 ? boundsOf(old) : null;
-    const at = was
-      ? { x: was.x + was.width / 2 - size.width / 2, y: was.y + was.height / 2 - size.height / 2 }
-      : newPlace(api, size);
-    const [dx, dy] = [at.x - size.x, at.y - size.y];
+    await drawFromText(api, "mind", boundsOf(placed), before, (dx, dy, id) =>
+      planOf(placed, dx, dy, id),
+    );
+    close();
+  }
+  function planOf(
+    placed: ReturnType<typeof placeIdeas>,
+    dx: number,
+    dy: number,
+    id: string,
+  ): Skeletons {
     const data = { customData: { made: { kind: "mind", text, id } }, groupIds: [id] };
     const ids = placed.map(() => newId());
     const color = (p: (typeof placed)[number]) => BRANCH_COLORS[p.branch % BRANCH_COLORS.length]!;
-    const plan: Skeletons = [
+    return [
       ...placed.flatMap((p) => {
         if (p.parent === null) return [];
         const up = placed[p.parent]!;
@@ -854,11 +874,6 @@ function MindForm({ api, close, from }: ToolProps) {
           }) as Skeleton,
       ),
     ];
-    const made = make(plan);
-    add(api, made, { select: "nothing", instead: (e) => old.some((o) => o.id === e.id) });
-    api.setActiveTool({ type: "selection" });
-    if (!was) api.scrollToContent(made, { fitToContent: true });
-    close();
   }
   return (
     <form
@@ -886,28 +901,6 @@ function MindForm({ api, close, from }: ToolProps) {
       </Button>
     </form>
   );
-}
-
-/** Room for something large: in the middle of an empty board, or beside what is there. */
-function newPlace(api: ExcalidrawImperativeAPI, size: { width: number; height: number }) {
-  const all = api.getSceneElements();
-  return all.length === 0 ? freePlace(api, size) : importedPlace(all);
-}
-
-/** Something with many parts that people will write in: shown whole, nothing picked. */
-async function addLarge(api: ExcalidrawImperativeAPI, plan: Skeletons) {
-  await lettersReady();
-  const made = make(plan);
-  const b = boundsOf(made);
-  const at = newPlace(api, b);
-  const placed = made.map((e) => ({ ...e, x: e.x - b.x + at.x, y: e.y - b.y + at.y }));
-  add(api, placed as ExcalidrawElement[], { select: "nothing" });
-  api.setActiveTool({ type: "selection" });
-  api.scrollToContent(placed as ExcalidrawElement[], {
-    fitToViewport: true,
-    viewportZoomFactor: 0.72,
-    maxZoom: 1,
-  });
 }
 
 function TableForm({ api, close }: ToolProps) {
@@ -976,6 +969,77 @@ function Templates({ api, close }: ToolProps) {
                 >
                   <TemplatePicture template={t} ready={ready} />
                   <span className="mt-1 block">{t.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function Lessons({ api, close }: ToolProps) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="space-y-5">
+      {failed ? (
+        <p role="alert" className="text-danger">
+          Something went wrong. Try again.
+        </p>
+      ) : null}
+      {(["Math", "Physics"] as const).map((subject) => (
+        <section key={subject} aria-label={subject}>
+          <h3 className="mb-2 font-medium">{subject}</h3>
+          <ul className="grid grid-cols-2 gap-3">
+            {LESSONS.filter((l) => l.subject === subject).map((l) => (
+              <li key={l.id}>
+                <button
+                  type="button"
+                  onClick={() => addLesson(api, l).then(close, () => setFailed(true))}
+                  className="w-full rounded-lg text-left text-sm font-medium hover:text-accent"
+                >
+                  <LessonPicture id={l.id} />
+                  <span className="mt-1 block">{l.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Parts of circuits, forces and solids, to put into a drawing. */
+function Diagrams({ api, close }: ToolProps) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="space-y-5">
+      {failed ? (
+        <p role="alert" className="text-danger">
+          Something went wrong. Try again.
+        </p>
+      ) : null}
+      {DIAGRAMS.map((g) => (
+        <section key={g.name} aria-label={g.name}>
+          <h3 className="mb-2 font-medium">{g.name}</h3>
+          <ul className="grid grid-cols-3 gap-2">
+            {g.items.map((d) => (
+              <li key={d.id} className="contents">
+                <button
+                  type="button"
+                  onClick={() =>
+                    addDiagram(api, d).then(
+                      // A circuit takes several. Where the panel covers the board, it goes.
+                      () => (api.getAppState().width < 1024 ? close() : setFailed(false)),
+                      () => setFailed(true),
+                    )
+                  }
+                  className="rounded-lg p-1 text-center text-sm font-medium hover:bg-accent-subtle hover:text-accent"
+                >
+                  <DiagramPicture parts={d.parts} />
+                  <span className="mt-1 block leading-tight">{d.name}</span>
                 </button>
               </li>
             ))}

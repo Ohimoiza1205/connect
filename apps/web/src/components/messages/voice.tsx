@@ -176,7 +176,7 @@ export function VoiceRecorder({
               ? "Another app is using your microphone."
               : why === "blocked" || why === "system"
                 ? `Your microphone is blocked. ${settingsPlace(whichBrowser(navigator.userAgent, navigator.maxTouchPoints))} and allow it.`
-                : "Your microphone could not be used. Please try again.",
+                : "Your microphone could not be used. Try again.",
         );
       }
     })();

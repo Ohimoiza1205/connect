@@ -59,10 +59,10 @@ function messageFor(
 ): string {
   if (typeof navigator !== "undefined" && !navigator.onLine)
     return "You are offline. Your place is kept: try again when you are connected.";
-  if (!error) return "Something went wrong. Please try again.";
+  if (!error) return "Something went wrong. Try again.";
   if (error.status === 429) return "Too many tries. Please wait a minute and try again.";
   if (error.code === "SIGNUPS_PAUSED") {
-    return "New accounts are paused for now, and there is no account with this email yet. Please try again later.";
+    return "New accounts are paused for now, and there is no account with this email yet. Try again later.";
   }
   if (error.code === "NOT_INVITED") {
     return "Connect is by invitation for now, and this email address was not invited. Ask the person who told you about Connect to invite exactly this address. If you were invited at another one, use that. With Google, it is the address of your Google account that counts.";
@@ -73,7 +73,7 @@ function messageFor(
   if (error.code === "OTP_EXPIRED") return "That code has expired. Ask for a new one.";
   if (error.code === "TOO_MANY_ATTEMPTS") return "Too many wrong tries. Ask for a new code.";
   if (error.code === "INVALID_OTP") return wrongCode(tries);
-  return "Something went wrong. Please try again.";
+  return "Something went wrong. Try again.";
 }
 
 /** The code was right, or Google said yes, and still no account can be made. */

@@ -525,6 +525,7 @@ The owner chose to see a hosting plan before anything goes live.
 - About half of the words on the website are gone, and helper text is shorter across sign-in, the app and Admin.
 - New Home with tabs, picture cards, a photo and a row of facts. Tinted panels on Features, About, Security and Accessibility.
 - No migration, no new dependency. Browser tests follow the new words and the tabs.
+
 ## 2026-12-23: Fewer GitHub Actions minutes (D-074)
 
 - A push starts nothing. The label `ready to merge` runs the full checks once, quick checks first. `npm run check:full` does the same locally.
@@ -563,3 +564,26 @@ The owner chose to see a hosting plan before anything goes live.
 - `src/components/site/film.tsx` on Home, files in `public/media/film`, credits in `docs/MEDIA_CREDITS.md`. No new dependency.
 - Fixed: a whiteboard that stopped when an undo crossed someone else's change (`packages/whiteboard-sync/src/diff.ts`, `binding.ts`).
 - Tests: `e2e/landing.spec.ts` (film), `packages/whiteboard-sync/src/diff.test.ts` (undo).
+
+## 2026-12-25: The film plays by itself (D-094)
+
+- `film.tsx` starts silently on scroll, from edge to edge, with a pause and a sound button. The heading, the button and the words around it are gone. Tests in `e2e/landing.spec.ts`.
+
+## 2026-12-25: One look for the website, sign-in and the app (D-097)
+
+- Website rebuilt around recordings of the running app, with a page for each product. App: new frame, headings, buttons, class cards. Calls and sign-in follow. Shorter words everywhere.
+- No new dependency (`@fontsource-variable/schibsted-grotesk` is now loaded in the app too). No migration.
+
+## 2026-12-25: The first lesson without preparation (D-095)
+
+- Eight ready-made lessons and 24 diagrams for math and physics, flowcharts from text, a practice call with a practice student, the whiteboard in Connect's own look.
+- No migration, no new dependency. One new route, `/api/meetings/[code]/practice`, for the host of a practice call only.
+- Fixed: calls ended at once under `npm run dev`; slides opened behind the buttons on a phone.
+- Tests: `e2e/first-lesson.spec.ts`, one more line in `e2e/authz.spec.ts`, unit tests for `flowchart`, `lessons` and `diagrams`.
+
+## 2026-12-25: Lesson replay (D-096)
+
+- Keep a lesson from the call, go through it again from the class or the meeting. Code in `apps/collab/src/replay.ts`, `apps/web/src/server/replay`, `src/lib/replay`, `src/components/lesson`.
+- Migration `20261225100000_lesson_replay`: four new tables, `meeting.recordingKind`. No new dependency.
+- Privacy policy 0.22 (draft), asked to be accepted again. Retention, download, restore and Settings, Privacy know about it.
+- Tests: `e2e/replay.spec.ts` (four people in a real call), unit tests beside the code, `e2e/restore.spec.ts`.

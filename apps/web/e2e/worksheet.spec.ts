@@ -175,10 +175,10 @@ test("what was drawn arrives, also when the board is left before it was sent", a
   await expect.poll(() => count(p), { timeout: 20_000 }).toBe("1");
   await p.context().setOffline(true);
   await p.getByRole("link", { name: "Whiteboards" }).click();
-  await expect(p.getByText("You are offline, so this cannot open.")).toBeVisible();
+  await expect(p.getByText("You are offline. This page cannot open.")).toBeVisible();
   await expect(p).toHaveURL(new RegExp(id));
   await p.context().setOffline(false);
-  await expect(p.getByText("You are offline, so this cannot open.")).toHaveCount(0);
+  await expect(p.getByText("You are offline. This page cannot open.")).toHaveCount(0);
 });
 
 test("a student follows the example step by step and writes on a copy of their own", async ({

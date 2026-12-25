@@ -545,7 +545,7 @@ export function DeviceCheck() {
               </p>
               {complete ? (
                 <Link href="/help#practice" className="site-button site-button-lg">
-                  Practise joining a call
+                  Practice joining a call
                 </Link>
               ) : (
                 <button

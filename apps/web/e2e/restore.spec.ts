@@ -145,6 +145,21 @@ test("everything comes back from a backup, and what was erased stays erased", as
         );
       }
       await db.query(
+        `INSERT INTO meeting (id, code, kind, title, "hostId", "updatedAt") VALUES ('meeting', 'aaa-bbbb-ccc', 'instant', 'Maths', $1, now())`,
+        [stays],
+      );
+      for (const id of ["deleted", "private", "kept"]) {
+        await db.query(
+          `INSERT INTO lesson_replay (id, "meetingId", "authorId", title, day, state, "sharedAt")
+           VALUES ($1, 'meeting', $2, 'Maths', '2026-01-01', 'ready', now())`,
+          [id, stays],
+        );
+        await db.query(
+          `INSERT INTO replay_voice (id, "replayId", "userId") VALUES ($1 || '-a', $1, $2), ($1 || '-b', $1, $3)`,
+          [id, stays, paused],
+        );
+      }
+      await db.query(
         `INSERT INTO staff_member (id, email, name, role, "totpSealed") VALUES ('helper', 'helper@example.com', 'Hal', 'support', 'none')`,
       );
       const email = (id: string) =>
@@ -187,6 +202,9 @@ test("everything comes back from a backup, and what was erased stays erased", as
         signedOut,
       ]);
       await db.query(`UPDATE classroom SET code = 'newcode'`);
+      await db.query(`DELETE FROM lesson_replay WHERE id = 'deleted'`);
+      await db.query(`UPDATE lesson_replay SET "sharedAt" = NULL WHERE id = 'private'`);
+      await db.query(`DELETE FROM replay_voice WHERE id = 'kept-b'`);
       await db.query(`INSERT INTO user_block ("blockerId", "blockedId") VALUES ($1, $2)`, [
         stays,
         paused,
@@ -258,6 +276,16 @@ test("everything comes back from a backup, and what was erased stays erased", as
         expect(await ids(`SELECT id FROM class_member`)).toEqual([paused, lost].sort());
         expect(await ids(`SELECT "userId" AS id FROM class_removal`)).toEqual([signedOut]);
         expect(await ids(`SELECT code AS id FROM classroom`)).toEqual(["newcode"]);
+        // A deleted lesson and a voice that was taken out stay gone, a private one stays private.
+        expect(await ids(`SELECT id FROM lesson_replay`)).toEqual(["kept", "private"]);
+        expect(await ids(`SELECT id FROM lesson_replay WHERE "sharedAt" IS NOT NULL`)).toEqual([
+          "kept",
+        ]);
+        expect(await ids(`SELECT id FROM replay_voice`)).toEqual([
+          "kept-a",
+          "private-a",
+          "private-b",
+        ]);
         expect(await ids(`SELECT "blockerId" AS id FROM user_block`)).toEqual([stays]);
         expect(await ids(`SELECT key AS id FROM brake WHERE "on"`)).toEqual([
           "guests",

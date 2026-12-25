@@ -94,7 +94,7 @@ export function SoonSide() {
   return (
     <div role="status" className="shrink-0">
       {row ? (
-        <div {...hold} className="mb-3 border-t border-border px-3 pt-4 pb-1">
+        <div {...hold} className="mb-3 rounded-xl bg-bg p-4">
           <p className="mb-2.5 font-medium">{row.text}</p>
           <Link href={row.href} prefetch={false} className={cn(buttonVariants(), "w-full")}>
             {row.action}

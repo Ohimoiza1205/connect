@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { lessonOf } from "@/lib/board/lessons";
 import { audit } from "@/server/audit";
 import {
   createBoard,
@@ -39,13 +40,15 @@ async function authorise(boardId: string, action: BoardAction) {
   return { user, board: opened.board };
 }
 
-export async function newBoard() {
+/** A new whiteboard: empty, or with a ready-made lesson, which the board draws when it opens. */
+export async function newBoard(lessonId?: string) {
+  const lesson = lessonOf(lessonId);
   const { user } = await requireActiveUser();
   if (!(await consume(`new-board:${user.id}`, NEW_ITEMS_PER_HOUR, 3600)))
     redirect("/boards?slow=1");
-  const board = await createBoard(user.id);
+  const board = await createBoard(user.id, lesson?.name);
   await audit("board_created", { actorId: user.id, targetId: board.id, headers: await headers() });
-  redirect(`/boards/${board.id}`);
+  redirect(`/boards/${board.id}${lesson ? `?lesson=${lesson.id}` : ""}`);
 }
 
 export async function renameBoardAction(boardId: string, title: string) {

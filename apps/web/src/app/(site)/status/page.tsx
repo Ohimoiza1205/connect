@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { LogoLoader } from "@/components/brand/logo";
 import { CheckedAt } from "@/components/site/checked-at";
 import { Badge, PageIntro, Section } from "@/components/site/page";
-import { Sketch } from "@/components/site/sketch";
 import { getSystemStatus, type ComponentState, type SystemStatus } from "@/server/status";
 
 export const metadata: Metadata = {
@@ -27,9 +26,9 @@ const stateTone = {
 } as const;
 
 const overallText: Record<SystemStatus["overall"], string> = {
-  operational: "All services are answering.",
-  degraded: "Something is slower than usual.",
-  down: "Something is not working right now.",
+  operational: "All services are working",
+  degraded: "Some services are slow",
+  down: "Some services are down",
 };
 
 async function LiveStatus() {
@@ -61,11 +60,7 @@ async function LiveStatus() {
 export default function StatusPage() {
   return (
     <>
-      <PageIntro
-        title="System status"
-        lead="Checked when you open this page."
-        mark={<Sketch of="status" />}
-      />
+      <PageIntro title="System status" />
       <Section>
         <Suspense fallback={<LogoLoader label="Checking services" className="items-start" />}>
           <LiveStatus />

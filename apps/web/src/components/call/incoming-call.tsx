@@ -88,7 +88,7 @@ export function IncomingCall() {
       </div>
       {failed ? (
         <p role="alert" className="mt-4 text-danger">
-          That did not work. Check your connection and press it again.
+          Something went wrong. Check your connection and try again.
         </p>
       ) : null}
       <div className="mt-5 grid grid-cols-3 gap-2">

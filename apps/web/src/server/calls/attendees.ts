@@ -29,6 +29,8 @@ import {
   type CallRole,
   type PublicPermissions,
 } from "./rules";
+import { recordingKind, type RecordingKind } from "./recording";
+import { lessonEnded, lessonFor, type MyLesson } from "../replay/live";
 import { closeSession, sawLive, startSessionIfOver } from "./session";
 import { MAX_WAITING, enterStep, type AttendeeState, type EnterResult } from "./steps";
 
@@ -82,6 +84,8 @@ export async function meetingByCode(code: string): Promise<MeetingWithInvites | 
 
 /** Apply the join rules (D-025) for this viewer and browser. */
 export function routeFor(m: MeetingWithInvites, viewer: Viewer, passCookie?: string): JoinRoute {
+  // A practice call is for one person, whatever they do with its link.
+  if (m.kind === "practice" && viewer?.id !== m.hostId) return "ended";
   const email = viewer ? normaliseEmail(viewer.email) : null;
   return joinRoute({
     status:
@@ -170,8 +174,15 @@ export type EnterResponse =
       permissions: PublicPermissions;
       /** The breakout room this person is in (HOST-06): null for the main room. */
       breakout: { room: number | null; count: number; endsAt: string | null };
-      /** Who is recording right now (REC-03), or null. */
-      recording: { by: string } | null;
+      /** Who is recording right now (REC-03), or null. For a lesson: this person's part in it. */
+      recording: {
+        by: string;
+        kind: RecordingKind;
+        voiceId?: string | null;
+        mine?: MyLesson | null;
+      } | null;
+      /** Signed in and 18 or over: may keep a lesson, and may have their voice in one (D-096). */
+      adult: boolean;
     }
   /** The lobby is full, or many guests came from this network in the last hour. */
   | { kind: "full"; network?: true }
@@ -333,6 +344,16 @@ export async function enterMeeting(opts: {
       await tellClass(m.id, m.code, viewer.id);
   }
   const breakout = currentBreakout(m, attendee);
+  const lesson =
+    m.recordingSince && m.recordingKind === "lesson" ? await lessonFor(m.id, viewer?.id) : null;
+  const adult = viewer
+    ? (
+        await prisma.user.findUniqueOrThrow({
+          where: { id: viewer.id },
+          select: { isMinor: true },
+        })
+      ).isMinor === false
+    : false;
   const media = await mediaToken({
     room: roomName(m.id, breakout),
     attendeeId: attendee.id,
@@ -341,6 +362,7 @@ export async function enterMeeting(opts: {
     colourOf: attendee.userId ?? attendee.id,
     sources: allowedSources(m, { ...attendee, role }),
     draw: attendee.drawAllowed,
+    keep: lesson?.mine ? null : lesson?.voiceId,
   });
   if (!media) return { response: { kind: "not_configured" }, newGuestKey };
   return {
@@ -356,7 +378,10 @@ export async function enterMeeting(opts: {
         count: m.breakoutCount,
         endsAt: m.breakoutCount > 0 ? (m.breakoutEndsAt?.toISOString() ?? null) : null,
       },
-      recording: m.recordingSince ? { by: m.recordingBy ?? "Someone" } : null,
+      recording: m.recordingSince
+        ? { by: m.recordingBy ?? "Someone", kind: recordingKind(m), ...lesson }
+        : null,
+      adult,
     },
     newGuestKey,
   };
@@ -375,7 +400,7 @@ async function mayBeInCall(meetingId: string, userId: string | undefined): Promi
 
 /** Keeps the day someone was here, which is what lets them read its notes later (D-047). */
 export async function rememberVisit(m: Pick<Meeting, "id" | "kind"> & Series, userId: string) {
-  if (m.kind === "call") return;
+  if (m.kind === "call" || m.kind === "practice") return;
   await db().meetingVisit.createMany({
     data: [{ meetingId: m.id, userId, day: notesDay(m, new Date()) }],
     skipDuplicates: true,
@@ -517,11 +542,13 @@ export async function takePensBack(meeting: MeetingForRoles) {
   if (count > 0) await syncPermissions(meeting);
 }
 
+/** Kinds of meeting that end for good. The others can start again next time. */
+const ONCE = ["instant", "call", "practice"];
+
 /** The call is over for everyone in it. */
 export async function endMeeting(meeting: Meeting) {
   const prisma = db();
-  // Everyone leaves every room. Instant meetings and direct calls end for good; scheduled
-  // ones can start again next time.
+  // Everyone leaves every room.
   await prisma.$transaction(async (tx) => {
     await closeSession(tx, meeting.id, new Date());
     // The next person to come in opens a new session.
@@ -529,10 +556,11 @@ export async function endMeeting(meeting: Meeting) {
       where: { id: meeting.id },
       data: {
         seenLiveAt: new Date(),
-        ...(meeting.kind === "instant" || meeting.kind === "call" ? { status: "ended" } : {}),
+        ...(ONCE.includes(meeting.kind) ? { status: "ended" } : {}),
       },
     });
   });
+  if (meeting.recordingSince && meeting.recordingKind === "lesson") await lessonEnded(meeting.id);
   // After the database says it is over, so nobody can slip back in between.
   await closeMeeting(meeting);
 }

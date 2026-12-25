@@ -21,6 +21,8 @@ export const RETENTION = {
   errorCountDays: 30,
   /** Meeting details: "12 months" after the meeting was last used. */
   meetingDays: 365,
+  /** Lesson replays: "12 months" after the lesson, with everyone's voices. */
+  lessonDays: 365,
   /** Direct call records, with the meeting details. */
   callDays: 365,
   /** Abuse reports, and feedback as a support request: "24 months". */
@@ -124,6 +126,14 @@ export async function runRetention(now = new Date()) {
     where: { hour: { lt: cutoff(now, RETENTION.errorCountDays) } },
   });
 
+  // Practice calls are for the moment. A whiteboard that was drawn on stays with its owner.
+  const practice = { kind: "practice", updatedAt: { lt: cutoff(now, 1) } };
+  await prisma.board.deleteMany({ where: { meeting: practice, editedAt: null } });
+  await prisma.meeting.deleteMany({ where: practice });
+  const lessons = await prisma.lessonReplay.deleteMany({
+    where: { startedAt: { lt: cutoff(now, RETENTION.lessonDays) } },
+  });
+
   const candidates = await prisma.meeting.findMany({
     where: {
       updatedAt: { lt: cutoff(now, RETENTION.meetingDays) },
@@ -172,5 +182,6 @@ export async function runRetention(now = new Date()) {
     looseFiles: looseFiles.count,
     meetings,
     meetingDays: meetingDays.count,
+    lessons: lessons.count,
   };
 }

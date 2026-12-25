@@ -1,5 +1,6 @@
-import { Server } from "@hocuspocus/server";
+import { Server, type Document } from "@hocuspocus/server";
 import * as Y from "yjs";
+import { replayKeeper } from "./replay.ts";
 import type { BoardStore } from "./store.ts";
 import { boardIdOf, documentName, verifyInternal, verifyTicket } from "./token.ts";
 
@@ -75,6 +76,23 @@ export function createCollabServer(config: CollabConfig) {
       .flatMap((d) => d.getConnections())
       .filter((c) => (c.context as Context).subject === subject);
 
+  const replays = replayKeeper(
+    config.store.replays,
+    (board) => server.hocuspocus.documents.get(documentName(board)),
+    (board) => config.store.load(board),
+  );
+  /** A replay must never keep a whiteboard from working. */
+  const keepReplay = async (board: string, document?: Document) => {
+    try {
+      await replays.sync(board, document);
+      return true;
+    } catch (error) {
+      const text = error instanceof Error ? error.message : String(error);
+      console.error(JSON.stringify({ level: "warn", event: "replay_check_failed", error: text }));
+      return false;
+    }
+  };
+
   const server = new Server<Context>({
     name: "connect-collab",
     port: config.port ?? 1234,
@@ -110,6 +128,26 @@ export function createCollabServer(config: CollabConfig) {
       return document;
     },
 
+    async afterLoadDocument({ documentName: name, document }) {
+      const id = boardIdOf(name);
+      if (id) void keepReplay(id, document);
+    },
+
+    async onAwarenessUpdate({
+      documentName: name,
+      connection,
+      added,
+      updated,
+      removed,
+      awareness,
+    }) {
+      const id = boardIdOf(name);
+      if (!id) return;
+      const who = connection?.context as Context | undefined;
+      if (who) replays.look(id, who.subject, [...added, ...updated], awareness.getStates());
+      if (removed.length > 0) replays.left(id, removed);
+    },
+
     async onStoreDocument({ documentName: name, document, instance }) {
       const id = boardIdOf(name);
       if (!id) return;
@@ -134,6 +172,12 @@ export function createCollabServer(config: CollabConfig) {
     // People were told that their drawing is saved, so it stays in memory until it really is.
     async beforeUnloadDocument({ documentName: name, instance }) {
       if (!instance.isShuttingDown && instance.failedStores.has(name)) throw new Error("unsaved");
+      const id = boardIdOf(name);
+      if (id) replays.closing(id);
+    },
+    async afterUnloadDocument({ documentName: name }) {
+      const id = boardIdOf(name);
+      if (id) replays.closed(id);
     },
 
     async onRequest({ request, response, instance }) {
@@ -187,6 +231,17 @@ export function createCollabServer(config: CollabConfig) {
         const ok = verifyInternal(url.pathname, subject, ts, mac, config.secret, now());
         if (ok) for (const c of connectionsOf(subject)) c.webSocket.close(4401, "access_changed");
         response.writeHead(ok ? 204 : 403);
+        response.end();
+        throw null;
+      }
+      // A lesson starts or stops being kept (D-096). Answered once everything drawn until now is
+      // written down.
+      if (request.method === "POST" && url.pathname === "/internal/replay") {
+        const board = url.searchParams.get("board") ?? "";
+        const ts = url.searchParams.get("ts") ?? "";
+        const mac = url.searchParams.get("mac") ?? "";
+        const ok = verifyInternal(url.pathname, board, ts, mac, config.secret, now());
+        response.writeHead(ok ? ((await keepReplay(board)) ? 204 : 503) : 403);
         response.end();
         throw null;
       }
@@ -244,8 +299,9 @@ export function createCollabServer(config: CollabConfig) {
   const destroy = server.destroy.bind(server);
   return Object.assign(server, {
     recheckAccess,
-    destroy: () => {
+    destroy: async () => {
       clearInterval(retry);
+      await replays.stop();
       saveAgain();
       return destroy();
     },

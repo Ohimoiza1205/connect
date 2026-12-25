@@ -119,7 +119,7 @@ export function Search({ timeZone }: { timeZone: string }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-keyshortcuts="Control+K"
-        className="inline-flex h-11 items-center gap-2.5 rounded-md px-2.5 text-text-2 hover:bg-surface hover:text-text lg:w-80 lg:border lg:border-border lg:px-3"
+        className="inline-flex h-11 items-center gap-2.5 rounded-full px-3 text-text-2 hover:bg-surface hover:text-text lg:w-104 lg:bg-bg lg:px-4 lg:hover:bg-bg"
       >
         <AppIcon name="search" size={20} />
         <span className="sr-only lg:not-sr-only lg:flex-1 lg:text-left">Search</span>
@@ -176,8 +176,8 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
         if (!res.ok) {
           setProblem(
             res.status === 429
-              ? "That was a lot of searching. Please wait a few minutes."
-              : "Search is not answering. Please try again.",
+              ? "Too many searches. Try again in a few minutes."
+              : "Search is not answering. Try again.",
           );
           return;
         }
@@ -186,7 +186,7 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
         setFound({ q, hits });
         setAt(0);
       } catch {
-        if (!stop.signal.aborted) setProblem("Search needs a connection. Please try again.");
+        if (!stop.signal.aborted) setProblem("Search needs a connection. Try again.");
       }
     }, 160);
     return () => {

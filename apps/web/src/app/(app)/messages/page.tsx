@@ -22,7 +22,7 @@ export default async function MessagesPage({
       {call ? (
         <p role="alert" className="mb-6 max-w-xl rounded-md bg-warning-subtle px-4 py-3">
           {call === "busy"
-            ? "You have started many calls. Please wait a few minutes."
+            ? "You have started many calls. Try again in a few minutes."
             : "That call could not be started. You may not be able to reach this person."}
         </p>
       ) : null}

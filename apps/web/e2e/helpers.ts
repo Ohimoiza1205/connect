@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -137,4 +139,41 @@ export async function removeFromClass(page: Page, name: string) {
   await page.getByRole("button", { name: `Options for ${name}` }).click();
   await page.getByRole("button", { name: `Remove ${name}` }).click();
   await page.getByRole("button", { name: "Remove", exact: true }).click();
+}
+
+/** A lesson that was kept in this class and can be opened (D-096), without giving one. */
+export async function keptLesson(classId: string): Promise<{ id: string; voiceId: string }> {
+  const [id, voiceId] = [randomUUID(), randomUUID()];
+  const [c] = await sql<{ owner: string; name: string; meeting: string | null }>(
+    `SELECT "ownerId" AS owner, name, "meetingId" AS meeting FROM classroom WHERE id = $1`,
+    [classId],
+  );
+  const meeting = c!.meeting ?? randomUUID();
+  if (!c!.meeting) {
+    await sql(
+      `INSERT INTO meeting (id, code, kind, title, "hostId", "updatedAt")
+       VALUES ($1, $1, 'instant', $2, $3, now())`,
+      [meeting, c!.name, c!.owner],
+    );
+    await sql(`UPDATE classroom SET "meetingId" = $1 WHERE id = $2`, [meeting, classId]);
+  }
+  await sql(
+    `INSERT INTO lesson_replay (id, "meetingId", "authorId", title, day, state, "durationMs", "sharedAt")
+     VALUES ($1, $2, $3, $4, '2026-01-01', 'ready', 60000, now())`,
+    [id, meeting, c!.owner, `Lesson ${c!.name}`],
+  );
+  await sql(
+    `INSERT INTO replay_voice (id, "replayId", "userId", words, loud) VALUES ($1, $2, $3, $4, '9')`,
+    [voiceId, id, c!.owner, JSON.stringify([{ t: 1000, text: "Secret words" }])],
+  );
+  const board = [
+    [0, "x"],
+    [2000, "s", "a0", { id: "a", type: "rectangle", x: 40, y: 40, width: 200, height: 120 }],
+  ];
+  await sql(
+    `INSERT INTO replay_part (id, "replayId", "voiceId", kind, seq, data)
+     VALUES ($1, $3, NULL, 'board', 0, $4), ($2, $3, $5, 'sound', 0, $4)`,
+    [randomUUID(), randomUUID(), id, gzipSync(JSON.stringify(board)), voiceId],
+  );
+  return { id, voiceId };
 }

@@ -226,7 +226,7 @@ export function DeleteAssignmentForm({ action }: { action: Action }) {
   return (
     <ActionForm action={action} className="max-w-md space-y-3">
       <p className="text-text-2">
-        Deleting removes the assignment and all work students handed in for it, including files.
+        Deleting removes the assignment and all work students turned in for it, including files.
       </p>
       <Field label='Type "delete" to confirm' htmlFor="confirm">
         <TextInput id="confirm" name="confirm" autoComplete="off" required />

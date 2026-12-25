@@ -44,8 +44,8 @@ test("a drawing goes to a friend and comes back, and no server sees it", async (
   expect(link).toContain("/draw#");
 
   await two.goto(link);
-  await expect(two.getByRole("heading", { level: 1 })).toHaveText("Someone drew this for you.");
-  await expect(two.getByRole("heading", { level: 1 })).toHaveText("Your turn. Add something.");
+  await expect(two.getByRole("heading", { level: 1 })).toHaveText("A drawing for you");
+  await expect(two.getByRole("heading", { level: 1 })).toHaveText("Your turn");
   await expect(two.locator(".pen-guest")).toHaveCount(1);
   await expect(two.getByRole("button", { name: "Pass it back" })).toHaveCount(0);
   await drawLine(two, two.locator(".keepsake"), 0.85);
@@ -54,7 +54,7 @@ test("a drawing goes to a friend and comes back, and no server sees it", async (
 
   // Back with the first person: everything in a link is green, whoever made it.
   await one.goto(back);
-  await expect(one.getByRole("heading", { level: 1 })).toHaveText("Your turn. Add something.");
+  await expect(one.getByRole("heading", { level: 1 })).toHaveText("Your turn");
   await expect(one.locator(".pen-ink path")).toHaveCount(2);
   await expect(one.locator(".pen-guest")).toHaveCount(2);
 
@@ -67,7 +67,7 @@ test("a drawing goes to a friend and comes back, and no server sees it", async (
 test("a broken link says so, and still lets people draw", async ({ page }) => {
   await catchLinks(page);
   await page.goto("/draw#AQFUBJ8CKw");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This link is not whole.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This link is incomplete");
   await drawLine(page, page.locator(".keepsake"), 0.7);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("button", { name: "Send it to someone" })).toHaveCount(0);
@@ -92,9 +92,9 @@ test("drawing stops the replay, and the new line stays", async ({ browser }) => 
   // 60 lines of 2 points, so the replay takes a while.
   await page.goto(`/draw#${madeUp(60)}`);
   const heading = page.getByRole("heading", { level: 1 });
-  await expect(heading).toHaveText("Someone drew this for you.");
+  await expect(heading).toHaveText("A drawing for you");
   await drawLine(page, page.locator(".keepsake"), 0.7);
-  await expect(heading).toHaveText("Pass it back.");
+  await expect(heading).toHaveText("Send it back");
   await expect(page.locator(".pen-ink path")).toHaveCount(61);
   await expect(page.getByText("60 pen lines")).toBeAttached();
   await page.context().close();
@@ -106,7 +106,7 @@ test("a full drawing offers a new one", async ({ page }) => {
   await drawLine(page, page.locator(".keepsake"), 0.7);
   await page.getByRole("button", { name: "Pass it back" }).click();
   await page.getByRole("button", { name: "Start a new one" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Draw something for someone.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Send a drawing");
   expect(new URL(page.url()).hash).toBe("");
 });
 
@@ -134,8 +134,8 @@ test("an empty page shows what it is for, and the pen takes over at once", async
   // Only the visitor's own line is left, and only that is sent.
   await expect(board.locator(".pen-ink path")).toHaveCount(1);
   await page.getByRole("button", { name: "Send it to someone" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This is what they will see.");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Draw something for someone.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Preview");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Send a drawing");
   await expect(board.locator(".pen-guest")).toHaveCount(0);
   await page.goto(await sentLink(page));
   await expect(page.locator(".pen-guest")).toHaveCount(1);
@@ -149,30 +149,30 @@ test("a folded page stays covered until the friend has drawn the rest", async ({
   const fold = page.getByRole("button", { name: "Fold it: they finish it" });
   await fold.click();
   await expect(fold).toHaveAttribute("aria-pressed", "true");
-  await expect(title).toHaveText("You draw the top half.");
+  await expect(title).toHaveText("Draw the top half");
   await drawLine(page, page.locator(".keepsake"), 0.3);
   await page.getByRole("button", { name: "Send it to someone" }).click();
   await expect(flap).toHaveAttribute("data-on", "true");
-  await expect(title).toHaveText("This is what they will see.");
+  await expect(title).toHaveText("Preview");
   const link = await sentLink(page);
 
   await page.goto(link);
   await page.reload();
-  await expect(title).toHaveText("Finish this drawing.");
+  await expect(title).toHaveText("Finish the drawing");
   await expect(flap).toBeVisible();
   await expect(page.getByText("The top half of this page is folded away.")).toBeAttached();
   const scan = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   expect(scan.violations).toEqual([]);
   await drawLine(page, page.locator(".keepsake"), 0.8);
   await page.getByRole("button", { name: "Unfold it", exact: true }).click();
-  await expect(title).toHaveText("Look what you two made.");
+  await expect(title).toHaveText("Your drawing together");
   await expect(flap).toBeHidden();
   await page.getByRole("button", { name: "Send it back" }).click();
 
   // It goes back open: there is nothing left to hide.
   await page.goto(await sentLink(page));
   await page.reload();
-  await expect(title).toHaveText("Your turn. Add something.");
+  await expect(title).toHaveText("Your turn");
   await expect(page.locator(".pen-guest")).toHaveCount(2);
 });
 
@@ -191,15 +191,15 @@ test("opening a folded page twice over does not send it", async ({ page }) => {
 
   // In the same tab, only the part after the # changes. Back still brings the drawing.
   await page.evaluate((l) => void (window.location.href = l), link);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Finish this drawing.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Finish the drawing");
   await page.getByRole("banner").getByRole("link").first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Meetings, whiteboards/);
   await page.goBack();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Finish this drawing.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Finish the drawing");
 
   await drawLine(page, page.locator(".keepsake"), 0.8);
   await page.getByRole("button", { name: "Unfold it", exact: true }).dblclick();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Look what you two made.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your drawing together");
   await page.waitForTimeout(300);
   await expect(page.getByText(/Link copied\.|Sent\./)).toHaveCount(0);
 });

@@ -67,6 +67,8 @@ import {
   startRecorder,
   type Recorder,
 } from "./recorder";
+import { LessonKeeper, lessonSupported, type Mine } from "./lesson-keeper";
+import { KeptLabel, KeptNotice, type Kept } from "./lesson-parts";
 import { CAPTION_LANGUAGES, canTranslate, languageName, shortLang, translator } from "./translate";
 import { ShareStage } from "./share-stage";
 import {
@@ -75,7 +77,9 @@ import {
   permissionAllowsShare,
   screenShareSupported,
 } from "./share";
+import type { BoardCopy } from "@/components/board/export";
 import { BackInCall } from "./back-button";
+import { PracticeBar } from "./practice-bar";
 import type { JoinChoices } from "./prejoin";
 
 const PANEL_TITLES = {
@@ -98,7 +102,9 @@ export type Admitted = {
   role: string;
   permissions: Permissions;
   breakout: { room: number | null; count: number; endsAt: string | null };
-  recording: { by: string } | null;
+  recording: (Kept & { mine?: Mine | null }) | null;
+  /** Signed in and 18 or over. */
+  adult: boolean;
 };
 
 const NOISE_KEY = "connect.noiseSuppression";
@@ -143,11 +149,16 @@ export function InCall(props: {
   /** The class this meeting belongs to, by name. */
   className: string | null;
   signedIn: boolean;
+  /** A practice call: nobody else can come, and a line says what to try (D-095). */
+  practice: boolean;
   /** Kept outside, so going to a breakout room and back does not lose what was written. */
   chat: ChatLine[];
   setChat: React.Dispatch<React.SetStateAction<ChatLine[]>>;
+  /** Keeping the lesson goes on while its teacher changes rooms or comes back (D-096). */
+  keeper: React.RefObject<LessonKeeper | null>;
   /** `again` when the connection went: how they were in the call, to go back in like that. */
   onLeave: (reason: LeaveReason, again?: JoinChoices) => void;
+  onBoardLeft: (board: BoardCopy | null) => void;
   /** Reconnect to another room of this meeting (breakout rooms, HOST-06). */
   onMove: (choices: JoinChoices, arrival: string | null) => void;
 }) {
@@ -175,14 +186,20 @@ export function InCall(props: {
   const [hostMessage, setHostMessage] = useState<{ from: string; text: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   // Recording (REC-01, REC-03): who is recording, and our own recorder if it is us.
-  const [recording, setRecording] = useState(props.admitted.recording);
-  const [recordNotice, setRecordNotice] = useState<string | null>(
-    props.admitted.recording ? props.admitted.recording.by : null,
+  const [recording, setRecording] = useState<Kept | null>(props.admitted.recording);
+  const [recordNotice, setRecordNotice] = useState(
+    // Whoever keeps the lesson, or has said yes to it, knows about it.
+    props.admitted.recording !== null && !props.admitted.recording.voiceId,
   );
+  const keeper = props.keeper;
+  const [keepingMine, setKeepingMine] = useState(Boolean(props.admitted.recording?.mine));
   const recorderRef = useRef<Recorder | null>(null);
   const recordStartRef = useRef<Date | null>(null);
   const [recordingMine, setRecordingMine] = useState(false);
   const [recBusy, setRecBusy] = useState(false);
+  const startingLesson = useRef(false);
+  /** The replay that was just finished, to go and look at it. */
+  const [lessonDone, setLessonDone] = useState<string | null>(null);
   // Captions (REC-04): mine on or off, who else wants them, lines on screen, transcript.
   const [ccOn, setCcOn] = useState(false);
   const ccRef = useRef(false);
@@ -419,7 +436,7 @@ export function InCall(props: {
         setBanner(null);
         // Chat goes from person to person, so nobody can send again what came during the gap.
         if (awaySince && Date.now() - awaySince > 3000) {
-          chatNote("You were away for a moment. Messages sent then are not shown.");
+          chatNote("You were disconnected. Messages sent meanwhile are not shown.");
         }
         awaySince = 0;
         void catchUp();
@@ -463,14 +480,18 @@ export function InCall(props: {
             setHostMessage({ from: sm.from, text: sm.text });
             setAnnounce(`Message from ${sm.from} to all rooms: ${sm.text}`);
           } else if (sm.t === "rec") {
-            setRecording(sm.on ? { by: sm.by } : null);
-            if (sm.on && !recorderRef.current) setRecordNotice(sm.by);
+            const lesson = sm.kind === "lesson";
+            setRecording(sm.on ? { by: sm.by, kind: sm.kind } : null);
+            // Not for the one who started it: they are waiting for the answer to that.
+            if (sm.on && !recorderRef.current && !startingLesson.current) setRecordNotice(true);
             if (!sm.on) {
-              setRecordNotice(null);
+              setRecordNotice(false);
               setAnnounce("Recording stopped");
+              if (keeper.current) lessonOver();
               // Another host stopped our recording: save what we have.
               if (recorderRef.current) void finishRecording(false);
-            } else setAnnounce(`${sm.by} started recording`);
+            } else
+              setAnnounce(`${sm.by} ${lesson ? "is keeping this lesson" : "started recording"}`);
           } else if (sm.t === "you") {
             setNotice(
               sm.action === "cohost"
@@ -585,17 +606,19 @@ export function InCall(props: {
       const is = (await res.json()) as {
         room: number | null;
         permissions: Permissions;
-        recording: { by: string } | null;
+        recording: Kept | null;
       };
       if (!alive) return;
       if (is.room !== breakout.room) return move(is.room === null);
       setPerms(is.permissions);
       if (recorderRef.current) return;
       setRecording((was) => {
-        if (is.recording && !was) setRecordNotice(is.recording.by);
+        if (is.recording && !was) setRecordNotice(!is.recording.voiceId);
         return is.recording;
       });
-      if (!is.recording) setRecordNotice(null);
+      if (is.recording) return;
+      setRecordNotice(false);
+      if (keeper.current) lessonOver();
     }
     /** Whether the whiteboard was open for everyone, when we last heard. */
     let boardKnown = false;
@@ -689,7 +712,13 @@ export function InCall(props: {
         onLeave("error");
       }
     }
-    void start();
+    // A moment later: while developing, React mounts everything twice, and the first of the two
+    // must not begin a connection that its own end then cuts off for the second.
+    let begun = false;
+    const begin = setTimeout(() => {
+      begun = true;
+      void start();
+    }, 0);
     // Closing the page while recording: tell the server so the notice goes away.
     const onHide = () => {
       if (recorderRef.current) {
@@ -708,7 +737,7 @@ export function InCall(props: {
     };
     // The recording is only in this page until it is stopped, so closing the page asks first.
     const onLeaving = (e: BeforeUnloadEvent) => {
-      if (recorderRef.current) e.preventDefault();
+      if (recorderRef.current || keeper.current) e.preventDefault();
     };
     window.addEventListener("beforeunload", onLeaving);
     window.addEventListener("pagehide", onHide);
@@ -720,8 +749,10 @@ export function InCall(props: {
       window.removeEventListener("online", onOnline);
       // Leaving this room (breakout move or leaving): save the recording first.
       if (recorderRef.current) void finishRecording(true);
+      keeper.current?.detach();
       handDown();
-      void room.disconnect();
+      clearTimeout(begin);
+      if (begun) void room.disconnect();
     };
     // The room is created once per call; props are fixed for its lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -752,13 +783,13 @@ export function InCall(props: {
   function showPicked(id: string) {
     const lp = room.localParticipant;
     const name = room.remoteParticipants.get(id)?.name;
-    if (id === lp.identity) setNotice("You were picked. It is your turn.");
+    if (id === lp.identity) setNotice("You were picked");
     else if (name) setNotice(`${name} was picked.`);
   }
   /** Everyone has a turn before anyone has a second one. */
   function pickSomeone() {
     const all = [...room.remoteParticipants.values()].filter((p) => !isModRole(p.attributes.role));
-    if (all.length === 0) return setNotice("There is nobody to pick yet.");
+    if (all.length === 0) return setNotice("Nobody to pick yet.");
     let left = all.filter((p) => !picked.current.has(p.identity));
     if (left.length === 0) {
       picked.current.clear();
@@ -1001,7 +1032,7 @@ export function InCall(props: {
     const res = await fetch(`/api/meetings/${props.code}/room`, { method: "DELETE" }).catch(
       () => null,
     );
-    if (!res?.ok) setNotice("That did not work. Check your connection and try again.");
+    if (!res?.ok) setNotice("Something went wrong. Check your connection and try again.");
   }
   /** The other side of the phone: to show what you see. */
   async function turnCamera() {
@@ -1031,7 +1062,7 @@ export function InCall(props: {
       res = await send();
     }
     if (res?.ok) return true;
-    setNotice("That did not work. Check your connection and try again.");
+    setNotice("Something went wrong. Check your connection and try again.");
     return false;
   }
   async function decide(attendeeId: string, admit: boolean) {
@@ -1123,7 +1154,7 @@ export function InCall(props: {
     } catch (e) {
       // Closing the browser's picker is not an error worth showing.
       if (!(e instanceof Error && e.name === "NotAllowedError")) {
-        setNotice("Your screen could not be shared. Please try again.");
+        setNotice("Your screen could not be shared. Try again.");
       }
     }
     refresh();
@@ -1153,6 +1184,7 @@ export function InCall(props: {
     if (!wantCaptions || !micOn || ccSupport !== "available") return;
     const stop = startCaptions(lang, (id, text, final) => {
       addCaption("You", id, text, final);
+      if (final) keepWords(text);
       say(room, { t: "cap", id, text, final, l: lang });
     });
     return stop;
@@ -1161,6 +1193,34 @@ export function InCall(props: {
   useEffect(() => {
     if (wantCaptions && ccSupport === null) void captionSupport(lang).then(setCcSupport);
   }, [wantCaptions, ccSupport, lang]);
+
+  // Coming back from a breakout room, from a dropped connection or from a reload: keeping goes on.
+  const resumeLesson = useEffectEvent(() => {
+    const mine = props.admitted.recording?.mine;
+    if (keeper.current && (!mine || keeper.current.id !== mine.id)) lessonOver();
+    if (keeper.current && !inBreakout) keeper.current.attach(room);
+    else if (!keeper.current && mine && lessonSupported()) keepLesson(mine);
+  });
+  useEffect(() => {
+    if (room.state === ConnectionState.Connected) return resumeLesson();
+    const go = () => resumeLesson();
+    room.once(RoomEvent.Connected, go);
+    return () => void room.off(RoomEvent.Connected, go);
+  }, [room]);
+
+  // The words of a kept voice, so that the replay can be searched. Made on this device, like
+  // captions, and only where the browser can already do that.
+  const keepsWords = recording?.kind === "lesson" && Boolean(recording.voiceId) && !inBreakout;
+  const keepWords = useEffectEvent((text: string) => {
+    if (keepsWords) void askReplay({ action: "words", text: text.slice(0, 500) });
+  });
+  useEffect(() => {
+    if (keepsWords && ccSupport === null) void captionSupport(lang).then(setCcSupport);
+    if (!keepsWords || wantCaptions || !micOn || ccSupport !== "available") return;
+    return startCaptions(lang, (_id, text, final) => {
+      if (final) keepWords(text);
+    });
+  }, [keepsWords, wantCaptions, micOn, ccSupport, lang]);
 
   async function toggleCaptions() {
     const on = !ccOn;
@@ -1216,7 +1276,7 @@ export function InCall(props: {
       setNotice(
         res?.status === 409
           ? "Someone else is already recording this meeting."
-          : "Recording could not start. Please try again.",
+          : "Recording could not start. Try again.",
       );
       setRecBusy(false);
       return;
@@ -1225,8 +1285,8 @@ export function InCall(props: {
     recordStartRef.current = new Date();
     recorderRef.current = startRecorder(room, display, () => void finishRecording(false));
     setRecordingMine(true);
-    setRecording({ by: room.localParticipant.name ?? "You" });
-    setRecordNotice(null);
+    setRecording({ by: room.localParticipant.name ?? "You", kind: "local" });
+    setRecordNotice(false);
     setRecBusy(false);
   }
 
@@ -1256,6 +1316,85 @@ export function InCall(props: {
       setRecording(null);
       setNotice("Recording saved to your computer.");
     }
+  }
+
+  const askReplay = (body: object) =>
+    fetch(`/api/meetings/${props.code}/replay`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).catch(() => null);
+
+  function keepLesson(mine: Mine) {
+    keeper.current = new LessonKeeper(mine, () => lessonOver());
+    if (!inBreakout) keeper.current.attach(room);
+    setKeepingMine(true);
+  }
+
+  /** Keep this lesson for a replay: everyone is told by the server before anything is kept. */
+  async function startLesson() {
+    if (recBusy || recording) return;
+    setRecBusy(true);
+    startingLesson.current = true;
+    const res = await askReplay({ action: "start" });
+    startingLesson.current = false;
+    setRecBusy(false);
+    if (!res?.ok) {
+      const why = res ? ((await res.json()) as { error?: string }).error : undefined;
+      setRecording((r) => (r?.kind === "lesson" ? null : r));
+      setNotice(
+        why === "no_space"
+          ? "Your file space is nearly full. Delete an old lesson or file first."
+          : why === "already_recording"
+            ? "Someone else is already recording this meeting."
+            : "The lesson replay could not start. Try again.",
+      );
+      return;
+    }
+    const mine = (await res.json()) as Mine;
+    setRecording({
+      by: room.localParticipant.name ?? "You",
+      kind: "lesson",
+      voiceId: mine.voiceId,
+    });
+    setRecordNotice(false);
+    keepLesson(mine);
+  }
+
+  /** Whoever stopped it: what is left is sent, and the replay is put together. */
+  function lessonOver() {
+    const k = keeper.current;
+    if (!k) return;
+    keeper.current = null;
+    setKeepingMine(false);
+    setRecording(null);
+    setLessonDone(k.id);
+    void k.finish();
+  }
+
+  async function stopLesson() {
+    const res = await askReplay({ action: "stop" });
+    if (!res?.ok) return setNotice("It could not be stopped. Try again.");
+    setRecording(null);
+    lessonOver();
+  }
+
+  async function keepMyVoice(on: boolean) {
+    setRecordNotice(false);
+    const res = await askReplay({ action: "voice", on });
+    if (!res?.ok) {
+      setNotice(on ? "Your voice is not kept. Try again." : "Something went wrong. Try again.");
+      return;
+    }
+    const { voiceId } = (await res.json()) as { voiceId: string | null };
+    setRecording((r) => (r?.kind === "lesson" ? { ...r, voiceId } : r));
+    setNotice(voiceId ? "Your voice is kept from now on." : "Your voice was removed.");
+  }
+
+  async function markMoment() {
+    const res = await askReplay({ action: "mark" });
+    const ok = res?.ok ? ((await res.json()) as { ok: boolean }).ok : false;
+    setNotice(ok ? "Marked. Only you see it in the replay." : "It was not marked.");
   }
 
   /** Our own microphone. False when it did not start. */
@@ -1300,7 +1439,7 @@ export function InCall(props: {
         autoGainControl: true,
         deviceId: room.getActiveDevice("audioinput") ?? props.choices.micId,
       })
-      .catch(() => setNotice("Your microphone could not be restarted. Please try again."));
+      .catch(() => setNotice("Your microphone could not be restarted. Try again."));
   }
 
   function toggleBoard() {
@@ -1440,18 +1579,18 @@ export function InCall(props: {
   };
 
   return (
-    <div className="flex h-dvh flex-col bg-[#1b1c1f] text-[#e8eaed]">
+    <div className="flex h-dvh flex-col bg-[#0f1319] text-[#eef1f6]">
       <p role="status" aria-live="polite" className="sr-only">
         {announce}
       </p>
       <AudioRenderer room={room} />
       {audioBlocked ? (
-        <div className="flex items-center justify-center gap-3 bg-[#33415c] px-4 py-2 text-sm">
+        <div className="flex items-center justify-center gap-3 bg-[#2a4478] px-4 py-2 text-sm">
           Your browser paused the sound.
           <button
             type="button"
             onClick={() => void room.startAudio()}
-            className="rounded-md bg-white px-3 py-1 font-medium text-[#1b1c1f]"
+            className="rounded-md bg-white px-3 py-1 font-medium text-[#0f1319]"
           >
             Turn on sound
           </button>
@@ -1483,10 +1622,10 @@ export function InCall(props: {
             </p>
           ) : null}
           {inBreakout ? (
-            <p className="mb-2 self-center rounded-md bg-[#2d2f33] px-3 py-1 text-sm">
+            <p className="mb-2 self-center rounded-md bg-[#222936] px-3 py-1 text-sm">
               <span className="font-semibold">Room {breakout.room}</span>
               {breakout.endsAt ? (
-                <span className="text-[#bdc1c6]">, closes in {timeLeft(breakout.endsAt, now)}</span>
+                <span className="text-[#b6bfcd]">, closes in {timeLeft(breakout.endsAt, now)}</span>
               ) : null}
             </p>
           ) : null}
@@ -1520,22 +1659,47 @@ export function InCall(props: {
             />
           ) : null}
           {recording ? (
+            <KeptLabel
+              kept={recording}
+              mine={keepingMine || recordingMine}
+              away={inBreakout}
+              onStop={
+                recordingMine
+                  ? () => void finishRecording(false)
+                  : recording.kind === "lesson" && isMod && props.admitted.adult
+                    ? () => void stopLesson()
+                    : null
+              }
+              onVoice={
+                recording.kind === "lesson" && props.admitted.adult && !keepingMine
+                  ? (on) => void keepMyVoice(on)
+                  : null
+              }
+              onMark={
+                recording.kind === "lesson" && props.signedIn ? () => void markMoment() : null
+              }
+            />
+          ) : lessonDone ? (
             <p
-              className="absolute top-2 left-2 z-10 flex items-center gap-2 rounded-md bg-black/70 px-3 py-1 text-sm font-medium"
-              data-testid="recording-indicator"
+              role="status"
+              className="absolute top-2 left-2 z-10 flex items-center gap-2 rounded-md bg-black/70 py-1 pr-1 pl-3 text-sm font-medium"
             >
-              <span aria-hidden="true" className="size-2.5 rounded-full bg-[#ea4335]" />
-              Recording
-              <span className="sr-only">: {recording.by} is recording this meeting</span>
-              {recordingMine ? (
-                <button
-                  type="button"
-                  onClick={() => void finishRecording(false)}
-                  className="-mr-2 h-9 rounded-md px-2 text-[#8ab4f8] hover:bg-white/10"
-                >
-                  Stop recording
-                </button>
-              ) : null}
+              Lesson replay saved
+              <a
+                href={`/lessons/${lessonDone}`}
+                target="_blank"
+                className="flex h-9 items-center rounded-md px-2 text-[#8ab4f8] hover:bg-white/10"
+              >
+                Open
+              </a>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setLessonDone(null)}
+                className="grid size-9 place-items-center rounded-md hover:bg-white/10"
+              >
+                <CallIcon name="x" size={18} />
+              </button>
             </p>
           ) : null}
           <BackInCall
@@ -1548,42 +1712,19 @@ export function InCall(props: {
             }}
             leave={() => void (props.direct ? hangUp() : room.disconnect())}
           />
-          {recordNotice ? (
-            <div
-              role="alertdialog"
-              aria-labelledby="rec-notice-title"
-              className="absolute top-12 left-1/2 z-20 w-full max-w-md -translate-x-1/2 rounded-lg border border-[#44474c] bg-[#2d2f33] p-4 shadow-lg"
-            >
-              <h2 id="rec-notice-title" className="font-semibold">
-                This meeting is being recorded
-              </h2>
-              <p className="mt-1 text-sm text-[#dadce0]">
-                {recordNotice} is recording. The recording includes everyone&apos;s video, sound and
-                shared screens. If you do not want to be recorded, you can leave.
-              </p>
-              <div className="mt-3 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => void room.disconnect()}
-                  className="rounded-md px-3 py-1.5 text-sm font-medium text-[#8ab4f8]"
-                >
-                  Leave meeting
-                </button>
-                <button
-                  type="button"
-                  autoFocus
-                  onClick={() => setRecordNotice(null)}
-                  className="rounded-md bg-accent px-4 py-1.5 text-sm font-medium text-white"
-                >
-                  OK
-                </button>
-              </div>
-            </div>
+          {recordNotice && recording ? (
+            <KeptNotice
+              kept={recording}
+              mayKeepVoice={props.admitted.adult}
+              onVoice={() => void keepMyVoice(true)}
+              onLeave={() => void room.disconnect()}
+              onClose={() => setRecordNotice(false)}
+            />
           ) : null}
           {hostMessage ? (
             <div
               role="alert"
-              className="absolute top-12 left-1/2 z-10 flex max-w-lg -translate-x-1/2 items-start gap-3 rounded-lg border border-[#44474c] bg-[#2d2f33] px-4 py-3 shadow-lg"
+              className="absolute top-12 left-1/2 z-10 flex max-w-lg -translate-x-1/2 items-start gap-3 rounded-lg border border-[#3a4352] bg-[#222936] px-4 py-3 shadow-lg"
             >
               <p className="text-sm">
                 <span className="font-semibold">Message from {hostMessage.from}</span>
@@ -1592,14 +1733,14 @@ export function InCall(props: {
               <button
                 type="button"
                 onClick={() => setHostMessage(null)}
-                className="rounded-md bg-accent px-3 py-1 text-sm font-medium text-white"
+                className="rounded-full bg-accent px-3 py-1 text-sm font-medium text-white"
               >
                 OK
               </button>
             </div>
           ) : null}
           {isMod && waiting.length > 0 && panel !== "people" ? (
-            <div className="absolute top-2 right-2 z-10 w-80 max-w-[calc(100%-1rem)] rounded-lg border border-[#44474c] bg-[#2d2f33] p-4 shadow-lg">
+            <div className="absolute top-2 right-2 z-10 w-80 max-w-[calc(100%-1rem)] rounded-lg border border-[#3a4352] bg-[#222936] p-4 shadow-lg">
               <p className="font-semibold wrap-anywhere">
                 {waiting.length === 1
                   ? `${waiting[0]!.displayName} wants to join`
@@ -1611,14 +1752,14 @@ export function InCall(props: {
                     <button
                       type="button"
                       onClick={() => void decide(waiting[0]!.id, true)}
-                      className="h-11 flex-1 rounded-md bg-accent font-medium text-on-accent"
+                      className="h-11 flex-1 rounded-full bg-accent font-medium text-on-accent"
                     >
                       Admit
                     </button>
                     <button
                       type="button"
                       onClick={() => void decide(waiting[0]!.id, false)}
-                      className="h-11 flex-1 rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
+                      className="h-11 flex-1 rounded-full border border-[#667082] font-medium hover:bg-white/10"
                     >
                       Deny
                     </button>
@@ -1628,14 +1769,14 @@ export function InCall(props: {
                     <button
                       type="button"
                       onClick={() => void decide("all", true)}
-                      className="h-11 flex-1 rounded-md bg-accent font-medium text-on-accent"
+                      className="h-11 flex-1 rounded-full bg-accent font-medium text-on-accent"
                     >
                       Admit all
                     </button>
                     <button
                       type="button"
                       onClick={() => setPanel("people")}
-                      className="h-11 flex-1 rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
+                      className="h-11 flex-1 rounded-full border border-[#667082] font-medium hover:bg-white/10"
                     >
                       See who
                     </button>
@@ -1668,10 +1809,12 @@ export function InCall(props: {
               ) : boardOpen ? (
                 <BoardStage
                   code={props.code}
+                  title={props.title}
                   userName={local.name ?? "Guest"}
                   signedIn={props.signedIn}
                   onClose={toggleBoard}
                   onEveryoneDraws={setEveryoneDraws}
+                  onLeft={props.onBoardLeft}
                   drawers={drawers}
                   onStopDrawing={(id) =>
                     void post("moderate", { action: "revoke_draw", identity: id })
@@ -1733,7 +1876,7 @@ export function InCall(props: {
                 hands={hands}
                 onMore={() => setPanel("people")}
               />
-              {remotes.length === 0 && panel === "none" && !inBreakout ? (
+              {remotes.length === 0 && panel === "none" && !inBreakout && !props.practice ? (
                 <div className="shrink-0 self-center max-md:w-full md:w-80">
                   <AlonePanel
                     title={props.title}
@@ -1760,14 +1903,14 @@ export function InCall(props: {
               <button
                 type="button"
                 onClick={openChat}
-                className="pointer-events-auto max-w-lg rounded-lg bg-[#2d2f33] px-4 py-2.5 text-left shadow-[0_4px_20px_rgba(0,0,0,0.5)] hover:bg-[#3a3c41]"
+                className="pointer-events-auto max-w-lg rounded-lg bg-[#222936] px-4 py-2.5 text-left shadow-[0_4px_20px_rgba(0,0,0,0.5)] hover:bg-[#2e3644]"
               >
                 <span className="font-semibold">{said.from}</span>
                 <span className="line-clamp-3 break-words">{said.text}</span>
               </button>
             ) : null}
             {notice ? (
-              <p role="alert" className="rounded-md bg-[#2d2f33] px-4 py-2 shadow-lg">
+              <p role="alert" className="rounded-md bg-[#222936] px-4 py-2 shadow-lg">
                 {notice}
               </p>
             ) : null}
@@ -1784,7 +1927,7 @@ export function InCall(props: {
                 <select
                   value={ccLang}
                   onChange={(e) => void chooseCaptionLanguage(e.target.value)}
-                  className="h-11 rounded-md bg-[#2d2f33] px-2"
+                  className="h-11 rounded-md bg-[#222936] px-2"
                 >
                   <option value="">The language spoken</option>
                   {CAPTION_LANGUAGES.map((l) => (
@@ -1803,7 +1946,7 @@ export function InCall(props: {
               >
                 {captions.map((c) => (
                   <p key={c.id} lang={ccLang && c.translated ? ccLang : undefined}>
-                    <span className="font-semibold text-[#bdc1c6]">{c.who}: </span>
+                    <span className="font-semibold text-[#b6bfcd]">{c.who}: </span>
                     {(ccLang && c.translated) || c.text}
                   </p>
                 ))}
@@ -1814,7 +1957,7 @@ export function InCall(props: {
         {panel !== "none" ? (
           <aside
             ref={aside}
-            className="flex w-full max-w-[22rem] flex-col rounded-lg bg-[#25272b] max-md:fixed max-md:inset-0 max-md:z-20 max-md:max-w-none max-md:rounded-none"
+            className="flex w-full max-w-[22rem] flex-col rounded-lg bg-[#1a202a] max-md:fixed max-md:inset-0 max-md:z-20 max-md:max-w-none max-md:rounded-none"
             aria-label={PANEL_TITLES[panel]}
           >
             <div className="flex items-center justify-between px-4 pt-3 pb-2">
@@ -1825,7 +1968,7 @@ export function InCall(props: {
                 type="button"
                 onClick={() => setPanel("none")}
                 aria-label="Close panel"
-                className="grid size-11 place-items-center rounded-md text-[#bdc1c6] hover:bg-white/10"
+                className="grid size-11 place-items-center rounded-md text-[#b6bfcd] hover:bg-white/10"
               >
                 <CallIcon name="x" size={22} />
               </button>
@@ -1917,6 +2060,18 @@ export function InCall(props: {
           </aside>
         ) : null}
       </div>
+      {props.practice ? (
+        <PracticeBar
+          code={props.code}
+          here={remotes.length > 0}
+          handUp={waitingHands.length > 0}
+          micOn={micOn}
+          boardOpen={boardOpen}
+          mic={() =>
+            local.getTrackPublication(Track.Source.Microphone)?.track?.mediaStreamTrack ?? null
+          }
+        />
+      ) : null}
       {isMod ? (
         <HandsLine
           hands={waitingHands}
@@ -1950,7 +2105,7 @@ export function InCall(props: {
       {showTip && props.tip ? (
         <aside
           aria-labelledby="call-tip"
-          className="mx-auto mb-1 w-full max-w-md rounded-lg border border-[#4a4d52] bg-[#2d2f33] px-4 py-3 shadow-lg"
+          className="mx-auto mb-1 w-full max-w-md rounded-lg border border-[#404a5a] bg-[#222936] px-4 py-3 shadow-lg"
         >
           <p id="call-tip" className="font-semibold">
             Tip: {props.tip.title}
@@ -1970,13 +2125,13 @@ export function InCall(props: {
             }}
             className="mt-3 flex items-center gap-3"
           >
-            <label className="mr-auto flex items-center gap-2 text-sm text-[#bdc1c6]">
+            <label className="mr-auto flex items-center gap-2 text-sm text-[#b6bfcd]">
               <input type="checkbox" name="never" className="size-4" />
               No more tips
             </label>
             <button
               type="submit"
-              className="rounded-md bg-accent px-4 py-1.5 text-sm font-medium text-white"
+              className="rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-white"
             >
               OK
             </button>
@@ -2159,6 +2314,19 @@ export function InCall(props: {
                   onClick={() => void startRecording()}
                 />
               ) : null}
+              {isMod &&
+              !direct &&
+              !inBreakout &&
+              !recording &&
+              props.admitted.adult &&
+              lessonSupported() ? (
+                <MenuItem
+                  icon="board"
+                  label="Lesson replay"
+                  detail="Keeps the whiteboard and your voice. Everyone is told."
+                  onClick={() => void startLesson()}
+                />
+              ) : null}
               {isMod && !direct ? (
                 <MenuItem
                   icon="rooms"
@@ -2255,7 +2423,8 @@ const endDirectCall = (meeting: string) =>
     body: JSON.stringify({ meeting }),
   }).catch(() => undefined);
 
-const LEAVE = "!bg-[#d93025] text-white hover:!bg-[#b3261e] @3xl/bar:ml-3";
+const LEAVE =
+  "[&>span:first-child]:bg-[#d93025] [&>span:first-child]:text-white hover:[&>span:first-child]:bg-[#b3261e] @3xl/bar:ml-3";
 
 /** Plays everyone else's microphone. Hidden: sound has no visual. */
 function AudioRenderer({ room }: { room: Room }) {

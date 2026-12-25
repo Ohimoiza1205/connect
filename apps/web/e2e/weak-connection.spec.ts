@@ -10,7 +10,7 @@ import {
   testEmail,
 } from "./helpers";
 
-// D-095: what was said while someone was cut off reaches them when they are back.
+// D-098: what was said while someone was cut off reaches them when they are back.
 databaseUrl();
 test.skip(!process.env.LIVEKIT_URL, "needs a LiveKit server (LIVEKIT_URL)");
 test.describe.configure({ timeout: 150_000 });

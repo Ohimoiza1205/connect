@@ -36,10 +36,10 @@ function Made(p: Practice) {
   return (
     <>
       <h1 className="site-h1 max-w-4xl [overflow-wrap:anywhere]">
-        {p.to}, {p.from} made this for you.
+        {p.to}, a practice call from {p.from}
       </h1>
       <p className="mt-5 mb-9 max-w-2xl text-[1.1875rem] leading-relaxed text-text-2">
-        Practise joining a call. Nobody is waiting. Not sure {p.from} sent it? Call them and ask.
+        Nobody is waiting. Not sure {p.from} sent it? Call them and ask.
       </p>
       <PracticeCall made={p} />
       <p className="mt-6 max-w-2xl text-text-2">
@@ -179,13 +179,11 @@ function Make({ broken }: { broken: boolean }) {
   return (
     <div className="practice-make">
       <div className="practice-make-words">
-        <h1 className="site-h1">
-          {broken ? "This link is not whole." : "Make their first call easy."}
-        </h1>
+        <h1 className="site-h1">{broken ? "This link is incomplete" : "Send a practice call"}</h1>
         <p className="mt-5 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
           {broken
-            ? "Part of it got lost on the way. Ask for it again, or make one yourself."
-            : "Send a practice call. Nobody waits inside, only your drawing."}
+            ? "Ask for it again, or make one here."
+            : "They practice joining, and find your drawing inside."}
         </p>
         <div className="mt-7 grid gap-5">
           {field("to", "Who is it for?", "Dad, Aunt Bea", to, setTo)}
@@ -252,7 +250,7 @@ function Make({ broken }: { broken: boolean }) {
           full="There are too many lines to fit in a link. Take a few back with Undo."
         />
         <p className="mt-2 text-text-2">
-          Practising yourself?{" "}
+          For yourself?{" "}
           <Link href="/help#practice" className="site-link">
             Start here
           </Link>

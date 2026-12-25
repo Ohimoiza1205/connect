@@ -30,10 +30,10 @@ const say = (day: string) => dayWord(noon(day), noon(localNow().date), "UTC");
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
 const WHY: Record<string, string> = {
-  full: "This day has as many as it can hold.",
+  full: "This day is full.",
   not_theirs: "You cannot give that to this person.",
   bad_date: "Choose a day from today on.",
-  too_many: "That is a lot at once. Wait a moment, then try again.",
+  too_many: "Too many at once. Try again in a moment.",
   forbidden: "The host has turned off writing for now.",
   not_found: "You can no longer open these notes.",
 };
@@ -53,7 +53,7 @@ function useNotebook(code: string, initial: NotebookData | null, onChanged?: () 
       });
       const answer = (await res.json()) as NotebookData & { error?: string };
       if (!res.ok) {
-        setError(WHY[answer.error ?? ""] ?? "That did not work. Try again.");
+        setError(WHY[answer.error ?? ""] ?? "Something went wrong. Try again.");
         return false;
       }
       setError(null);
@@ -62,7 +62,7 @@ function useNotebook(code: string, initial: NotebookData | null, onChanged?: () 
       return true;
     } catch {
       // Reading again in the background fails quietly; what someone just did does not.
-      if (method !== "GET") setError("No connection. Your line is still here, try again.");
+      if (method !== "GET") setError("No connection. Your text is still here, try again.");
       return false;
     }
   };
@@ -366,7 +366,7 @@ function PlanBox({
         onChange={(e) => draft.set({ plan: e.target.value, day })}
         rows={page ? 4 : 3}
         maxLength={2000}
-        placeholder={"What do you want to get through?\nOne point on each line."}
+        placeholder={"Agenda\nOne point on each line."}
         className={cn(field, "field-sizing-content block min-h-24 py-2.5")}
       />
       {state === "signed_out" ? <SignedOut /> : null}
@@ -594,7 +594,7 @@ function Composer({ code, data, send }: { code: string; data: NotebookData; send
         </div>
       ) : null}
       <p role="status" className="text-sm text-text-2 empty:hidden">
-        {tooLong ? "A to-do has room for 200 letters. Make it shorter, or add it as a note." : ""}
+        {tooLong ? "A to-do has room for 200 letters. Shorten it, or add it as a note." : ""}
       </p>
       <div className="flex items-center justify-between gap-3">
         <div role="group" aria-label="What this is" className="flex gap-1">
