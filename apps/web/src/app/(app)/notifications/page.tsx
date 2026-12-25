@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppIcon, type AppIconName } from "@/components/app/icons";
@@ -48,11 +49,11 @@ export default async function NotificationsPage() {
         <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">Notifications</h1>
         <div className="flex items-center gap-5">
           {unread ? (
-            <form action={markAllReadAction}>
+            <SteadyForm action={markAllReadAction}>
               <Button type="submit" variant="secondary">
                 Mark all as read
               </Button>
-            </form>
+            </SteadyForm>
           ) : null}
           <Link
             href="/settings/notifications"

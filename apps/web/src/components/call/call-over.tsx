@@ -1,4 +1,5 @@
 "use client";
+import { steady } from "@/lib/steady";
 import { takeFocus } from "@/lib/take-focus";
 import Link from "next/link";
 import { useActionState } from "react";
@@ -9,6 +10,8 @@ import { askFeedback } from "@/lib/feedback";
 import { startConversationAction } from "@/server/actions/messages";
 import { CallButton } from "./call-button";
 import type { Other } from "./calling";
+
+const send = steady(startConversationAction);
 
 /** What to try when the media server cannot be reached at all, as in some schools and offices. */
 export const NOT_REACHED =
@@ -31,7 +34,7 @@ export function CallOver({
   returning?: boolean;
   onRejoin: () => void;
 }) {
-  const [state, write] = useActionState(startConversationAction, {});
+  const [state, write] = useActionState(send, {});
   const size = "h-13 w-full text-lg";
   return (
     <main

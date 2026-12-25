@@ -1,4 +1,5 @@
 "use client";
+import { SteadyForm } from "@/components/ui/steady-form";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
@@ -74,11 +75,11 @@ export function AddMaterial(props: {
             </ActionForm>
           ) : (
             <div className="space-y-5">
-              <form action={props.newBoard}>
+              <SteadyForm action={props.newBoard}>
                 <Button type="submit" variant="secondary" size="lg">
                   New whiteboard
                 </Button>
-              </form>
+              </SteadyForm>
               {props.boards.length === 0 ? null : (
                 <ActionForm action={props.addBoard} className="max-w-2xl space-y-3">
                   <Field

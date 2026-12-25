@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import { invitationText } from "@/lib/invitation";
 import { LeftOff } from "@/components/board/left-off";
 import { dayWord } from "@/lib/relative-time";
@@ -243,7 +244,7 @@ export default async function MeetingPage({
                     : `Not on ${describeDay(o.plain, viewerZone)}`}
                 </span>
                 {isHost && o.plain > now ? (
-                  <form action={leaveOutDate.bind(null, m.id, o.day, false)}>
+                  <SteadyForm action={leaveOutDate.bind(null, m.id, o.day, false)}>
                     <button
                       type="submit"
                       aria-label={`Put ${describeDay(o.plain, viewerZone)} back as usual`}
@@ -251,7 +252,7 @@ export default async function MeetingPage({
                     >
                       Put it back
                     </button>
-                  </form>
+                  </SteadyForm>
                 ) : null}
               </li>
             ))}
@@ -331,7 +332,10 @@ export default async function MeetingPage({
                 </Link>
               )
             ) : (
-              <form action={keepBoardAction.bind(null, m.board.id)} className="mt-1 space-y-3">
+              <SteadyForm
+                action={keepBoardAction.bind(null, m.board.id)}
+                className="mt-1 space-y-3"
+              >
                 <p className="text-text-2">
                   You were in this meeting, so you can keep what was drawn.
                 </p>
@@ -339,7 +343,7 @@ export default async function MeetingPage({
                   <AppIcon name="boards" />
                   Keep a copy
                 </Button>
-              </form>
+              </SteadyForm>
             )}
           </section>
         ) : null}
@@ -470,13 +474,13 @@ export default async function MeetingPage({
               </p>
               <div className="flex flex-wrap gap-2.5">
                 {next && recurrence !== "none" ? (
-                  <form action={leaveOutDate.bind(null, m.id, next.day, true)}>
+                  <SteadyForm action={leaveOutDate.bind(null, m.id, next.day, true)}>
                     <Button type="submit" size="lg">
                       Only {describeDay(next.start, viewerZone)}
                     </Button>
-                  </form>
+                  </SteadyForm>
                 ) : null}
-                <form action={cancelMeetingAction}>
+                <SteadyForm action={cancelMeetingAction}>
                   <input type="hidden" name="id" value={m.id} />
                   <Button type="submit" variant="danger" size="lg">
                     {m.kind !== "scheduled"
@@ -485,7 +489,7 @@ export default async function MeetingPage({
                         ? "Cancel meeting"
                         : "Every date"}
                   </Button>
-                </form>
+                </SteadyForm>
               </div>
             </DialogButton>
           </section>

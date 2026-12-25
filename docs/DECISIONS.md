@@ -1215,6 +1215,8 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Nothing lies over a button.** 25 states of a call were checked on six screen sizes. "Wants to join" (`asking-line.tsx`) is now a line above the controls, like a raised hand: before, it covered "Stop sharing", "Stop recording" and "Close whiteboard" until someone answered. On a phone there is room for one such line, and the person at the door comes first. Captions stay above the whiteboard's own buttons. What still may cover others: a menu, a full-screen panel and the notice that recording has begun.
 
+**A press that does not get through.** The page stays, one line says so, and what was typed is still there. Before, 33 forms and single buttons replaced the page (the whole whiteboard, in one case) or stayed locked. Forms of one button use `SteadyForm` (`src/components/ui/steady-form.tsx`), forms with their own sentence use `steady` and `byHand` (`src/lib/steady.ts`). Never `<form action={...}>` alone in the app. A page that does fail keeps the menu (`(app)/error.tsx`). Test: `e2e/no-answer.spec.ts`.
+
 **A clock that is wrong.** The app and calls count with the server's time (`src/lib/right-time.ts`), learned from its answers. A computer three hours ahead used to show the next lesson as ended.
 
 **Turned down.** Keeping what was said in the chat during a break (the chat is not stored, on purpose), and trying to come back forever (a battery, and a call the person has given up on).

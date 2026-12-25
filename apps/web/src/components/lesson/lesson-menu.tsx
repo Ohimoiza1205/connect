@@ -1,4 +1,5 @@
 "use client";
+import { SteadyForm } from "@/components/ui/steady-form";
 import { useRouter } from "next/navigation";
 import { SaveSwitch } from "@/components/app/save-switch";
 import { AppIcon } from "@/components/app/icons";
@@ -51,7 +52,7 @@ export function LessonMenu({
       <div className="space-y-5">
         {rights.manage ? (
           <>
-            <form action={renameLessonAction.bind(null, id)} className="flex items-end gap-2">
+            <SteadyForm action={renameLessonAction.bind(null, id)} className="flex items-end gap-2">
               <label className="min-w-0 flex-1 font-medium">
                 Name
                 <input
@@ -65,7 +66,7 @@ export function LessonMenu({
               <Button type="submit" variant="secondary">
                 Save
               </Button>
-            </form>
+            </SteadyForm>
             <SaveSwitch
               label={`Shared with ${audience}`}
               on={shared}

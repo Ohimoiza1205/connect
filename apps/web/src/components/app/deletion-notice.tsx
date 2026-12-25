@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import { Notice } from "@/components/site/page";
 import { serverEnv } from "@/lib/env";
 import { DELETION_GRACE_DAYS } from "@/server/account";
@@ -36,11 +37,11 @@ export async function DeletionNotice({
             .
           </p>
         ) : (
-          <form action={cancelDeletion} className="mt-2">
+          <SteadyForm action={cancelDeletion} className="mt-2">
             <button type="submit" className="font-medium text-accent underline">
               Keep my account
             </button>
-          </form>
+          </SteadyForm>
         )}
       </Notice>
     </div>

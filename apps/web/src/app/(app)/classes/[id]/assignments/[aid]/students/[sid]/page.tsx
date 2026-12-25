@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import { MarkQuiz, MarkRubric } from "@/components/classes/mark-parts";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { cleanAnswers, quizOf } from "@/lib/quiz";
@@ -248,14 +249,14 @@ export default async function StudentWorkPage({
                           {g.feedback}
                         </p>
                         {archived ? null : (
-                          <form action={withdrawWordsAction.bind(null, id, aid, sid, g.id)}>
+                          <SteadyForm action={withdrawWordsAction.bind(null, id, aid, sid, g.id)}>
                             <button
                               type="submit"
                               className="min-h-11 font-medium text-accent hover:underline"
                             >
                               Delete these words
                             </button>
-                          </form>
+                          </SteadyForm>
                         )}
                       </>
                     ) : null}

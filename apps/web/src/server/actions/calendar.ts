@@ -5,7 +5,7 @@ import { audit } from "@/server/audit";
 import { feedUrl, resetCalendarToken, turnOffCalendarFeed } from "@/server/calendar/service";
 import { requireActiveUser } from "@/server/session";
 
-export type FeedState = { on: boolean; url?: string; message?: string };
+export type FeedState = { on: boolean; url?: string; message?: string; error?: string };
 
 /**
  * "new" makes a new private feed address, so any older one stops working; "off" turns the

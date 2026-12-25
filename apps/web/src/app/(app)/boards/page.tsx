@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import { FreshPictures } from "@/components/board/fresh-pictures";
 import type { Metadata } from "next";
 import { BoardTile } from "@/components/board/board-tile";
@@ -53,7 +54,7 @@ export default async function BoardsPage({ searchParams }: PageProps<"/boards">)
         </h2>
         <ul className={GRID}>
           <li>
-            <form action={newBoard.bind(null, undefined)}>
+            <SteadyForm action={newBoard.bind(null, undefined)}>
               <button
                 type="submit"
                 className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-lg bg-accent-subtle font-medium text-accent hover:brightness-[0.97]"
@@ -61,7 +62,7 @@ export default async function BoardsPage({ searchParams }: PageProps<"/boards">)
                 <AppIcon name="plus" size={28} />
                 New whiteboard
               </button>
-            </form>
+            </SteadyForm>
           </li>
           {mine.map(tile)}
         </ul>

@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import Link from "next/link";
 import { dismissTip } from "@/server/actions/meetings";
 import type { Tip } from "@/server/tips";
@@ -13,7 +14,7 @@ export function TipCard({ tip }: { tip: Tip }) {
         {tip.title}
       </p>
       <p className="mt-1 text-sm text-text-2">{tip.body}</p>
-      <form action={dismissTip} className="mt-2 flex flex-wrap items-center gap-x-5">
+      <SteadyForm action={dismissTip} className="mt-2 flex flex-wrap items-center gap-x-5">
         <input type="hidden" name="tipId" value={tip.id} />
         <button
           type="submit"
@@ -34,7 +35,7 @@ export function TipCard({ tip }: { tip: Tip }) {
         <button type="submit" className="h-11 font-medium text-accent hover:underline">
           OK
         </button>
-      </form>
+      </SteadyForm>
     </aside>
   );
 }

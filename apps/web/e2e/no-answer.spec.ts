@@ -36,22 +36,21 @@ test("without a connection a press says so, and the page stays", async ({ browse
   await search.press("Enter");
   await expect(page).toHaveURL(/\/m\//);
 
-  // A button without words of its own: the page says it failed, and the menu stays.
+  // A press without words of its own, and a form that keeps what was typed.
   away = true;
+  await page.goto("/settings/profile");
+  await page.getByLabel("Name", { exact: true }).fill("Nora Newname");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/^Not sent\. Check your connection/)).toBeVisible();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Nora Newname");
   await page.goto("/boards");
-  await page
-    .getByRole("button", { name: /new whiteboard|blank/i })
-    .first()
-    .click();
-  await expect(page.getByRole("heading", { name: "This page did not load" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Messages" }).first()).toBeVisible();
-  await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("heading", { name: "Whiteboards", level: 1 })).toBeVisible();
+  const fresh = page.getByRole("button", { name: /new whiteboard|blank/i }).first();
+  await fresh.click();
+  await expect(
+    page.getByText("That did not work. Check your connection and try again."),
+  ).toBeVisible();
   away = false;
-  await page
-    .getByRole("button", { name: /new whiteboard|blank/i })
-    .first()
-    .click();
+  await fresh.click();
   await expect(page.locator("[data-board-canvas][data-elements]")).toBeVisible({ timeout: 30_000 });
   away = true;
   await page.getByLabel("Board name").fill("Fractions");

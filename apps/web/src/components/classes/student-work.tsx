@@ -1,4 +1,5 @@
 "use client";
+import { SteadyForm } from "@/components/ui/steady-form";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
@@ -203,12 +204,12 @@ export function AddWork({
             Whiteboard
           </button>
         ) : (
-          <form action={newBoard}>
+          <SteadyForm action={newBoard}>
             <button type="submit" className={way}>
               <AppIcon name="boards" size={20} className="text-accent max-[26rem]:hidden" />
               Whiteboard
             </button>
-          </form>
+          </SteadyForm>
         )}
         <button
           type="button"
@@ -222,11 +223,11 @@ export function AddWork({
       </div>
       {open === "board" ? (
         <div className="space-y-5 rounded-lg bg-surface p-4">
-          <form action={newBoard}>
+          <SteadyForm action={newBoard}>
             <Button type="submit" variant="secondary" size="lg">
               Start an empty whiteboard
             </Button>
-          </form>
+          </SteadyForm>
           <ActionForm action={copyBoard} className="space-y-3">
             <Field
               label="Or copy one you have"

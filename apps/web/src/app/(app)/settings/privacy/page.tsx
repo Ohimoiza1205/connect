@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteAccountForm } from "@/components/app/delete-account-form";
@@ -89,7 +90,7 @@ export default async function PrivacySettingsPage() {
             Download my data
           </a>
         ) : (
-          <form action={signInAgain.bind(null, "/settings/privacy")} className="space-y-2">
+          <SteadyForm action={signInAgain.bind(null, "/settings/privacy")} className="space-y-2">
             <p className="text-sm text-text-2">Sign in again first, for your safety.</p>
             <button
               type="submit"
@@ -97,7 +98,7 @@ export default async function PrivacySettingsPage() {
             >
               Sign in again to download
             </button>
-          </form>
+          </SteadyForm>
         )}
       </section>
       <section aria-labelledby="blocked-h" className="space-y-3">
@@ -111,14 +112,14 @@ export default async function PrivacySettingsPage() {
             {blocked.map((b) => (
               <li key={b.blockedId} className="flex items-center justify-between gap-2 py-3">
                 <span>{b.blocked.name}</span>
-                <form action={unblockAction.bind(null, b.blockedId)}>
+                <SteadyForm action={unblockAction.bind(null, b.blockedId)}>
                   <button
                     type="submit"
                     className="min-h-11 rounded-md px-3 font-medium text-accent hover:bg-surface"
                   >
                     Unblock<span className="sr-only"> {b.blocked.name}</span>
                   </button>
-                </form>
+                </SteadyForm>
               </li>
             ))}
           </ul>

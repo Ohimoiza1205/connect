@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DeleteClassForm, SettingsForm, TransferForm } from "@/components/classes/forms";
@@ -48,11 +49,11 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
               Class code
             </h2>
             <p className="text-text-2">Resetting stops the old code and link. Members stay.</p>
-            <form action={resetCodeAction.bind(null, c.id)}>
+            <SteadyForm action={resetCodeAction.bind(null, c.id)}>
               <Button type="submit" variant="secondary">
                 Reset class code
               </Button>
-            </form>
+            </SteadyForm>
           </section>
         </>
       )}
@@ -65,11 +66,11 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
             <p className="text-text-2">
               {archived ? "Restore the class to use it again." : "An archived class is read-only."}
             </p>
-            <form action={archiveAction.bind(null, c.id, !archived)}>
+            <SteadyForm action={archiveAction.bind(null, c.id, !archived)}>
               <Button type="submit" variant="secondary">
                 {archived ? "Restore class" : "Archive class"}
               </Button>
-            </form>
+            </SteadyForm>
           </div>
           {coteachers.length > 0 ? (
             <TransferForm action={transferAction.bind(null, c.id)} coteachers={coteachers} />

@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppIcon } from "@/components/app/icons";
@@ -52,7 +53,7 @@ export default async function ClassLayout({
   ]);
   const archived = Boolean(c.archivedAt);
   const action = archived ? null : teacher ? (
-    <form action={startClassMeetingAction.bind(null, c.id)}>
+    <SteadyForm action={startClassMeetingAction.bind(null, c.id)}>
       {live > 0 ? (
         <button type="submit" className={buttonVariants({ size: "lg" })}>
           Join class meeting
@@ -60,7 +61,7 @@ export default async function ClassLayout({
       ) : (
         <StartMeeting />
       )}
-    </form>
+    </SteadyForm>
   ) : live > 0 && meeting?.status === "scheduled" ? (
     <a href={`/m/${meeting.code}`} className={buttonVariants({ size: "lg" })}>
       Join class meeting
