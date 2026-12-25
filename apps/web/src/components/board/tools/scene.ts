@@ -14,7 +14,8 @@ export type Made =
   | { kind: "cover" }
   | { kind: "formula"; text: string; color: string }
   | { kind: "graph"; curves: string[]; reach: number }
-  | { kind: "mind"; text: string; id: string };
+  | { kind: "mind"; text: string; id: string }
+  | { kind: "flow"; text: string; id: string };
 
 export const madeOf = (e: { customData?: Record<string, unknown> } | undefined) =>
   e?.customData?.made as Made | undefined;

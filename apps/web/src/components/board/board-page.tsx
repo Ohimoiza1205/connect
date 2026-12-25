@@ -372,7 +372,6 @@ export function BoardPage(props: BoardPageProps) {
               ticketEndpoint={`/api/boards/${props.boardId}/ticket`}
               boardId={props.boardId}
               userName={props.userName}
-              canExport={props.canExport}
               mine={props.role === "owner"}
               penReady={homework !== null}
               onReady={onReady}

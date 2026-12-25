@@ -1553,6 +1553,7 @@ export function InCall(props: {
               ) : boardOpen ? (
                 <BoardStage
                   code={props.code}
+                  title={props.title}
                   userName={local.name ?? "Guest"}
                   signedIn={props.signedIn}
                   onClose={toggleBoard}

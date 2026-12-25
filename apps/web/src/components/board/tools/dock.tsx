@@ -11,6 +11,8 @@ import { curveOf } from "@/lib/board/expression";
 import { ideasOf, placeIdeas } from "@/lib/board/mind-map";
 import { boardPicture, type DrawnElement } from "@/server/boards/picture";
 import { importedPlace } from "../import-file";
+import { FlowForm } from "./flow-form";
+import { addLarge, drawFromText, lettersReady } from "./large";
 import { goTo, pagesOf } from "../view";
 import type { Picture } from "./formula-picture";
 import { ToolIcon, type ToolIconName } from "./icons";
@@ -47,6 +49,7 @@ type Panel =
   | "graph"
   | "table"
   | "mind"
+  | "flow"
   | "stamps"
   | "templates"
   | "paper"
@@ -59,18 +62,11 @@ const TITLES: Record<Exclude<Panel, null>, string> = {
   graph: "Graph",
   table: "Table",
   mind: "Mind map",
+  flow: "Flowchart from text",
   stamps: "Stamps",
   templates: "Templates",
   paper: "Paper",
 };
-
-/** The letters a board is written in have to be there before anything is measured with them. */
-const lettersReady = () =>
-  Promise.all(
-    ['20px "Nunito"', '20px "Excalifont"'].map((f) =>
-      document.fonts.load(f, "Aa1").catch(() => undefined),
-    ),
-  );
 
 export interface DockProps {
   api: ExcalidrawImperativeAPI;
@@ -119,7 +115,7 @@ export function Dock(props: DockProps) {
     const ids = Object.keys(api.getAppState().selectedElementIds);
     const all = api.getSceneElements().filter((e) => ids.includes(e.id));
     const made = madeOf(all[0]);
-    if (made?.kind === "mind") return { id: all[0]!.id, kind: made.kind };
+    if (made?.kind === "mind" || made?.kind === "flow") return { id: all[0]!.id, kind: made.kind };
     return all.length === 1 && (made?.kind === "formula" || made?.kind === "graph")
       ? { id: all[0]!.id, kind: made.kind }
       : null;
@@ -170,7 +166,7 @@ export function Dock(props: DockProps) {
             }}
             className={cn(button, "text-accent @min-[46rem]:order-first")}
           >
-            Change {picked.kind === "mind" ? "mind map" : picked.kind}
+            Change {{ mind: "mind map", flow: "flowchart" }[picked.kind as string] ?? picked.kind}
           </button>
         ) : null}
       </div>
@@ -213,6 +209,7 @@ export function Dock(props: DockProps) {
             {panel === "formula" ? <FormulaForm key={from?.id} {...tool} /> : null}
             {panel === "graph" ? <GraphForm key={from?.id} {...tool} /> : null}
             {panel === "mind" ? <MindForm key={from?.id} {...tool} /> : null}
+            {panel === "flow" ? <FlowForm key={from?.id} {...tool} /> : null}
             {panel === "table" ? <TableForm {...tool} /> : null}
             {panel === "templates" ? <Templates {...tool} /> : null}
             {panel === "paper" ? <Papers live={live} /> : null}
@@ -354,6 +351,9 @@ function AddMenu({
         </Tile>
         <Tile icon="mind" onClick={() => open("mind")}>
           Mind map
+        </Tile>
+        <Tile icon="flow" onClick={() => open("flow")}>
+          Flowchart
         </Tile>
         <Tile icon="table" onClick={() => open("table")}>
           Table
@@ -780,26 +780,22 @@ function MindForm({ api, close, from }: ToolProps) {
   const root = ideasOf(text);
   async function draw() {
     if (!root) return;
-    await lettersReady();
-    const id = before?.id ?? newId();
     const placed = placeIdeas(root);
-    const size = boundsOf(placed);
-    const old = before
-      ? api.getSceneElements().filter((e) => {
-          const m = madeOf(e);
-          return m?.kind === "mind" && m.id === id;
-        })
-      : [];
-    // Where it was, or where there is room.
-    const was = old.length > 0 ? boundsOf(old) : null;
-    const at = was
-      ? { x: was.x + was.width / 2 - size.width / 2, y: was.y + was.height / 2 - size.height / 2 }
-      : newPlace(api, size);
-    const [dx, dy] = [at.x - size.x, at.y - size.y];
+    await drawFromText(api, "mind", boundsOf(placed), before, (dx, dy, id) =>
+      planOf(placed, dx, dy, id),
+    );
+    close();
+  }
+  function planOf(
+    placed: ReturnType<typeof placeIdeas>,
+    dx: number,
+    dy: number,
+    id: string,
+  ): Skeletons {
     const data = { customData: { made: { kind: "mind", text, id } }, groupIds: [id] };
     const ids = placed.map(() => newId());
     const color = (p: (typeof placed)[number]) => BRANCH_COLORS[p.branch % BRANCH_COLORS.length]!;
-    const plan: Skeletons = [
+    return [
       ...placed.flatMap((p) => {
         if (p.parent === null) return [];
         const up = placed[p.parent]!;
@@ -854,11 +850,6 @@ function MindForm({ api, close, from }: ToolProps) {
           }) as Skeleton,
       ),
     ];
-    const made = make(plan);
-    add(api, made, { select: "nothing", instead: (e) => old.some((o) => o.id === e.id) });
-    api.setActiveTool({ type: "selection" });
-    if (!was) api.scrollToContent(made, { fitToContent: true });
-    close();
   }
   return (
     <form
@@ -886,28 +877,6 @@ function MindForm({ api, close, from }: ToolProps) {
       </Button>
     </form>
   );
-}
-
-/** Room for something large: in the middle of an empty board, or beside what is there. */
-function newPlace(api: ExcalidrawImperativeAPI, size: { width: number; height: number }) {
-  const all = api.getSceneElements();
-  return all.length === 0 ? freePlace(api, size) : importedPlace(all);
-}
-
-/** Something with many parts that people will write in: shown whole, nothing picked. */
-async function addLarge(api: ExcalidrawImperativeAPI, plan: Skeletons) {
-  await lettersReady();
-  const made = make(plan);
-  const b = boundsOf(made);
-  const at = newPlace(api, b);
-  const placed = made.map((e) => ({ ...e, x: e.x - b.x + at.x, y: e.y - b.y + at.y }));
-  add(api, placed as ExcalidrawElement[], { select: "nothing" });
-  api.setActiveTool({ type: "selection" });
-  api.scrollToContent(placed as ExcalidrawElement[], {
-    fitToViewport: true,
-    viewportZoomFactor: 0.72,
-    maxZoom: 1,
-  });
 }
 
 function TableForm({ api, close }: ToolProps) {

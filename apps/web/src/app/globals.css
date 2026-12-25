@@ -411,16 +411,6 @@ form[aria-busy="true"] button[type="submit"] {
   --ui-font: var(--font-sans), system-ui, sans-serif;
   --border-radius-lg: 0.5rem;
 }
-[data-board-canvas] .excalidraw:not(.theme--dark) {
-  --color-primary: #1d5bd6;
-  --color-primary-darker: #1747a6;
-  --color-primary-darkest: #1747a6;
-  --color-primary-hover: #1747a6;
-  --color-primary-light: #eef3fd;
-  --color-surface-primary-container: #dfe9fc;
-  --color-on-primary-container: #1747a6;
-  --color-selection: #1d5bd6;
-}
 [data-board-canvas]
   .excalidraw
   :is(.ToolIcon__keybinding, .HintViewer, .sidebar-trigger, .App-toolbar__divider),
