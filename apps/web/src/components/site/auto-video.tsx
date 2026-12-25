@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useSitePaused } from "@/lib/site-motion";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
+import { onScreen } from "@/lib/on-screen";
 import { clipPoster, clipSrc, type Clip } from "./media";
 
 /** True when the person asked their browser to use less data. */
@@ -43,8 +44,8 @@ export function AutoVideo({
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => {
-      const seen = Boolean(e?.isIntersecting);
+    const io = new IntersectionObserver((entries) => {
+      const seen = onScreen(entries);
       setInView(seen);
       if (seen && !savesData()) setWanted(true);
     });

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { setSitePaused, useSitePaused } from "@/lib/site-motion";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
+import { onScreen } from "@/lib/on-screen";
 import { savesData } from "./auto-video";
 
 const FILM = "/media/film";
@@ -33,15 +34,15 @@ export function Film({ describedBy }: { describedBy: string }) {
     const v = video.current;
     if (!v) return;
     const close = new IntersectionObserver(
-      ([e]) => {
-        if (!e?.isIntersecting) return;
+      (entries) => {
+        if (!onScreen(entries)) return;
         setSparing(savesData());
         setNear(true);
       },
       // Close enough to start at once, not so early that it slows the sample call above it.
       { rootMargin: "20% 0px" },
     );
-    const seen = new IntersectionObserver(([e]) => setInView(Boolean(e?.isIntersecting)), {
+    const seen = new IntersectionObserver((entries) => setInView(onScreen(entries)), {
       threshold: 0.3,
     });
     close.observe(v);

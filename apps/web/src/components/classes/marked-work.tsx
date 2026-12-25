@@ -15,6 +15,7 @@ import { FULL, countNotes, notesOf, readMarks, thin, type Mark } from "@/lib/mar
 import { watchMarks } from "@/lib/marks-gate";
 import { openPdf, type OpenPdf } from "@/lib/pdf";
 import { useDraft } from "@/lib/use-draft";
+import { onScreen } from "@/lib/on-screen";
 import { OtherWords, SignedOut } from "./draft-notes";
 
 /** One handed-in file or whiteboard that can be read on the page. */
@@ -535,8 +536,8 @@ function PdfPage({
       void draw();
     };
     const seen = new IntersectionObserver(
-      ([e]) => {
-        near = e!.isIntersecting;
+      (entries) => {
+        near = onScreen(entries);
         void draw();
       },
       { rootMargin: "800px" },

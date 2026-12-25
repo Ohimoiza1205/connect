@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { setSitePaused, useSitePaused } from "@/lib/site-motion";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
+import { onScreen } from "@/lib/on-screen";
 import { savesData } from "./auto-video";
 import { shots, type Shot, type ShotName } from "./footage-list";
 
@@ -39,8 +40,8 @@ export function Footage({
     const el = box.current;
     if (!el || still) return;
     const io = new IntersectionObserver(
-      ([e]) => {
-        const now = Boolean(e?.isIntersecting);
+      (entries) => {
+        const now = onScreen(entries);
         setSeen(now);
         if (now && !savesData()) setWanted(true);
       },
