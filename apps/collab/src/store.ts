@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
+import type { ReplayStore } from "./replay.ts";
 
 /** Where boards are kept. Postgres in real use; an in-memory version for tests. */
 export interface BoardStore {
   /** The saved state, an empty array for a new board, or null if the board does not exist. */
   load(boardId: string): Promise<Uint8Array | null>;
   save(boardId: string, state: Uint8Array): Promise<void>;
+  /** Lessons that are being kept (D-095). */
+  replays?: ReplayStore;
   close(): Promise<void>;
 }
 
@@ -110,12 +113,42 @@ export function postgresStore(databaseUrl: string): BoardStore {
         client.release(broken);
       }
     },
+    replays: {
+      async live(boardId) {
+        const r = await pool.query<{ id: string; author: string; since: number; bytes: number }>(
+          `SELECT r.id, r."authorId" AS author,
+             (extract(epoch FROM (now() AT TIME ZONE 'UTC') - r."startedAt") * 1000)::float8 AS since,
+             COALESCE((SELECT sum(length(data)) FROM replay_part p
+                       WHERE p."replayId" = r.id AND p.kind = 'board_raw'), 0)::float8 AS bytes
+           FROM lesson_replay r JOIN board b ON b."meetingId" = r."meetingId"
+           WHERE b.id = $1 AND r.state = 'live' ORDER BY r."startedAt" DESC LIMIT 1`,
+          [boardId],
+        );
+        const row = r.rows[0];
+        return row
+          ? { id: row.id, author: row.author, sinceMs: Math.max(0, row.since), bytes: row.bytes }
+          : null;
+      },
+      async add(replayId, run, seq, data) {
+        const r = await pool.query(
+          `INSERT INTO replay_part (id, "replayId", kind, run, seq, data)
+           SELECT $1, $2, 'board_raw', $3, $4, $5
+           WHERE EXISTS (SELECT 1 FROM lesson_replay WHERE id = $2 AND state IN ('live', 'ending'))`,
+          [randomUUID(), replayId, run, seq, Buffer.from(data)],
+        );
+        return (r.rowCount ?? 0) > 0;
+      },
+    },
     close: () => pool.end(),
   };
 }
 
-export function memoryStore(boards: Map<string, Uint8Array>): BoardStore {
+export function memoryStore(
+  boards: Map<string, Uint8Array>,
+  replays?: BoardStore["replays"],
+): BoardStore {
   return {
+    replays,
     async load(id) {
       return boards.get(id) ?? null;
     },

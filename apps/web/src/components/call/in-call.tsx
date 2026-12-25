@@ -65,6 +65,8 @@ import {
   startRecorder,
   type Recorder,
 } from "./recorder";
+import { LessonKeeper, lessonSupported, type Mine } from "./lesson-keeper";
+import { KeptLabel, KeptNotice, type Kept } from "./lesson-parts";
 import { CAPTION_LANGUAGES, canTranslate, languageName, shortLang, translator } from "./translate";
 import { ShareStage } from "./share-stage";
 import {
@@ -96,7 +98,9 @@ export type Admitted = {
   role: string;
   permissions: Permissions;
   breakout: { room: number | null; count: number; endsAt: string | null };
-  recording: { by: string } | null;
+  recording: (Kept & { mine?: Mine | null }) | null;
+  /** Signed in and 18 or over. */
+  adult: boolean;
 };
 
 const NOISE_KEY = "connect.noiseSuppression";
@@ -139,6 +143,8 @@ export function InCall(props: {
   /** Kept outside, so going to a breakout room and back does not lose what was written. */
   chat: ChatLine[];
   setChat: React.Dispatch<React.SetStateAction<ChatLine[]>>;
+  /** Keeping the lesson goes on while its teacher changes rooms or comes back (D-095). */
+  keeper: React.RefObject<LessonKeeper | null>;
   /** `again` when the connection went: how they were in the call, to go back in like that. */
   onLeave: (reason: LeaveReason, again?: JoinChoices) => void;
   /** Reconnect to another room of this meeting (breakout rooms, HOST-06). */
@@ -168,14 +174,20 @@ export function InCall(props: {
   const [hostMessage, setHostMessage] = useState<{ from: string; text: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   // Recording (REC-01, REC-03): who is recording, and our own recorder if it is us.
-  const [recording, setRecording] = useState(props.admitted.recording);
-  const [recordNotice, setRecordNotice] = useState<string | null>(
-    props.admitted.recording ? props.admitted.recording.by : null,
+  const [recording, setRecording] = useState<Kept | null>(props.admitted.recording);
+  const [recordNotice, setRecordNotice] = useState(
+    // Whoever keeps the lesson, or has said yes to it, knows about it.
+    props.admitted.recording !== null && !props.admitted.recording.voiceId,
   );
+  const keeper = props.keeper;
+  const [keepingMine, setKeepingMine] = useState(Boolean(props.admitted.recording?.mine));
   const recorderRef = useRef<Recorder | null>(null);
   const recordStartRef = useRef<Date | null>(null);
   const [recordingMine, setRecordingMine] = useState(false);
   const [recBusy, setRecBusy] = useState(false);
+  const startingLesson = useRef(false);
+  /** The replay that was just finished, to go and look at it. */
+  const [lessonDone, setLessonDone] = useState<string | null>(null);
   // Captions (REC-04): mine on or off, who else wants them, lines on screen, transcript.
   const [ccOn, setCcOn] = useState(false);
   const ccRef = useRef(false);
@@ -431,14 +443,18 @@ export function InCall(props: {
             setHostMessage({ from: sm.from, text: sm.text });
             setAnnounce(`Message from ${sm.from} to all rooms: ${sm.text}`);
           } else if (sm.t === "rec") {
-            setRecording(sm.on ? { by: sm.by } : null);
-            if (sm.on && !recorderRef.current) setRecordNotice(sm.by);
+            const lesson = sm.kind === "lesson";
+            setRecording(sm.on ? { by: sm.by, kind: sm.kind } : null);
+            // Not for the one who started it: they are waiting for the answer to that.
+            if (sm.on && !recorderRef.current && !startingLesson.current) setRecordNotice(true);
             if (!sm.on) {
-              setRecordNotice(null);
+              setRecordNotice(false);
               setAnnounce("Recording stopped");
+              if (keeper.current) lessonOver();
               // Another host stopped our recording: save what we have.
               if (recorderRef.current) void finishRecording(false);
-            } else setAnnounce(`${sm.by} started recording`);
+            } else
+              setAnnounce(`${sm.by} ${lesson ? "is keeping this lesson" : "started recording"}`);
           } else if (sm.t === "you") {
             setNotice(
               sm.action === "cohost"
@@ -638,7 +654,7 @@ export function InCall(props: {
     };
     // The recording is only in this page until it is stopped, so closing the page asks first.
     const onLeaving = (e: BeforeUnloadEvent) => {
-      if (recorderRef.current) e.preventDefault();
+      if (recorderRef.current || keeper.current) e.preventDefault();
     };
     window.addEventListener("beforeunload", onLeaving);
     window.addEventListener("pagehide", onHide);
@@ -650,6 +666,7 @@ export function InCall(props: {
       window.removeEventListener("online", onOnline);
       // Leaving this room (breakout move or leaving): save the recording first.
       if (recorderRef.current) void finishRecording(true);
+      keeper.current?.detach();
       handDown();
       void room.disconnect();
     };
@@ -1052,6 +1069,7 @@ export function InCall(props: {
     if (!wantCaptions || !micOn || ccSupport !== "available") return;
     const stop = startCaptions(lang, (id, text, final) => {
       addCaption("You", id, text, final);
+      if (final) keepWords(text);
       void sendMessage(room, { t: "cap", id, text, final, l: lang });
     });
     return stop;
@@ -1060,6 +1078,34 @@ export function InCall(props: {
   useEffect(() => {
     if (wantCaptions && ccSupport === null) void captionSupport(lang).then(setCcSupport);
   }, [wantCaptions, ccSupport, lang]);
+
+  // Coming back from a breakout room, from a dropped connection or from a reload: keeping goes on.
+  const resumeLesson = useEffectEvent(() => {
+    const mine = props.admitted.recording?.mine;
+    if (keeper.current && (!mine || keeper.current.id !== mine.id)) lessonOver();
+    if (keeper.current && !inBreakout) keeper.current.attach(room);
+    else if (!keeper.current && mine && lessonSupported()) keepLesson(mine);
+  });
+  useEffect(() => {
+    if (room.state === ConnectionState.Connected) return resumeLesson();
+    const go = () => resumeLesson();
+    room.once(RoomEvent.Connected, go);
+    return () => void room.off(RoomEvent.Connected, go);
+  }, [room]);
+
+  // The words of a kept voice, so that the replay can be searched. Made on this device, like
+  // captions, and only where the browser can already do that.
+  const keepsWords = recording?.kind === "lesson" && Boolean(recording.voiceId) && !inBreakout;
+  const keepWords = useEffectEvent((text: string) => {
+    if (keepsWords) void askReplay({ action: "words", text: text.slice(0, 500) });
+  });
+  useEffect(() => {
+    if (keepsWords && ccSupport === null) void captionSupport(lang).then(setCcSupport);
+    if (!keepsWords || wantCaptions || !micOn || ccSupport !== "available") return;
+    return startCaptions(lang, (_id, text, final) => {
+      if (final) keepWords(text);
+    });
+  }, [keepsWords, wantCaptions, micOn, ccSupport, lang]);
 
   async function toggleCaptions() {
     const on = !ccOn;
@@ -1124,8 +1170,8 @@ export function InCall(props: {
     recordStartRef.current = new Date();
     recorderRef.current = startRecorder(room, display, () => void finishRecording(false));
     setRecordingMine(true);
-    setRecording({ by: room.localParticipant.name ?? "You" });
-    setRecordNotice(null);
+    setRecording({ by: room.localParticipant.name ?? "You", kind: "local" });
+    setRecordNotice(false);
     setRecBusy(false);
   }
 
@@ -1155,6 +1201,87 @@ export function InCall(props: {
       setRecording(null);
       setNotice("Recording saved to your computer.");
     }
+  }
+
+  const askReplay = (body: object) =>
+    fetch(`/api/meetings/${props.code}/replay`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).catch(() => null);
+
+  function keepLesson(mine: Mine) {
+    keeper.current = new LessonKeeper(mine, () => lessonOver());
+    if (!inBreakout) keeper.current.attach(room);
+    setKeepingMine(true);
+  }
+
+  /** Keep this lesson for a replay: everyone is told by the server before anything is kept. */
+  async function startLesson() {
+    if (recBusy || recording) return;
+    setRecBusy(true);
+    startingLesson.current = true;
+    const res = await askReplay({ action: "start" });
+    startingLesson.current = false;
+    setRecBusy(false);
+    if (!res?.ok) {
+      const why = res ? ((await res.json()) as { error?: string }).error : undefined;
+      setRecording((r) => (r?.kind === "lesson" ? null : r));
+      setNotice(
+        why === "no_space"
+          ? "Your file space is nearly full. Delete an old lesson or file first."
+          : why === "already_recording"
+            ? "Someone else is already recording this meeting."
+            : "The lesson replay could not start. Please try again.",
+      );
+      return;
+    }
+    const mine = (await res.json()) as Mine;
+    setRecording({
+      by: room.localParticipant.name ?? "You",
+      kind: "lesson",
+      voiceId: mine.voiceId,
+    });
+    setRecordNotice(false);
+    keepLesson(mine);
+  }
+
+  /** Whoever stopped it: what is left is sent, and the replay is put together. */
+  function lessonOver() {
+    const k = keeper.current;
+    if (!k) return;
+    keeper.current = null;
+    setKeepingMine(false);
+    setRecording(null);
+    setLessonDone(k.id);
+    void k.finish();
+  }
+
+  async function stopLesson() {
+    const res = await askReplay({ action: "stop" });
+    if (!res?.ok) return setNotice("It could not be stopped. Please try again.");
+    setRecording(null);
+    lessonOver();
+  }
+
+  async function keepMyVoice(on: boolean) {
+    setRecordNotice(false);
+    const res = await askReplay({ action: "voice", on });
+    if (!res?.ok) {
+      setNotice(
+        on ? "Your voice is not kept. Please try again." : "That did not work. Please try again.",
+      );
+      return;
+    }
+    const { voiceId } = (await res.json()) as { voiceId: string | null };
+    setRecording((r) => (r?.kind === "lesson" ? { ...r, voiceId } : r));
+    setNotice(voiceId ? "Your voice is kept from now on." : "Your voice was removed.");
+  }
+
+  async function markMoment() {
+    const res = await askReplay({ action: "mark" });
+    const ok = res?.ok ? ((await res.json()) as { ok: boolean }).ok : false;
+    setNotice(ok ? "Marked. Only you see it in the replay." : "It was not marked.");
   }
 
   async function toggleMic() {
@@ -1405,22 +1532,47 @@ export function InCall(props: {
             />
           ) : null}
           {recording ? (
+            <KeptLabel
+              kept={recording}
+              mine={keepingMine || recordingMine}
+              away={inBreakout}
+              onStop={
+                recordingMine
+                  ? () => void finishRecording(false)
+                  : recording.kind === "lesson" && isMod && props.admitted.adult
+                    ? () => void stopLesson()
+                    : null
+              }
+              onVoice={
+                recording.kind === "lesson" && props.admitted.adult && !keepingMine
+                  ? (on) => void keepMyVoice(on)
+                  : null
+              }
+              onMark={
+                recording.kind === "lesson" && props.signedIn ? () => void markMoment() : null
+              }
+            />
+          ) : lessonDone ? (
             <p
-              className="absolute top-2 left-2 z-10 flex items-center gap-2 rounded-md bg-black/70 px-3 py-1 text-sm font-medium"
-              data-testid="recording-indicator"
+              role="status"
+              className="absolute top-2 left-2 z-10 flex items-center gap-2 rounded-md bg-black/70 py-1 pr-1 pl-3 text-sm font-medium"
             >
-              <span aria-hidden="true" className="size-2.5 rounded-full bg-[#ea4335]" />
-              Recording
-              <span className="sr-only">: {recording.by} is recording this meeting</span>
-              {recordingMine ? (
-                <button
-                  type="button"
-                  onClick={() => void finishRecording(false)}
-                  className="-mr-2 h-9 rounded-md px-2 text-[#8ab4f8] hover:bg-white/10"
-                >
-                  Stop recording
-                </button>
-              ) : null}
+              Lesson replay saved
+              <a
+                href={`/lessons/${lessonDone}`}
+                target="_blank"
+                className="flex h-9 items-center rounded-md px-2 text-[#8ab4f8] hover:bg-white/10"
+              >
+                Open
+              </a>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setLessonDone(null)}
+                className="grid size-9 place-items-center rounded-md hover:bg-white/10"
+              >
+                <CallIcon name="x" size={18} />
+              </button>
             </p>
           ) : null}
           <BackInCall
@@ -1433,37 +1585,14 @@ export function InCall(props: {
             }}
             leave={() => void (props.direct ? hangUp() : room.disconnect())}
           />
-          {recordNotice ? (
-            <div
-              role="alertdialog"
-              aria-labelledby="rec-notice-title"
-              className="absolute top-12 left-1/2 z-20 w-full max-w-md -translate-x-1/2 rounded-lg border border-[#44474c] bg-[#2d2f33] p-4 shadow-lg"
-            >
-              <h2 id="rec-notice-title" className="font-semibold">
-                This meeting is being recorded
-              </h2>
-              <p className="mt-1 text-sm text-[#dadce0]">
-                {recordNotice} is recording. The recording includes everyone&apos;s video, sound and
-                shared screens. If you do not want to be recorded, you can leave.
-              </p>
-              <div className="mt-3 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => void room.disconnect()}
-                  className="rounded-md px-3 py-1.5 text-sm font-medium text-[#8ab4f8]"
-                >
-                  Leave meeting
-                </button>
-                <button
-                  type="button"
-                  autoFocus
-                  onClick={() => setRecordNotice(null)}
-                  className="rounded-md bg-accent px-4 py-1.5 text-sm font-medium text-white"
-                >
-                  OK
-                </button>
-              </div>
-            </div>
+          {recordNotice && recording ? (
+            <KeptNotice
+              kept={recording}
+              mayKeepVoice={props.admitted.adult}
+              onVoice={() => void keepMyVoice(true)}
+              onLeave={() => void room.disconnect()}
+              onClose={() => setRecordNotice(false)}
+            />
           ) : null}
           {hostMessage ? (
             <div
@@ -2035,6 +2164,19 @@ export function InCall(props: {
                   label="Record"
                   detail="Saved on your computer. Everyone is told."
                   onClick={() => void startRecording()}
+                />
+              ) : null}
+              {isMod &&
+              !direct &&
+              !inBreakout &&
+              !recording &&
+              props.admitted.adult &&
+              lessonSupported() ? (
+                <MenuItem
+                  icon="board"
+                  label="Lesson replay"
+                  detail="Keeps the whiteboard and your voice. Everyone is told."
+                  onClick={() => void startLesson()}
                 />
               ) : null}
               {isMod && !direct ? (

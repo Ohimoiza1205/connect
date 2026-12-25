@@ -13,6 +13,7 @@ import { countCallMinute } from "@/server/ops/call-minutes";
 import { JOB_HISTORY_DAYS, recordJob } from "@/server/ops/jobs";
 import { eraseDueAccounts } from "@/server/privacy/deletion";
 import { runRetention } from "@/server/privacy/retention";
+import { buildLessons } from "@/server/replay/build";
 import { scanStoredFiles } from "@/server/scan/service";
 
 /**
@@ -60,6 +61,7 @@ export async function POST(req: Request) {
   await run("class_later", () => giveOutWhatIsDue(now));
   await run("message_later", () => sendWhatIsDue(now));
   await run("tick", () => runReminders(now));
+  await run("lessons", () => buildLessons(now));
   await run("email", () => drainEmails());
   await run("erasure", async () => ({ erased: await eraseDueAccounts(now) }));
   await runOnce(`retention:${iso.slice(0, 13)}`, "retention", async () => {

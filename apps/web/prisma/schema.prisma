@@ -83,6 +83,9 @@ model User {
   meetingQuestions  MeetingQuestion[]
   feedback          Feedback[]
   photo             ProfilePhoto?
+  lessonsKept       LessonReplay[]
+  replayVoices      ReplayVoice[]
+  replayMarks       ReplayMark[]
 
   /// SHA-256 of the secret in the person's private calendar feed address (CAL-03). Null when off.
   calendarTokenHash String? @unique
@@ -390,6 +393,8 @@ model Meeting {
   /// Set while someone is recording (REC-03): everyone in the call and everyone joining is told.
   recordingSince DateTime?
   recordingBy    String?
+  /// What is being kept: "local" (a video on their computer) or "lesson" (a lesson replay, D-095).
+  recordingKind  String    @default("local")
   /// Calendar SEQUENCE, increased on every change so calendars update the event.
   icsSequence    Int       @default(0)
   /// When someone was last known to be in the call. A longer gap with nobody there starts a new
@@ -409,6 +414,7 @@ model Meeting {
   invites    MeetingInvite[]
   attendees  MeetingAttendee[]
   recordings MeetingRecording[]
+  replays    LessonReplay[]
   days       MeetingDay[]
   visits     MeetingVisit[]
   changes    MeetingChange[]
@@ -1316,13 +1322,106 @@ model MeetingRecording {
   attendeeId String
   userId     String?
   name       String
-  /// "local" (on the recorder's device). Cloud recording is not built yet.
+  /// "local" (on the recorder's device) or "lesson" (kept in Connect as a replay, D-095).
   kind       String    @default("local")
   startedAt  DateTime  @default(now())
   endedAt    DateTime?
 
   @@index([meetingId, startedAt])
   @@map("meeting_recording")
+}
+
+/// A lesson to go through again (D-095): the whiteboard as it was drawn, with the voices of those
+/// who agreed. Content: staff tooling never reads it.
+model LessonReplay {
+  id         String    @id
+  meetingId  String
+  meeting    Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  /// Who kept it. It holds their voice, so it goes when their account goes.
+  authorId   String
+  author     User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title      String
+  /// The day of the meeting it belongs to, as in MeetingVisit.
+  day        String
+  startedAt  DateTime  @default(now())
+  /// Last sign of life from the browser that keeps it.
+  beatAt     DateTime  @default(now())
+  endedAt    DateTime?
+  /// "live", "ending" (the last sound is still coming in), "making", "ready" or "failed".
+  state      String    @default("live")
+  tries      Int       @default(0)
+  durationMs Int       @default(0)
+  sizeBytes  Int       @default(0)
+  /// Since when the people of the lesson can open it. Null: only who kept it, and the teachers.
+  sharedAt   DateTime?
+  /// Whether they are told when it is ready.
+  tell       Boolean   @default(true)
+
+  voices ReplayVoice[]
+  parts  ReplayPart[]
+  marks  ReplayMark[]
+
+  @@index([meetingId, startedAt])
+  @@index([authorId])
+  @@index([state, beatAt])
+  @@map("lesson_replay")
+}
+
+/// One person's voice in a lesson replay, on its own, so that it can be taken out again.
+model ReplayVoice {
+  id        String       @id
+  replayId  String
+  replay    LessonReplay @relation(fields: [replayId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// When they said yes. For who kept the lesson: when they started it.
+  agreedAt  DateTime     @default(now())
+  sizeBytes Int          @default(0)
+  /// What was said, as text made on their own device: [{ t, text }].
+  words     Json         @default("[]")
+  /// How loud each second was, one digit for each.
+  loud      String       @default("")
+
+  parts ReplayPart[]
+
+  @@unique([replayId, userId])
+  @@index([userId])
+  @@map("replay_voice")
+}
+
+/// A piece of a replay. While the lesson goes on "board_raw" and "sound_raw" come in; afterwards
+/// they become "board" and "sound", cut into pieces so that no request loads all of it.
+model ReplayPart {
+  id       String       @id
+  replayId String
+  replay   LessonReplay @relation(fields: [replayId], references: [id], onDelete: Cascade)
+  voiceId  String?
+  voice    ReplayVoice? @relation(fields: [voiceId], references: [id], onDelete: Cascade)
+  kind     String
+  /// When this stretch of sound began, in milliseconds since the start.
+  run      Int          @default(0)
+  seq      Int
+  data     Bytes
+
+  @@unique([voiceId, kind, run, seq])
+  @@index([replayId, kind, run, seq])
+  @@map("replay_part")
+}
+
+/// A moment somebody wants to come back to. Only they see it.
+model ReplayMark {
+  id        String       @id
+  replayId  String
+  replay    LessonReplay @relation(fields: [replayId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  atMs      Int
+  note      String       @default("")
+  createdAt DateTime     @default(now())
+
+  @@index([replayId, userId, atMs])
+  @@index([userId])
+  @@map("replay_mark")
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -525,6 +525,7 @@ The owner chose to see a hosting plan before anything goes live.
 - About half of the words on the website are gone, and helper text is shorter across sign-in, the app and Admin.
 - New Home with tabs, picture cards, a photo and a row of facts. Tinted panels on Features, About, Security and Accessibility.
 - No migration, no new dependency. Browser tests follow the new words and the tabs.
+
 ## 2026-12-23: Fewer GitHub Actions minutes (D-074)
 
 - A push starts nothing. The label `ready to merge` runs the full checks once, quick checks first. `npm run check:full` does the same locally.
@@ -563,3 +564,10 @@ The owner chose to see a hosting plan before anything goes live.
 - `src/components/site/film.tsx` on Home, files in `public/media/film`, credits in `docs/MEDIA_CREDITS.md`. No new dependency.
 - Fixed: a whiteboard that stopped when an undo crossed someone else's change (`packages/whiteboard-sync/src/diff.ts`, `binding.ts`).
 - Tests: `e2e/landing.spec.ts` (film), `packages/whiteboard-sync/src/diff.test.ts` (undo).
+
+## 2026-12-25: Lesson replay (D-095)
+
+- Keep a lesson from the call, go through it again from the class or the meeting. Code in `apps/collab/src/replay.ts`, `apps/web/src/server/replay`, `src/lib/replay`, `src/components/lesson`.
+- Migration `20261225100000_lesson_replay`: four new tables, `meeting.recordingKind`. No new dependency.
+- Privacy policy 0.22 (draft), asked to be accepted again. Retention, download, restore and Settings, Privacy know about it.
+- Tests: `e2e/replay.spec.ts` (four people in a real call), unit tests beside the code, `e2e/restore.spec.ts`.

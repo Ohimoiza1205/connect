@@ -1102,6 +1102,24 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **When a scene changes.** If the look of the whiteboard or the call changes much, the film has to be made again, or taken off.
 
+## D-095: Lesson replay
+
+2026-12-25. The owner asked for it: after class, a student scrolls back through the whiteboard and hears what was said at each moment.
+
+**Built.** A host or co-host chooses More, Lesson replay. Afterwards the lesson is under Lessons in the class, or on the page of the meeting. The board and the voices follow one clock. Pressing something drawn goes to when it was drawn. Also: speed, skip pauses, the whole board with later parts faint, what was said as text with search (when captions were on), and private marks, also during the lesson.
+
+**Not a video.** The board is kept as its changes, about 2 MB an hour or less, and each voice at 24 kbit/s, about 11 MB an hour. A video would be hundreds. It counts in the file space of whoever keeps it (1 lesson at a time, 3 hours at most, 40 MB must be free).
+
+**Who is kept.** The whiteboard, and the voice of the person who keeps the lesson. Everyone else is asked, and only people of 18 and over with an account can say yes. The media server tells the recording browser who said yes, so nobody can say it for someone else. Each voice is a file of its own, so it can be taken out again, at any time, by its owner. In a breakout room nothing is kept.
+
+**Who may open it.** The class as it is now, or whoever was in the meeting that day and was not removed. Decided only in `server/policy/replay.ts`; every byte goes through `openedLesson`. The teachers, the host and whoever kept it can rename, unshare and delete it. It goes with the account of whoever kept it, because it is their voice.
+
+**How.** `apps/collab/src/replay.ts` writes the board's changes, `components/call/lesson-keeper.ts` the sound, `server/replay/build.ts` puts them together, `components/lesson` plays them. No new dependency, no new service: the WebM files are written by `lib/replay/webm.ts`. Sound goes through the virus scan. Migration `20261225100000_lesson_replay` only adds.
+
+**Turned down.** Video of faces and shared screens (storage, and children), asking children or their parents for their voice, summaries by AI, public links.
+
+**Known limits.** Can be started only in a browser that records WebM with Opus. Played with sound files made in Chrome; not tried on a real phone, in Safari or with two real microphones. A child near an adult's microphone can be heard.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

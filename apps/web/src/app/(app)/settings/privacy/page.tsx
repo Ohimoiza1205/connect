@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteAccountForm } from "@/components/app/delete-account-form";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { getLegalDoc } from "@/content/legal";
 import { serverEnv } from "@/lib/env";
 import { maskEmail } from "@/lib/mask-email";
@@ -8,10 +9,12 @@ import { longDate } from "@/lib/relative-time";
 import { DELETION_GRACE_DAYS } from "@/server/account";
 import { needsGuardian } from "@/server/age";
 import { unblockAction } from "@/server/actions/messages";
+import { takeVoiceOutAction } from "@/server/actions/replays";
 import { signInAgain } from "@/server/actions/sign-out";
 import { classesWithout, sharedNotesWithout } from "@/server/classes/leaving";
 import { db } from "@/server/db";
 import { blockedPeople } from "@/server/messages/service";
+import { voicesOf } from "@/server/replay/service";
 import { isFresh, requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Privacy and data" };
@@ -19,7 +22,7 @@ export const metadata: Metadata = { title: "Privacy and data" };
 export default async function PrivacySettingsPage() {
   const session = await requireActiveUser();
   const { user } = session;
-  const [consents, blocked, approval, account, classes, shared] = await Promise.all([
+  const [consents, blocked, approval, account, classes, shared, voices] = await Promise.all([
     db().policyAcceptance.findMany({
       where: { userId: user.id },
       orderBy: { acceptedAt: "desc" },
@@ -33,6 +36,7 @@ export default async function PrivacySettingsPage() {
     db().user.findUnique({ where: { id: user.id }, select: { birthDate: true } }),
     classesWithout(user.id),
     sharedNotesWithout(user.id),
+    voicesOf(user.id),
   ]);
   const ending = classes.filter((c) => !c.next);
   const passing = classes.filter((c) => c.next);
@@ -126,6 +130,37 @@ export default async function PrivacySettingsPage() {
           Block or report someone
         </Link>
       </section>
+      {voices.length > 0 ? (
+        <section aria-labelledby="voices-h" className="space-y-3">
+          <h2 id="voices-h" className="text-xl font-semibold tracking-tight">
+            Your voice in lessons
+          </h2>
+          <ul className="divide-y divide-border-subtle border-y border-border-subtle">
+            {voices.map((v) => (
+              <li key={v.id} className="flex items-center justify-between gap-2 py-3">
+                <span className="min-w-0 wrap-anywhere">
+                  {v.replay.title}
+                  <span className="block text-sm text-text-2">
+                    {longDate(v.replay.startedAt, user.timeZone ?? "UTC")}, {v.replay.author.name}
+                  </span>
+                </span>
+                <ConfirmDelete
+                  action={takeVoiceOutAction.bind(null, v.replay.id, v.id)}
+                  label={`Remove my voice from ${v.replay.title}`}
+                  question="Remove your voice?"
+                  detail="The sound and its text are deleted for everyone. This cannot be undone."
+                  verb="Remove"
+                  doing="Removing"
+                  failure="It was not removed."
+                  className="min-h-11 shrink-0 rounded-md px-3 font-medium text-danger hover:bg-surface"
+                >
+                  Remove
+                </ConfirmDelete>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section aria-labelledby="consent-h" className="space-y-3">
         <h2 id="consent-h" className="text-xl font-semibold tracking-tight">
           Policies you accepted

@@ -26,6 +26,7 @@ export const productAreas: ProductArea[] = [
       "Background blur, in most browsers",
       "Live captions, in some browsers",
       "Recording to your computer",
+      "Lesson replay: the whiteboard and what was said",
     ],
   },
   {

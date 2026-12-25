@@ -1,0 +1,38 @@
+/* The lesson player (D-095). Everything of the drawing library except the drawing is put away. */
+.lesson-canvas .excalidraw .layer-ui__wrapper,
+.lesson-canvas .excalidraw .App-bottom-bar {
+  display: none;
+}
+.lesson-canvas .excalidraw canvas {
+  cursor: pointer !important;
+}
+.lesson-pointer[data-laser="1"] > span:first-child {
+  background: #e0301e;
+}
+.lesson-scrub {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.lesson-scrub::-webkit-slider-runnable-track {
+  height: 2.5rem;
+  background: transparent;
+}
+.lesson-scrub::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.6875rem;
+  border: 3px solid var(--c-bg);
+  border-radius: 999px;
+  background: var(--c-accent);
+  box-shadow: 0 0 0 1px var(--c-accent);
+}
+.lesson-scrub::-moz-range-thumb {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 3px solid var(--c-bg);
+  border-radius: 999px;
+  background: var(--c-accent);
+  box-shadow: 0 0 0 1px var(--c-accent);
+}
