@@ -22,7 +22,7 @@ export function lessonSupported(): boolean {
   );
 }
 
-export type Mine = { id: string; voiceId: string; sinceMs: number };
+export type Mine = { id: string; voiceId: string; sinceMs: number; paused?: boolean };
 type Piece = { voice: string; run: number; seq: number; data: Blob };
 type Take = {
   recorder: MediaRecorder;
@@ -35,7 +35,8 @@ type Take = {
 export class LessonKeeper {
   readonly id: string;
   private readonly voiceId: string;
-  private readonly began: number;
+  private began: number;
+  private paused: boolean;
   private readonly context = new AudioContext();
   private readonly takes = new Map<string, Take>();
   private readonly timers: ReturnType<typeof setInterval>[];
@@ -54,6 +55,7 @@ export class LessonKeeper {
     this.id = mine.id;
     this.voiceId = mine.voiceId;
     this.began = performance.now() - mine.sinceMs;
+    this.paused = mine.paused ?? false;
     // Devices, tracks and permissions change in many ways; looking again finds all of them.
     this.timers = [
       setInterval(() => this.look(), 1000),
@@ -78,15 +80,28 @@ export class LessonKeeper {
     this.look();
   }
 
+  /** Nothing is kept from this moment on. */
+  pause() {
+    this.paused = true;
+    this.look();
+  }
+  /** Goes on. `sinceMs` says how far the lesson is, because its clock stood still. */
+  resume(sinceMs: number) {
+    if (!this.paused) return;
+    this.began = performance.now() - sinceMs;
+    this.paused = false;
+    this.look();
+  }
+
   private look() {
     if (this.finished) return;
-    if (performance.now() - this.began > LONGEST_MS) return this.onEnd();
+    if (!this.paused && performance.now() - this.began > LONGEST_MS) return this.onEnd();
     const wanted = new Map<string, MediaStreamTrack | null>();
     const mic = (p: Participant) => {
       const pub = p.getTrackPublication(Track.Source.Microphone);
       return (!pub?.isMuted && pub?.track?.mediaStreamTrack) || null;
     };
-    if (this.room) {
+    if (this.room && !this.paused) {
       wanted.set(this.voiceId, mic(this.room.localParticipant));
       for (const p of this.room.remoteParticipants.values()) {
         const voice = p.attributes.keep;

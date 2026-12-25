@@ -2,7 +2,12 @@
 import { CallIcon } from "./icons";
 
 /** What is said about a recording in a call: a video of it, or a lesson kept for a replay (D-096). */
-export type Kept = { by: string; kind: "local" | "lesson"; voiceId?: string | null };
+export type Kept = {
+  by: string;
+  kind: "local" | "lesson";
+  voiceId?: string | null;
+  paused?: boolean;
+};
 
 const LINK = "h-9 rounded-md px-2 text-[#8ab4f8] hover:bg-white/10";
 
@@ -12,6 +17,7 @@ export function KeptLabel({
   mine,
   away,
   onStop,
+  onPause,
   onVoice,
   onMark,
 }: {
@@ -21,11 +27,13 @@ export function KeptLabel({
   /** In a breakout room, where a lesson is not kept. */
   away: boolean;
   onStop: (() => void) | null;
+  /** For whoever keeps the lesson. */
+  onPause: ((on: boolean) => void) | null;
   onVoice: ((on: boolean) => void) | null;
   onMark: (() => void) | null;
 }) {
   const lesson = kept.kind === "lesson";
-  const paused = lesson && away;
+  const paused = lesson && (away || Boolean(kept.paused));
   return (
     <div
       className="absolute top-2 left-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-2 rounded-md bg-black/70 px-3 py-1 text-sm font-medium"
@@ -50,6 +58,11 @@ export function KeptLabel({
       {onVoice && !paused ? (
         <button type="button" onClick={() => onVoice(!kept.voiceId)} className={LINK}>
           {kept.voiceId ? "Remove my voice" : "Keep my voice"}
+        </button>
+      ) : null}
+      {onPause && !away ? (
+        <button type="button" onClick={() => onPause(!kept.paused)} className={LINK}>
+          {kept.paused ? "Resume" : "Pause"}
         </button>
       ) : null}
       {onStop ? (

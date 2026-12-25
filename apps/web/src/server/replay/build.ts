@@ -82,9 +82,12 @@ async function soundOf(voiceId: string, durationMs: number) {
   return { data, loud };
 }
 
-async function build(r: { id: string; startedAt: Date; endedAt: Date | null }) {
+async function build(r: { id: string; startedAt: Date; endedAt: Date | null; pausedMs: number }) {
   const prisma = db();
-  const durationMs = Math.max(0, (r.endedAt ?? r.startedAt).getTime() - r.startedAt.getTime());
+  const durationMs = Math.max(
+    0,
+    (r.endedAt ?? r.startedAt).getTime() - r.startedAt.getTime() - r.pausedMs,
+  );
   const board = await boardOf(r.id, durationMs);
   const voices = await prisma.replayVoice.findMany({
     where: { replayId: r.id },
@@ -208,7 +211,7 @@ export async function buildLesson(id: string, now = new Date()): Promise<string>
   if (claimed.count === 0) return "busy";
   const r = await prisma.lessonReplay.findUniqueOrThrow({
     where: { id },
-    select: { id: true, startedAt: true, endedAt: true, tries: true },
+    select: { id: true, startedAt: true, endedAt: true, pausedMs: true, tries: true },
   });
   try {
     return await build(r);
