@@ -1173,7 +1173,7 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **How.** `apps/collab/src/replay.ts` writes the board's changes, `components/call/lesson-keeper.ts` the sound, `server/replay/build.ts` puts them together, `components/lesson` plays them. No new dependency, no new service: the WebM files are written by `lib/replay/webm.ts`. Sound goes through the virus scan. Migrations `20261225100000_lesson_replay` and `20261225120000_lesson_pause` only add.
 
-**When things go wrong.** The teacher's page may be loaded again: the same lesson goes on. If their computer is gone, the server ends the lesson after three minutes and saves what it has. A sound file that a browser cannot play is left out, and the whiteboard plays on.
+**When things go wrong.** The teacher's page may be loaded again: the same lesson goes on. Up to the last 5 seconds of sound before that are lost. If their computer is gone, the server ends the lesson after three minutes and saves what it has. A sound file that a browser cannot play is left out, and the whiteboard plays on.
 
 **Found on the way, and fixed.** The call was left as soon as the browser asked "Leave this page?", also for someone who chose to stay (this was so for ordinary recordings too).
 

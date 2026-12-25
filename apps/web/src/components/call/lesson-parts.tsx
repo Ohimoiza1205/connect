@@ -58,7 +58,8 @@ export function KeptLabel({
           Mark this moment
         </button>
       ) : null}
-      {onVoice && !paused ? (
+      {/* A yes can be taken back at any time, also in a pause. */}
+      {onVoice && (kept.voiceId || !paused) ? (
         <button type="button" onClick={() => onVoice(!kept.voiceId)} className={LINK}>
           {kept.voiceId ? "Remove my voice" : "Keep my voice"}
         </button>
