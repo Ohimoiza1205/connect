@@ -73,6 +73,8 @@ test("a teacher runs a class and students join, read, comment and download", asy
   // Stream: the teacher posts, the student comments, the teacher turns comments off.
   await t.page.getByLabel("Share something with your class").fill("Welcome to Biology!");
   await t.page.getByRole("button", { name: "Post", exact: true }).click();
+  // The words alone are also in the box they were typed in.
+  await expect(t.page.getByText("Posted.")).toBeVisible();
   await expect(t.page.getByText("Welcome to Biology!")).toBeVisible();
   await s.page.goto(classUrl);
   await expect(s.page.getByText("Welcome to Biology!")).toBeVisible();
