@@ -1,0 +1,119 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import {
+  callMenu,
+  databaseUrl,
+  finishWelcome,
+  meetingControls,
+  openPeople,
+  randomIp,
+  signIn,
+  testEmail,
+} from "./helpers";
+
+// D-095: what was said while someone was cut off reaches them when they are back.
+databaseUrl();
+test.skip(!process.env.LIVEKIT_URL, "needs a LiveKit server (LIVEKIT_URL)");
+test.describe.configure({ timeout: 150_000 });
+test.use({ actionTimeout: 15_000 });
+const controls = { name: "Call controls" };
+
+/** A page whose way out can be cut and mended, as a train in a tunnel does. */
+async function open(browser: Browser) {
+  const page = await (
+    await browser.newContext({
+      permissions: ["camera", "microphone"],
+      extraHTTPHeaders: { "x-forwarded-for": randomIp() },
+    })
+  ).newPage();
+  await page.addInitScript(() => {
+    const w = window as unknown as { cut: boolean; cutNow: () => void };
+    w.cut = false;
+    const open = new Set<{ close(): void }>();
+    const Socket = window.WebSocket;
+    window.WebSocket = class extends Socket {
+      constructor(url: string | URL, protocols?: string | string[]) {
+        super(w.cut ? "ws://127.0.0.1:9/" : url, protocols);
+        open.add(this);
+      }
+    };
+    const Peer = window.RTCPeerConnection;
+    window.RTCPeerConnection = class extends Peer {
+      constructor(config?: RTCConfiguration) {
+        super(config);
+        open.add(this);
+      }
+    };
+    w.cutNow = () => {
+      w.cut = true;
+      open.forEach((o) => o.close());
+      open.clear();
+    };
+  });
+  return page;
+}
+const cut = (page: Page) =>
+  page.evaluate(() => (window as unknown as { cutNow: () => void }).cutNow());
+const mend = (page: Page) =>
+  page.evaluate(() => ((window as unknown as { cut: boolean }).cut = false));
+
+/** A host and a guest in one call. */
+async function together(browser: Browser) {
+  const [host, mia] = await Promise.all([open(browser), open(browser)]);
+  await signIn(host, testEmail("weakhost"));
+  await finishWelcome(host, "Hana Host", 4, 1980);
+  await host.getByRole("button", { name: "New meeting" }).click();
+  await expect(host).toHaveURL(/\/m\/[a-z-]+$/);
+  const link = host.url();
+  await host.getByRole("button", { name: "Start meeting" }).click();
+  await expect(host.getByRole("toolbar", controls)).toBeVisible();
+  await mia.goto(link);
+  await mia.getByLabel("Your name").fill("Mia Moss");
+  await mia.getByRole("button", { name: "Ask to join" }).click();
+  await host.getByRole("button", { name: "Admit", exact: true }).click({ timeout: 30_000 });
+  await expect(mia.getByRole("toolbar", controls)).toBeVisible();
+  await expect(mia.getByText("Hana Host", { exact: true })).toBeVisible({ timeout: 20_000 });
+  return { host, mia };
+}
+
+test("after a break the call is as everyone else has it", async ({ browser }) => {
+  test.skip(test.info().project.name === "phone", "two browsers in a call are enough on desktop");
+  const { host, mia } = await together(browser);
+  await mia.getByRole("button", { name: "Raise hand" }).click();
+  const hands = host.getByRole("region", { name: "Raised hands" });
+  await expect(hands).toContainText("Mia Moss");
+
+  // Mia is gone for a moment. Meanwhile the host opens the board and turns off the chat.
+  await cut(mia);
+  await expect(mia.getByText("Connection lost. Reconnecting...")).toBeVisible();
+  await host.getByRole("button", { name: "Whiteboard", exact: true }).click();
+  await openPeople(host);
+  await meetingControls(host);
+  await host.getByRole("checkbox", { name: /chat/i }).click();
+  await mend(mia);
+  await expect(mia.getByText("Connection lost. Reconnecting...")).toHaveCount(0, {
+    timeout: 60_000,
+  });
+  await expect(mia.locator("[data-board-canvas]")).toBeVisible({ timeout: 30_000 });
+  await mia.getByRole("button", { name: /^Chat/ }).click();
+  await expect(mia.getByText("The host has turned off chat for participants.")).toBeVisible();
+  await expect(hands).toContainText("Mia Moss");
+
+  // Only sound, and the pictures again.
+  await callMenu(mia, /Sound only/);
+  await expect(mia.getByText("Videos are off for you.", { exact: false })).toBeVisible();
+  await expect(mia.getByRole("button", { name: "Mute", exact: true })).toBeVisible();
+});
+
+test("someone cut off in a breakout room is not left behind there", async ({ browser }) => {
+  test.skip(test.info().project.name === "phone", "two browsers in a call are enough on desktop");
+  const { host, mia } = await together(browser);
+  await callMenu(host, /^Breakout rooms/);
+  await host.getByRole("button", { name: /^Open/ }).click();
+  await expect(mia.getByText("Room 1", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await cut(mia);
+  await expect(mia.getByText("Connection lost. Reconnecting...")).toBeVisible();
+  await host.getByRole("button", { name: "Close all rooms" }).click();
+  await mend(mia);
+  await expect(mia.getByText("Hana Host", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(mia.getByText("Room 1", { exact: true })).toHaveCount(0);
+});

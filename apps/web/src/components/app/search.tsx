@@ -1,4 +1,5 @@
 "use client";
+import { isPlainEnter } from "@/lib/enter-key";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { pressedCall } from "@/lib/call-intent";
@@ -359,7 +360,7 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
               if (rows.length === 0) return;
               if (e.key === "ArrowDown") step(1);
               else if (e.key === "ArrowUp") step(-1);
-              else if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              else if (isPlainEnter(e)) {
                 void rows[current]?.run();
               } else return;
               e.preventDefault();

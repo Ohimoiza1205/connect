@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { decideLobby, lobbyList, meetingByCode, moderatorRole } from "@/server/calls/attendees";
 import { readJson } from "@/server/body";
-import { handsInRooms } from "@/server/calls/breakouts";
+import { closeBreakouts, handsInRooms } from "@/server/calls/breakouts";
 import { sawLive } from "@/server/calls/session";
 import { json, sameOrigin } from "@/server/calls/http";
 import { isMeetingCode } from "@/server/meetings/code";
@@ -21,6 +21,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ code: string }
   const meeting = await hostMeeting((await ctx.params).code);
   if (!meeting) return json({ error: "forbidden" }, 403);
   // Asked every few seconds by a host in the call: it is still going on, worker or no worker.
+  // On time, without waiting for the worker's next minute.
+  if (meeting.breakoutCount > 0 && meeting.breakoutEndsAt && meeting.breakoutEndsAt <= new Date()) {
+    await closeBreakouts(meeting);
+    meeting.breakoutCount = 0;
+  }
   const [waiting, hands] = await Promise.all([
     lobbyList(meeting.id),
     handsInRooms(meeting),

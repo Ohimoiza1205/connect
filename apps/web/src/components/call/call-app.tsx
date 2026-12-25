@@ -54,6 +54,9 @@ const REFUSED: Record<string, string> = {
   sign_in: "Please enter your name to join.",
 };
 
+/** How long to wait before each way back in. Longer each time, for a connection that comes and goes. */
+const RETURN_AFTER = [1500, 3000, 8000, 15_000, 20_000];
+
 const NO_NEWS: PulseState = {
   call: null,
   notifications: 0,
@@ -129,11 +132,10 @@ export function CallApp(props: {
 
   /** When this page went back into the call by itself. */
   const returns = useRef<number[]>([]);
+  const lately = () => returns.current.filter((t) => Date.now() - t < 3 * 60_000).length;
   /** Not again and again: a call that keeps breaking off waits for a press. */
   const mayReturn = (choices: JoinChoices | undefined) =>
-    choices !== undefined &&
-    !props.other &&
-    returns.current.filter((t) => Date.now() - t < 3 * 60_000).length < 3;
+    choices !== undefined && !props.other && lately() < RETURN_AFTER.length;
 
   const gone = useRef(false);
   useEffect(() => {
@@ -248,7 +250,7 @@ export function CallApp(props: {
         if (Date.now() - dropped > 5 * 60_000) return;
         returns.current.push(Date.now());
         void enter(back, null, 15);
-      }, 1500);
+      }, RETURN_AFTER[lately()] ?? 20_000);
     };
     if (navigator.onLine) go();
     else window.addEventListener("online", go, { once: true });
@@ -297,6 +299,9 @@ export function CallApp(props: {
               })
               .catch(() => undefined);
           }
+          // Back too early, while the connection still comes and goes: that is no reason to give up.
+          const next =
+            again ?? (reason === "error" && returns.current.length > 0 ? phase.choices : undefined);
           setPhase({
             kind: "done",
             message: {
@@ -311,7 +316,7 @@ export function CallApp(props: {
             rejoin: reason === "left" || reason === "elsewhere" || reason === "error",
             inside: reason !== "removed",
             lost: reason === "error",
-            again: mayReturn(again) ? again : undefined,
+            again: mayReturn(next) ? next : undefined,
           });
         }}
       />

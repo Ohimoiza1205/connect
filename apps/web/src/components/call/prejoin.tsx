@@ -21,6 +21,8 @@ export interface JoinChoices {
   micId?: string;
   camId?: string;
   name: string;
+  /** No video from others, chosen before the connection went or in another room. */
+  soundOnly?: boolean;
 }
 
 type Devices = { mics: MediaDeviceInfo[]; cams: MediaDeviceInfo[] };
@@ -71,6 +73,8 @@ export function PreJoin(props: {
   const waiting = props.waiting ?? null;
   const videoTrack = useRef<LocalVideoTrack | null>(null);
   const audioTrack = useRef<LocalAudioTrack | null>(null);
+  /** The browser asks once for both. Asked one by one, it would ask twice. */
+  const [asked] = useState(() => (typeof window === "undefined" ? null : askForBoth()));
 
   // Camera preview follows the switch and the chosen device.
   useEffect(() => {
@@ -80,6 +84,9 @@ export function PreJoin(props: {
       videoTrack.current = null;
       if (!camOn) return;
       try {
+        const both = await asked;
+        if (cancelled) return;
+        if (attempt === 0 && both?.refused) throw both.refused;
         const track = await createLocalVideoTrack({
           deviceId: camId,
           resolution: { width: 1280, height: 720 },
@@ -100,7 +107,7 @@ export function PreJoin(props: {
       videoTrack.current?.stop();
       videoTrack.current = null;
     };
-  }, [camOn, camId, attempt]);
+  }, [camOn, camId, attempt, asked]);
 
   // Microphone level meter, so people can see that they will be heard.
   useEffect(() => {
@@ -111,6 +118,9 @@ export function PreJoin(props: {
       setQuiet(false);
       if (!micOn) return setLevel(0);
       try {
+        const both = await asked;
+        if (cancelled) return;
+        if (attempt === 0 && both?.refused) throw both.refused;
         const track = await createLocalAudioTrack({
           deviceId: micId,
           echoCancellation: true,
@@ -125,7 +135,14 @@ export function PreJoin(props: {
         ctx.createMediaStreamSource(new MediaStream([track.mediaStreamTrack])).connect(analyser);
         const data = new Uint8Array(analyser.frequencyBinCount);
         let heard = Date.now();
+        const sound = ctx;
         timer = setInterval(() => {
+          // Some browsers let a page listen only after the first press on it. Nothing measured is
+          // not the same as nothing said.
+          if (sound.state !== "running") {
+            heard = Date.now();
+            void sound.resume().catch(() => undefined);
+          }
           analyser.getByteFrequencyData(data);
           const avg = data.reduce((a, b) => a + b, 0) / data.length;
           if (avg > 2) heard = Date.now();
@@ -146,7 +163,7 @@ export function PreJoin(props: {
       audioTrack.current?.stop();
       audioTrack.current = null;
     };
-  }, [micOn, micId, attempt]);
+  }, [micOn, micId, attempt, asked]);
 
   useEffect(() => {
     async function load() {
@@ -380,6 +397,30 @@ export function PreJoin(props: {
       {isGuest ? [form, preview] : [preview, form]}
     </div>
   );
+}
+
+/**
+ * One question for the camera and the microphone together, and only when the browser would ask for
+ * both. `refused` when the person said no: asking for each alone would be asking again.
+ */
+async function askForBoth(): Promise<{ refused?: unknown }> {
+  if (unsupported() || noCalls()) return {};
+  const state = (name: string) =>
+    navigator.permissions
+      ?.query({ name: name as PermissionName })
+      .then((p) => p.state)
+      .catch(() => null) ?? Promise.resolve(null);
+  const [mic, cam] = await Promise.all([state("microphone"), state("camera")]);
+  // Known already, or one of the two is settled: then each is asked for by itself.
+  if (mic !== "prompt" || cam !== "prompt") return {};
+  try {
+    const got = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+    got.getTracks().forEach((t) => t.stop());
+    return {};
+  } catch (error) {
+    // No camera at all, for example, says nothing about the microphone.
+    return error instanceof Error && error.name === "NotAllowedError" ? { refused: error } : {};
+  }
 }
 
 const onPhone = () =>
