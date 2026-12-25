@@ -1130,9 +1130,19 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 2026-12-25. The owner asked for an easier first visit (a ready-made math or physics board and a one-tap practice call) and for a whiteboard without another product's name or look on it. The person in mind teaches math and physics online, is 68, and sends students a link.
 
-**Ready-made lessons.** Eight, with three or four slides each and three questions with covered answers at the end: straight lines, quadratic equations, right triangles, adding fractions, speed and acceleration, forces, electric circuits, waves. They are plain text in `src/lib/board/lessons.ts` and become ordinary things on a board, so everything can be changed. They start from Whiteboards or Home, or are added to any board with "Add", "Lessons". A teacher should still check them: they were written here, not taken from a course book.
+**Ready-made lessons.** Twelve, with three or four slides each and three questions with covered answers at the end: straight lines, quadratic equations, right triangles, sine and cosine, adding fractions, percentages, speed and acceleration, forces, energy, projectiles, electric circuits, waves. They are plain text in `src/lib/board/lessons.ts` and become ordinary things on a board, so everything can be changed. They start from Whiteboards or Home, or are added to any board with "Add", "Lessons". A teacher should still check them: they were written here, not taken from a course book.
 
 **Diagrams.** 24 small drawings for circuits, forces and geometry (`src/lib/board/diagrams.ts`), each added in one piece. The little pictures in the panel are drawn from the same parts, so they cannot differ from what is added.
+
+**Practice questions.** Twelve topics, easier or harder, with new numbers every time and the answers covered (`src/lib/board/exercises.ts`). The numbers are chosen so that no calculator is needed. No AI: every answer is worked out by the code, and the tests solve every kind of question a second way, from its words alone.
+
+**Graphs that move.** A letter in a graph, as in "ax^2 + b", gets a slider. On a computer the panel stays open after adding, and the graph on the board follows whenever the slider rests, so a class sees what "a" does. Not at every step of the slider: each position is a picture that is kept with the board.
+
+**Calculator, ruler, protractor.** The calculator writes the sum on the board as a formula with its answer. The ruler and the protractor are pictures one can see through, and are moved and turned like any other thing. The ruler was turned down in D-087; the first teacher here teaches geometry and physics, so it is worth the one picture it costs.
+
+**The whiteboard after the call.** Everyone who leaves a call can download its whiteboard as a PDF, without an account. It is made on their own device from what they were just looking at, so nothing is stored for it and nobody gets to see more than they saw.
+
+**Copy invitation.** The time, the link and what to do, as one message to paste anywhere (`src/lib/invitation.ts`).
 
 **Practice call.** A real call: the real lobby, the real call screen and a real media room. The practice student is a second participant that runs in the teacher's own browser. It knocks, sends a picture and sound through the media server, says back what the teacher said, and raises a hand. One line above the controls says what to try next, and is ticked off by doing it.
 

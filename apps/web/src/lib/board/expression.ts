@@ -29,10 +29,22 @@ const IN_DEGREES: typeof NAMES = {
   atan: (n) => (Math.atan(n) * 180) / Math.PI,
 };
 const NUMBERS: Record<string, number> = { pi: Math.PI, e: Math.E };
+/** Letters that stand for a number one can change, as in y = ax² + b. */
+const MOVING = "abcdkmnpq";
+export type Values = Record<string, number>;
 const MAX_DEPTH = 100;
 
-/** The curve, or null when it cannot be read. `y =` and `f(x) =` in front are optional. */
-export function curveOf(typed: string, degrees = false, letter = true): Curve | null {
+/**
+ * The curve, or null when it cannot be read. `y =` and `f(x) =` in front are optional. With
+ * `values`, other letters are read too, and those that were found go into `found`.
+ */
+export function curveOf(
+  typed: string,
+  degrees = false,
+  letter = true,
+  values: Values | null = null,
+  found?: Set<string>,
+): Curve | null {
   const s = typed
     .trim()
     .replace(/^(y|[a-z]\s*\(\s*x\s*\))\s*=/i, "")
@@ -151,7 +163,14 @@ export function curveOf(typed: string, degrees = false, letter = true): Curve | 
       at++;
       return (x) => x;
     }
-    const known = Object.keys(NUMBERS).find((n) => letters.startsWith(n)) ?? fail();
+    const known = Object.keys(NUMBERS).find((n) => letters.startsWith(n));
+    if (!known && values && MOVING.includes(letters[0]!)) {
+      at++;
+      found?.add(letters[0]!);
+      const n = values[letters[0]!] ?? 1;
+      return () => n;
+    }
+    if (!known) return fail();
     at += known.length;
     return () => NUMBERS[known]!;
   }
@@ -163,6 +182,16 @@ export function curveOf(typed: string, degrees = false, letter = true): Curve | 
   } catch {
     return null;
   }
+}
+
+/** The letters besides x in these curves, each once. */
+export function lettersOf(curves: readonly string[]): string[] {
+  const all = new Set<string>();
+  for (const c of curves) {
+    const found = new Set<string>();
+    if (curveOf(c, false, true, {}, found)) for (const l of found) all.add(l);
+  }
+  return [...all].sort();
 }
 
 /**
