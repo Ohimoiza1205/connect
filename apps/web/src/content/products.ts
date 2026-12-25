@@ -44,7 +44,7 @@ export const products: Product[] = [
       "Background blur, in most browsers",
       "Live captions, in some browsers",
       "Recording to your computer",
-      "Lesson replay: the board and the teacher's voice",
+      "Lesson replay",
       "Guests join without an account",
     ],
   },

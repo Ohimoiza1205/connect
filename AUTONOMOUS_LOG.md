@@ -1147,3 +1147,20 @@ Should email over the allowance wait instead of being left out? No: it would arr
 - **The teacher's chair:** three questions at the end of a lesson are used up in one lesson. Hence practice questions with new numbers. **The skeptic's:** a wrong answer on a covered card is worse than no card. Hence no AI, and a second way of solving every question in the tests.
 - **The student's chair:** after the call the board was gone for anyone without an account. Asking them to sign up for it would be a toll. Hence the PDF, made on their own device.
 - **Not proven:** none of this was tried on a real phone, in Safari, or by a teacher. The lessons and questions should be read by one.
+
+## The new look (2026-12-25, D-097)
+
+**Asked.** A new look by noon, a company's words instead of a blog's, and a film that plays by itself.
+
+**Found.** The website, the sign-in and the app looked like three products. The website showed drawn pieces of the app that were kept in step by hand. Error messages came in six styles.
+
+**Debated.**
+
+| Question                                     | Outcome                                                                                                                    |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Drawn pictures of the product, or recordings | Recordings of the running app. They cannot promise what is not built, and a changed screen is filmed again by a script.    |
+| A page for everything, or one per product    | One per product. Each has a name, a line, a recording, a sample to try and a list. Its numbers are compared with the app.  |
+| Colour for classes                           | A deep colour of its own at the top of a class. Brown was dropped after seeing it on the website; plum took its place.     |
+| Films that begin empty                       | A whiteboard film began with a white page, so a row of them looked broken. Each begins with its result, then shows how.    |
+
+**Found while filming.** The label of a recording lay on top of the whiteboard's heading and hid "All changes saved": it now stands above it. "Up to" broke over two lines beside a graph's sliders. Home could be scrolled sideways at 320 px.
