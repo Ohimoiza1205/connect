@@ -94,11 +94,16 @@ export function PracticePicker({
       <p role="alert" className="text-danger empty:hidden">
         {problem}
       </p>
-      <div className="flex gap-2">
-        <Button type="button" variant="secondary" onClick={() => setList(draw(choice))}>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          className="!px-4"
+          onClick={() => setList(draw(choice))}
+        >
           New numbers
         </Button>
-        <Button type="button" className="ml-auto" onClick={() => onAdd(topic, list)}>
+        <Button type="button" className="ml-auto !px-4" onClick={() => onAdd(topic, list)}>
           {add}
         </Button>
       </div>

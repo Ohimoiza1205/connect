@@ -212,7 +212,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
             const pages = pagesOf(drawn);
             const place =
               pages.length > 1
-                ? lookAtPage(pages[0]!, v, panelRoom(v.width, readOnly))
+                ? lookAtPage(pages[0]!, v, panelRoom(v.width, readOnly), false, readOnly)
                 : lookAt(drawn, v);
             if (place) goTo(api, place);
             else if (drawn.length > 0) api.scrollToContent(drawn, { fitToContent: true });

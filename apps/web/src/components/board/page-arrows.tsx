@@ -56,7 +56,7 @@ export function PageArrows({
   const go = (to: number) => {
     const page = pagesOf(api.getSceneElements())[to];
     const v = api.getAppState();
-    if (page) goTo(api, lookAtPage(page, v, panelRoom(v.width, readOnly), true));
+    if (page) goTo(api, lookAtPage(page, v, panelRoom(v.width, readOnly), true, readOnly));
   };
   const button =
     "grid size-11 place-items-center rounded-md hover:bg-surface-2 aria-disabled:text-text-3 aria-disabled:hover:bg-transparent";

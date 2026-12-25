@@ -94,6 +94,8 @@ export function lookAtPage(
   v: Omit<View, "scrollX" | "scrollY">,
   left = SIDE,
   keep = false,
+  /** Who only watches has no tools above the drawing. */
+  watching = false,
 ) {
   const wide = Math.max(0.1, Math.min(1, (v.width - left - SIDE) / Math.max(p.width, 1)));
   const zoom = keep ? Math.max(wide, Math.min(v.zoom.value, 4 * wide)) : wide;
@@ -102,7 +104,7 @@ export function lookAtPage(
     zoom,
     // Larger than the screen: from the left, where the writing starts.
     scrollX: zoom > wide ? left / zoom - p.x : middle,
-    scrollY: topRoom(v.width) / zoom - p.y,
+    scrollY: (watching ? 36 : topRoom(v.width)) / zoom - p.y,
   };
 }
 
