@@ -75,11 +75,15 @@ export default async function BoardsPage({ searchParams }: PageProps<"/boards">)
           <ul className={GRID}>{shared.map(tile)}</ul>
         </section>
       ) : null}
-      <section aria-labelledby="lessons-h">
-        <h2 id="lessons-h" className="mb-4 text-lg font-semibold tracking-tight">
-          Ready-made lessons
-        </h2>
-        <ul className={GRID}>
+      <details className="group border-t border-border-subtle pt-3">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+          <h2 className="text-lg font-semibold tracking-tight">Ready-made lessons</h2>
+          <AppIcon
+            name="chevronRight"
+            className="text-muted transition-transform group-open:rotate-90"
+          />
+        </summary>
+        <ul className={`${GRID} mt-4`}>
           {LESSONS.map((l) => (
             <li key={l.id}>
               <OnceForm action={newBoard.bind(null, l.id)}>
@@ -94,7 +98,7 @@ export default async function BoardsPage({ searchParams }: PageProps<"/boards">)
             </li>
           ))}
         </ul>
-      </section>
+      </details>
     </div>
   );
 }

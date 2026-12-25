@@ -17,9 +17,9 @@ const CLASSES: Place = { href: "/classes", label: "Classes", icon: "classes" };
 const BOARDS: Place = { href: "/boards", label: "Whiteboards", icon: "boards" };
 const CALENDAR: Place = { href: "/calendar", label: "Calendar", icon: "calendar" };
 
-const SIDEBAR = [HOME, MESSAGES, MEETINGS, CALENDAR, CLASSES, BOARDS];
-const TABS = [HOME, MESSAGES, CLASSES, MEETINGS];
-const MORE = [CALENDAR, BOARDS];
+const SIDEBAR = [HOME, MEETINGS, MESSAGES, CALENDAR, BOARDS, CLASSES];
+const TABS = [HOME, MEETINGS, BOARDS, MESSAGES];
+const MORE = [CALENDAR, CLASSES];
 
 /**
  * Where the person is, or already on the way to: a press marks its place at once, and does not

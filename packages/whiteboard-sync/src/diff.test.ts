@@ -56,6 +56,43 @@ describe("element diff", () => {
     expect(a.read().map((e) => e.id)).toEqual(["s2", "s3", "s5"]);
     expect(b.read().map((e) => e.id)).toEqual(["s2", "s3", "s5"]);
   });
+  it("puts new things below old ones, such as a frame around a drawing, again and again", () => {
+    // The browser test that filmed a board with two frames stopped here with "a >= b" (D-099).
+    const a = side();
+    let on: El[] = [];
+    let seed = 7;
+    const below = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let step = 0; step < 300; step++) {
+      const next = on.map((e) => ({ ...e }));
+      const fresh = Array.from({ length: below(4) }, (_, i) => ({
+        id: `${step}-${i}`,
+        version: 1,
+      }));
+      for (const e of fresh) next.splice(below(next.length + 1), 0, e);
+      if (next.length > 2 && below(3) === 0) {
+        const [moved] = next.splice(below(next.length), 1);
+        next.splice(below(next.length + 1), 0, moved!);
+      }
+      if (next.length > 12) next.splice(below(6), 5);
+      a.write(next);
+      on = next;
+      expect(a.read().map((e) => e.id)).toEqual(on.map((e) => e.id));
+    }
+  });
+  it("moves something between two things that two people added at the same moment", () => {
+    const a = side();
+    const b = side();
+    const el = (id: string) => ({ id, version: 1 });
+    a.write([el("a1")]);
+    b.write([el("b1"), el("b2")]);
+    Y.applyUpdate(a.doc, Y.encodeStateAsUpdate(b.doc));
+    a.resync();
+    const [first, second, third] = a.read().map((e) => el(e.id));
+    a.write([first!, third!, second!]);
+    a.write([first!, second!, third!]);
+    a.write([first!, el("new"), second!, third!]);
+    expect(a.read().map((e) => e.id)).toEqual([first!.id, "new", second!.id, third!.id]);
+  });
   it("deletes the chosen elements of two people who drew at the same time", () => {
     const a = side();
     const b = side();

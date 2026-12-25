@@ -64,7 +64,7 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
       },
       {
         id: "tablet",
-        q: "Can I write on a tablet during my lesson?",
+        q: "Can I write on a tablet during a call?",
         a: "Yes. Press More, then Write on a tablet, and scan the code with it.",
       },
       {

@@ -69,7 +69,7 @@ export function getDeltaOperationsForElements<E extends SyncElement>(
     const old = idMap[el.id];
     if (!old) {
       const lastPos = idMap[ids[ids.length - 1]]?.pos ?? null;
-      const pos = bulkify ? "" : generateKeyBetween(lastPos, null);
+      const pos = generateKeyBetween(lastPos, null);
       idMap[el.id] = { id: el.id, version: el.version, pos, index: ids.length };
       ids.push(el.id);
       appends.push({ type: "append", id: el.id, pos, element: el });
@@ -108,28 +108,33 @@ export function getDeltaOperationsForElements<E extends SyncElement>(
       left = idMap[ids[toIndex - 1]]?.pos || null;
       right = idMap[ids[toIndex]]?.pos || null;
     }
-    const pos = generateKeyBetween(left, right);
     ids = moveItem(ids, fromIndex, toIndex);
-    idMap[id].pos = pos;
+    // Two people who add something at the same moment give it the same key, and nothing fits
+    // between two equal keys: those that follow with the key on the left get a new one too.
+    let end = toIndex + 1;
+    if (left !== null) while (end < ids.length && idMap[ids[end]].pos <= left) end++;
+    if (end > toIndex + 1) right = idMap[ids[end]]?.pos ?? null;
+    const keys = generateNKeysBetween(left, right, end - toIndex);
+    keys.forEach((pos, i) => {
+      idMap[ids[toIndex + i]].pos = pos;
+      moves.push({
+        type: "move",
+        id: ids[toIndex + i],
+        fromIndex: i === 0 ? fromIndex : toIndex + i,
+        toIndex: toIndex + i,
+        pos,
+      });
+    });
     reindex();
-    moves.push({ type: "move", id, fromIndex, toIndex, pos });
   }
 
   let operations: ElementOperation<E>[];
   if (bulkify) {
     const bulk: ElementOperation<E>[] = [];
     if (appends.length > 0) {
-      const keys = generateNKeysBetween(
-        lastKnownElements[lastKnownElements.length - 1]?.pos ?? null,
-        null,
-        appends.length,
-      );
-      appends.forEach((op, i) => {
-        idMap[op.id].pos = keys[i];
-      });
       bulk.push({
         type: "bulkAppend",
-        data: appends.map((op, i) => ({ id: op.id, pos: keys[i], element: op.element })),
+        data: appends.map(({ id, pos, element }) => ({ id, pos, element })),
       });
     }
     const bulkDeletes: Extract<ElementOperation<E>, { type: "bulkDelete" }>[] = [];

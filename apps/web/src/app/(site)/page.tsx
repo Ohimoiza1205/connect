@@ -12,23 +12,23 @@ import { Arrow, Tour } from "@/components/site/tour";
 import { productBySlug } from "@/content/products";
 
 export const metadata: Metadata = {
-  title: { absolute: "Connect: meetings, whiteboards and classes in one place" },
+  title: { absolute: "Connect: video meetings with a shared whiteboard" },
   description:
-    "Video calls with a shared whiteboard and a classroom built in. Free for everyone, right in your browser.",
+    "Video meetings in your browser, with a whiteboard everyone can draw on. Free, with no time limit.",
 };
 
 /*
  * Home page (D-097): one line and two ways in, the film, the products in recordings of the running
- * app, a call to try, one photo, four facts, a board to draw on, and the way in again.
+ * app, a call to try, one photo, a board to draw on, and the way in again.
  */
 export default function HomePage() {
   return (
     <LessonProvider>
       <section aria-labelledby="hero-title" className="hero">
         <h1 id="hero-title" className="site-h1 site-h1-home">
-          Meetings, whiteboards and classes in one place
+          Video meetings with a shared whiteboard
         </h1>
-        <p className="hero-line">Free for everyone. Runs in your browser.</p>
+        <p className="hero-line">Free, with no time limit. Runs in your browser.</p>
         <div className="hero-ways">
           <Link href="/sign-up?for=meeting" className="site-button site-button-lg shrink-0">
             Start a meeting
@@ -48,7 +48,6 @@ export default function HomePage() {
         </div>
       </section>
       <Guests />
-      <Facts />
       <section aria-labelledby="closing-title" className="site-section site-section-last">
         <Keepsake />
       </section>
@@ -127,49 +126,6 @@ function Guests() {
           <Arrow />
         </Link>
       </div>
-    </section>
-  );
-}
-
-const facts = [
-  {
-    name: "Free",
-    text: "Every feature, for everyone.",
-    href: "/features#fair-use",
-    more: "Limits",
-  },
-  { name: "No time limit", text: "Calls end when you end them." },
-  { name: "No ads", text: "Your data is not sold." },
-  {
-    name: "Private",
-    text: "Our staff tools cannot open your calls.",
-    href: "/security",
-    more: "Security",
-  },
-];
-
-function Facts() {
-  return (
-    <section aria-labelledby="facts-title" className="site-section">
-      <h2 id="facts-title" className="sr-only">
-        What it costs, and what it does not do
-      </h2>
-      <dl className="facts">
-        {facts.map((f) => (
-          <div key={f.name}>
-            <dt>{f.name}</dt>
-            <dd>
-              {f.text}
-              {f.href ? (
-                <Link href={f.href} className="site-more">
-                  {f.more}
-                  <Arrow />
-                </Link>
-              ) : null}
-            </dd>
-          </div>
-        ))}
-      </dl>
     </section>
   );
 }

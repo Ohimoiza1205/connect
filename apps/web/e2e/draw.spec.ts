@@ -194,7 +194,7 @@ test("opening a folded page twice over does not send it", async ({ page }) => {
   await page.evaluate((l) => void (window.location.href = l), link);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Finish the drawing");
   await page.getByRole("banner").getByRole("link").first().click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Meetings, whiteboards/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Video meetings/);
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Finish the drawing");
 

@@ -18,7 +18,11 @@ const app = `<img class="app" src="/media/app/call.webp" alt="">`;
 
 // Without a picture: blue, with the ring of the logo larger than the card.
 const pictures = [
-  { file: "opengraph-image.png", words: ["Meetings,", "whiteboards", "and classes"], art: app },
+  {
+    file: "opengraph-image.png",
+    words: ["Video", "meetings", "with a", "whiteboard"],
+    art: app,
+  },
   {
     file: "media/previews/drawing.png",
     words: ["A drawing", "for you"],

@@ -613,3 +613,9 @@ The owner chose to see a hosting plan before anything goes live.
 - Whiteboard: words being typed when it closes are finished first.
 - Removed: two files nothing used (`flag-fields.tsx`, `use-media-query.ts`). No migration, no new dependency.
 - Tests: `e2e/weak-connection.spec.ts`, `e2e/tablet.spec.ts`, `e2e/background.spec.ts`, `e2e/lost-answer.spec.ts`, unit tests for `muted-talk` and `sound`.
+
+## 2026-12-25: Video meetings first, with the whiteboard (D-099)
+
+- Website: new headline, products in the order meetings, whiteboard, messages, classroom; facts on Home, the list on About and the to-do sample on Meetings removed; sample call opens with a team; link preview and app pictures made again.
+- App: menu, first steps on Home, Whiteboards page and "Add" in the same order. No migration, no new dependency.
+- Found while filming: a whiteboard stopped with "This page did not load" after a frame was drawn around something, then something else was added and moved. Two things with the same or a wrong sort key (`packages/whiteboard-sync/src/diff.ts`). Fixed, with tests that failed before.

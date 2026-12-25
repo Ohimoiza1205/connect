@@ -362,26 +362,8 @@ function AddMenu({
         </div>
       </fieldset>
       <div className="grid grid-cols-3 gap-2">
-        <Tile icon="lesson" onClick={() => open("lessons")}>
-          Lessons
-        </Tile>
-        <Tile icon="questions" onClick={() => open("questions")}>
-          Questions
-        </Tile>
         <Tile icon="template" onClick={() => open("templates")}>
           Templates
-        </Tile>
-        <Tile icon="formula" onClick={() => open("formula")}>
-          Formula
-        </Tile>
-        <Tile icon="graph" onClick={() => open("graph")}>
-          Graph
-        </Tile>
-        <Tile icon="calculator" onClick={() => open("calculator")}>
-          Calculator
-        </Tile>
-        <Tile icon="diagram" onClick={() => open("diagrams")}>
-          Diagrams
         </Tile>
         <Tile icon="mind" onClick={() => open("mind")}>
           Mind map
@@ -398,11 +380,29 @@ function AddMenu({
         <Tile icon="slide" onClick={addSlide}>
           Slide
         </Tile>
+        <Tile icon="paper" onClick={() => open("paper")}>
+          Paper
+        </Tile>
+        <Tile icon="formula" onClick={() => open("formula")}>
+          Formula
+        </Tile>
+        <Tile icon="graph" onClick={() => open("graph")}>
+          Graph
+        </Tile>
+        <Tile icon="calculator" onClick={() => open("calculator")}>
+          Calculator
+        </Tile>
+        <Tile icon="diagram" onClick={() => open("diagrams")}>
+          Diagrams
+        </Tile>
         <Tile icon="cover" onClick={addCover}>
           Hide answer
         </Tile>
-        <Tile icon="paper" onClick={() => open("paper")}>
-          Paper
+        <Tile icon="lesson" onClick={() => open("lessons")}>
+          Lessons
+        </Tile>
+        <Tile icon="questions" onClick={() => open("questions")}>
+          Questions
         </Tile>
       </div>
       <label className="flex min-h-12 items-center gap-3 rounded-lg bg-surface px-3">

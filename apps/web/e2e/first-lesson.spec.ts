@@ -28,15 +28,13 @@ async function openAdd(page: Page, what: string) {
 test.describe("whiteboards", () => {
   test.skip(!process.env.COLLAB_URL, "needs the whiteboard sync server (COLLAB_URL)");
 
-  test("a ready-made lesson opens from Home, once, and is an ordinary whiteboard", async ({
+  test("a ready-made lesson opens from Whiteboards, once, and is an ordinary whiteboard", async ({
     browser,
   }) => {
     const { page, ctx } = await person(browser, "lesson", "Tola Teacher");
-    await page.getByRole("link", { name: /Open a ready-made lesson/ }).click();
-    await page
-      .getByRole("region", { name: "Ready-made lessons" })
-      .getByRole("button", { name: /Forces/ })
-      .click();
+    await page.getByRole("link", { name: /Open a whiteboard/ }).click();
+    await page.getByRole("heading", { name: "Ready-made lessons" }).click();
+    await page.getByRole("button", { name: /Forces/ }).click();
     await expect(page).toHaveURL(/\/boards\/[0-9a-f-]{36}$/);
     await expect.poll(() => things(page), { timeout: 30_000 }).toBeGreaterThan(20);
     const made = await things(page);

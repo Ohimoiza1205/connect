@@ -5,7 +5,7 @@
  */
 export const site = {
   name: "Connect",
-  tagline: "Meet, teach, learn and collaborate in one place.",
+  tagline: "Video meetings with a shared whiteboard.",
   /** Honest legal status, shown in the footer and policies. */
   legalStatus: "Connect is an independent project, not yet a registered company.",
   /** Date the website content was last reviewed. */
@@ -28,8 +28,8 @@ export const footerNav: { heading: string; links: NavLink[] }[] = [
     links: [
       { href: "/products/meetings", label: "Meetings" },
       { href: "/products/whiteboard", label: "Whiteboard" },
-      { href: "/products/classroom", label: "Classroom" },
       { href: "/products/messages", label: "Messages and calendar" },
+      { href: "/products/classroom", label: "Classroom" },
       { href: "/features", label: "All features" },
       { href: "/draw", label: "Send a drawing" },
     ],

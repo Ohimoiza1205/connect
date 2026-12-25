@@ -66,6 +66,7 @@ for (const percent of [150, 200]) {
       expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
     }
     await page.goto("/");
+    await page.getByRole("button", { name: "Family", exact: true }).first().click();
     await page.getByRole("button", { name: "Homework", exact: true }).click();
     const work = page.locator('.stage:visible[data-stop="2"]');
     const [board, side] = await Promise.all([

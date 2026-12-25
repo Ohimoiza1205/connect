@@ -163,7 +163,7 @@ Rules:
 ## 7. Brand promises (website and product)
 
 These are claims we are allowed to make once true:
-- "Meet, teach, learn and collaborate in one place."
+- "Video meetings with a shared whiteboard." (D-099)
 - "Free for everyone. No features behind a paywall."
 - "We never sell your data or read your calls."
 
