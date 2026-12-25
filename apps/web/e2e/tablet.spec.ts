@@ -1,12 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import {
-  callMenu,
-  databaseUrl,
-  finishWelcome,
-  randomIp,
-  signIn,
-  testEmail,
-} from "./helpers";
+import { callMenu, databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
 
 // D-098: a teacher writes on a tablet while the call goes on at the computer.
 databaseUrl();
