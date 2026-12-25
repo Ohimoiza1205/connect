@@ -12,7 +12,7 @@ export function RingPicture({ small = false }: { small?: boolean }) {
   const sizes = (large: string, corner: string) =>
     small ? `(min-width: 1024px) 1px, ${corner}` : `(min-width: 1024px) ${large}, 1px`;
   return (
-    <div aria-hidden="true" className="relative aspect-square w-full max-w-[34rem]">
+    <div aria-hidden="true" className="relative aspect-square w-full max-w-[40rem]">
       <div className="absolute inset-[13%] overflow-hidden rounded-full">
         <Image
           src="/media/people/ring-family.webp"
@@ -22,19 +22,22 @@ export function RingPicture({ small = false }: { small?: boolean }) {
           className="object-cover"
         />
       </div>
-      <svg viewBox="0 0 64 64" className="absolute inset-0 size-full text-accent">
+      <svg
+        viewBox="0 0 64 64"
+        className={cn("absolute inset-0 size-full", small ? "text-accent" : "text-white")}
+      >
         <path
           d="M49.7 14.300 A25 25 0 1 0 49.7 49.700"
           fill="none"
           stroke="currentColor"
-          strokeWidth="4.500"
+          strokeWidth={small ? 4.5 : 5}
           strokeLinecap="round"
         />
       </svg>
       <div
         className={cn(
-          "ring-dot absolute top-1/2 left-[89%] size-[23%] overflow-hidden rounded-full border-accent",
-          small ? "border-2" : "border-[6px]",
+          "ring-dot absolute top-1/2 left-[89%] size-[23%] overflow-hidden rounded-full",
+          small ? "border-2 border-accent" : "border-[7px] border-white",
         )}
       >
         <Image

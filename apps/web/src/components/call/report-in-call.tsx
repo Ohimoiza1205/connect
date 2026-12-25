@@ -36,7 +36,7 @@ export function ReportInCall({
           type="button"
           autoFocus
           onClick={onClose}
-          className="h-11 rounded-md border border-[#5f6368] px-4 font-medium hover:bg-white/10"
+          className="h-11 rounded-full border border-[#667082] px-4 font-medium hover:bg-white/10"
         >
           Back to people
         </button>
@@ -71,7 +71,7 @@ export function ReportInCall({
     >
       <h3 className="text-base font-semibold wrap-anywhere">Report {name}</h3>
       <fieldset className="mt-2">
-        <legend className="text-[#bdc1c6]">What is wrong?</legend>
+        <legend className="text-[#b6bfcd]">What is wrong?</legend>
         {Object.entries(REPORT_REASONS).map(([value, label], i) => (
           <label key={value} className="flex min-h-11 items-center gap-3">
             <input
@@ -85,7 +85,7 @@ export function ReportInCall({
           </label>
         ))}
       </fieldset>
-      <label htmlFor="call-report" className="mt-3 block text-[#bdc1c6]">
+      <label htmlFor="call-report" className="mt-3 block text-[#b6bfcd]">
         What happened (optional)
       </label>
       <textarea
@@ -93,7 +93,7 @@ export function ReportInCall({
         name="details"
         rows={3}
         maxLength={2000}
-        className="mt-1 w-full rounded-md border border-[#5f6368] bg-transparent px-3 py-2 text-base"
+        className="mt-1 w-full rounded-md border border-[#667082] bg-transparent px-3 py-2 text-base"
       />
       {canBlock ? (
         <label className="mt-2 flex items-start gap-3 py-1">
@@ -109,7 +109,7 @@ export function ReportInCall({
           {missing
             ? "Choose what is wrong."
             : state === "slow"
-              ? "Many reports were sent from here. Please try again in an hour."
+              ? "Many reports were sent from here. Try again in an hour."
               : state === "out"
                 ? "You are not in this call any more, or not signed in. Copy what you wrote and send it to us from the Contact page."
                 : "This could not be sent. Check your connection and try again."}
@@ -119,14 +119,14 @@ export function ReportInCall({
         <button
           type="submit"
           disabled={state === "sending"}
-          className="h-11 flex-1 rounded-md bg-accent px-4 font-medium text-on-accent"
+          className="h-11 flex-1 rounded-full bg-accent px-4 font-medium text-on-accent"
         >
           {state === "sending" ? "Sending" : "Send report"}
         </button>
         <button
           type="button"
           onClick={onClose}
-          className="h-11 flex-1 rounded-md border border-[#5f6368] px-4 font-medium hover:bg-white/10"
+          className="h-11 flex-1 rounded-full border border-[#667082] px-4 font-medium hover:bg-white/10"
         >
           Cancel
         </button>

@@ -565,6 +565,22 @@ The owner chose to see a hosting plan before anything goes live.
 - Fixed: a whiteboard that stopped when an undo crossed someone else's change (`packages/whiteboard-sync/src/diff.ts`, `binding.ts`).
 - Tests: `e2e/landing.spec.ts` (film), `packages/whiteboard-sync/src/diff.test.ts` (undo).
 
+## 2026-12-25: The film plays by itself (D-094)
+
+- `film.tsx` starts silently on scroll, from edge to edge, with a pause and a sound button. The heading, the button and the words around it are gone. Tests in `e2e/landing.spec.ts`.
+
+## 2026-12-25: One look for the website, sign-in and the app (D-097)
+
+- Website rebuilt around recordings of the running app, with a page for each product. App: new frame, headings, buttons, class cards. Calls and sign-in follow. Shorter words everywhere.
+- No new dependency (`@fontsource-variable/schibsted-grotesk` is now loaded in the app too). No migration.
+
+## 2026-12-25: The first lesson without preparation (D-095)
+
+- Eight ready-made lessons and 24 diagrams for math and physics, flowcharts from text, a practice call with a practice student, the whiteboard in Connect's own look.
+- No migration, no new dependency. One new route, `/api/meetings/[code]/practice`, for the host of a practice call only.
+- Fixed: calls ended at once under `npm run dev`; slides opened behind the buttons on a phone.
+- Tests: `e2e/first-lesson.spec.ts`, one more line in `e2e/authz.spec.ts`, unit tests for `flowchart`, `lessons` and `diagrams`.
+
 ## 2026-12-25: Lesson replay (D-096)
 
 - Keep a lesson from the call, go through it again from the class or the meeting. Code in `apps/collab/src/replay.ts`, `apps/web/src/server/replay`, `src/lib/replay`, `src/components/lesson`.

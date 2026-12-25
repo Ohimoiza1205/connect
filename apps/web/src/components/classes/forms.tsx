@@ -246,9 +246,7 @@ export function SettingsForm({
             className="mt-0.5 size-5 shrink-0 accent-accent"
           />
           <span>
-            <span className="font-medium">
-              Teachers approve people who join with the code or link
-            </span>
+            <span className="font-medium">Teachers approve new members</span>
             <span className="block text-muted">People you invite by email join straight away.</span>
           </span>
         </label>

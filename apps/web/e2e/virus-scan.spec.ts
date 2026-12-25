@@ -102,7 +102,7 @@ test("a file with a virus never reaches a class", async ({ browser, request }) =
       const link = page.getByRole("link", { name: "plan.txt" });
       await expect(link).toBeVisible();
       expect(await stored()).toEqual([{ name: "plan.txt", scan: "clean" }]);
-      await expect(page.getByText(/Not every file here was checked/)).toHaveCount(0);
+      await expect(page.getByText(/Not every file was scanned/)).toHaveCount(0);
       expect((await services()).scanner).toBe("ok");
 
       // No answer from the scanner is never a yes.
@@ -120,7 +120,7 @@ test("a file with a virus never reaches a class", async ({ browser, request }) =
       expect((await tick()).status()).toBe(200);
       expect((await stored())[0].scan).toBe("not_scanned");
       await page.reload();
-      await expect(page.getByText(/Not every file here was checked/)).toBeVisible();
+      await expect(page.getByText(/Not every file was scanned/)).toBeVisible();
       await expect.poll(async () => (await services()).scanner, { timeout: 10_000 }).toBe("down");
 
       await scan.start();

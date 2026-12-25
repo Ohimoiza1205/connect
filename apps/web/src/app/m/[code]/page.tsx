@@ -32,7 +32,7 @@ export function generateMetadata(): Metadata {
       title: "You are invited to a call",
       description: "Open the link and type your name. There is nothing to install.",
       picture: "invitation",
-      alt: "You are invited to a call. A hand-drawn open door.",
+      alt: "Join the meeting",
     }),
   };
 }
@@ -106,6 +106,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
             when={when}
             isHost={user?.id === m.hostId}
             isGuest={!user}
+            practice={m.kind === "practice"}
             inviteOnly={!user && (await inviteOnly())}
             userId={user?.id ?? null}
             meetingId={m.id}
@@ -116,8 +117,10 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
             goesToLobby={route === "lobby"}
             defaultName={user?.name ?? ""}
             recordingBy={m.recordingSince ? (m.recordingBy ?? "Someone") : null}
+            tip={
+              tip && m.kind !== "practice" ? { id: tip.id, title: tip.title, body: tip.body } : null
+            }
             recordingKind={recordingKind(m)}
-            tip={tip ? { id: tip.id, title: tip.title, body: tip.body } : null}
           />
         </>
       );

@@ -266,7 +266,7 @@ test("two teachers cannot replace each other's grade without seeing it", async (
 
   await ben.page.getByRole("textbox", { name: /^Grade/ }).fill("6");
   await ben.page.getByRole("button", { name: "Return", exact: true }).click();
-  await expect(ben.page.getByText(/There is another version of this/)).toBeVisible();
+  await expect(ben.page.getByText(/There are two versions of this/)).toBeVisible();
   await expect(ben.page.getByText(/Grade 8\. Good drawing/)).toBeVisible();
   const [kept] = await sql(`SELECT "returnedGrade" FROM submission WHERE "assignmentId" = $1`, [a]);
   expect(kept).toEqual({ returnedGrade: 8 });

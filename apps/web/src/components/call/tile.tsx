@@ -83,7 +83,7 @@ export function Tile({
   return (
     <div
       ref={box}
-      className={`relative size-full min-h-0 overflow-hidden rounded-lg ${track && part.width * part.height < 0.99 ? "bg-[#111214]" : "bg-[#303338]"}`}
+      className={`relative size-full min-h-0 overflow-hidden rounded-lg ${track && part.width * part.height < 0.99 ? "bg-[#0a0d12]" : "bg-[#262d3a]"}`}
       data-testid="tile"
     >
       {track ? (

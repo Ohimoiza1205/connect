@@ -126,6 +126,10 @@ export async function runRetention(now = new Date()) {
     where: { hour: { lt: cutoff(now, RETENTION.errorCountDays) } },
   });
 
+  // Practice calls are for the moment. A whiteboard that was drawn on stays with its owner.
+  const practice = { kind: "practice", updatedAt: { lt: cutoff(now, 1) } };
+  await prisma.board.deleteMany({ where: { meeting: practice, editedAt: null } });
+  await prisma.meeting.deleteMany({ where: practice });
   const lessons = await prisma.lessonReplay.deleteMany({
     where: { startedAt: { lt: cutoff(now, RETENTION.lessonDays) } },
   });

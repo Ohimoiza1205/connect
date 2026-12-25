@@ -72,7 +72,7 @@ export function Calling({
           className="mx-auto mb-3 hidden flat:grid"
         />
         <h2 className="text-[1.75rem] leading-tight font-semibold wrap-anywhere">{other.name}</h2>
-        <p role="status" className="mt-2 text-xl text-[#bdc1c6]">
+        <p role="status" className="mt-2 text-xl text-[#b6bfcd]">
           {text}
         </p>
       </div>

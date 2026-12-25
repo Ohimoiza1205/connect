@@ -5,21 +5,29 @@ import { Logo } from "@/components/brand/logo";
 /** Sign-in screens: the form, and on computers the logo made of people beside it. */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="auth-screen flex min-h-dvh flex-col overflow-x-clip text-base">
-      <header className="flex items-start justify-between px-5 pt-5 lg:px-10 lg:pt-8">
-        <Link href="/" aria-label="Connect home" className="inline-block rounded-md">
-          <Logo />
-        </Link>
-        <div className="mr-3 w-24 lg:hidden">
-          <RingPicture small />
+    <div className="auth-screen flex min-h-dvh flex-col overflow-x-clip text-base lg:grid lg:grid-cols-2">
+      {/* The picture is a sheet of the button's blue; the logo in it is white, with people inside. */}
+      <div className="hidden p-3 lg:block">
+        <div className="sticky top-3 flex h-[calc(100dvh-1.5rem)] items-center justify-center overflow-hidden rounded-xl bg-[#1d5bd6] pr-[8%]">
+          <div className="w-[min(68%,70dvh)]">
+            <RingPicture />
+          </div>
         </div>
-      </header>
-      <div className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-x-24 px-5 pt-6 pb-10 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-center lg:px-10 lg:pt-0 lg:pb-24">
-        <div className="hidden pr-16 lg:block">
-          <RingPicture />
-        </div>
-        <main id="main" className="mx-auto w-full max-w-md">
-          {children}
+      </div>
+      <div className="flex flex-1 flex-col">
+        <header className="flex items-start justify-between px-5 pt-5 lg:px-10 lg:pt-9">
+          <Link href="/" aria-label="Connect home" className="inline-block rounded-md">
+            <Logo />
+          </Link>
+          <div className="mr-3 w-24 lg:hidden">
+            <RingPicture small />
+          </div>
+        </header>
+        <main
+          id="main"
+          className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-6 pb-10 lg:max-w-[29rem] lg:justify-center lg:pb-28"
+        >
+          <div>{children}</div>
         </main>
       </div>
     </div>

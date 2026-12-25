@@ -49,7 +49,7 @@ test("a quiz marks itself, and a longer answer waits for the teacher", async ({ 
   const { t, s, url } = await pair(browser);
   await t.goto(`${url}/assignments/new`);
   await t.getByLabel("Title", { exact: true }).fill("Forces quiz");
-  await t.getByRole("button", { name: "Quiz that marks itself" }).click();
+  await t.getByRole("button", { name: "Self-grading quiz" }).click();
   const one = t.getByRole("group", { name: "Question 1" });
   await one.getByLabel("Text of question 1").fill("What pulls an apple down?");
   await one.getByLabel("Choice 1", { exact: true }).fill("Gravity");
@@ -104,8 +104,8 @@ test("a quiz marks itself, and a longer answer waits for the teacher", async ({ 
   await expect(t.getByText("1 of 1 right").first()).toBeVisible();
   await t.getByRole("link", { name: "Grade 1 student" }).click();
   await expect(t.getByText("Because we fall with it.")).toBeVisible();
-  await t.getByLabel("Marks for question 3, out of 5").fill("3.5");
-  await t.getByLabel("Marks for question 3, out of 5").press("Enter");
+  await t.getByLabel("Points for question 3, out of 5").fill("3.5");
+  await t.getByLabel("Points for question 3, out of 5").press("Enter");
   await expect(t.getByLabel("Grade (out of 8)")).toHaveValue("6.5");
   await t.getByLabel("Feedback").fill("Say what falling freely means.");
   await t.getByRole("button", { name: "Save this comment" }).click();

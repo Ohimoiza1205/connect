@@ -34,11 +34,8 @@ export function Keepsake() {
     <div className="keepsake">
       <div className="keepsake-text">
         <h2 id="closing-title" tabIndex={-1} className="site-h2 outline-none">
-          {made ? "You made this." : "Your turn to draw."}
+          {made ? "Keep your drawing" : "Draw something"}
         </h2>
-        <p className="mt-4 text-[1.0625rem] leading-relaxed text-text-2 sm:text-[1.1875rem]">
-          {made ? "Keep it, or send it to someone." : "Pick up the pen."}
-        </p>
         <div className="mt-8 flex flex-wrap gap-3">
           {made ? (
             <>

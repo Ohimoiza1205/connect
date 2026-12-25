@@ -30,10 +30,13 @@ export function MessagesFrame({
   const open = path !== "/messages";
   const Title = open || rows.length === 0 ? "h2" : "h1";
   return (
-    <div className="gap-10 lg:-mb-16 lg:grid lg:h-[calc(100dvh-5.25rem)] lg:grid-cols-[21rem_minmax(0,1fr)]">
+    <div className="lg:-mt-10 lg:-mb-20 lg:-ml-6 lg:grid lg:h-[calc(100dvh-4rem)] lg:grid-cols-[22rem_minmax(0,1fr)]">
       <section
         aria-labelledby="conv-h"
-        className={cn("min-h-0 lg:block lg:overflow-y-auto lg:pb-6", open && "hidden")}
+        className={cn(
+          "min-h-0 lg:block lg:overflow-y-auto lg:border-r lg:border-border-subtle lg:pt-8 lg:pr-5 lg:pb-6 lg:pl-3",
+          open && "hidden",
+        )}
       >
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {/* On a phone the list is the page itself. */}
@@ -63,8 +66,8 @@ export function MessagesFrame({
                     href={`/messages/${c.id}`}
                     aria-current={here ? "page" : undefined}
                     className={cn(
-                      "flex min-h-18 items-center gap-3 rounded-lg px-2.5 py-2",
-                      here ? "bg-accent-subtle" : "hover:bg-surface",
+                      "flex min-h-18 items-center gap-3 rounded-lg px-3 py-2",
+                      here ? "bg-surface" : "hover:bg-surface",
                     )}
                   >
                     <Avatar id={c.otherId} name={c.name} size={44} />
@@ -104,7 +107,9 @@ export function MessagesFrame({
           </ul>
         )}
       </section>
-      <div className={cn("min-h-0 min-w-0", !open && "mt-10 lg:mt-0")}>{children}</div>
+      <div className={cn("min-h-0 min-w-0", "lg:pt-6 lg:pb-5 lg:pl-8", !open && "mt-10 lg:mt-0")}>
+        {children}
+      </div>
     </div>
   );
 }

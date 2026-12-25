@@ -1,3 +1,4 @@
+import { invitationText } from "@/lib/invitation";
 import { LeftOff } from "@/components/board/left-off";
 import { dayWord } from "@/lib/relative-time";
 import type { Metadata } from "next";
@@ -264,7 +265,7 @@ export default async function MeetingPage({
         {answer ? (
           <p role="alert" className="mt-4">
             {answer === "often"
-              ? "This was changed very often today. Please try again tomorrow."
+              ? "This was changed very often today. Try again tomorrow."
               : "The time has just changed. Please look at it once more."}
           </p>
         ) : null}
@@ -358,7 +359,25 @@ export default async function MeetingPage({
               {isHost ? "Send the link" : "Bring someone else"}
             </h2>
             <p className="mt-1 mb-3 font-medium break-all text-text-2">{link}</p>
-            <ShareLink link={link} title={m.title} />
+            <ShareLink
+              link={link}
+              title={m.title}
+              invitation={invitationText({
+                title: m.title,
+                when: next
+                  ? describeWhen(
+                      next.start,
+                      next.durationMin,
+                      viewerZone,
+                      next.moved ? "none" : recurrence,
+                      now,
+                    )
+                  : null,
+                link,
+                guests: m.allowGuests,
+                passcode: Boolean(m.passcodeHash),
+              })}
+            />
             <p className="mt-3 text-sm text-text-2">
               Code: <span className="font-medium text-text">{m.code}</span>
               {m.passcodeHash ? ". People also need the passcode." : ""}

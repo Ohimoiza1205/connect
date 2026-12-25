@@ -15,8 +15,8 @@ it("opens a pile of pages on the first one, as wide as a phone", () => {
   const phone = { width: 390, height: 700 };
   const at = lookAt(pages, phone)!;
   expect(at.zoom * 1400).toBeGreaterThan(350);
-  // The top of the first page is just under the tools.
-  expect((0 + at.scrollY) * at.zoom).toBeCloseTo(76);
+  // The top of the first page is just under the tools: two rows of them on a phone.
+  expect((0 + at.scrollY) * at.zoom).toBeCloseTo(140);
   // Around a place further down, that place is in the middle.
   const lower = lookAt(pages, phone, 3000)!;
   expect((3000 + lower.scrollY) * lower.zoom).toBeCloseTo(350);

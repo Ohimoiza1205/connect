@@ -122,7 +122,7 @@ export function Stage({
       ) : null}
       {renders(2, 3) ? (
         <Part on={stop >= 2} className="stage-class">
-          <p className="text-muted">Evening maths, Classwork</p>
+          <p className="text-muted">Evening math, Classwork</p>
           <p className="mt-1 text-[1.375rem] font-semibold tracking-tight">Fractions homework</p>
           <p className="mt-0.5 text-muted">Due Friday, 5:00 PM</p>
         </Part>

@@ -40,7 +40,7 @@ export function HandsLine(props: {
   const first = props.hands[0];
   if (!first) return null;
   const plain = "h-11 rounded-md px-3 font-medium text-[#8ab4f8] hover:bg-white/10";
-  const filled = "h-11 rounded-md bg-accent px-4 font-medium text-on-accent";
+  const filled = "h-11 rounded-full bg-accent px-4 font-medium text-on-accent";
   return (
     <section
       aria-label="Raised hands"

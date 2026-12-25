@@ -86,6 +86,27 @@ export async function createInstantMeeting(host: {
   );
 }
 
+/** A call to try things out in, with a pretend student. Nobody else can come in (D-095). */
+export async function createPracticeMeeting(host: {
+  id: string;
+  timeZone?: string | null;
+}): Promise<Meeting> {
+  return withUniqueCode((code) =>
+    db().meeting.create({
+      data: {
+        id: randomUUID(),
+        code,
+        hostId: host.id,
+        title: "Practice call",
+        kind: "practice",
+        durationMin: 60,
+        allowGuests: false,
+        timeZone: host.timeZone ?? "UTC",
+      },
+    }),
+  );
+}
+
 export interface ScheduleInput {
   title: string;
   startsAt: Date;
@@ -775,7 +796,7 @@ export async function pastFor(user: { id: string }, now = new Date()): Promise<P
         userId: user.id,
         state: { in: ["admitted", "ended"] },
         meeting: {
-          kind: { not: "call" },
+          kind: { notIn: ["call", "practice"] },
           status: { not: "cancelled" },
           AND: [{ OR: [{ recurrence: "none" }, { status: "ended" }] }, notFromBlocked(user.id)],
         },

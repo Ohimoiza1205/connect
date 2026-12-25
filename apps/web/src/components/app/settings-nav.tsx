@@ -46,9 +46,9 @@ export function SettingsNav() {
               href={t.href}
               aria-current={path === t.href ? "page" : undefined}
               className={cn(
-                "flex min-h-11 items-center rounded-md px-3 font-medium",
+                "flex min-h-11 items-center rounded-full px-4 font-medium",
                 path === t.href
-                  ? "bg-accent-subtle text-accent"
+                  ? "bg-accent-subtle text-accent-hover"
                   : "text-text-2 hover:bg-surface hover:text-text",
               )}
             >

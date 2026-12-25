@@ -16,7 +16,7 @@ const rows = [
     lines: ["WCAG 2.2, level AA, on the website and in the app."],
   },
   {
-    title: "How we check",
+    title: "Checks",
     lines: [
       "Automatic scans of every website page.",
       "Text at 150% and 200%.",
@@ -36,7 +36,7 @@ const rows = [
 export default function AccessibilityPage() {
   return (
     <>
-      <PageIntro title="Use it your way." />
+      <PageIntro title="Accessibility" />
       <Section className="pt-0">
         <HeardCall />
       </Section>
@@ -54,7 +54,7 @@ export default function AccessibilityPage() {
           ))}
         </dl>
         <p className="mt-10 text-[1.0625rem] text-text-2">
-          Something in your way? <ContactAddress kind="general" />
+          Found a barrier? <ContactAddress kind="general" />
         </p>
         <p className="mt-3 text-sm text-muted">Last reviewed {site.updated}.</p>
       </Section>

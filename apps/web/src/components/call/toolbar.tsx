@@ -17,7 +17,12 @@ export type Tool = {
 };
 
 const toolClass =
-  "relative flex h-14 shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-xs whitespace-nowrap hover:bg-white/10 flat:h-11 flat:gap-0";
+  "group/tool relative flex h-15 shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-xs whitespace-nowrap flat:h-11 flat:gap-0";
+
+/** The round ground under a tool's picture, the same shape as in the app's bar on a phone. */
+const pill =
+  "grid h-9 w-14 max-w-full place-items-center rounded-full transition-colors duration-100 flat:h-7";
+const rest = "bg-white/10 group-hover/tool:bg-white/20";
 
 export function ToolButton(props: Tool & { className?: string }) {
   return (
@@ -27,15 +32,19 @@ export function ToolButton(props: Tool & { className?: string }) {
       aria-keyshortcuts={props.keys}
       title={props.keys ? `${props.label} (${props.keys.replace("Control", "Ctrl")})` : undefined}
       onClick={props.onClick}
-      className={`${toolClass} min-w-12 flex-1 @3xl/bar:w-[4.75rem] @3xl/bar:flex-none ${
-        props.warn
-          ? "bg-[#5c2b29] text-[#f6aea9] hover:bg-[#6d3532]"
-          : props.pressed || props.on
-            ? "bg-[#33415c] text-[#c6dafc]"
-            : ""
-      } ${props.className ?? ""}`}
+      className={`${toolClass} min-w-12 flex-1 @3xl/bar:w-[4.75rem] @3xl/bar:flex-none ${props.className ?? ""}`}
     >
-      <CallIcon name={props.icon} size={24} />
+      <span
+        className={`${pill} ${
+          props.warn
+            ? "bg-[#f6aea9] text-[#5c1712] group-hover/tool:bg-[#fbc9c5]"
+            : props.pressed || props.on
+              ? "bg-[#a9c5ff] text-[#0c2557] group-hover/tool:bg-[#c1d5ff]"
+              : rest
+        }`}
+      >
+        <CallIcon name={props.icon} size={22} />
+      </span>
       <span>{props.label}</span>
       {props.badge ? <Badge n={props.badge} /> : null}
     </button>
@@ -45,7 +54,7 @@ export function ToolButton(props: Tool & { className?: string }) {
 function Badge({ n, className = "" }: { n: number; className?: string }) {
   return (
     <span
-      className={`${className} absolute top-1 left-1/2 ml-1.5 min-w-4.5 rounded-full bg-[#8ab4f8] px-1 text-center text-[0.6875rem] leading-4.5 font-semibold text-[#10243f]`}
+      className={`${className} absolute top-0.5 left-1/2 ml-3 min-w-4.5 rounded-full bg-[#8ab4f8] px-1 text-center text-[0.6875rem] leading-4.5 font-semibold text-[#10243f]`}
     >
       {n}
       <span className="sr-only"> new</span>
@@ -111,9 +120,11 @@ export function ToolMenu({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`${toolClass} min-w-12 flex-1 @3xl/bar:w-[4.75rem] @3xl/bar:flex-none ${className ?? ""} ${open && !className ? "bg-white/10" : ""}`}
+        className={`${toolClass} min-w-12 flex-1 @3xl/bar:w-[4.75rem] @3xl/bar:flex-none ${className ?? ""}`}
       >
-        <CallIcon name={icon} size={24} />
+        <span className={`${pill} ${open ? "bg-white/25" : rest}`}>
+          <CallIcon name={icon} size={22} />
+        </span>
         <span>{label}</span>
         {badge ? <Badge n={badge} className={badgeClass} /> : null}
       </button>
@@ -126,7 +137,7 @@ export function ToolMenu({
               button.current?.focus();
             }
           }}
-          className={`z-30 max-h-[70dvh] overflow-y-auto border border-[#44474c] bg-[#2d2f33] p-2 shadow-[0_8px_30px_rgba(0,0,0,0.5)] @max-3xl/bar:fixed @max-3xl/bar:inset-x-0 @max-3xl/bar:bottom-0 @max-3xl/bar:rounded-t-xl @max-3xl/bar:pb-[calc(0.5rem+env(safe-area-inset-bottom))] @3xl/bar:absolute @3xl/bar:bottom-full @3xl/bar:mb-2 @3xl/bar:w-72 @3xl/bar:rounded-xl ${align === "end" ? "@3xl/bar:right-0" : "@3xl/bar:left-1/2 @3xl/bar:-translate-x-1/2"}`}
+          className={`z-30 max-h-[70dvh] overflow-y-auto border border-[#3a4352] bg-[#222936] p-2 shadow-[0_8px_30px_rgba(0,0,0,0.5)] @max-3xl/bar:fixed @max-3xl/bar:inset-x-0 @max-3xl/bar:bottom-0 @max-3xl/bar:rounded-t-xl @max-3xl/bar:pb-[calc(0.5rem+env(safe-area-inset-bottom))] @3xl/bar:absolute @3xl/bar:bottom-full @3xl/bar:mb-2 @3xl/bar:w-72 @3xl/bar:rounded-xl ${align === "end" ? "@3xl/bar:right-0" : "@3xl/bar:left-1/2 @3xl/bar:-translate-x-1/2"}`}
         >
           {children}
         </div>
@@ -146,7 +157,7 @@ export function MenuItem(props: Tool & { detail?: string; danger?: boolean; clas
       <CallIcon name={props.icon} size={22} />
       <span className="min-w-0 flex-1">
         {props.label}
-        {props.detail ? <span className="block text-sm text-[#bdc1c6]">{props.detail}</span> : null}
+        {props.detail ? <span className="block text-sm text-[#b6bfcd]">{props.detail}</span> : null}
       </span>
       {props.badge ? (
         <span className="rounded-full bg-[#8ab4f8] px-2 text-sm font-semibold text-[#10243f]">

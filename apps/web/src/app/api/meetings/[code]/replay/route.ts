@@ -55,7 +55,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     return json(answer);
   }
 
-  if (!isModerator(attendee.role) || meeting.kind === "call")
+  // A direct call and a practice call are not lessons.
+  if (!isModerator(attendee.role) || meeting.kind === "call" || meeting.kind === "practice")
     return json({ error: "forbidden" }, 403);
   const log = async (action: string) =>
     audit("meeting_moderated", {

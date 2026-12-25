@@ -62,8 +62,8 @@ export function ThemePicker({
 /** A small picture of the app's own shell in that look. */
 function Preview({ dark }: { dark: boolean }) {
   const [bg, side, line, accent] = dark
-    ? ["#111317", "#1f232a", "#3a404a", "#6b9bff"]
-    : ["#ffffff", "#eceef2", "#c9cdd4", "#1d5bd6"];
+    ? ["#14171d", "#0b0d11", "#4a5363", "#6b9bff"]
+    : ["#ffffff", "#eef1f6", "#b9c1cf", "#1d5bd6"];
   return (
     <span className="flex flex-1 border border-border-subtle" style={{ background: bg }}>
       <span className="w-1/4" style={{ background: side }} />

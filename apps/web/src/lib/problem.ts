@@ -9,7 +9,10 @@ export const FAILURES = {
   call_connect: "A call did not connect",
   call_dropped: "A call was cut off and did not come back",
   call_silent: "Someone's sound or picture did not arrive in a call",
+  board_keep: "The whiteboard of a call could not be saved after it",
+  board_lesson: "A ready-made lesson could not be put on a whiteboard",
   board_sync: "A whiteboard did not connect for 30 seconds",
+  practice_call: "The practice student did not come into a call, or could not be heard",
   camera_effect: "A camera background did not start",
 } as const;
 export type Failure = keyof typeof FAILURES;
@@ -42,10 +45,10 @@ const ERRORS = new Set([
 export const PAGE_WORDS = new Set(
   (
     "about accessibility account admin answer appearance assignments attendance audit boards book booking brakes calendar check " +
-    "classes classwork contact continue done draw edit features feedback goodbye grades guardian help home " +
+    "classes classroom classwork contact continue done draw edit features feedback goodbye grades guardian help home " +
     "invitation invite join joining keep legal lessons live m meetings messages new notes notifications operations parent people " +
-    "policy-update practice privacy profile report reports search security settings sign-in sign-up signups staff status " +
-    "students suspended todos too-young unsubscribe usage users versions waiting welcome work"
+    "policy-update practice privacy products profile report reports search security settings sign-in sign-up signups staff status " +
+    "students suspended todos too-young unsubscribe usage users versions waiting welcome whiteboard work"
   ).split(" "),
 );
 

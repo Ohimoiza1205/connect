@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "@/components/app/avatar";
 import { cn } from "@/lib/cn";
-import { pairFor } from "@/lib/person-colour";
 import { withPeople } from "@/lib/with-people";
 import type { Face, Faces } from "@/server/meetings/faces";
 import { buttonVariants } from "@/components/ui/button";
@@ -94,9 +93,6 @@ export function NowRow({
   );
 }
 
-/** The line beside a meeting is as long as the meeting: an hour is twice half an hour. */
-const lineHeight = (min: number) => `${Math.min(7, Math.max(1.5, (min / 60) * 3.5))}rem`;
-
 /**
  * What is planned, under one another by day, in the viewer's own time zone. A meeting that is
  * days away has no Join button: the whole row opens it.
@@ -133,15 +129,6 @@ export function MeetingList({
                   <span className="w-19 shrink-0 pt-2 font-medium text-text-2 tabular-nums tight:w-auto">
                     {clock(m.start, timeZone)}
                   </span>
-                  <span
-                    aria-hidden="true"
-                    className="w-1 shrink-0 self-start rounded-full"
-                    style={{
-                      height: lineHeight(m.durationMin),
-                      marginTop: "0.35rem",
-                      background: `var(--pair-${pairFor(faces.get(m.id)?.shown[0]?.id ?? m.id)}-fg)`,
-                    }}
-                  />
                   <span className="min-w-0 flex-1 pt-2">
                     <span className="block font-medium wrap-anywhere">{m.title}</span>
                     <span className="block text-sm wrap-anywhere text-text-2">

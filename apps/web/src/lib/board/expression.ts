@@ -5,6 +5,9 @@
 export type Curve = (x: number) => number;
 
 const NAMES: Record<string, (n: number) => number> = {
+  asin: Math.asin,
+  acos: Math.acos,
+  atan: Math.atan,
   sin: Math.sin,
   cos: Math.cos,
   tan: Math.tan,
@@ -14,11 +17,22 @@ const NAMES: Record<string, (n: number) => number> = {
   ln: Math.log,
   exp: Math.exp,
 };
+/** The same for angles in degrees, as a school calculator has them. */
+const turned = (n: number) => (n * Math.PI) / 180;
+const IN_DEGREES: typeof NAMES = {
+  ...NAMES,
+  sin: (n) => Math.sin(turned(n)),
+  cos: (n) => Math.cos(turned(n)),
+  tan: (n) => (Math.abs(n % 180) === 90 ? NaN : Math.tan(turned(n))),
+  asin: (n) => (Math.asin(n) * 180) / Math.PI,
+  acos: (n) => (Math.acos(n) * 180) / Math.PI,
+  atan: (n) => (Math.atan(n) * 180) / Math.PI,
+};
 const NUMBERS: Record<string, number> = { pi: Math.PI, e: Math.E };
 const MAX_DEPTH = 100;
 
 /** The curve, or null when it cannot be read. `y =` and `f(x) =` in front are optional. */
-export function curveOf(typed: string): Curve | null {
+export function curveOf(typed: string, degrees = false, letter = true): Curve | null {
   const s = typed
     .trim()
     .replace(/^(y|[a-z]\s*\(\s*x\s*\))\s*=/i, "")
@@ -121,7 +135,7 @@ export function curveOf(typed: string): Curve | null {
     const name = Object.keys(NAMES).find((n) => letters.startsWith(n));
     if (name) {
       at += name.length;
-      const f = NAMES[name]!;
+      const f = (degrees ? IN_DEGREES : NAMES)[name]!;
       // sin x and sin(x), and also sin^2(x).
       const to = eat("^") ? atom() : null;
       skip();
@@ -133,7 +147,7 @@ export function curveOf(typed: string): Curve | null {
       }
       return to ? (x) => f(a(x)) ** to(x) : (x) => f(a(x));
     }
-    if (letters.startsWith("x")) {
+    if (letter && letters.startsWith("x")) {
       at++;
       return (x) => x;
     }
@@ -149,4 +163,44 @@ export function curveOf(typed: string): Curve | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * What a sum comes to, or null when it cannot be read or has no answer. Besides what a graph reads:
+ * 3e8, 15%, 1,000 and 30°.
+ */
+export function calculate(typed: string, degrees: boolean): number | null {
+  const s = typed
+    .replace(/\b\d{1,3}(,\d{3})+(?![\d,])/g, (n) => n.replaceAll(",", ""))
+    .replace(/(\d+\.?\d*|\.\d+)e([+-]?\d+)/gi, "($1*10^($2))")
+    .replace(/(\d+\.?\d*|\.\d+)\s*%/g, "($1/100)")
+    .replace(/(\d+\.?\d*|\.\d+)\s*°/g, degrees ? "$1" : "($1*pi/180)")
+    .replace(/=\s*$/, "");
+  if (/^\s*[a-z(].*=/i.test(s)) return null;
+  const n = curveOf(s, degrees, false)?.(0);
+  if (n === undefined || !Number.isFinite(n)) return null;
+  // What is left over from counting in twos: sin(180°) is 0, not 0.0000000000000001.
+  return Math.abs(n) < 1e-14 && !/e|\^/i.test(typed) ? 0 : n;
+}
+
+/** Ten figures at most, and powers of ten for what is very large or very small. */
+export function sayNumber(n: number): string {
+  const size = Math.abs(n);
+  if (n !== 0 && (size >= 1e10 || size < 1e-4)) {
+    const [digits, power] = n.toExponential(6).split("e") as [string, string];
+    return `${Number(digits)} × 10^${Number(power)}`.replace(/\^(-\d+)/, "^($1)");
+  }
+  return String(Number(n.toPrecision(10)));
+}
+
+/** The sum with its answer, as a formula to write down. Says "about" when figures were left out. */
+export function writtenOut(sum: string, n: number): string {
+  const answer = sayNumber(n);
+  const [digits, power] = answer.replace(/[()]/g, "").split(" × 10^");
+  const exact = Math.abs(Number(`${digits}e${power ?? 0}`) - n) <= Math.abs(n) * 1e-13;
+  const typed = sum.replace(
+    /(\d+\.?\d*|\.\d+)e([+-]?\d+)/gi,
+    (_, d: string, p: string) => `${d} times 10^(${Number(p)})`,
+  );
+  return `${typed} ${exact ? "=" : "~="} ${answer.replace("×", "times")}`;
 }

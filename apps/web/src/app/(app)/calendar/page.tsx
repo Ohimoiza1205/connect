@@ -116,7 +116,7 @@ export default async function CalendarPage({
     <div className="lg:-mb-12">
       <h1 className="sr-only">Calendar</h1>
       <div className="mb-5 flex flex-wrap items-center gap-x-1 gap-y-3">
-        <p className="mr-2 text-[1.75rem] leading-tight font-semibold tracking-tight">{title}</p>
+        <p className="mr-2 font-display text-[1.75rem] leading-tight tracking-tight">{title}</p>
         <nav aria-label="Weeks" className="mr-auto flex items-center">
           <Link href={`/calendar?week=${addDays(start, -DAYS)}`} className={arrow}>
             <AppIcon name="chevronLeft" />

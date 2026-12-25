@@ -17,7 +17,7 @@ export function CopyLink() {
           setSaid(ok ? "Link copied" : "Could not copy");
           setTimeout(() => setSaid(""), 2500);
         }}
-        className="h-11 w-full rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
+        className="h-11 w-full rounded-full border border-[#667082] font-medium hover:bg-white/10"
       >
         {said || "Copy the link for someone else"}
       </button>
@@ -78,7 +78,7 @@ export function MissingPeople({
         ))}
       </ul>
       {guests ? (
-        <p className="mt-1 text-sm text-[#bdc1c6]">
+        <p className="mt-1 text-sm text-[#b6bfcd]">
           Someone who joined without signing in may still be on this list.
         </p>
       ) : null}
@@ -90,7 +90,7 @@ export function MissingPeople({
           const res = await fetch(url, { method: "POST" }).catch(() => null);
           setState(res?.ok ? "sent" : res?.status === 429 ? "later" : "failed");
         }}
-        className="mt-3 h-11 w-full rounded-md border border-[#5f6368] font-medium hover:bg-white/10 disabled:opacity-60"
+        className="mt-3 h-11 w-full rounded-full border border-[#667082] font-medium hover:bg-white/10 disabled:opacity-60"
       >
         {state === "sent"
           ? "They were told"
@@ -98,13 +98,13 @@ export function MissingPeople({
             ? "Tell them you are here"
             : "Tell them all you are here"}
       </button>
-      <p role="status" className="mt-1 text-sm text-[#bdc1c6] empty:hidden">
+      <p role="status" className="mt-1 text-sm text-[#b6bfcd] empty:hidden">
         {state === "sent"
           ? "They got an email with the link."
           : state === "later"
             ? "No email went out: you have sent these often. Please wait a while."
             : state === "failed"
-              ? "That did not work. Please try again."
+              ? "Something went wrong. Try again."
               : ""}
       </p>
       {cannot}

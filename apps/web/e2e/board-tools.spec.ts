@@ -188,7 +188,7 @@ test("timer, vote, ideas and slides are shared, also with people who only watch"
   await owner.page.getByRole("button", { name: "Close", exact: true }).click();
 
   await together(owner.page);
-  await owner.page.getByLabel(/Everyone writes first/).fill("What did you learn?");
+  await owner.page.getByLabel(/Answers stay hidden/).fill("What did you learn?");
   await owner.page.getByLabel("Show names").uncheck();
   await panel(owner.page).getByRole("button", { name: "Start" }).last().click();
   await expect(guest.page.getByRole("heading", { name: "What did you learn?" })).toBeVisible();

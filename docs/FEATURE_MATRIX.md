@@ -11,7 +11,7 @@
 | Accounts | Email verification (by the sign-in code itself) | ACC-03 | P0 | 05 | Built |
 | Accounts | Optional password and recovery | ACC-04 | P1 | later | Planned (not needed while sign-in is passwordless) |
 | Accounts | Profile (name, time zone, language, photo for adults) | ACC-05 | P0 | 05 | Built; photo D-092 |
-| Accounts | Feedback from inside Connect, answered in Admin | | P0 | 19 | Built (D-090) |
+| Accounts | Feedback from inside Connect, answered in Admin |  | P0 | 19 | Built (D-090) |
 | Accounts | Session management | ACC-06 | P0 | 05 | Built |
 | Accounts | User MFA and passkeys | ACC-07 | P1 | later | Planned |
 | Accounts | Account deletion | ACC-08 | P0 | 05 / 16 | In progress (request, 30-day grace and undo built; the job that erases after 30 days comes in Phase 16) |
@@ -39,6 +39,7 @@
 | Meetings | Timer, reactions, one person large for everyone, hold space to talk, small window | MEET-15 | P2 | App round 13 | Built (D-083) |
 | Meetings | Captions translated on the reader's own device | MEET-15 | P2 | App round 13 | Built (Chrome and Edge on computers only, D-083). Not tried with real speech |
 | Meetings | Booking page | MEET-16 | P2 | App round 13 | Built (adults only, D-083) |
+| Meetings | Practice call with a practice student | MEET-17 | P1 | 08 | Built (a real call, closed to everyone else, nothing kept, D-095) |
 | Home | Search across a person's own things, and planning a meeting by typing it (D-047) | HOME-01 | P1 | 07 | Built (Ctrl+K or the search box; messages are not searched) |
 | Home | A class that is meeting now shows on Home, in Classes and as a notification (D-049) | HOME-02 | P1 | 11 | Built |
 | Home | Missed calls with the caller's note and Call back (D-051) | HOME-02 | P2 | 13 | Built |
@@ -65,6 +66,7 @@
 | Whiteboards | Multiple pages | WB-09 | P1 | 20 | Built (imported pages, D-073, and slides, D-087; a separate board for each page is not planned) |
 | Whiteboards | Notes, formulas, graphs, templates, mind maps, tables, stamps, covers, paper, tidy shapes | WB-10 | P1 | 09 | Built (D-087) |
 | Whiteboards | Timer, voting, everyone writes first, follow me, presenting | WB-11 | P1 | 09 | Built (D-087) |
+| Whiteboards | Ready-made math and physics lessons, diagrams, flowchart from text | WB-13 | P1 | 09 | Built (8 lessons, 24 diagrams, D-095) |
 | Whiteboards | Video of the board with your voice | WB-12 | P2 | 09 | Built (made and kept on the device, D-087) |
 | Classrooms | Create class | CLS-01 | P0 | 11 | Built (name, section, description) |
 | Classrooms | Invite and class codes | CLS-02 | P0 | 11 | Built (7-character code and link, rate limited; email invites bound to the invited address; optional teacher approval; code reset) |

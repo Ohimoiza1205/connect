@@ -82,7 +82,7 @@ export function ErrorMessage({
         <button
           type="button"
           onClick={() => (updated ? window.location.reload() : retry())}
-          className="min-h-11 rounded-md bg-accent px-4 font-medium text-on-accent hover:bg-accent-hover"
+          className="min-h-11 rounded-full bg-accent px-4 font-medium text-on-accent hover:bg-accent-hover"
         >
           {updated ? "Load the page again" : "Try again"}
         </button>

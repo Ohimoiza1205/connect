@@ -22,6 +22,21 @@ export function safeFileName(title: string): string {
   );
 }
 
+/** What was on a whiteboard at one moment, to save it after the board is gone. */
+export type BoardCopy = Parameters<typeof boardPdf>[0];
+
+/** Null when nothing is drawn. */
+export function copyOf({ api, paper }: WhiteboardHandle): BoardCopy | null {
+  const elements = api.getSceneElements();
+  return elements.length > 0 ? { elements, files: api.getFiles(), paper: paper() } : null;
+}
+
+export async function downloadPdf(from: BoardCopy, title: string) {
+  const pdf = await boardPdf(from);
+  if (!pdf) throw new Error("empty");
+  download(pdf, `${safeFileName(title)}.pdf`);
+}
+
 /** Downloads the whole board as a PDF (a page for each slide), PNG or SVG file. Made in the browser; nothing is uploaded. */
 export async function exportBoard(
   { api, paper }: WhiteboardHandle,
@@ -33,8 +48,7 @@ export async function exportBoard(
   const name = safeFileName(title);
   const from = { elements, files, paper: paper() };
   if (format === "pdf") {
-    const pdf = await boardPdf(from);
-    if (pdf) download(pdf, `${name}.pdf`);
+    if (elements.length > 0) await downloadPdf(from, title);
   } else if (format === "png") {
     const all = wholeBoard(elements);
     if (!all) return;

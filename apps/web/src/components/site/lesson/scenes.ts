@@ -46,7 +46,7 @@ export const scenes: Record<SceneId, Scene> = {
   class: {
     id: "class",
     tab: "Class",
-    call: "Evening maths",
+    call: "Evening math",
     people: [clips.teacher, clips.leo, clips.sam],
     guest: "Leo",
     board: "1/2 + 1/4 = ?",

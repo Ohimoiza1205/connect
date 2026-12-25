@@ -25,7 +25,7 @@ In a meeting, people and the shared content fill the screen. In a whiteboard, th
 
 ### 5. Restrained type and shape
 - Body text 14 to 16 px; headings modest. No oversized display type inside the app.
-- Corner radius small and consistent (around 6 to 8 px for controls, less for dense lists). No pill-shaped everything.
+- Buttons are pills; everything else keeps one scale of corners (6, 10, 14, 20 px, D-097). No pills for things that cannot be pressed.
 - Spacing on a consistent scale (4 px base).
 
 ### 6. Density where it helps
@@ -45,6 +45,9 @@ WCAG 2.2 AA minimum. Text contrast 4.5:1, UI contrast 3:1. Visible focus rings. 
 
 ### 10. Works on real devices
 Designed for mid-range laptops, school Chromebooks, tablets with styluses and phones on unstable networks. Light by default; dark is a choice in Settings.
+
+### 11. The product is the picture (D-097)
+Connect is shown, not described. The website shows the running app and real people, never drawings of either. A heading names the thing in one to five words, without a full stop. A page says each thing once. American spelling in everything a person reads.
 
 ## Home screen rules
 

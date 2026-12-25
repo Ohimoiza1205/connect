@@ -152,29 +152,29 @@ export function PassThePen() {
 
   const title =
     got === "broken"
-      ? "This link is not whole."
+      ? "This link is incomplete"
       : demo === "preview"
-        ? "This is what they will see."
+        ? "Preview"
         : folded
           ? covered
             ? added
-              ? "Now unfold it."
-              : "Finish this drawing."
+              ? "Unfold it"
+              : "Finish the drawing"
             : added
-              ? "Look what you two made."
-              : "Here is the whole drawing."
+              ? "Your drawing together"
+              : "The whole drawing"
           : fold
-            ? "You draw the top half."
+            ? "Draw the top half"
             : passed
               ? watching
-                ? "Someone drew this for you."
+                ? "A drawing for you"
                 : added
-                  ? "Pass it back."
-                  : "Your turn. Add something."
-              : "Draw something for someone.";
+                  ? "Send it back"
+                  : "Your turn"
+              : "Send a drawing";
   const text =
     got === "broken"
-      ? "Part of it got lost on the way. Ask for it again, or draw something yourself."
+      ? "Ask for it again, or draw something here."
       : folded
         ? covered
           ? "Go on from the lines you can see, then unfold it."

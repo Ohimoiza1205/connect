@@ -26,7 +26,7 @@ export function JoinForm({
       <p id={`${id}-error`} role="status" className="mb-2 text-sm text-danger empty:mb-0">
         {state.error}
       </p>
-      <div className="join-row flex h-13 items-center rounded-lg border border-border-strong bg-white pr-1.5 pl-1.5 focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
+      <div className="join-row flex h-13 items-center rounded-full border border-border-strong bg-white pr-1.5 pl-1.5 focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20">
         <input
           id={id}
           name="code"
@@ -37,12 +37,12 @@ export function JoinForm({
           spellCheck={false}
           aria-invalid={state.error ? true : undefined}
           aria-describedby={state.error ? `${id}-error` : undefined}
-          className="h-full min-w-0 flex-1 bg-transparent px-3 outline-none placeholder:text-muted"
+          className="h-full min-w-0 flex-1 bg-transparent px-4 outline-none placeholder:text-muted"
         />
         <button
           type="submit"
           disabled={pending}
-          className="h-10 rounded-md border border-transparent bg-accent-subtle px-4 font-medium text-accent-hover hover:bg-[#dde6f9] disabled:opacity-45"
+          className="h-10 rounded-full border border-transparent bg-accent-subtle px-5 font-semibold text-accent-hover hover:bg-[#d8e5fc] disabled:opacity-45"
         >
           Join
         </button>
