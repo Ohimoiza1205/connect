@@ -181,7 +181,7 @@ export default function LessonCanvas({
         className="lesson-pointer pointer-events-none absolute top-0 left-0 z-10 opacity-0 transition-opacity duration-200"
       >
         <span className="absolute -top-2 -left-2 size-4 rounded-full border-2 border-white bg-accent shadow" />
-        <span className="absolute top-2 left-2 rounded-md bg-accent px-1.5 text-xs font-medium whitespace-nowrap text-white">
+        <span className="absolute top-2 left-2 rounded-full bg-accent px-1.5 text-xs font-medium whitespace-nowrap text-white">
           {teacher}
         </span>
       </div>

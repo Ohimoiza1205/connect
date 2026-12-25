@@ -33,7 +33,7 @@ export function KeptLabel({
     >
       <span
         aria-hidden="true"
-        className={`size-2.5 rounded-full ${paused ? "border-2 border-[#bdc1c6]" : "bg-[#ea4335]"}`}
+        className={`size-2.5 rounded-full ${paused ? "border-2 border-[#b6bfcd]" : "bg-[#ea4335]"}`}
       />
       {lesson ? (paused ? "Lesson replay paused" : "Lesson replay on") : "Recording"}
       <span className="sr-only">
@@ -82,7 +82,7 @@ export function KeptNotice({
       role="alertdialog"
       aria-labelledby="rec-notice-title"
       aria-describedby="rec-notice-text"
-      className="absolute top-12 left-1/2 z-20 w-[calc(100%-1rem)] max-w-md -translate-x-1/2 rounded-xl border border-[#44474c] bg-[#2d2f33] p-5 shadow-lg"
+      className="absolute top-12 left-1/2 z-20 w-[calc(100%-1rem)] max-w-md -translate-x-1/2 rounded-xl border border-[#3a4352] bg-[#222936] p-5 shadow-lg"
     >
       <h2 id="rec-notice-title" className="flex items-center gap-2 text-lg font-semibold">
         <CallIcon name="rec" size={20} />
