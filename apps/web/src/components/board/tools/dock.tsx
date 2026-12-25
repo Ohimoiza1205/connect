@@ -138,7 +138,7 @@ export function Dock(props: DockProps) {
   });
 
   const button =
-    "inline-flex h-11 items-center gap-1.5 rounded-lg border border-border bg-raised px-3 font-medium text-text shadow-sm hover:bg-surface aria-expanded:bg-accent-subtle aria-expanded:text-accent";
+    "inline-flex h-11 items-center gap-1.5 rounded-lg border border-border bg-raised px-3 @max-[18rem]:gap-1 @max-[18rem]:px-2 font-medium text-text shadow-sm hover:bg-surface aria-expanded:bg-accent-subtle aria-expanded:text-accent";
   const toggle = (to: "add" | "together", by: HTMLButtonElement) => {
     opener.current = by;
     setStamp(null);
@@ -150,7 +150,7 @@ export function Dock(props: DockProps) {
     <>
       <div
         data-board-dock
-        className="absolute top-4 right-4 z-10 flex gap-2 @max-[64rem]:top-[5.25rem] @max-[46rem]:right-auto @max-[46rem]:left-4"
+        className="absolute top-4 right-4 z-10 flex gap-2 @max-[64rem]:top-[5.25rem] @max-[46rem]:right-auto @max-[46rem]:left-4 @max-[18rem]:left-2 @max-[18rem]:gap-1"
       >
         <button
           type="button"
