@@ -52,3 +52,44 @@
       0 0 0 6px var(--c-accent);
   }
 }
+/* A phone held sideways: the board gets the height, and the list goes beside it. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .lesson-head {
+    min-height: 2.75rem;
+    padding-block: 0;
+  }
+  .lesson-head h1 {
+    font-size: 1rem;
+  }
+  .lesson-head p,
+  .lesson-controls label > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .lesson-main {
+    flex-direction: row;
+  }
+  .lesson-moments {
+    width: 15rem;
+    height: auto;
+    border-top: 0;
+    border-left-width: 1px;
+  }
+  .lesson-controls {
+    flex-wrap: nowrap;
+    gap: 0;
+    overflow-x: auto;
+  }
+  .lesson-controls > * {
+    flex-shrink: 0;
+  }
+  .lesson-controls > button:not(:first-child) {
+    padding-inline: 0.375rem;
+  }
+  .lesson-moments [role="tablist"] {
+    gap: 0.375rem;
+  }
+}

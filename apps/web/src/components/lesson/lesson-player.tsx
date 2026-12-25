@@ -211,7 +211,7 @@ export function LessonPlayer({
   const teacher = firstName(lesson.teacher);
   return (
     <div className="flex h-dvh flex-col bg-bg">
-      <header className="flex min-h-14 items-center gap-2 border-b border-border-subtle py-1 pr-3 pl-1 sm:gap-3 sm:pr-4 sm:pl-2">
+      <header className="lesson-head flex min-h-14 items-center gap-2 border-b border-border-subtle py-1 pr-3 pl-1 sm:gap-3 sm:pr-4 sm:pl-2">
         <Link
           href={lesson.back.href}
           aria-label={`Back to ${lesson.back.label}`}
@@ -227,7 +227,7 @@ export function LessonPlayer({
         {children}
       </header>
 
-      <div className="flex min-h-0 flex-1 max-lg:flex-col">
+      <div className="lesson-main flex min-h-0 flex-1 max-lg:flex-col">
         <div className="relative min-h-0 min-w-0 flex-1 bg-white">
           {timeline ? (
             <Canvas
@@ -357,7 +357,7 @@ export function LessonPlayer({
             }}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-x-1 gap-y-1 sm:gap-x-2">
+        <div className="lesson-controls flex flex-wrap items-center gap-x-1 gap-y-1 sm:gap-x-2">
           <Button
             className="size-12 rounded-full p-0"
             aria-label={playing ? "Pause" : "Play"}

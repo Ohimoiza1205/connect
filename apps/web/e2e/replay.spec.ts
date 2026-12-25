@@ -5,6 +5,7 @@ import {
   databaseUrl,
   endForEveryone,
   finishWelcome,
+  keptLesson,
   openPeople,
   randomIp,
   signIn,
@@ -516,4 +517,112 @@ test("outside a class, only who was there while it was kept can open it", async 
   await out.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(out.getByRole("heading", { name: "Your voice in lessons" })).toHaveCount(0);
   expect(await sql(`SELECT 1 FROM replay_voice WHERE "replayId" = $1`, [id])).toHaveLength(2);
+});
+
+test("a lesson survives a break in the teacher's connection", async ({ browser }, info) => {
+  test.skip(info.project.name === "phone", "the lesson is given on a computer");
+  const ctx = await browser.newContext({
+    permissions: ["camera", "microphone"],
+    extraHTTPHeaders: { "x-forwarded-for": randomIp() },
+  });
+  const host = await ctx.newPage();
+  // As a train in a tunnel does: what is open breaks, and nothing new opens.
+  await host.addInitScript(() => {
+    const w = window as unknown as { cutNow: () => void };
+    const open = new Set<{ close(): void }>();
+    const Socket = window.WebSocket;
+    window.WebSocket = class extends Socket {
+      constructor(url: string | URL, protocols?: string | string[]) {
+        super(url, protocols);
+        open.add(this);
+      }
+    };
+    const Peer = window.RTCPeerConnection;
+    window.RTCPeerConnection = class extends Peer {
+      constructor(config?: RTCConfiguration) {
+        super(config);
+        open.add(this);
+      }
+    };
+    w.cutNow = () => {
+      open.forEach((o) => o.close());
+      open.clear();
+    };
+  });
+  await signIn(host, testEmail("tunnel"));
+  await finishWelcome(host, "Tia Tunnel", 4, 1980);
+  await host.getByRole("button", { name: "New meeting" }).click();
+  await expect(host).toHaveURL(/\/m\/[a-z-]+$/);
+  const code = new URL(host.url()).pathname.split("/").at(-1)!;
+  await host.getByRole("button", { name: "Start meeting" }).click();
+  await inCall(host);
+  await callMenu(host, "Lesson replay");
+  await expect(label(host)).toContainText("Lesson replay on");
+  await host.waitForTimeout(6000);
+
+  await ctx.setOffline(true);
+  await host.evaluate(() => (window as unknown as { cutNow: () => void }).cutNow());
+  await expect(host.getByText(/Connection lost\. Reconnecting/)).toBeVisible({ timeout: 20_000 });
+  await host.waitForTimeout(12_000);
+  await ctx.setOffline(false);
+  await expect(host.getByText(/Connection lost\. Reconnecting/)).toHaveCount(0, {
+    timeout: 60_000,
+  });
+  await expect(label(host)).toContainText("Lesson replay on");
+  await host.waitForTimeout(6000);
+  await label(host).getByRole("button", { name: "Stop" }).click();
+  await expect(host.getByText("Lesson replay saved")).toBeVisible();
+
+  const lessons = () =>
+    sql<{ state: string; durationMs: number; loud: string }>(
+      `SELECT r.state, r."durationMs", v.loud FROM lesson_replay r
+       JOIN meeting m ON m.id = r."meetingId" JOIN replay_voice v ON v."replayId" = r.id
+       WHERE m.code = $1`,
+      [code],
+    );
+  await expect.poll(async () => (await lessons())[0]?.state, { timeout: 30_000 }).toBe("ready");
+  const all = await lessons();
+  expect(all).toHaveLength(1);
+  const { loud, durationMs } = all[0]!;
+  expect(durationMs).toBeGreaterThan(22_000);
+  // The fake microphone beeps every second. What was said without connection is there too.
+  const silent = [...loud].map((l) => (l > "0" ? "" : "-")).join("");
+  expect(loud.length).toBeGreaterThan(22);
+  expect(silent.length).toBeLessThan(5);
+  await ctx.close();
+});
+
+test("the player on a phone, upright and held sideways", async ({ browser }, info) => {
+  test.skip(info.project.name !== "phone", "this is about a phone");
+  const page = await person(browser, "Pam Phone", 1980);
+  await page.goto("/classes/new");
+  await page.getByLabel("Class name").fill("Phones");
+  await page.getByRole("button", { name: "Create class" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Phones" })).toBeVisible();
+  const { id } = await keptLesson(new URL(page.url()).pathname.split("/").at(-1)!);
+  await page.goto(`/lessons/${id}`);
+  const board = page.locator("[data-lesson-canvas]");
+  await expect(board).toHaveAttribute("data-elements", /\d/, { timeout: 30_000 });
+  for (const size of [
+    { width: 320, height: 568 },
+    { width: 568, height: 320 },
+    { width: 667, height: 375 },
+    { width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize(size);
+    const at = `${size.width} x ${size.height}`;
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      at,
+    ).toBeLessThanOrEqual(0);
+    // Room for the whiteboard, and for the list with its way out.
+    const box = (await board.boundingBox())!;
+    expect(box.height, at).toBeGreaterThan(130);
+    await expect(page.getByRole("button", { name: "Close moments" }), at).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(page.getByRole("button", { name: "Play", exact: true }), at).toBeInViewport({
+      ratio: 1,
+    });
+  }
 });
