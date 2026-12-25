@@ -50,6 +50,31 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
     ],
   },
   {
+    name: "During a call",
+    faqs: [
+      {
+        id: "slow",
+        q: "The picture stops and starts. What helps?",
+        a: "Press More, then Sound only. You still hear everyone.",
+      },
+      {
+        id: "background",
+        q: "Can I hide the room behind me?",
+        a: "Yes, in most browsers. Before you join, open Change devices or background. During a call, press More, then Background and sound.",
+      },
+      {
+        id: "tablet",
+        q: "Can I write on a tablet during my lesson?",
+        a: "Yes. Press More, then Write on a tablet, and scan the code with it.",
+      },
+      {
+        id: "replay",
+        q: "Can my class go through a lesson again?",
+        a: "Yes. Press More, then Lesson replay, before you begin. Afterwards it is in your class, under Lessons.",
+      },
+    ],
+  },
+  {
     name: "Calling someone",
     faqs: [
       {
