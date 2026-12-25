@@ -134,7 +134,7 @@ export function NewAssignment({
       setBusy(now && !later ? "Assigned" : "Saved");
       startTransition(() => router.push(`/classes/${classId}/assignments/${saved.id}`));
     } catch {
-      setError("That did not get through. Everything is still here: try again.");
+      setError("Not sent. Nothing was lost, try again.");
     } finally {
       working.current = false;
       setBusy((b) => (b === "Assigned" || b === "Saved" ? b : null));

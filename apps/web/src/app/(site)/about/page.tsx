@@ -6,15 +6,15 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Why Connect exists, what it promises, and where it is today.",
+  description: "What Connect is, who runs it, and where it is today.",
 };
 
 const facts = [
-  { label: "Status", value: "In testing. Not open to the public yet." },
-  { label: "Who runs it", value: site.legalStatus },
+  { label: "Status", value: "In testing, not open to the public yet." },
+  { label: "Company", value: site.legalStatus },
   { label: "Price", value: "Free. No paid features." },
-  { label: "Age", value: "12 and over. At 12, a parent approves it first." },
-  { label: "Never", value: "Ads, selling data, or training AI on what you say or share." },
+  { label: "Age", value: "12 and over. At 12, a parent approves the account." },
+  { label: "Data", value: "No ads, no selling data, and no AI training on what you say or share." },
 ];
 
 export default function AboutPage() {
@@ -22,9 +22,10 @@ export default function AboutPage() {
     <>
       <div className="mx-auto w-full max-w-7xl px-5 pt-12 sm:pt-20 lg:px-8">
         <div className="max-w-4xl">
-          <h1 className="site-h1">It should be easy to be in the same room.</h1>
+          <h1 className="site-h1">About Connect</h1>
           <p className="mt-5 text-[1.0625rem] leading-relaxed text-pretty text-text-2 sm:text-[1.1875rem]">
-            Calls, whiteboards and classes in one free app.
+            One free app for meetings, whiteboards and classes, made for families, teachers and
+            small teams.
           </p>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element -- photo we serve ourselves, already sized */}

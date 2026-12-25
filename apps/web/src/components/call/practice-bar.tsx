@@ -108,21 +108,21 @@ export function PracticeBar(props: {
   const lost = absent && step === "admit";
   if (lost) words.admit[1] = "The student is not in the call.";
   const plain = "h-11 rounded-md px-3 font-medium text-[#8ab4f8] hover:bg-white/10";
-  const filled = "h-11 rounded-md bg-accent px-4 font-medium text-on-accent";
+  const filled = "h-11 rounded-full bg-accent px-4 font-medium text-on-accent";
   const at = STEPS.indexOf(step);
   const canSkip =
     step !== "admit" && !(step === "sound" && ["speak", "back", "heard"].includes(sound));
   return (
     <section
       aria-label="Practice"
-      className="mx-3 mb-1 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg bg-[#2d2f33] px-4 py-2 sm:mx-auto"
+      className="mx-3 mb-1 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg bg-[#222936] px-4 py-2 sm:mx-auto"
     >
       <div role="status" className="min-w-0 flex-1 sm:min-w-80">
         <p className="flex items-baseline gap-2 font-semibold">
           {step === "end" ? (
             <CallIcon name="check" size={18} />
           ) : (
-            <span className="text-sm font-medium whitespace-nowrap text-[#bdc1c6]">
+            <span className="text-sm font-medium whitespace-nowrap text-[#b6bfcd]">
               {at + 1} of {STEPS.length - 1}
             </span>
           )}
@@ -177,5 +177,5 @@ const SOUND: Record<Sound, string> = {
   back: "Listen",
   heard: "Did you hear yourself?",
   silent: "We heard nothing. Check your microphone.",
-  failed: "That did not work. Try again.",
+  failed: "Something went wrong. Try again.",
 };

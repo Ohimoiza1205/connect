@@ -346,7 +346,7 @@ export async function commentAction(
   const body = clip(text(fd, "body"), 2000);
   if (!body) return { error: "Write a comment first." };
   if (!(await consume(`class-comment:${user.id}`, 60, 600))) {
-    return { error: "You are commenting very fast. Please wait a few minutes." };
+    return { error: "You are commenting very fast. Try again in a few minutes." };
   }
   const id = onceId("comment", user.id, fd.get("once"), `${postId} ${body}`);
   await createComment(id, postId, user.id, body);

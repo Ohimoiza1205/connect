@@ -140,7 +140,7 @@ export function teacherNote(slices: Slices, strokes: number): string {
     "That is one quarter. Two more parts and you are there.",
     "That is one half. Add one more quarter.",
     "Three quarters, clearly shown. Nicely done.",
-    "That is the whole circle. Rub out one part to leave three quarters.",
+    "That is the whole circle. Erase one part to leave three quarters.",
   ][shadedCount(slices)]!;
   return strokes > 0 ? `${note} I like that you showed your thinking.` : note;
 }

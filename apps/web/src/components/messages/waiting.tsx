@@ -21,7 +21,7 @@ export function Waiting({
   const press = (id: string, what: "send" | "drop") =>
     start(async () => {
       const r = await act(id, what).catch(() => ({
-        error: "That did not work. Please try again.",
+        error: "Something went wrong. Try again.",
       }));
       setProblem(r.error ?? null);
     });

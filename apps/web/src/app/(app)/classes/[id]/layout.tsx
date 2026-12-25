@@ -11,6 +11,7 @@ import { startClassMeetingAction } from "@/server/actions/classes";
 import { classEndsOn } from "@/server/classes/leaving";
 import { classForMember, classLink, inMeetingNow } from "@/server/classes/service";
 import { db } from "@/server/db";
+import { hasLessons } from "@/server/replay/service";
 import { requireActiveUser } from "@/server/session";
 
 /** Class header (S15): name, code for teachers, the class meeting, and the tabs. */
@@ -27,7 +28,7 @@ export default async function ClassLayout({
   if (!view) notFound();
   const { classroom: c, role } = view;
   const teacher = role !== "student";
-  const [owner, live, meeting, student, ends] = await Promise.all([
+  const [owner, live, meeting, student, ends, lessons] = await Promise.all([
     db().user.findUnique({ where: { id: c.ownerId }, select: { name: true } }),
     inMeetingNow(c.meetingId),
     c.meetingId
@@ -47,6 +48,7 @@ export default async function ClassLayout({
       select: { id: true },
     }),
     classEndsOn(c.id),
+    hasLessons(c.meetingId, teacher),
   ]);
   const archived = Boolean(c.archivedAt);
   const action = archived ? null : teacher ? (
@@ -56,7 +58,7 @@ export default async function ClassLayout({
           Join class meeting
         </button>
       ) : (
-        <StartMeeting classId={c.id} />
+        <StartMeeting />
       )}
     </form>
   ) : live > 0 && meeting?.status === "scheduled" ? (
@@ -113,7 +115,7 @@ export default async function ClassLayout({
           </>
         }
       />
-      <ClassTabs classId={c.id} teacher={teacher} />
+      <ClassTabs classId={c.id} teacher={teacher} lessons={lessons} />
       <ClassIntro
         id={c.id}
         description={c.description}

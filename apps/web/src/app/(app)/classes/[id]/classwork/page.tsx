@@ -89,7 +89,7 @@ export default async function ClassworkPage({
   ].filter((s) => s.work.length > 0);
   const canAssign = teacher && !c.archivedAt;
   return (
-    <div className="max-w-2xl space-y-8">
+    <div className="space-y-8">
       <section aria-labelledby="asg-h">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="asg-h" className="text-lg font-semibold tracking-tight">
@@ -257,7 +257,7 @@ export default async function ClassworkPage({
         )}
         {items.some((m) => m.file && m.file.scan !== "clean") ? (
           <p className="mt-2 text-xs text-muted">
-            Not every file here was checked for viruses. Open only files from people you trust.
+            Not every file was scanned for viruses. Open only files from people you trust.
           </p>
         ) : null}
       </section>

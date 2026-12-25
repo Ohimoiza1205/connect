@@ -49,7 +49,7 @@ test("going back to the home page does not lose the drawing", async ({ page }) =
   await drawAndKeep(page);
   await page.goBack();
   const end = page.locator(".keepsake");
-  await expect(end.getByRole("heading", { name: "You made this." })).toBeVisible();
+  await expect(end.getByRole("heading", { name: "Keep your drawing" })).toBeVisible();
   await expect(end.locator(".pen-ink path")).toHaveCount(1);
   await page.goForward();
   await signUp(page, testEmail("back"), "Bo Back");

@@ -48,7 +48,7 @@ export function FloatingCall({
 }) {
   const button = "grid size-11 place-items-center rounded-full";
   return createPortal(
-    <div className="flex h-dvh flex-col gap-2 bg-[#1b1c1f] p-2 text-[#e8eaed]">
+    <div className="flex h-dvh flex-col gap-2 bg-[#0f1319] p-2 text-[#eef1f6]">
       <div className="min-h-0 flex-1">
         <Tile participant={who} hand={hand} />
       </div>

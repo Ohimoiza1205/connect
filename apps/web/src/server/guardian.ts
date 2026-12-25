@@ -104,14 +104,14 @@ export async function askGuardian(
     };
   }
   if (!(await consume(`guardian:child:${child.id}`, 3, 86_400))) {
-    return { ok: false, error: "You can send 3 requests a day. Please try again tomorrow." };
+    return { ok: false, error: "You can send 3 requests a day. Try again tomorrow." };
   }
   // A whole class can sign up from one school, but nobody's mailbox gets more than a few.
   if (
     !(await consume(`guardian:to:${sha256(email)}`, 10, 86_400)) ||
     !(await consume(`guardian:net:${networkKey(ip)}`, 80, 86_400))
   ) {
-    return { ok: false, error: "Too many requests were sent today. Please try again tomorrow." };
+    return { ok: false, error: "Too many requests were sent today. Try again tomorrow." };
   }
   const token = randomToken();
   const asked = await prisma.$transaction(async (tx) => {

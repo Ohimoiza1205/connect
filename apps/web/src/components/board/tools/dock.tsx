@@ -541,7 +541,7 @@ function TogetherMenu({ api, live, close, onPresent }: DockProps & { close: () =
         }}
       >
         <label className="block font-medium" htmlFor="ideas-q">
-          Everyone writes first, then you show it all
+          Answers stay hidden until you show them
         </label>
         <input
           id="ideas-q"
@@ -1044,7 +1044,7 @@ function Lessons({ api, close }: ToolProps) {
     <div className="space-y-5">
       {failed ? (
         <p role="alert" className="text-danger">
-          That did not work. Try again.
+          Something went wrong. Try again.
         </p>
       ) : null}
       {(["Math", "Physics"] as const).map((subject) => (
@@ -1085,7 +1085,7 @@ function Diagrams({ api, close }: ToolProps) {
     <div className="space-y-5">
       {failed ? (
         <p role="alert" className="text-danger">
-          That did not work. Try again.
+          Something went wrong. Try again.
         </p>
       ) : null}
       {DIAGRAMS.map((g) => (

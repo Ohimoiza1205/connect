@@ -91,7 +91,7 @@ export function Questions({ api, close }: { api: ExcalidrawImperativeAPI; close:
         ))}
       </ol>
       <p role="alert" className="text-danger empty:hidden">
-        {failed ? "That did not work. Try again." : ""}
+        {failed ? "Something went wrong. Check your connection and try again." : ""}
       </p>
       <div className="flex gap-2">
         <Button type="button" variant="secondary" onClick={() => setList(draw(choice))}>

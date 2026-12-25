@@ -7,7 +7,7 @@ import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { clipPoster, clipSrc, type Clip } from "./media";
 
 /** True when the person asked their browser to use less data. */
-function savesData(): boolean {
+export function savesData(): boolean {
   const c = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   return Boolean(c?.saveData);
 }

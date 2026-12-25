@@ -355,7 +355,7 @@ export function PadDemo() {
         </p>
       </div>
       <div className="demo-bar">
-        <div role="group" aria-label="Pen colour" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Pen color" className="flex flex-wrap gap-1.5">
           {COLOURS.map((c) => (
             <button
               key={c.name}

@@ -13,7 +13,7 @@ export const StepHeading = forwardRef<HTMLHeadingElement, { title: string; child
         <h1
           ref={ref}
           tabIndex={-1}
-          className="text-[1.75rem] leading-tight font-semibold tracking-tight outline-none"
+          className="text-[2rem] leading-[1.1] font-semibold tracking-tight outline-none lg:text-[2.5rem]"
         >
           {title}
         </h1>
@@ -46,7 +46,7 @@ export function Field({
 }
 
 const control =
-  "h-12 w-full rounded-lg border border-border-strong bg-raised px-3.5 text-base outline-none transition-colors focus:border-accent focus:ring-3 focus:ring-accent/20 aria-invalid:border-danger";
+  "h-12 w-full rounded-md border border-border-strong bg-raised px-3.5 text-base outline-none transition-colors focus:border-accent focus:ring-3 focus:ring-accent/20 aria-invalid:border-danger";
 
 export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   function TextInput({ className, ...props }, ref) {

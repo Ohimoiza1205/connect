@@ -16,6 +16,7 @@ import { CallOver } from "./call-over";
 import type { Other } from "./calling";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ChatLine } from "./chat-panel";
+import type { LessonKeeper } from "./lesson-keeper";
 import { InCall, type Admitted } from "./in-call";
 import { ShareLesson } from "@/components/classes/share-lesson";
 import { OnceForm } from "@/components/ui/once-form";
@@ -57,6 +58,9 @@ const REFUSED: Record<string, string> = {
     "Joining without an account is paused on Connect for now. Sign in, then open the link again.",
   sign_in: "Please enter your name to join.",
 };
+
+/** How long to wait before each way back in. Longer each time, for a connection that comes and goes. */
+const RETURN_AFTER = [1500, 3000, 8000, 15_000, 20_000];
 
 const NO_NEWS: PulseState = {
   call: null,
@@ -142,6 +146,7 @@ export function CallApp(props: {
   goesToLobby: boolean;
   defaultName: string;
   recordingBy?: string | null;
+  recordingKind?: "local" | "lesson";
   tip?: { id: string; title: string; body: string } | null;
   userId: string | null;
   /** Where a signed-in person can look back at this meeting. */
@@ -158,6 +163,9 @@ export function CallApp(props: {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
   const [busy, setBusy] = useState(false);
   const [chat, setChat] = useState<ChatLine[]>([]);
+  const keeper = useRef<LessonKeeper | null>(null);
+  /** The lesson this person kept until they left, to look at. */
+  const [kept, setKept] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** The whiteboard as it was when it was last seen. In this page only. */
   const [board, setBoard] = useState<BoardCopy | null>(null);
@@ -168,11 +176,10 @@ export function CallApp(props: {
 
   /** When this page went back into the call by itself. */
   const returns = useRef<number[]>([]);
+  const lately = () => returns.current.filter((t) => Date.now() - t < 3 * 60_000).length;
   /** Not again and again: a call that keeps breaking off waits for a press. */
   const mayReturn = (choices: JoinChoices | undefined) =>
-    choices !== undefined &&
-    !props.other &&
-    returns.current.filter((t) => Date.now() - t < 3 * 60_000).length < 3;
+    choices !== undefined && !props.other && lately() < RETURN_AFTER.length;
 
   const gone = useRef(false);
   useEffect(() => {
@@ -234,7 +241,7 @@ export function CallApp(props: {
             setError(
               reply.network
                 ? "Many guests have joined from your network in the last hour. Sign in to join now, or try again later."
-                : "The lobby is full right now. Please try again in a few minutes.",
+                : "The lobby is full right now. Try again in a few minutes.",
             );
             setPhase({ kind: "prejoin" });
             return;
@@ -287,7 +294,7 @@ export function CallApp(props: {
         if (Date.now() - dropped > 5 * 60_000) return;
         returns.current.push(Date.now());
         void enter(back, null, 15);
-      }, 1500);
+      }, RETURN_AFTER[lately()] ?? 20_000);
     };
     if (navigator.onLine) go();
     else window.addEventListener("online", go, { once: true });
@@ -301,6 +308,24 @@ export function CallApp(props: {
       window.removeEventListener("online", go);
     };
   }, [back, enter]);
+
+  // Left for good: the lesson they kept ends here. While they are brought back in, it goes on.
+  const { code } = props;
+  const left = phase.kind === "prejoin" || (phase.kind === "done" && !phase.again);
+  useEffect(() => {
+    const keeps = keeper.current;
+    if (!left || !keeps) return;
+    keeper.current = null;
+    setKept(keeps.id);
+    void fetch(`/api/meetings/${code}/replay`, {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "stop" }),
+    })
+      .catch(() => null)
+      .then(() => keeps.finish());
+  }, [left, code]);
 
   if (phase.kind === "call") {
     return (
@@ -324,6 +349,7 @@ export function CallApp(props: {
         signedIn={!props.isGuest}
         practice={props.practice}
         onBoardLeft={setBoard}
+        keeper={keeper}
         onMove={(choices, arrival) => void enter(choices, arrival, 30)}
         onLeave={(reason, again) => {
           leaveCallHistory();
@@ -348,6 +374,9 @@ export function CallApp(props: {
               })
               .catch(() => undefined);
           }
+          // Back too early, while the connection still comes and goes: that is no reason to give up.
+          const next =
+            again ?? (reason === "error" && returns.current.length > 0 ? phase.choices : undefined);
           setPhase({
             kind: "done",
             message: {
@@ -362,7 +391,7 @@ export function CallApp(props: {
             rejoin: reason === "left" || reason === "elsewhere" || reason === "error",
             inside: reason !== "removed",
             lost: reason === "error",
-            again: mayReturn(again) ? again : undefined,
+            again: mayReturn(next) ? next : undefined,
           });
         }}
       />
@@ -372,13 +401,13 @@ export function CallApp(props: {
     return (
       <main
         id="main"
-        className="flex h-dvh flex-col items-center justify-center gap-5 bg-[#1b1c1f] px-5 text-center text-[#e8eaed]"
+        className="flex h-dvh flex-col items-center justify-center gap-5 bg-[#0f1319] px-5 text-center text-[#eef1f6]"
       >
         <Avatar id={props.other.id} name={props.other.name} size={144} />
         <h1 className="text-[1.75rem] leading-tight font-semibold wrap-anywhere">
           {props.other.name}
         </h1>
-        <p role="status" className="text-xl text-[#bdc1c6]">
+        <p role="status" className="text-xl text-[#b6bfcd]">
           {props.isHost ? "Calling" : "Connecting"}
         </p>
       </main>
@@ -410,7 +439,7 @@ export function CallApp(props: {
             {phase.message}
           </h1>
           <p role="status" className="mt-3 text-lg text-text-2 empty:hidden">
-            {phase.again ? "We bring you back in as soon as the connection returns." : ""}
+            {phase.again ? "You rejoin when the connection returns." : ""}
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             {phase.rejoin ? (
@@ -431,6 +460,14 @@ export function CallApp(props: {
             )}
           </div>
           {board && phase.inside ? <KeepBoard board={board} title={props.title} /> : null}
+          {kept ? (
+            <Link
+              href={`/lessons/${kept}`}
+              className="mt-6 inline-flex min-h-11 items-center gap-2 font-medium text-accent hover:underline"
+            >
+              Open the lesson replay
+            </Link>
+          ) : null}
           {props.classroom?.teacher && phase.inside ? (
             <ShareLesson
               classId={props.classroom.id}
@@ -447,7 +484,7 @@ export function CallApp(props: {
                 free account.{" "}
                 {props.inviteOnly
                   ? "Connect is by invitation for now: it works with the email address this meeting was sent to."
-                  : "You only need your email address."}
+                  : "Sign in with your email address."}
               </p>
               <Link
                 href="/sign-up"
@@ -494,6 +531,7 @@ export function CallApp(props: {
         isGuest={props.isGuest}
         defaultName={props.defaultName}
         recordingBy={props.recordingBy}
+        recordingKind={props.recordingKind}
         busy={busy}
         userId={props.userId}
         waiting={

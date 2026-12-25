@@ -50,11 +50,11 @@ export function BreakoutPanel(props: {
     bump();
   }
 
-  if (!status) return <p className="px-4 text-sm text-[#bdc1c6]">Loading...</p>;
+  if (!status) return <p className="px-4 text-sm text-[#b6bfcd]">Loading...</p>;
   const participants = status.people.filter((p) => !isModRole(p.role));
   const count = picked ?? Math.min(50, Math.max(1, Math.floor(participants.length / 2)));
   const alone = participants.length > 1 && participants.length / count < 2;
-  const field = "h-9 rounded-md border border-[#44474c] bg-[#1b1c1f] px-2 text-sm text-white";
+  const field = "h-9 rounded-md border border-[#3a4352] bg-[#0f1319] px-2 text-sm text-white";
 
   if (status.count === 0) {
     return (
@@ -65,7 +65,7 @@ export function BreakoutPanel(props: {
           void run({ action: "open", count, assign, minutes: timed ? minutes : null });
         }}
       >
-        <p className="text-[#bdc1c6]">
+        <p className="text-[#b6bfcd]">
           Each room has its own video, sound and chat. The whiteboard stays in the main room.
         </p>
         <label className="flex items-center gap-2">
@@ -135,7 +135,7 @@ export function BreakoutPanel(props: {
         <button
           type="submit"
           disabled={busy}
-          className="rounded-md bg-accent px-4 py-2 font-medium text-white disabled:opacity-60"
+          className="rounded-full bg-accent px-4 py-2 font-medium text-white disabled:opacity-60"
         >
           Open rooms
         </button>
@@ -147,7 +147,7 @@ export function BreakoutPanel(props: {
   const left = timeLeft(status.endsAt, now);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 text-sm">
-      <p className="text-[#bdc1c6]">
+      <p className="text-[#b6bfcd]">
         {status.count} {status.count === 1 ? "room is" : "rooms are"} open
         {left ? `, closing in ${left}` : ""}.
       </p>
@@ -171,7 +171,7 @@ export function BreakoutPanel(props: {
           placeholder="Message to all rooms"
           className={`${field} min-w-0 flex-1`}
         />
-        <button type="submit" className="rounded-md border border-[#44474c] bg-[#2d2f33] px-3">
+        <button type="submit" className="rounded-full border border-[#3a4352] bg-[#222936] px-4">
           Send
         </button>
       </form>
@@ -243,7 +243,7 @@ export function BreakoutPanel(props: {
         type="button"
         disabled={busy}
         onClick={() => void run({ action: "close" })}
-        className="mt-5 rounded-md border border-[#5c2b29] bg-[#2d2f33] px-3 py-1.5 text-[#f28b82]"
+        className="mt-5 rounded-full border border-[#5c2b29] bg-[#222936] px-4 py-1.5 text-[#f28b82]"
       >
         Close all rooms
       </button>

@@ -791,11 +791,16 @@ export async function usedBytes(
   userId: string,
   prisma: Prisma.TransactionClient = db(),
 ): Promise<number> {
-  const r = await prisma.storedFile.aggregate({
+  const files = await prisma.storedFile.aggregate({
     where: { ownerId: userId },
     _sum: { sizeBytes: true },
   });
-  return r._sum.sizeBytes ?? 0;
+  // Lessons they kept (D-096) take from the same space.
+  const lessons = await prisma.lessonReplay.aggregate({
+    where: { authorId: userId },
+    _sum: { sizeBytes: true },
+  });
+  return (files._sum.sizeBytes ?? 0) + (lessons._sum.sizeBytes ?? 0);
 }
 
 export async function materialInClass(materialId: string, classId: string) {

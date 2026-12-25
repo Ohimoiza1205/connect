@@ -45,7 +45,7 @@ export function Sidebar() {
   const { messages } = usePulse();
   return (
     <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto">
-      <ul className="space-y-0.5">
+      <ul className="space-y-1">
         {SIDEBAR.map((p) => {
           const on = active(p.href);
           return (
@@ -55,13 +55,13 @@ export function Sidebar() {
                 onNavigate={press(p.href)}
                 aria-current={on ? "page" : undefined}
                 className={cn(
-                  "flex h-11 items-center gap-3 rounded-md px-3 font-medium transition-colors duration-100",
+                  "flex h-11 items-center gap-3 rounded-full px-4 transition-colors duration-100",
                   on
-                    ? "bg-accent-subtle text-accent-hover"
-                    : "text-text-2 hover:bg-border-subtle/60 hover:text-text",
+                    ? "bg-bg font-semibold text-text"
+                    : "font-medium text-text-2 hover:bg-bg/60 hover:text-text",
                 )}
               >
-                <AppIcon name={p.icon} />
+                <AppIcon name={p.icon} className={on ? "text-accent" : undefined} />
                 <span className="flex-1">{p.label}</span>
                 {p === MESSAGES && messages > 0 ? <Count n={messages} what="new" /> : null}
               </Link>
@@ -75,9 +75,23 @@ export function Sidebar() {
 
 function Count({ n, what }: { n: number; what: string }) {
   return (
-    <span className="text-sm font-semibold text-accent tabular-nums">
+    <span className="min-w-5.5 rounded-full bg-accent px-1.5 text-center text-xs leading-5.5 font-semibold text-on-accent tabular-nums">
       {countText(n)}
       <span className="sr-only"> {what}</span>
+    </span>
+  );
+}
+
+/** The place you are in has its icon on a blue pill. */
+function TabIcon({ name, on }: { name: AppIconName; on: boolean }) {
+  return (
+    <span
+      className={cn(
+        "grid h-7.5 w-14 max-w-full place-items-center rounded-full",
+        on && "bg-accent-subtle text-accent",
+      )}
+    >
+      <AppIcon name={name} size={23} />
     </span>
   );
 }
@@ -88,7 +102,7 @@ export function TabBar({ signOut }: { signOut: ReactNode }) {
   const { messages } = usePulse();
   const moreOn = [...MORE, { href: "/settings" }].some((p) => active(p.href));
   const item =
-    "relative flex h-16 w-full flex-col items-center justify-center gap-1 text-[min(0.75rem,3.4vw)] font-medium";
+    "relative flex h-16 w-full flex-col items-center justify-center gap-0.5 text-[min(0.75rem,3.4vw)] font-medium";
   return (
     <nav
       aria-label="Main"
@@ -103,12 +117,12 @@ export function TabBar({ signOut }: { signOut: ReactNode }) {
                 href={p.href}
                 onNavigate={press(p.href)}
                 aria-current={on ? "page" : undefined}
-                className={cn(item, on ? "text-accent" : "text-text-2")}
+                className={cn(item, on ? "text-text" : "text-text-2")}
               >
-                <AppIcon name={p.icon} size={24} />
+                <TabIcon name={p.icon} on={on} />
                 {p.label}
                 {p === MESSAGES && messages > 0 ? (
-                  <span className="absolute top-2 left-1/2 ml-2 min-w-4.5 rounded-full bg-accent px-1 text-center text-[0.6875rem] leading-4.5 font-semibold text-on-accent">
+                  <span className="absolute top-1.5 left-1/2 ml-2 min-w-4.5 rounded-full bg-accent px-1 text-center text-[0.6875rem] leading-4.5 font-semibold text-on-accent">
                     {countText(messages)}
                     <span className="sr-only"> new</span>
                   </span>
@@ -121,10 +135,10 @@ export function TabBar({ signOut }: { signOut: ReactNode }) {
           <Menu
             label="More"
             side="top"
-            className={cn(item, moreOn ? "text-accent" : "text-text-2")}
+            className={cn(item, moreOn ? "text-text" : "text-text-2")}
             button={
               <>
-                <AppIcon name="more" size={24} />
+                <TabIcon name="more" on={moreOn} />
                 More
               </>
             }
@@ -148,7 +162,7 @@ export function Bell() {
   return (
     <Link
       href="/notifications"
-      className="relative inline-flex h-11 items-center gap-2 rounded-md px-2.5 text-text-2 hover:bg-surface hover:text-text"
+      className="relative inline-flex h-11 items-center gap-2 rounded-full px-3 text-text-2 hover:bg-surface hover:text-text lg:hover:bg-bg/60"
     >
       <AppIcon name="bell" size={22} />
       <span className="sr-only sm:not-sr-only sm:text-sm sm:font-medium">Notifications</span>
@@ -177,7 +191,7 @@ export function AccountMenu({
     <Menu
       label={`Account: ${user.name}`}
       side="top"
-      className="flex h-13 w-full items-center gap-3 rounded-md px-2.5 text-left hover:bg-border-subtle/60"
+      className="flex h-13 w-full items-center gap-3 rounded-full px-2.5 text-left hover:bg-bg/60"
       button={
         <>
           <Avatar id={user.id} name={user.name} size={32} />
@@ -221,7 +235,7 @@ export function FeedbackButton() {
     <button
       type="button"
       onClick={askFeedback}
-      className="mb-1 flex h-11 w-full items-center gap-3 rounded-md px-3 font-medium text-text-2 hover:bg-border-subtle/60 hover:text-text"
+      className="mb-1 flex h-11 w-full items-center gap-3 rounded-full px-4 font-medium text-text-2 hover:bg-bg/60 hover:text-text"
     >
       <AppIcon name="feedback" />
       Send feedback

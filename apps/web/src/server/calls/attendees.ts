@@ -29,6 +29,8 @@ import {
   type CallRole,
   type PublicPermissions,
 } from "./rules";
+import { recordingKind, type RecordingKind } from "./recording";
+import { lessonEnded, lessonFor, type MyLesson } from "../replay/live";
 import { closeSession, sawLive, startSessionIfOver } from "./session";
 import { MAX_WAITING, enterStep, type AttendeeState, type EnterResult } from "./steps";
 
@@ -172,8 +174,15 @@ export type EnterResponse =
       permissions: PublicPermissions;
       /** The breakout room this person is in (HOST-06): null for the main room. */
       breakout: { room: number | null; count: number; endsAt: string | null };
-      /** Who is recording right now (REC-03), or null. */
-      recording: { by: string } | null;
+      /** Who is recording right now (REC-03), or null. For a lesson: this person's part in it. */
+      recording: {
+        by: string;
+        kind: RecordingKind;
+        voiceId?: string | null;
+        mine?: MyLesson | null;
+      } | null;
+      /** Signed in and 18 or over: may keep a lesson, and may have their voice in one (D-096). */
+      adult: boolean;
     }
   /** The lobby is full, or many guests came from this network in the last hour. */
   | { kind: "full"; network?: true }
@@ -335,6 +344,16 @@ export async function enterMeeting(opts: {
       await tellClass(m.id, m.code, viewer.id);
   }
   const breakout = currentBreakout(m, attendee);
+  const lesson =
+    m.recordingSince && m.recordingKind === "lesson" ? await lessonFor(m.id, viewer?.id) : null;
+  const adult = viewer
+    ? (
+        await prisma.user.findUniqueOrThrow({
+          where: { id: viewer.id },
+          select: { isMinor: true },
+        })
+      ).isMinor === false
+    : false;
   const media = await mediaToken({
     room: roomName(m.id, breakout),
     attendeeId: attendee.id,
@@ -343,6 +362,7 @@ export async function enterMeeting(opts: {
     colourOf: attendee.userId ?? attendee.id,
     sources: allowedSources(m, { ...attendee, role }),
     draw: attendee.drawAllowed,
+    keep: lesson?.mine ? null : lesson?.voiceId,
   });
   if (!media) return { response: { kind: "not_configured" }, newGuestKey };
   return {
@@ -358,7 +378,10 @@ export async function enterMeeting(opts: {
         count: m.breakoutCount,
         endsAt: m.breakoutCount > 0 ? (m.breakoutEndsAt?.toISOString() ?? null) : null,
       },
-      recording: m.recordingSince ? { by: m.recordingBy ?? "Someone" } : null,
+      recording: m.recordingSince
+        ? { by: m.recordingBy ?? "Someone", kind: recordingKind(m), ...lesson }
+        : null,
+      adult,
     },
     newGuestKey,
   };
@@ -537,6 +560,7 @@ export async function endMeeting(meeting: Meeting) {
       },
     });
   });
+  if (meeting.recordingSince && meeting.recordingKind === "lesson") await lessonEnded(meeting.id);
   // After the database says it is over, so nobody can slip back in between.
   await closeMeeting(meeting);
 }

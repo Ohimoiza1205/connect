@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { withPeople } from "@/lib/with-people";
 import { LeftOff } from "@/components/board/left-off";
 import { clock, dayWord, startsText } from "@/lib/relative-time";
 import type { DayItem, NextUp } from "@/server/home/service";
+import { LeadCard, LeadTitle, LeadWhen, leadButton } from "./lead";
 import { useNow } from "./use-now";
 
 /** The next thing to be at, large, with one button. */
@@ -26,41 +26,29 @@ export function NextUpPanel({
   const soon = start.getTime() - now.getTime() <= 10 * 60_000;
   // Nobody joins a meeting that is days away. They look at it, plan it or change it.
   const far = next.waiting.length === 0 && start.getTime() - now.getTime() > 12 * 3_600_000;
+  const go = soon || next.waiting.length > 0;
   return (
-    <section
-      aria-labelledby="next-h"
-      className="flex min-w-0 flex-wrap items-start justify-between gap-x-8 gap-y-6"
-    >
+    <LeadCard label={next.title} tone={go ? "now" : "next"}>
       <div className="min-w-0 flex-1 basis-72">
-        <p className={cn("text-base font-semibold", soon ? "text-accent" : "text-text-2")}>
+        <LeadWhen now={go}>
           {next.instant
             ? `Started at ${clock(start, timeZone)}`
             : startsText(start, end, now, timeZone)}
-        </p>
-        <h2 id="next-h" className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight">
-          <Link href={next.href} className="hover:underline">
-            {next.title}
-          </Link>
-        </h2>
+        </LeadWhen>
+        <LeadTitle href={next.href}>{next.title}</LeadTitle>
         {next.waiting.length > 0 ? (
-          <p className="mt-1 font-semibold text-accent">
+          <p className="mt-1.5 font-semibold">
             {withPeople(next.waiting)} {next.waiting.length === 1 ? "is" : "are"} waiting to be let
             in
           </p>
         ) : (
-          <p className="mt-1 text-text-2">
+          <p className={cn("mt-1.5", go ? "text-on-accent" : "text-text-2")}>
             {next.isHost ? "You are the host" : `With ${next.hostName}`}
           </p>
         )}
         <Link
           href={far ? next.href : `/m/${next.code}`}
-          className={cn(
-            buttonVariants({
-              variant: soon || next.waiting.length > 0 ? "primary" : "secondary",
-              size: "lg",
-            }),
-            "mt-5 w-full sm:w-auto sm:min-w-36",
-          )}
+          className={cn(leadButton(go), "mt-6 w-full sm:w-auto")}
         >
           {far ? "See details" : next.isHost && !next.instant ? "Start" : "Join"}
           <span className="sr-only"> {next.title}</span>
@@ -73,7 +61,7 @@ export function NextUpPanel({
           className="w-full max-w-52 max-sm:hidden"
         />
       ) : null}
-    </section>
+    </LeadCard>
   );
 }
 

@@ -242,7 +242,7 @@ export async function saveMeeting(
     ),
   ];
   if (v.id && !(await consume(`change-meeting:${user.id}:${v.id}`, CHANGES_PER_DAY, 86_400))) {
-    return { error: "This meeting was changed very often today. Please try again tomorrow." };
+    return { error: "This meeting was changed very often today. Try again tomorrow." };
   }
   const left = await mailLeft("meeting", user.id);
   if (added.length > left) return { error: invitesLeftText(left), field: "invitees" };
@@ -302,7 +302,7 @@ async function oneDate(
   to: { startsAt: Date; durationMin: number } | null,
 ): Promise<MeetingFormState | { told: number; unsent: number }> {
   if (!(await consume(`change-meeting:${user.id}:${id}`, CHANGES_PER_DAY, 86_400))) {
-    return { error: "This meeting was changed very often today. Please try again tomorrow." };
+    return { error: "This meeting was changed very often today. Try again tomorrow." };
   }
   const done = await changeOneDate(user, id, day, to);
   if (!done.ok) {

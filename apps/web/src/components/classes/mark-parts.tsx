@@ -42,7 +42,7 @@ function useParts(saveUrl: string, first: Parts) {
   return { parts, put, failed };
 }
 
-const FAILED = "That was not saved. Check your connection and try again.";
+const FAILED = "Not saved. Check your connection and try again.";
 
 /** The answers to a quiz, with the points for each: the machine's, until the teacher changes one. */
 export function MarkQuiz({
@@ -126,7 +126,7 @@ function PointsFor({
     <div className="flex items-center gap-2">
       <input
         inputMode="decimal"
-        aria-label={`Marks for question ${n}, out of ${most}`}
+        aria-label={`Points for question ${n}, out of ${most}`}
         value={text}
         readOnly={readOnly}
         aria-invalid={!fits || undefined}

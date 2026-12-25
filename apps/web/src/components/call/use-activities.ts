@@ -5,9 +5,9 @@ import type { ActivitiesView } from "@/server/activities/rules";
 export type ActivityAction = { do: string } & Record<string, unknown>;
 
 const WHY: Record<number, string> = {
-  409: "That was over already. This is how it stands now.",
-  422: "There are as many as this meeting can hold.",
-  429: "That was a lot at once. Wait a moment, then try again.",
+  409: "This meeting was already over. The page is up to date now.",
+  422: "This meeting is full.",
+  429: "Too many at once. Try again in a moment.",
 };
 
 /**
@@ -43,7 +43,8 @@ export function useActivities(code: string, on: boolean, watching: boolean) {
         setProblem(
           res?.ok
             ? null
-            : (WHY[res?.status ?? 0] ?? "That did not work. Check your connection and try again."),
+            : (WHY[res?.status ?? 0] ??
+                "Something went wrong. Check your connection and try again."),
         );
       return res?.ok === true;
     },

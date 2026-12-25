@@ -148,7 +148,7 @@ export function FileUpload({
           const res = await fetch(url, { method: "POST", body: data });
           const body = (await res.json().catch(() => ({}))) as { error?: string };
           if (!res.ok) {
-            setMsg({ error: body.error ?? "The file could not be uploaded. Please try again." });
+            setMsg({ error: body.error ?? "The file could not be uploaded. Try again." });
           } else {
             setMsg({ ok: "File added." });
             form.reset();

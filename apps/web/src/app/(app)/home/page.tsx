@@ -10,6 +10,7 @@ import { pushEnv } from "@/lib/env";
 import { AppIcon, type AppIconName } from "@/components/app/icons";
 import { TodoRow } from "@/components/app/todo-row";
 import { DayLine, NextUpPanel } from "@/components/app/today";
+import { LeadCard, LeadTitle, LeadWhen, leadButton } from "@/components/app/lead";
 import { JoinBox } from "@/components/meetings/join-box";
 import { TipCard } from "@/components/meetings/tip-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import { RefreshOnLive } from "@/components/classes/live";
 import { firstName } from "@/lib/names";
 import { cn } from "@/lib/cn";
 import { dayWord, dueWords } from "@/lib/relative-time";
+import { newBoard } from "@/server/actions/boards";
 import { startInstantMeeting, startPractice } from "@/server/actions/meetings";
 import { db } from "@/server/db";
 import { homeFor, type HomeData, type Need } from "@/server/home/service";
@@ -72,82 +74,87 @@ export default async function HomePage() {
       : home.needs.find((n) => n.kind === "late" || n.kind === "due" || n.kind === "grade");
   const needs = home.needs.filter((n) => n !== lead);
   return (
-    <div className="space-y-8">
+    <div className={cn(home.isNew && "mx-auto max-w-3xl")}>
+      <KeepFresh until={home.staleAt} />
+      <RefreshOnLive />
+      <RefreshOnMessage />
+      <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight lg:text-[2rem]">
+        {home.isNew ? (
+          <>Welcome, {firstName(user.name)}</>
+        ) : (
+          <time dateTime={now.toISOString()}>{date}</time>
+        )}
+      </h1>
       <div
         className={cn(
-          "grid grid-cols-[minmax(0,1fr)] gap-x-16",
-          home.isNew
-            ? "max-w-2xl gap-y-7"
-            : "gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_1fr]",
+          "mt-6 grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 lg:mt-8",
+          !home.isNew &&
+            "lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_auto_1fr] lg:gap-y-12",
         )}
       >
-        <div>
-          <KeepFresh until={home.staleAt} />
-          <RefreshOnLive />
-          <RefreshOnMessage />
-          <h1 className="mb-6 text-base font-medium text-text-2">
-            <time dateTime={now.toISOString()}>{date}</time>
-          </h1>
-          {live.map((c) => (
-            <section key={c.id} aria-label={`${c.name} is meeting now`} className="mb-10">
-              <p className="text-base font-semibold text-accent">Meeting now</p>
-              <h2 className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight">
-                <Link href={`/classes/${c.id}`} className="hover:underline">
-                  {c.name}
-                </Link>
-              </h2>
-              <a
-                href={`/m/${home.news.get(c.id)!.live}`}
-                className={cn(buttonVariants({ size: "lg" }), "mt-5 w-full sm:w-auto sm:min-w-36")}
-              >
-                Join class
-              </a>
-            </section>
-          ))}
-          {home.next ? (
-            <NextUpPanel next={home.next} timeZone={timeZone} serverNow={now.toISOString()} />
-          ) : home.isNew ? (
-            <>
-              <h2 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
-                Welcome, {firstName(user.name)}
-              </h2>
-            </>
-          ) : lead ? (
-            <LeadWork n={lead} now={now} timeZone={timeZone} />
-          ) : live.length > 0 ? null : (
-            <p className="text-[1.75rem] leading-tight font-semibold tracking-tight">
-              Nothing planned today
-            </p>
-          )}
-        </div>
+        {home.isNew && !home.next && live.length === 0 ? null : (
+          <div className="grid gap-4">
+            {live.map((c) => (
+              <LeadCard key={c.id} label={`${c.name} is meeting now`} tone="now">
+                <div className="min-w-0 flex-1 basis-72">
+                  <LeadWhen now>Meeting now</LeadWhen>
+                  <LeadTitle href={`/classes/${c.id}`}>{c.name}</LeadTitle>
+                </div>
+                <a
+                  href={`/m/${home.news.get(c.id)!.live}`}
+                  className={cn(leadButton(true), "w-full sm:w-auto")}
+                >
+                  Join class
+                </a>
+              </LeadCard>
+            ))}
+            {home.next ? (
+              <NextUpPanel next={home.next} timeZone={timeZone} serverNow={now.toISOString()} />
+            ) : lead ? (
+              <LeadWork n={lead} now={now} timeZone={timeZone} />
+            ) : live.length > 0 ? null : (
+              <LeadCard label="Next" tone="quiet">
+                <p className="font-display text-2xl leading-tight tracking-tight">
+                  Nothing planned today
+                </p>
+              </LeadCard>
+            )}
+          </div>
+        )}
 
-        {/* On a phone: the next meeting, two buttons, what is waiting, then people to call. */}
+        {/* On a phone: the next meeting, the buttons, what is waiting, then people to call. */}
         <section
           aria-label="Start or join"
           className={cn(
-            "grid grid-cols-2 gap-2.5 self-start tight:grid-cols-1",
-            !home.isNew && "lg:col-start-2 lg:grid-cols-1",
+            "grid grid-cols-2 content-start gap-2.5 tight:grid-cols-1",
+            !home.isNew && "lg:col-start-2",
           )}
         >
-          <OnceForm action={startInstantMeeting}>
+          <OnceForm action={startInstantMeeting} className="contents">
             <button
               type="submit"
               className={cn(
-                buttonVariants({ variant: soon ? "secondary" : "primary", size: "lg" }),
-                "w-full",
+                TILE,
+                "col-span-full min-h-16 flex-row gap-3 text-base tight:min-h-14",
+                soon
+                  ? "bg-surface hover:bg-border-subtle"
+                  : "bg-accent text-on-accent hover:bg-accent-hover",
               )}
             >
-              <AppIcon name="meetings" size={22} />
+              <AppIcon name="meetings" size={26} />
               New meeting
             </button>
           </OnceForm>
-          <Link
-            href="/meetings/new"
-            className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full")}
-          >
-            <AppIcon name="calendar" />
+          <Link href="/meetings/new" className={cn(TILE, "bg-surface hover:bg-border-subtle")}>
+            <AppIcon name="calendar" size={26} className="text-accent" />
             Schedule
           </Link>
+          <OnceForm action={newBoard.bind(null, undefined)} className="contents">
+            <button type="submit" className={cn(TILE, "bg-surface hover:bg-border-subtle")}>
+              <AppIcon name="boards" size={26} className="text-accent" />
+              Whiteboard
+            </button>
+          </OnceForm>
           <div className="col-span-full">
             <JoinBox />
           </div>
@@ -170,7 +177,7 @@ export default async function HomePage() {
         {home.isNew ? (
           <Begin teaches={!user.isMinor} />
         ) : (
-          <div className="space-y-10 lg:col-start-1">
+          <div className="space-y-12 lg:col-start-1">
             <Day home={home} now={now} timeZone={timeZone} />
             <Boards boards={home.boards} now={now} timeZone={timeZone} />
             {tip ? <TipCard tip={tip} /> : null}
@@ -181,33 +188,25 @@ export default async function HomePage() {
   );
 }
 
+/** A way to begin, large enough for any thumb. */
+const TILE =
+  "flex min-h-21 min-w-0 flex-col items-center justify-center gap-2 rounded-xl px-2 py-3 text-center leading-tight font-semibold transition-[background-color,transform] duration-100 active:scale-[0.985] tight:min-h-14 tight:flex-row forced-colors:border";
+
 /** The most pressing piece of work, said the way the next meeting is. */
 function LeadWork({ n, now, timeZone }: { n: Need; now: Date; timeZone: string }) {
   const due = n.at ? dueWords(new Date(n.at), now, timeZone) : "Waiting for you";
   return (
-    <section aria-labelledby="lead-h">
-      <p
-        className={cn("text-base font-semibold", n.kind === "late" ? "text-danger" : "text-text-2")}
-      >
-        {due}
-      </p>
-      <h2 id="lead-h" className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight">
-        <Link href={n.href} className="hover:underline">
-          {n.title}
-        </Link>
-      </h2>
-      <p className="mt-1 text-text-2">{n.detail}</p>
-      <Link
-        href={n.href}
-        className={cn(
-          buttonVariants({ variant: "secondary", size: "lg" }),
-          "mt-5 w-full sm:w-auto sm:min-w-36",
-        )}
-      >
+    <LeadCard label={n.title} tone="next">
+      <div className="min-w-0 flex-1 basis-72">
+        <LeadWhen late={n.kind === "late"}>{due}</LeadWhen>
+        <LeadTitle href={n.href}>{n.title}</LeadTitle>
+        <p className="mt-1.5 text-text-2">{n.detail}</p>
+      </div>
+      <Link href={n.href} className={cn(leadButton(false), "w-full sm:w-auto")}>
         {n.kind === "grade" ? "Grade" : "Open"}
         <span className="sr-only"> {n.title}</span>
       </Link>
-    </section>
+    </LeadCard>
   );
 }
 
@@ -218,7 +217,7 @@ function Begin({ teaches }: { teaches: boolean }) {
       href: "/messages",
       icon: "phone",
       title: "Call or write to someone",
-      text: teaches ? "Find them by their email address." : "Anyone in your classes.",
+      text: teaches ? "Search by email address." : "Anyone in your classes.",
     },
     ...(teaches
       ? [
@@ -294,7 +293,7 @@ function Classes({ home, now, timeZone }: { home: HomeData; now: Date; timeZone:
       </div>
       <ul className="mt-1">
         {rows.slice(0, 4).map((r) => (
-          <ClassRow key={r.c.id} {...r} small />
+          <ClassRow key={r.c.id} c={r.c} news={r.news} />
         ))}
       </ul>
     </section>
@@ -304,7 +303,7 @@ function Classes({ home, now, timeZone }: { home: HomeData; now: Date; timeZone:
 function CallSomeone({ people }: { people: HomeData["people"] }) {
   return (
     <section aria-labelledby="call-h">
-      <SectionTitle id="call-h">Call someone</SectionTitle>
+      <SectionTitle id="call-h">People</SectionTitle>
       <ul className="mt-2">
         {people.map((p, i) => (
           <li
@@ -317,7 +316,10 @@ function CallSomeone({ people }: { people: HomeData["people"] }) {
             </span>
             <CallButton
               personId={p.id}
-              className={cn(buttonVariants({ variant: "secondary" }), "min-h-11 px-3.5")}
+              className={cn(
+                buttonVariants({ variant: "secondary" }),
+                "min-h-11 border-transparent bg-surface px-4 hover:border-transparent hover:bg-border-subtle",
+              )}
             >
               <AppIcon name="phone" size={18} />
               Call<span className="sr-only"> {p.name}</span>
@@ -360,7 +362,7 @@ function NeedsYou({
     ));
   return (
     <section aria-labelledby="needs-h">
-      <SectionTitle id="needs-h">Needs you</SectionTitle>
+      <SectionTitle id="needs-h">To do</SectionTitle>
       <ul className="mt-2">{rows(shown)}</ul>
       {children}
       {rest.length > 1 ? (
@@ -522,7 +524,7 @@ function Boards({
 
 function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <h2 id={id} className="text-lg font-semibold tracking-tight">
+    <h2 id={id} className="text-xl font-semibold tracking-tight">
       {children}
     </h2>
   );

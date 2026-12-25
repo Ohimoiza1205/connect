@@ -11,6 +11,7 @@ import { mediaEnv, serverEnv } from "@/lib/env";
 import { linkPreview } from "@/lib/link-preview";
 import { inviteOnly } from "@/server/admission";
 import { meetingByCode, routeForPage } from "@/server/calls/attendees";
+import { recordingKind } from "@/server/calls/recording";
 import { whoIsHere } from "@/server/calls/presence";
 import { db } from "@/server/db";
 import { guestCookieName } from "@/server/calls/http";
@@ -31,7 +32,7 @@ export function generateMetadata(): Metadata {
       title: "You are invited to a call",
       description: "Open the link and type your name. There is nothing to install.",
       picture: "invitation",
-      alt: "You are invited to a call. A hand-drawn open door.",
+      alt: "Join the meeting",
     }),
   };
 }
@@ -119,6 +120,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
             tip={
               tip && m.kind !== "practice" ? { id: tip.id, title: tip.title, body: tip.body } : null
             }
+            recordingKind={recordingKind(m)}
           />
         </>
       );

@@ -159,7 +159,7 @@ export default async function StudentWorkPage({
                       danger={false}
                       verb="Yes, once more"
                       doing="One moment"
-                      failure="That did not work."
+                      failure="Something went wrong."
                       className="min-h-11 font-medium text-accent hover:underline"
                     >
                       Let {first} answer again
