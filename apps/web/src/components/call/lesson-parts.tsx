@@ -16,6 +16,7 @@ export function KeptLabel({
   kept,
   mine,
   away,
+  above,
   onStop,
   onPause,
   onVoice,
@@ -26,6 +27,8 @@ export function KeptLabel({
   mine: boolean;
   /** In a breakout room, where a lesson is not kept. */
   away: boolean;
+  /** A whiteboard or a shared screen has its own heading: the label goes above it, not on it. */
+  above: boolean;
   onStop: (() => void) | null;
   /** For whoever keeps the lesson. */
   onPause: ((on: boolean) => void) | null;
@@ -36,7 +39,7 @@ export function KeptLabel({
   const paused = lesson && (away || Boolean(kept.paused));
   return (
     <div
-      className="absolute top-2 left-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-2 rounded-md bg-black/70 px-3 py-1 text-sm font-medium"
+      className={`flex flex-wrap items-center gap-x-2 rounded-md px-3 py-1 text-sm font-medium ${above ? "mb-2 self-start bg-[#222936]" : "absolute top-2 left-2 z-10 max-w-[calc(100%-1rem)] bg-black/70"}`}
       data-testid="recording-indicator"
     >
       <span

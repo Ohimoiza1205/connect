@@ -1702,6 +1702,7 @@ export function InCall(props: {
               kept={recording}
               mine={keepingMine || recordingMine}
               away={inBreakout}
+              above={boardOpen || presenter !== null}
               onStop={
                 recordingMine
                   ? () => void finishRecording(false)
@@ -1722,7 +1723,7 @@ export function InCall(props: {
           ) : lessonDone ? (
             <p
               role="status"
-              className="absolute top-2 left-2 z-10 flex items-center gap-2 rounded-md bg-black/70 py-1 pr-1 pl-3 text-sm font-medium"
+              className={`flex items-center gap-2 rounded-md py-1 pr-1 pl-3 text-sm font-medium ${boardOpen || presenter ? "mb-2 self-start bg-[#222936]" : "absolute top-2 left-2 z-10 bg-black/70"}`}
             >
               Lesson replay saved
               <a
