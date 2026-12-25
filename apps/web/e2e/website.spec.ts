@@ -281,6 +281,18 @@ test("very large text and very small phones never need sideways scrolling", asyn
   expect(wide).toEqual([]);
 });
 
+test("an unknown address says so once, with one header and one way out", async ({ page }) => {
+  for (const path of ["/no-such-page", "/products/no-such-product", "/legal/no-such-policy"]) {
+    const answer = await page.goto(path);
+    expect(answer?.status(), path).toBe(404);
+    await expect(page).toHaveTitle(/Page not found/);
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toHaveCount(1);
+    await expect(page.getByRole("banner")).toHaveCount(1);
+    await expect(page.getByRole("main")).toHaveCount(1);
+    await expect(page.getByRole("contentinfo")).toHaveCount(1);
+  }
+});
+
 test("without JavaScript nothing asks for what cannot work", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

@@ -282,127 +282,120 @@ export function LostConnection() {
   }, [connected]);
 
   return (
-    <>
-      <main id="main" className="flex flex-1 flex-col">
-        <div
-          ref={stage}
-          className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pt-8 pb-16"
+    <div
+      ref={stage}
+      className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pt-8 pb-16"
+    >
+      {/* 4, ring, 4. The digits are text; the ring is the Connect mark without its dot. */}
+      <div
+        aria-hidden="true"
+        className="flex items-center justify-center gap-[0.07em] font-semibold tracking-[-0.06em] select-none"
+        style={{ fontSize: "min(28vw, 19rem)", lineHeight: 0.8 }}
+      >
+        <span>4</span>
+        <svg
+          ref={ring}
+          viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.size} ${VIEW.size}`}
+          className={cn(
+            "h-[0.76em] w-[0.76em] shrink-0 transition-colors duration-500",
+            connected ? "text-accent" : "text-text",
+          )}
+          style={{
+            transform: connected ? "rotate(-360deg)" : "none",
+            transition: reduced
+              ? undefined
+              : "transform 900ms cubic-bezier(0.2, 0, 0, 1) 250ms, color 400ms",
+          }}
         >
-          {/* 4, ring, 4. The digits are text; the ring is the Connect mark without its dot. */}
-          <div
-            aria-hidden="true"
-            className="flex items-center justify-center gap-[0.07em] font-semibold tracking-[-0.06em] select-none"
-            style={{ fontSize: "min(28vw, 19rem)", lineHeight: 0.8 }}
-          >
-            <span>4</span>
-            <svg
-              ref={ring}
-              viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.size} ${VIEW.size}`}
-              className={cn(
-                "h-[0.76em] w-[0.76em] shrink-0 transition-colors duration-500",
-                connected ? "text-accent" : "text-text",
-              )}
-              style={{
-                transform: connected ? "rotate(-360deg)" : "none",
-                transition: reduced
-                  ? undefined
-                  : "transform 900ms cubic-bezier(0.2, 0, 0, 1) 250ms, color 400ms",
-              }}
-            >
-              <path
-                d="M47.32 19.14 A20 20 0 1 0 47.32 44.86"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="9"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span>4</span>
-          </div>
-
-          {/* The cable, drawn over the page. */}
-          <svg
-            className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-            aria-hidden="true"
-          >
-            <path
-              ref={rope}
-              fill="none"
-              stroke="#1d5bd6"
-              strokeWidth="3"
-              strokeLinecap="round"
-              opacity="0.9"
-            />
-          </svg>
-          <button
-            ref={dot}
-            type="button"
-            aria-label="Put the dot back into the ring"
-            disabled={connected}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            onKeyDown={onKeyDown}
-            onClick={(e) => {
-              // A click without a drag (keyboard "click" or a tap) also reconnects.
-              if (e.detail === 0) reconnect();
-            }}
-            className={cn(
-              "absolute top-0 left-0 z-10 touch-none rounded-full bg-accent outline-offset-4 before:absolute before:-inset-4 before:content-['']",
-              connected ? "cursor-default" : grabbing ? "cursor-grabbing" : "cursor-grab",
-            )}
-            style={{ width: 0, height: 0 }}
+          <path
+            d="M47.32 19.14 A20 20 0 1 0 47.32 44.86"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="9"
+            strokeLinecap="round"
           />
+        </svg>
+        <span>4</span>
+      </div>
 
-          <div className="relative z-20 mx-auto mt-[min(30vw,15rem,17vh)] w-full max-w-xl text-center wrap-anywhere">
-            <h1 className="text-4xl leading-[1.04] font-bold tracking-[-0.03em] sm:text-6xl">
-              {connected ? <>Reconnected</> : <>Page not found</>}
-            </h1>
-            <p
-              className="mx-auto mt-5 max-w-md text-lg text-balance text-text-2"
-              aria-live="polite"
+      {/* The cable, drawn over the page. */}
+      <svg
+        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+        aria-hidden="true"
+      >
+        <path
+          ref={rope}
+          fill="none"
+          stroke="#1d5bd6"
+          strokeWidth="3"
+          strokeLinecap="round"
+          opacity="0.9"
+        />
+      </svg>
+      <button
+        ref={dot}
+        type="button"
+        aria-label="Put the dot back into the ring"
+        disabled={connected}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onKeyDown={onKeyDown}
+        onClick={(e) => {
+          // A click without a drag (keyboard "click" or a tap) also reconnects.
+          if (e.detail === 0) reconnect();
+        }}
+        className={cn(
+          "absolute top-0 left-0 z-10 touch-none rounded-full bg-accent outline-offset-4 before:absolute before:-inset-4 before:content-['']",
+          connected ? "cursor-default" : grabbing ? "cursor-grabbing" : "cursor-grab",
+        )}
+        style={{ width: 0, height: 0 }}
+      />
+
+      <div className="relative z-20 mx-auto mt-[min(30vw,15rem,17vh)] w-full max-w-xl text-center wrap-anywhere">
+        <h1 className="text-4xl leading-[1.04] font-bold tracking-[-0.03em] sm:text-6xl">
+          {connected ? <>Reconnected</> : <>Page not found</>}
+        </h1>
+        <p className="mx-auto mt-5 max-w-md text-lg text-balance text-text-2" aria-live="polite">
+          {connected ? (
+            "The page is still missing. These are not."
+          ) : (
+            <>
+              The address may be wrong, or the page has moved.
+              <span className="[@media(scripting:none)]:hidden">
+                {" "}
+                You can still drag the dot back.
+              </span>
+            </>
+          )}
+        </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link
+            ref={home}
+            href="/"
+            className="inline-flex h-12 items-center rounded-full bg-accent px-6 font-semibold text-on-accent hover:bg-accent-hover"
+          >
+            Go to Home
+          </Link>
+          {connected ? (
+            <Link
+              href="/sign-in"
+              className="connect-step inline-flex h-12 items-center rounded-full border border-border-strong px-6 font-medium hover:bg-surface"
             >
-              {connected ? (
-                "The page is still missing. These are not."
-              ) : (
-                <>
-                  The address may be wrong, or the page has moved.
-                  <span className="[@media(scripting:none)]:hidden">
-                    {" "}
-                    You can still drag the dot back.
-                  </span>
-                </>
-              )}
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link
-                ref={home}
-                href="/"
-                className="inline-flex h-12 items-center rounded-full bg-accent px-6 font-semibold text-on-accent hover:bg-accent-hover"
-              >
-                Go to Home
-              </Link>
-              {connected ? (
-                <Link
-                  href="/sign-in"
-                  className="connect-step inline-flex h-12 items-center rounded-full border border-border-strong px-6 font-medium hover:bg-surface"
-                >
-                  Sign in
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={reconnect}
-                  className="[@media(scripting:none)]:hidden inline-flex h-12 items-center rounded-full border border-border-strong px-6 font-medium hover:bg-surface"
-                >
-                  Reconnect for me
-                </button>
-              )}
-            </div>
-          </div>
+              Sign in
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={reconnect}
+              className="[@media(scripting:none)]:hidden inline-flex h-12 items-center rounded-full border border-border-strong px-6 font-medium hover:bg-surface"
+            >
+              Reconnect for me
+            </button>
+          )}
         </div>
-      </main>
-    </>
+      </div>
+    </div>
   );
 }
