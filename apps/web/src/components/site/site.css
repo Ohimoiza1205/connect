@@ -54,7 +54,6 @@ html:has(.site-light) {
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
-/* The second half of a heading: the same size, quieter. */
 .site-h2-stop {
   font-family: var(--font-display);
   font-size: min(clamp(1.625rem, 1.3rem + 1.3vw, 2.25rem), 11vw);
