@@ -604,6 +604,7 @@ The owner chose to see a hosting plan before anything goes live.
 - Fixed: the buttons above a call's whiteboard were cut off next to an open side panel. A host who comes to a running meeting reads "Join now", not "Start meeting".
 - Backgrounds: chosen before joining too, on the camera before the first picture is sent, kept after a lost connection, a reload and in a breakout room, and switched off together with the video when the device cannot keep up.
 - "Leave and talk to" goes straight into the other call. Side panels of a call are loaded once the call has begun, so the page before it is lighter.
+- A computer whose clock is wrong shows the right next meeting and the right time left in a breakout room (`src/lib/right-time.ts`).
 - Whiteboard: words being typed when it closes are finished first.
 - Removed: two files nothing used (`flag-fields.tsx`, `use-media-query.ts`). No migration, no new dependency.
 - Tests: `e2e/weak-connection.spec.ts`, `e2e/tablet.spec.ts`, `e2e/background.spec.ts`, `e2e/lost-answer.spec.ts`, unit tests for `muted-talk` and `sound`.

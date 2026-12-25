@@ -161,3 +161,30 @@ test("two people who call each other meet, and a note waits for someone who did 
   await ben.getByRole("button", { name: "Call back" }).click();
   await expect(ben.getByRole("heading", { name: "Ada Caller" })).toBeVisible();
 });
+
+test("a computer whose clock is hours wrong still shows what is next", async ({ browser }) => {
+  const { page } = await person(browser, "Cleo Clock");
+  await page.goto("/meetings/new");
+  await page.getByLabel("Title").fill("Right on time");
+  const soon = new Date(Date.now() + 8 * 60_000).toISOString();
+  await page.getByLabel("Date").fill(soon.slice(0, 10));
+  await page.getByLabel("Start time").fill(soon.slice(11, 16));
+  await page.getByRole("button", { name: "Schedule meeting" }).click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  for (const hours of [3, -3]) {
+    const wrong = await page.context().newPage();
+    await wrong.addInitScript((ms) => {
+      const real = Date.now.bind(Date);
+      const Real = Date;
+      window.Date = new Proxy(Real, {
+        construct: (t, args) => Reflect.construct(t, args.length ? args : [real() + ms]),
+        get: (t, k) => (k === "now" ? () => real() + ms : Reflect.get(t, k)),
+      });
+    }, hours * 3_600_000);
+    await wrong.goto("/home");
+    // The app has asked the server for the time by then.
+    await wrong.waitForResponse((r) => r.url().endsWith("/api/me/next"));
+    await expect(wrong.getByText(/^(Starts )?in [5-8] min/i).first()).toBeVisible();
+    await wrong.close();
+  }
+});

@@ -19,6 +19,7 @@ import { firstName } from "@/lib/names";
 import { knock } from "@/lib/sound";
 import { stayAwake } from "@/lib/stay-awake";
 import { reportFailure } from "@/lib/report-problem";
+import { rightNow } from "@/lib/right-time";
 import type { ActivityTab } from "./activities-panel";
 import { AlonePanel } from "./alone-panel";
 import { Calling, type Other } from "./calling";
@@ -206,7 +207,7 @@ export function InCall(props: {
     permsRef.current = perms;
   }, [perms]);
   const [hostMessage, setHostMessage] = useState<{ from: string; text: string } | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(rightNow);
   // Recording (REC-01, REC-03): who is recording, and our own recorder if it is us.
   const [recording, setRecording] = useState<Kept | null>(props.admitted.recording);
   const [recordNotice, setRecordNotice] = useState(
@@ -983,7 +984,7 @@ export function InCall(props: {
   // The breakout timer counts down once a second.
   useEffect(() => {
     if (!breakout.endsAt) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    const timer = setInterval(() => setNow(rightNow()), 1000);
     return () => clearInterval(timer);
   }, [breakout.endsAt]);
 
