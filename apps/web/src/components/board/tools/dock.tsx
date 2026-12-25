@@ -832,7 +832,7 @@ function GraphForm({
         </label>
       ))}
       <div className="flex items-center gap-2">
-        <label className="mr-auto flex items-center gap-2 text-sm">
+        <label className="mr-auto flex shrink-0 items-center gap-2 text-sm">
           Up to
           <select
             value={reach}

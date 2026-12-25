@@ -89,7 +89,7 @@ function Tools() {
         </Link>
       </div>
       <ul className="shows shows-3">
-        {board?.shows.map((s) => (
+        {board?.shows.slice(0, 6).map((s) => (
           <li key={s.shot}>
             <Footage
               shot={s.shot}
@@ -109,7 +109,6 @@ function Guests() {
     <section aria-labelledby="guests-title" className="wide-photo">
       <picture>
         <source media="(max-width: 40rem)" srcSet={photos.hello.small} />
-        {}
         <img
           src={photos.hello.src}
           alt={photos.hello.alt}
