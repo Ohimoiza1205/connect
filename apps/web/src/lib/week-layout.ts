@@ -74,6 +74,16 @@ export function startOfWeek(usual: number, events: Span[]): number {
 }
 
 /**
+ * Later in the day, this week opens an hour before now when the next meeting of today would
+ * otherwise stand below the edge. About eight hours fit on a laptop.
+ */
+export function startOfToday(usual: number, now: number, today: Span[]): number {
+  const next = Math.min(...today.filter((e) => e.endMin > now).map((e) => e.startMin));
+  if (next === Infinity || next < usual + 8 * 60) return usual;
+  return Math.max(usual, Math.min(Math.floor(now / 60 - 1), 16) * 60);
+}
+
+/**
  * The minute the week opens at: never in the middle of a meeting, whose name is at its top. Going
  * up for one meeting can land in another, so it looks again until nothing is cut.
  */

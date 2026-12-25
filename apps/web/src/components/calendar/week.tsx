@@ -8,7 +8,7 @@ import { DialogButton } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { clock } from "@/lib/relative-time";
 import { pairFor } from "@/lib/person-colour";
-import { MIN_SHOWN, layoutTwo, openAt, startOfWeek } from "@/lib/week-layout";
+import { MIN_SHOWN, layoutTwo, openAt, startOfToday, startOfWeek } from "@/lib/week-layout";
 
 export type WeekDay = {
   date: string;
@@ -69,7 +69,12 @@ export function WeekGrid({
   const usual = days.some((d) => d.today) ? Math.min(8 * 60, Math.max(0, firstMin - 60)) : 8 * 60;
   // Never in the middle of a meeting: its name is at its top.
   const planned = days.flatMap((d) => d.meetings);
-  const open = openAt(startOfWeek(usual, planned), planned);
+  const start = startOfToday(
+    startOfWeek(usual, planned),
+    firstMin,
+    days.find((d) => d.today)?.meetings ?? [],
+  );
+  const open = openAt(start, planned);
   const early = days.map((d) => d.meetings.filter((m) => m.endMin <= open));
   const week = days[0]?.date;
   useLayoutEffect(() => {
