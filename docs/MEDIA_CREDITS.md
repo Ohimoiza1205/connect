@@ -39,7 +39,7 @@ One minute, made for the home page (D-093). The people in the call are clips fro
 
 ## Recordings of the app (`media/app/`)
 
-Made on 2026-12-25 for the website (D-095): a browser with made-up people, one frame at a time, in the real app. The camera pictures of the calls are the Pexels clips of the film above (6706804 Maya, 8048249 Lin, 7790378 Carlos, 8136218 Sam, 8136213 Ada, 8360267 Theo). Ana's photo is a still of 5754815. The other profile photos in the app are stills of the clips and photos in this list. Names, messages, grades and schoolwork are made up.
+Made on 2026-12-25 for the website (D-097): a browser with made-up people, one frame at a time, in the real app. The camera pictures of the calls are the Pexels clips of the film above (6706804 Maya, 8048249 Lin, 7790378 Carlos, 8136218 Sam, 8136213 Ada, 8360267 Theo). Ana's photo is a still of 5754815. The other profile photos in the app are stills of the clips and photos in this list. Names, messages, grades and schoolwork are made up.
 
 ## Photos (`media/photos/`)
 

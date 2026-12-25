@@ -568,7 +568,7 @@ The owner chose to see a hosting plan before anything goes live.
 
 - `film.tsx` starts silently on scroll, from edge to edge, with a pause and a sound button. The heading, the button and the words around it are gone. Tests in `e2e/landing.spec.ts`.
 
-## 2026-12-25: One look for the website, sign-in and the app (D-095)
+## 2026-12-25: One look for the website, sign-in and the app (D-097)
 
 - Website rebuilt around recordings of the running app, with a page for each product. App: new frame, headings, buttons, class cards. Calls and sign-in follow. Shorter words everywhere.
 - No new dependency (`@fontsource-variable/schibsted-grotesk` is now loaded in the app too). No migration.

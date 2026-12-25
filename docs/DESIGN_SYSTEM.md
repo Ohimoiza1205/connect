@@ -7,9 +7,9 @@
 | Foundation | Rule |
 | --- | --- |
 | Colour | Tokens only, never raw hex in components. Light and dark themes. Meetings default to dark. All text pairs meet WCAG AA (ratios in `BRAND.md`; new pairs checked: dark `text-secondary` 11.1:1, status text on subtle backgrounds 4.5 to 5.3:1) |
-| Type | Inter. 14 px default in dense views, 16 px for reading and forms. Headings in Schibsted Grotesk 700 (`h1` to `h3`, or `.font-display`), labels 500 (D-095) |
+| Type | Inter. 14 px default in dense views, 16 px for reading and forms. Headings in Schibsted Grotesk 700 (`h1` to `h3`, or `.font-display`), labels 500 (D-097) |
 | Spacing | 4 px grid. Page padding 24 px desktop, 16 px mobile |
-| Radius | Buttons are pills. Inputs 10 px, menus 14 px, cards, dialogs and video tiles 20 px, small marks 6 px, avatars round (D-095) |
+| Radius | Buttons are pills. Inputs 10 px, menus 14 px, cards, dialogs and video tiles 20 px, small marks 6 px, avatars round (D-097) |
 | Elevation | Flat by default. Shadows only on popovers, menus, dialogs, toasts |
 | Icons | Lucide, 20 px, 1.75 stroke. Every icon-only button has a text label for screen readers and a tooltip |
 | Motion | Micro feedback 100 to 160 ms; step transitions about 320 ms (slide 24 px plus fade); hand-off to a new screen about 500 ms. Ease-out curves. Nothing moves for decoration. Reduced motion makes transitions instant (D-016) |
@@ -18,7 +18,7 @@
 ## 2. Layout
 
 ### App shell (signed in)
-- **Desktop (1024 px and up):** left sidebar 240 px (logo, New meeting button, nav: Home, Meetings, Classrooms, Whiteboards, Files, Calendar), top bar with search and account menu. Menu and bar lie on `canvas`; the page is a white sheet on it with one round corner (D-095).
+- **Desktop (1024 px and up):** left sidebar 240 px (logo, New meeting button, nav: Home, Meetings, Classrooms, Whiteboards, Files, Calendar), top bar with search and account menu. Menu and bar lie on `canvas`; the page is a white sheet on it with one round corner (D-097).
 - **Tablet (768 to 1023 px):** sidebar collapses to 64 px icons with labels in tooltips.
 - **Mobile (below 768 px):** bottom tab bar with Home, Meetings, Classrooms, Calendar, More. Whiteboards and Files under More. Top bar shows page title and account avatar.
 

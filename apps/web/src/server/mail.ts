@@ -89,7 +89,7 @@ const BUTTON = "<!--button-->";
 const LINKS = "<!--links-->";
 
 /**
- * The look of every email (D-095): the logo, one white card, one button. Tables and inline styles,
+ * The look of every email (D-097): the logo, one white card, one button. Tables and inline styles,
  * because mail apps know little else, and no pictures, because many block them. Every dynamic value
  * is escaped.
  */

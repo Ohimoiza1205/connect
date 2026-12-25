@@ -2,7 +2,7 @@ import type { ShotName } from "@/components/site/footage-list";
 
 /**
  * The four products on the public website. Everything said here is built and covered by tests; keep
- * it in step with docs/FEATURE_MATRIX.md. Names and facts, no slogans (D-095).
+ * it in step with docs/FEATURE_MATRIX.md. Names and facts, no slogans (D-097).
  */
 export type Product = {
   slug: "meetings" | "whiteboard" | "classroom" | "messages";

@@ -280,7 +280,7 @@ test.describe("home page without JavaScript", () => {
   });
 });
 
-test.describe("samples on the product pages (D-044, D-095)", () => {
+test.describe("samples on the product pages (D-044, D-097)", () => {
   test("rooms open, the pad draws and work is returned", async ({ page }) => {
     await page.goto("/products/meetings");
     await page.getByRole("button", { name: "Open rooms" }).click();

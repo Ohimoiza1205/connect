@@ -76,7 +76,7 @@ One accent colour (blue), calm neutrals, and a few status colours. Contrast rati
 
 | Token | Hex | Use | Contrast |
 | --- | --- | --- | --- |
-| `canvas` | #EEF1F6 | The frame around the page: menu and top bar (D-095) | |
+| `canvas` | #EEF1F6 | The frame around the page: menu and top bar (D-097) | |
 | `bg` | #FFFFFF | Page background | |
 | `surface` | #F3F5F9 | Panels | |
 | `border` | #D0D6E0 | Dividers (decorative only) | 1.5:1 on bg, not for controls |
@@ -122,7 +122,7 @@ Black #14171C, blue #1D5BD6, red #C8302A, green #1E7F4F, orange #A35400, purple 
 
 | Role | Typeface | Why |
 | --- | --- | --- |
-| Headings, website and app | **Schibsted Grotesk** 700 (SIL Open Font License, free) | One voice for the website, the film and the app (D-081, D-095) |
+| Headings, website and app | **Schibsted Grotesk** 700 (SIL Open Font License, free) | One voice for the website, the film and the app (D-081, D-097) |
 | Interface and website text | **Inter** (SIL Open Font License, free) | Very readable on screens at small sizes, wide language support, tabular numbers for times and grades, free and self-hostable |
 | Meeting codes, class codes | **JetBrains Mono** or system monospace (free) | Clearly tells apart 0/O and 1/l/I |
 
@@ -134,7 +134,7 @@ Inter is common, so Connect's look should come from the logo, restrained colour,
 
 ## 5. Shape, spacing, icons
 
-- Corner radius (D-095): buttons are pills, inputs 10 px, menus and small panels 14 px, cards and dialogs 20 px, small marks 6 px. All in rem.
+- Corner radius (D-097): buttons are pills, inputs 10 px, menus and small panels 14 px, cards and dialogs 20 px, small marks 6 px. All in rem.
 - Spacing on a 4 px grid.
 - Icons: Lucide (ISC licence, free), 20 px in the interface, 1.75 px stroke. Our own icons for Connect-specific ideas (class code, whiteboard page) are drawn in the same style.
 - Shadows: only for floating things (menus, dialogs), very soft.

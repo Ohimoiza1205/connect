@@ -1111,7 +1111,7 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 - A small pause button, because WCAG 2.2.2 asks for one for anything that moves by itself for more than 5 seconds. It is the same switch as for the other moving pictures.
 - With reduced motion or Save-Data it stays a picture until somebody presses play. The film in words is still there for screen readers.
 
-## D-095: One look for the website, sign-in and the app
+## D-097: One look for the website, sign-in and the app
 
 2026-12-25. The owner asked for a new look and for words like a company's, not a blog's. Website and app had grown apart: the app was small and grey with its own headings, the website had pastel panels with drawn pieces of the product.
 

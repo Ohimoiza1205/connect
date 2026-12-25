@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 /*
- * Home page (D-095): one line and two ways in, the film, the products in recordings of the running
+ * Home page (D-097): one line and two ways in, the film, the products in recordings of the running
  * app, a call to try, one photo, four facts, a board to draw on, and the way in again.
  */
 export default function HomePage() {
