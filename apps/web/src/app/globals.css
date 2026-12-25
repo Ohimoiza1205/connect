@@ -126,6 +126,12 @@
 
 /* Narrow for the reader's own text size: the width is measured in their letters, not in pixels,
    so a phone with large text counts and the same phone with normal text does not. */
+/* Room for a whole week side by side: a computer, or a tablet held upright. */
+@custom-variant week {
+  @media (width >= 64rem), ((width >= 48rem) and (height >= 40rem)) {
+    @slot;
+  }
+}
 @custom-variant tight {
   @media (width < 21rem) {
     @slot;

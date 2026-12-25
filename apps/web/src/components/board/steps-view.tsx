@@ -5,6 +5,7 @@ import type { BinaryFiles, ExcalidrawImperativeAPI } from "@excalidraw/excalidra
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { isGround, stepTime, stepsOf, writtenSoFar, type Mark } from "@/lib/steps";
+import { hearLetters } from "./letters";
 import { goTo, lookAt } from "./view";
 
 /**
@@ -46,6 +47,7 @@ export default function StepsView({
     };
   }, []);
 
+  useEffect(() => (api ? hearLetters(api) : undefined), [api]);
   // Where it all is, as when the board itself opens.
   useEffect(() => {
     if (!api) return;

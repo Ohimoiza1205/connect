@@ -93,7 +93,7 @@ export function WeekGrid({
   };
   const rowName = "pt-1 pr-2 text-right text-sm text-text-2";
   return (
-    <div className="flex h-[calc(100dvh-14.5rem)] min-h-96 flex-col">
+    <div className="flex h-[calc(100dvh-18.5rem)] min-h-96 lg:h-[calc(100dvh-14.5rem)] flex-col">
       {nothing ? (
         <p className="pb-4 text-text-2">Nothing this week. Press a time to plan a meeting.</p>
       ) : null}

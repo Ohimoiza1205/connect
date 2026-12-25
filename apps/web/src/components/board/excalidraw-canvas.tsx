@@ -18,6 +18,7 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import type { SyncStatus, Ticket, WhiteboardHandle } from "./types";
+import { hearLetters } from "./letters";
 import { fixPages, hasFixedPages, isPage } from "./pages";
 import { PageArrows, panelRoom } from "./page-arrows";
 import { allInView, goTo, lookAt, lookAtPage, pagesOf } from "./view";
@@ -81,6 +82,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     latest.current = props;
   });
 
+  useEffect(() => (api ? hearLetters(api) : undefined), [api]);
   useEffect(() => {
     if (!api || !wrap.current) return;
     const doc = new Y.Doc();

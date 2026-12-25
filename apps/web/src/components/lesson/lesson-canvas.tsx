@@ -10,6 +10,7 @@ import type { BinaryFileData, ExcalidrawImperativeAPI } from "@excalidraw/excali
 import { useEffect, useRef, useState } from "react";
 import { elementUnder } from "@/lib/replay/hit";
 import type { Box, ReplayElement, Timeline } from "@/lib/replay/timeline";
+import { hearLetters } from "../board/letters";
 import { PAPERS, type Paper } from "../board/tools/live";
 import { PaperSheet } from "../board/tools/paper";
 
@@ -50,6 +51,7 @@ export default function LessonCanvas({
   const dot = useRef<HTMLDivElement>(null);
   const shown = useRef<ReplayElement[]>([]);
   const ready = useRef(onReady);
+  useEffect(() => (api ? hearLetters(api) : undefined), [api]);
   useEffect(() => {
     ready.current = onReady;
   });
