@@ -1213,6 +1213,8 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **A class of forty.** The list of people is you, the hosts, then everyone by name, with a search from eleven people on. "Lower all" appears with three raised hands. Measured with 41 people in one call: the host's page never had a task longer than 50 milliseconds. 29 people drawing on one whiteboard at the same time for 20 seconds: every one of 319 strokes arrived, and the longest pause on the host's page was 53 milliseconds. The whiteboard keeps its own layers (`isolate`), because its buttons once covered "Admit all".
 
+**Nothing lies over a button.** 25 states of a call were checked on six screen sizes. "Wants to join" (`asking-line.tsx`) is now a line above the controls, like a raised hand: before, it covered "Stop sharing", "Stop recording" and "Close whiteboard" until someone answered. On a phone there is room for one such line, and the person at the door comes first. Captions stay above the whiteboard's own buttons. What still may cover others: a menu, a full-screen panel and the notice that recording has begun.
+
 **A clock that is wrong.** The app and calls count with the server's time (`src/lib/right-time.ts`), learned from its answers. A computer three hours ahead used to show the next lesson as ended.
 
 **Turned down.** Keeping what was said in the chat during a break (the chat is not stored, on purpose), and trying to come back forever (a battery, and a call the person has given up on).

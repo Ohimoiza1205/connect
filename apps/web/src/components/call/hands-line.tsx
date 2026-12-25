@@ -31,6 +31,8 @@ export function myHandText(before: number, hostHere: boolean, told: boolean | nu
  */
 export function HandsLine(props: {
   hands: Hand[];
+  /** Someone is asking to come in: on a phone that comes first, there is room for one line. */
+  behind: boolean;
   onTalk: (h: Hand) => void;
   /** Set while only the hosts draw on an open whiteboard: a hand is often about the board then. */
   onDraw?: (h: Hand) => void;
@@ -45,7 +47,7 @@ export function HandsLine(props: {
   return (
     <section
       aria-label="Raised hands"
-      className="mx-3 mb-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg bg-[#3a3423] px-4 py-1.5 sm:mx-auto"
+      className={`mx-3 mb-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg bg-[#3a3423] px-4 py-1.5 sm:mx-auto ${props.behind ? "cramped:hidden" : ""}`}
     >
       <p className="flex min-w-0 items-center gap-2 text-[0.9375rem] font-medium text-[#fde293]">
         <CallIcon name="hand" size={20} />

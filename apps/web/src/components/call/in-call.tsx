@@ -57,6 +57,7 @@ import {
   timeLeft,
   type CallMessage,
 } from "./layout";
+import { AskingLine } from "./asking-line";
 import { HandsLine, myHandText, type Hand } from "./hands-line";
 import { watchMutedTalk } from "./muted-talk";
 import { Connecting } from "./connecting";
@@ -1126,6 +1127,7 @@ export function InCall(props: {
     setNotice("Something went wrong. Check your connection and try again.");
     return false;
   }
+  const asking = isMod && waiting.length > 0 && panel !== "people";
   async function decide(attendeeId: string, admit: boolean) {
     const before = waiting;
     setWaiting((w) => (attendeeId === "all" ? [] : w.filter((x) => x.id !== attendeeId)));
@@ -1838,52 +1840,6 @@ export function InCall(props: {
               </button>
             </div>
           ) : null}
-          {isMod && waiting.length > 0 && panel !== "people" ? (
-            <div className="absolute top-2 right-2 z-10 w-80 max-w-[calc(100%-1rem)] rounded-lg border border-[#3a4352] bg-[#222936] p-4 shadow-lg">
-              <p className="font-semibold wrap-anywhere">
-                {waiting.length === 1
-                  ? `${waiting[0]!.displayName} wants to join`
-                  : `${waiting.length} people want to join`}
-              </p>
-              <div className="mt-3 flex gap-2">
-                {waiting.length === 1 ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => void decide(waiting[0]!.id, true)}
-                      className="h-11 flex-1 rounded-full bg-accent font-medium text-on-accent"
-                    >
-                      Admit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void decide(waiting[0]!.id, false)}
-                      className="h-11 flex-1 rounded-full border border-[#667082] font-medium hover:bg-white/10"
-                    >
-                      Deny
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => void decide("all", true)}
-                      className="h-11 flex-1 rounded-full bg-accent font-medium text-on-accent"
-                    >
-                      Admit all
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPanel("people")}
-                      className="h-11 flex-1 rounded-full border border-[#667082] font-medium hover:bg-white/10"
-                    >
-                      See who
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          ) : null}
           {presenter || boardOpen || speaker ? (
             <div
               className={`flex min-h-0 flex-1 gap-2 ${presenting ? "flex-col" : "max-lg:flex-col-reverse"}`}
@@ -1995,7 +1951,9 @@ export function InCall(props: {
               // Above your own small picture.
               remotes.length === 1 && !presenter && !boardOpen
                 ? "bottom-3 max-sm:bottom-24"
-                : "bottom-3"
+                : boardOpen
+                  ? "bottom-20" // Above Undo and the zoom of the whiteboard.
+                  : "bottom-3"
             }`}
           >
             {said ? (
@@ -2173,8 +2131,16 @@ export function InCall(props: {
           }
         />
       ) : null}
+      {asking ? (
+        <AskingLine
+          people={waiting}
+          onDecide={(id, admit) => void decide(id, admit)}
+          onSeeWho={() => setPanel("people")}
+        />
+      ) : null}
       {isMod ? (
         <HandsLine
+          behind={asking}
           hands={waitingHands}
           onTalk={(h) => {
             void post("moderate", { action: "allow_talk", identity: h.id });
@@ -2206,10 +2172,10 @@ export function InCall(props: {
           )}
         </p>
       ) : null}
-      {showTip && props.tip ? (
+      {showTip && props.tip && !asking && waitingHands.length === 0 ? (
         <aside
           aria-labelledby="call-tip"
-          className="mx-auto mb-1 w-full max-w-md rounded-lg border border-[#404a5a] bg-[#222936] px-4 py-3 shadow-lg"
+          className="mx-auto mb-1 w-full max-w-md rounded-lg border border-[#404a5a] flat:hidden bg-[#222936] px-4 py-3 shadow-lg"
         >
           <p id="call-tip" className="font-semibold">
             Tip: {props.tip.title}

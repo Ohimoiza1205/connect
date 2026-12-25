@@ -60,7 +60,7 @@ test("a big class: let in together, found by name, and all hands lowered at once
   const from = randomIp();
   const asked = await enterAll(host, code, names, keys, from);
   expect(asked.every((a) => a.kind === "waiting")).toBe(true);
-  // The buttons on an open whiteboard once lay over this question.
+  // The buttons on an open whiteboard once lay over this question, and it over theirs.
   const board = host.getByRole("button", { name: "Whiteboard", exact: true });
   if (!isMobile) {
     await board.click();
