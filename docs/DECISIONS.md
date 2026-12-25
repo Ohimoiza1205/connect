@@ -1209,6 +1209,8 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Backgrounds.** A background can be chosen before joining, with the preview showing it. A blurred or changed background is on the camera before the first picture is sent (`cameraWith` in `effects.ts`: every place that turns the camera on passes it). Before, others saw the real room for a moment, and saw it for good after a lost connection, a reload or a breakout room unless the background was kept for every call. When a background leaves the page less than half of its time for ten seconds, the video goes off together with it and the person is told. Not the background alone: someone who hid their room should not suddenly show it.
 
+**A whole school behind one address.** Forty new guests an hour may come from one network. Once the host admits people, the count begins again, so a lecture of 45 comes in. Someone who floods the lobby is not admitted and gets no further.
+
 **A clock that is wrong.** The app and calls count with the server's time (`src/lib/right-time.ts`), learned from its answers. A computer three hours ahead used to show the next lesson as ended.
 
 **Turned down.** Keeping what was said in the chat during a break (the chat is not stored, on purpose), and trying to come back forever (a battery, and a call the person has given up on).

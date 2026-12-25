@@ -117,4 +117,11 @@ test("one network cannot send a hundred guests into a meeting", async ({
   expect(await enter(ip)).toBe("full");
   // Everyone else still gets in.
   expect(await enter(randomIp())).not.toBe("full");
+  // And so do more from there, once the host has let the first ones in.
+  const admitted = await page.request.post(`/api/meetings/${code}/lobby`, {
+    data: { attendeeId: "all", admit: true },
+    headers: { origin: baseURL! },
+  });
+  expect(admitted.ok()).toBe(true);
+  expect(await enter(ip)).not.toBe("full");
 });

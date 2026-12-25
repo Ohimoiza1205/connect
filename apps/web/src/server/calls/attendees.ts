@@ -436,6 +436,13 @@ export async function decideLobby(meetingId: string, attendeeId: string | "all",
     where: { meetingId, state: "waiting", ...(attendeeId === "all" ? {} : { id: attendeeId }) },
     data: admit ? { state: "admitted", askFirst: false } : { state: "denied" },
   });
+  // The host knows them: a lecture with more than 40 guests in one building comes in by turns.
+  // Someone who floods the lobby gets no further, because nobody admits them.
+  if (admit) {
+    await db().rateBucket.deleteMany({
+      where: { key: { startsWith: `guests-net:${meetingId}:` } },
+    });
+  }
 }
 
 /**
