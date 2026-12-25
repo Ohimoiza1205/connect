@@ -130,11 +130,11 @@ export function WeekGrid({
           </div>
           {early.some((l) => l.length > 0) ? (
             <div style={cols} className="border-t border-border-subtle py-1.5">
-              <span className={rowName}>Early</span>
+              <span className={rowName}>Earlier</span>
               {days.map((d, i) => (
                 <ul
                   key={d.date}
-                  aria-label={`Early on ${d.weekday} ${d.number}`}
+                  aria-label={`Earlier on ${d.weekday} ${d.number}`}
                   className="min-w-0 space-y-1 px-0.5"
                 >
                   {early[i]!.length > 2 ? (
