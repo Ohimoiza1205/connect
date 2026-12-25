@@ -299,10 +299,17 @@ test("a lesson goes on through a reload, and is saved when its computer is gone"
   // A yes, some sound, and the yes taken back while the lesson goes on: all of it is gone.
   await label(adult).getByRole("button", { name: "Keep my voice" }).click();
   await expect.poll(() => pieces("Abe Adult"), { timeout: 20_000 }).toHaveLength(1);
+  // Also in a pause.
+  await label(host).getByRole("button", { name: "Pause" }).click();
+  await expect(label(adult)).toContainText("Lesson replay paused");
   await label(adult).getByRole("button", { name: "Remove my voice" }).click();
   await expect(adult.getByText("Your voice was removed.")).toBeVisible();
   await adult.waitForTimeout(6000);
   expect(await pieces("Abe Adult")).toHaveLength(0);
+  await expect(label(adult).getByRole("button", { name: "Keep my voice" })).toHaveCount(0);
+  await label(host).getByRole("button", { name: "Resume" }).click();
+  await expect(label(adult)).toContainText("Lesson replay on");
+  await expect.poll(() => pieces("Hana Host"), { timeout: 20_000 }).toHaveLength(2);
 
   // The browser asks before the page is closed. Whoever stays is still in the call.
   host.once("dialog", (d) => void d.dismiss());
@@ -318,7 +325,7 @@ test("a lesson goes on through a reload, and is saved when its computer is gone"
   await host.getByRole("button", { name: /^(Start meeting|Join now|Rejoin)$/ }).click();
   await inCall(host);
   await expect(label(host)).toContainText("Lesson replay on");
-  await expect.poll(() => pieces("Hana Host"), { timeout: 20_000 }).toHaveLength(2);
+  await expect.poll(() => pieces("Hana Host"), { timeout: 20_000 }).toHaveLength(3);
   expect((await lesson()).id).toBe(id);
 
   // The computer is gone, without a word. The jobs end the lesson and put it together. Here it
@@ -326,7 +333,7 @@ test("a lesson goes on through a reload, and is saved when its computer is gone"
   await host.context().close();
   await sql(
     `UPDATE lesson_replay SET "startedAt" = "startedAt" - interval '10 minutes',
-       "beatAt" = "startedAt" - interval '10 minutes 40 seconds' WHERE id = $1`,
+       "beatAt" = "startedAt" - interval '10 minutes 40 seconds', "pausedMs" = 0 WHERE id = $1`,
     [id],
   );
   const tick = await adult.request.post("/api/jobs/tick", {
