@@ -344,7 +344,7 @@ function AddMenu({
     <div className="space-y-4">
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Sticky note</legend>
-        <div className="flex justify-between gap-1.5">
+        <div className="grid grid-cols-6 gap-1.5">
           {Object.entries(NOTE_COLORS).map(([name, c], i) => (
             <button
               key={name}
@@ -354,7 +354,7 @@ function AddMenu({
               title={name}
               style={{ background: c }}
               onClick={() => void addNote(c)}
-              className="size-12 rounded-md shadow-[inset_0_0_0_1px_rgba(20,23,28,0.12)] hover:brightness-95"
+              className="h-12 min-w-0 rounded-md shadow-[inset_0_0_0_1px_rgba(20,23,28,0.12)] hover:brightness-95"
             />
           ))}
         </div>

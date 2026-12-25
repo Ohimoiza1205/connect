@@ -124,6 +124,7 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
   });
   await host.goto(link);
   await expect(host.getByText("This meeting has ended.")).toBeVisible();
+  await expect(host.getByRole("link", { name: "Notes and whiteboard" })).toBeVisible();
   await hostCtx.close();
   await guestCtx.close();
 });

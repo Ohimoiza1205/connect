@@ -82,6 +82,8 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     latest.current = props;
   });
 
+  useEffect(() => (api ? hearLetters(api) : undefined), [api]);
+
   // Words still being typed when the board closes are finished first. Otherwise the drawing library
   // finishes them after it has gone, and fails.
   useLayoutEffect(() => {
@@ -89,7 +91,6 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
     return () => box?.querySelector<HTMLElement>("textarea.excalidraw-wysiwyg")?.blur();
   }, []);
 
-  useEffect(() => (api ? hearLetters(api) : undefined), [api]);
   useEffect(() => {
     if (!api || !wrap.current) return;
     const doc = new Y.Doc();
