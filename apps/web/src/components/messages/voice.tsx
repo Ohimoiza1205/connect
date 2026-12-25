@@ -28,35 +28,37 @@ export function VoiceNote({
       const el = audio.current;
       if (!el) return;
       el.pause();
-      URL.revokeObjectURL(el.src);
+      if (el.src) URL.revokeObjectURL(el.src);
     },
     [],
   );
 
   async function toggle() {
-    let el = audio.current;
-    if (el && !el.paused) return el.pause();
+    const el = (audio.current ??= new Audio());
+    if (!el.paused) return el.pause();
     try {
-      if (!el) {
+      if (!el.src) {
+        // Safari plays only what a press started, and forgets the press while the sound is on its
+        // way. This tells it that the press was for this one.
+        el.load();
         setState("loading");
         const res = await fetch(`/api/files/${fileId}`);
         if (!res.ok) throw new Error();
-        el = new Audio(URL.createObjectURL(await res.blob()));
-        const made = el;
-        made.ontimeupdate = () => setAt(made.currentTime);
-        made.onplay = () => setState("playing");
-        made.onpause = () => setState("still");
-        made.onended = () => {
+        el.ontimeupdate = () => setAt(el.currentTime);
+        el.onplay = () => setState("playing");
+        el.onpause = () => setState("still");
+        el.onended = () => {
           setState("still");
           setAt(0);
         };
-        audio.current = made;
+        el.src = URL.createObjectURL(await res.blob());
       }
       if (playing !== el) playing?.pause();
       playing = el;
       await el.play();
-    } catch {
-      setState("failed");
+    } catch (e) {
+      // It is here now, and the browser wants one more press.
+      setState(e instanceof Error && e.name === "NotAllowedError" ? "still" : "failed");
     }
   }
 
@@ -174,7 +176,7 @@ export function VoiceRecorder({
               ? "Another app is using your microphone."
               : why === "blocked" || why === "system"
                 ? `Your microphone is blocked. ${settingsPlace(whichBrowser(navigator.userAgent, navigator.maxTouchPoints))} and allow it.`
-                : "Your microphone could not be used. Please try again.",
+                : "Your microphone could not be used. Try again.",
         );
       }
     })();

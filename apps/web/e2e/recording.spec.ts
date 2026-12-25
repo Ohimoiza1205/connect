@@ -1,6 +1,7 @@
 import { statSync } from "node:fs";
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, type Browser } from "@playwright/test";
 import { callMenu, databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Phase 15: recording on the host's device with notices for everyone (REC-01, REC-03),
 // through a real local LiveKit server.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutDay, layoutTwo, openAt } from "./week-layout";
+import { layoutDay, layoutTwo, openAt, startOfToday, startOfWeek } from "./week-layout";
 
 const e = (id: string, startMin: number, endMin: number) => ({ id, startMin, endMin });
 const at = (list: ReturnType<typeof layoutDay<ReturnType<typeof e>>>, id: string) => {
@@ -56,6 +56,34 @@ describe("layoutTwo", () => {
     );
     const { shown, more } = layoutTwo(many);
     expect(shown.length + more.reduce((n, m) => n + m.items.length, 0)).toBe(30);
+  });
+});
+
+describe("startOfWeek", () => {
+  const at = (h: number) => ({ startMin: h * 60, endMin: h * 60 + 45 });
+  it("opens before the first lesson when there is nothing until the afternoon", () => {
+    expect(startOfWeek(480, [at(17.5), at(19)])).toBe(16 * 60);
+    expect(startOfWeek(480, [at(14.5)])).toBe(13 * 60);
+    expect(startOfWeek(480, [at(22)])).toBe(16 * 60);
+  });
+  it("opens as usual when there is something in the morning, or nothing at all", () => {
+    expect(startOfWeek(480, [at(9), at(19)])).toBe(480);
+    expect(startOfWeek(480, [])).toBe(480);
+    // Over before the usual hour: it stands in its own row.
+    expect(startOfWeek(480, [at(6), at(19)])).toBe(16 * 60);
+  });
+});
+
+describe("startOfToday", () => {
+  const at = (h: number) => ({ startMin: h * 60, endMin: h * 60 + 45 });
+  it("shows tonight's meeting when the afternoon has come", () => {
+    expect(startOfToday(480, 16.6 * 60, [at(9), at(17.5)])).toBe(15 * 60);
+    expect(startOfToday(480, 21 * 60, [at(22)])).toBe(16 * 60);
+  });
+  it("stays as usual in the morning, and when nothing is left today", () => {
+    expect(startOfToday(480, 9 * 60, [at(17.5)])).toBe(480);
+    expect(startOfToday(480, 18 * 60, [at(9)])).toBe(480);
+    expect(startOfToday(480, 11 * 60, [at(14)])).toBe(480);
   });
 });
 

@@ -1,11 +1,14 @@
 "use client";
+import { byHand, steady } from "@/lib/steady";
 import { useActionState, useState } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
 import { requestDeletion, type ActionState } from "@/server/actions/account";
 
+const send = steady(requestDeletion);
+
 export function DeleteAccountForm() {
-  const [state, action, pending] = useActionState<ActionState, FormData>(requestDeletion, {});
+  const [state, action, pending] = useActionState<ActionState, FormData>(send, {});
   const [sure, setSure] = useState(false);
   // One press shows what is asked, so the red button and the box are not there by accident.
   if (!sure) {
@@ -16,7 +19,7 @@ export function DeleteAccountForm() {
     );
   }
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} onSubmit={byHand(action)} className="space-y-3">
       <Field label='Type "delete" to confirm' htmlFor="confirm">
         <TextInput
           id="confirm"

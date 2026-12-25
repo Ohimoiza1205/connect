@@ -1,5 +1,6 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { expect, type Browser, type Page } from "@playwright/test";
+import { finishWelcome, keptLesson, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Phase 18: access control across the app. A stranger (signed in, but not invited, not in the
 // class, not in the conversation) and a student get nothing from a teacher's meeting, board,
@@ -105,6 +106,9 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   });
   const fileHref = (await s.page.getByRole("link", { name: /answers\.pdf/ }).getAttribute("href"))!;
 
+  const lesson = await keptLesson(classId);
+  const replay = `/api/replays/${lesson.id}`;
+
   // The stranger: pages.
   await x.page.goto("/home");
   await pageRefused(x.page, classPath, "Secret Algebra");
@@ -115,6 +119,8 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await pageRefused(x.page, `${meetingPath}/edit`, "Private planning");
   await pageRefused(x.page, `/boards/${boardId}`, "Secret board");
   await pageRefused(x.page, convPath, "Private note to my teacher");
+  await pageRefused(x.page, `/lessons/${lesson.id}`, "Secret words");
+  await pageRefused(x.page, `${classPath}/lessons`, "Lesson Secret Algebra");
 
   // The stranger: APIs.
   await x.page.goto("/home");
@@ -132,6 +138,11 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
     "POST",
     `/api/classes/${classId}/assignments/${assignmentId}/attachments`,
   );
+  await apiRefused(x.page, "GET", `${replay}/board`);
+  await apiRefused(x.page, "GET", `${replay}/voices/${lesson.voiceId}`);
+  await apiRefused(x.page, "POST", `${replay}/marks`, { action: "add", atMs: 0, note: "" });
+  await apiRefused(x.page, "POST", `${replay}/sound?voice=${lesson.voiceId}&run=0&seq=0`);
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/replay`, { action: "start" });
   await apiRefused(x.page, "POST", `/api/messages/${convId}/files`);
   await apiRefused(x.page, "POST", `/api/boards/${boardId}/ticket`);
   await apiRefused(x.page, "POST", `/api/boards/${boardId}/versions`, { label: "mine now" });
@@ -152,12 +163,15 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/breakouts`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/breakouts`, { count: 2 });
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/hand`, { up: true });
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/board/link`);
   await apiRefused(x.page, "DELETE", `/api/meetings/${meetingCode}/room`);
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/room`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/report`, {
     who: "00000000-0000-4000-8000-000000000000",
     reason: "spam",
   });
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/activities`, { do: "read" });
+  await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/practice`, { do: "enter" });
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/missing`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/missing`);
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/notes`);
@@ -213,6 +227,9 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(anon, "POST", `/api/boards/${boardId}/ticket`);
   await apiRefused(anon, "GET", `/api/boards/${boardId}/picture`);
   await apiRefused(anon, "GET", `/api/boards/${boardId}/state`);
+  await apiRefused(anon, "GET", `${replay}/board`);
+  await apiRefused(anon, "GET", `${replay}/voices/${lesson.voiceId}`);
+  await apiRefused(anon, "POST", `${replay}/done`);
   await apiRefused(anon, "GET", "/api/boards");
   await apiRefused(anon, "GET", "/api/account/export");
   await apiRefused(anon, "GET", "/api/me/next");

@@ -1,7 +1,7 @@
-import { curveOf } from "./expression";
+import { curveOf, lettersOf, type Values } from "./expression";
 
 /** A graph of up to four curves, as a picture that stays sharp at any size (D-087). */
-export type GraphPlan = { curves: string[]; reach: number };
+export type GraphPlan = { curves: string[]; reach: number; values?: Values };
 
 export const CURVE_COLORS = ["#1d5bd6", "#c8302a", "#0f7b5f", "#8a3ffc"] as const;
 export const REACHES = [5, 10, 20, 100] as const;
@@ -52,6 +52,8 @@ export function piecesOf(
 
 export function graphSvg(plan: GraphPlan): string {
   const { reach } = plan;
+  const values = plan.values ?? {};
+  const read = (typed: string) => curveOf(typed, false, true, values);
   const size = GRAPH_SIZE;
   const unit = (size - 2 * PAD) / (2 * reach);
   const X = (x: number) => r(size / 2 + x * unit);
@@ -73,7 +75,7 @@ export function graphSvg(plan: GraphPlan): string {
   const mid = size / 2;
   const end = size - PAD / 2;
   const lines = plan.curves.slice(0, CURVE_COLORS.length).flatMap((typed, i) => {
-    const f = curveOf(typed);
+    const f = read(typed);
     if (!f) return [];
     const d = piecesOf(f, reach)
       .map((p) => `M${p.map(([x, y]) => `${X(x)} ${Y(y)}`).join("L")}`)
@@ -83,7 +85,7 @@ export function graphSvg(plan: GraphPlan): string {
     ];
   });
   const legend = plan.curves.slice(0, CURVE_COLORS.length).map((typed, i) => {
-    if (!curveOf(typed)) return "";
+    if (!read(typed)) return "";
     const y = size + 20 + i * 22;
     const text = /=/.test(typed) ? typed.trim() : `y = ${typed.trim()}`;
     return (
@@ -91,12 +93,19 @@ export function graphSvg(plan: GraphPlan): string {
       `<text x="${PAD + 32}" y="${y}" font-size="16" fill="#14171c">${esc(pretty(text.slice(0, 60)))}</text>`
     );
   });
-  const height = size + (lines.length > 0 ? 8 + lines.length * 22 : 0);
+  const moving = lettersOf(plan.curves.slice(0, CURVE_COLORS.length))
+    .map((l) => `${l} = ${pretty(String(values[l] ?? 1))}`)
+    .join(",  ");
+  const rows = lines.length + (moving ? 1 : 0);
+  const height = size + (rows > 0 ? 8 + rows * 22 : 0);
   // One line after the other, without a gap for one that cannot be read.
   let shown = 0;
   const legends = legend
     .map((l, i) => (l ? `<g transform="translate(0 ${(shown++ - i) * 22})">${l}</g>` : ""))
     .join("");
+  const numbers = moving
+    ? `<text x="${PAD + 32}" y="${size + 20 + lines.length * 22}" font-size="16" fill="#14171c">${moving}</text>`
+    : "";
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${height}" viewBox="0 0 ${size} ${height}" ` +
     `font-family="Inter, Arial, sans-serif" font-size="12" fill="#5b616c" stroke-linecap="round" stroke-linejoin="round">` +
@@ -105,6 +114,6 @@ export function graphSvg(plan: GraphPlan): string {
     `<path d="${grid}" stroke="#dfe3ea" stroke-width="1"/>` +
     `<path d="M${PAD / 2} ${mid}H${end}M${end - 7} ${mid - 5}L${end} ${mid}L${end - 7} ${mid + 5}` +
     `M${mid} ${size - PAD / 2}V${PAD / 2}M${mid - 5} ${PAD / 2 + 7}L${mid} ${PAD / 2}L${mid + 5} ${PAD / 2 + 7}" stroke="#14171c" stroke-width="1.6" fill="none"/>` +
-    `${names}${lines.join("")}${legends}</svg>`
+    `${names}${lines.join("")}${legends}${numbers}</svg>`
   );
 }

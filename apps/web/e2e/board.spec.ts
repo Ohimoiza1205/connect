@@ -1,5 +1,6 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Live boards through the whiteboard sync server (apps/collab), started by playwright.config.ts.
 databaseUrl(); // loads .env.local, where COLLAB_URL is set for local runs

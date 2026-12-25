@@ -188,7 +188,7 @@ export const TEMPLATES: readonly Template[] = [
     name: "Brainstorm",
     group: "Think",
     draw: () => [
-      words(0, 0, "What do we want to find out?", 32),
+      words(0, 0, "Our question", 32),
       ...[Yellow, Blue, Green, Pink, Orange, Purple, Yellow, Blue].map((c, i) =>
         note((i % 4) * 224, 72 + Math.floor(i / 4) * 224, c),
       ),

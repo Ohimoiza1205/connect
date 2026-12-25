@@ -1,13 +1,16 @@
 "use client";
+import { byHand, steady } from "@/lib/steady";
 import { useActionState } from "react";
 import { Field, TextInput } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
 import { enterPasscode, type PassState } from "@/server/actions/meeting-pass";
 
+const send = steady(enterPasscode);
+
 export function PasscodeForm({ code }: { code: string }) {
-  const [state, action, pending] = useActionState<PassState, FormData>(enterPasscode, {});
+  const [state, action, pending] = useActionState<PassState, FormData>(send, {});
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onSubmit={byHand(action)} className="space-y-4">
       <input type="hidden" name="code" value={code} />
       <Field label="Passcode" htmlFor="passcode">
         <TextInput

@@ -2,7 +2,7 @@
 import { VersionView } from "./version-view";
 import { leftBoard } from "./fresh-pictures";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
 import { AppIcon } from "@/components/app/icons";
 import { Menu, MenuButton, menuItem } from "@/components/app/nav";
@@ -43,6 +43,8 @@ export interface BoardPageProps {
   locked: boolean;
   canExport: boolean;
   userName: string;
+  /** A new board that begins with this ready-made lesson. */
+  lesson?: string;
   meetingTitle: string | null;
   link: string;
   /** The homework, assignment or class this belongs to. */
@@ -135,7 +137,7 @@ export function BoardPage(props: BoardPageProps) {
 
   async function onSaveVersion() {
     setBusy(true);
-    const done = await saveVersion("manual");
+    const done = await saveVersion("manual").catch(() => null);
     setBusy(false);
     setNotice(
       done && done !== "full"
@@ -144,7 +146,7 @@ export function BoardPage(props: BoardPageProps) {
           : "Version saved."
         : done === "full"
           ? "The saved versions of its owner's whiteboards take up all their space. Delete a whiteboard that is not needed any more, then try again."
-          : "The version could not be saved. Try again.",
+          : "The version could not be saved. Check your connection and try again.",
     );
     router.refresh();
   }
@@ -193,7 +195,7 @@ export function BoardPage(props: BoardPageProps) {
   const download = (kind: "png" | "svg" | "pdf") => {
     if (handle.current)
       void exportBoard(handle.current, props.title, kind).catch(() =>
-        setNotice("That did not work. Try again."),
+        setNotice("Something went wrong. Try again."),
       );
   };
 
@@ -211,7 +213,12 @@ export function BoardPage(props: BoardPageProps) {
           </span>
         </Link>
         <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
-          <Title boardId={props.boardId} title={props.title} canRename={props.role === "owner"} />
+          <Title
+            boardId={props.boardId}
+            title={props.title}
+            canRename={props.role === "owner"}
+            onProblem={setNotice}
+          />
           <span
             className="truncate px-2 text-sm leading-4 text-muted sm:px-0"
             role="status"
@@ -372,7 +379,7 @@ export function BoardPage(props: BoardPageProps) {
               ticketEndpoint={`/api/boards/${props.boardId}/ticket`}
               boardId={props.boardId}
               userName={props.userName}
-              canExport={props.canExport}
+              lesson={props.lesson}
               mine={props.role === "owner"}
               penReady={homework !== null}
               onReady={onReady}
@@ -422,10 +429,12 @@ function Title({
   boardId,
   title,
   canRename,
+  onProblem,
 }: {
   boardId: string;
   title: string;
   canRename: boolean;
+  onProblem: (words: string) => void;
 }) {
   const [value, setValue] = useState(title);
   const [, start] = useTransition();
@@ -442,7 +451,14 @@ function Title({
         onChange={(e) => setValue(e.target.value)}
         onBlur={() => {
           if (value.trim() !== title)
-            start(async () => setValue(await renameBoardAction(boardId, value)));
+            start(async () => {
+              try {
+                setValue(await renameBoardAction(boardId, value));
+              } catch (error) {
+                unstable_rethrow(error);
+                onProblem(NOT_SAVED);
+              }
+            });
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
@@ -499,9 +515,20 @@ function SharePanel({
   onClose: () => void;
 }) {
   const [pending, start] = useTransition();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState("");
   const [given, setGiven] = useState<string | null>(null);
   const router = useRouter();
+  // An action that fails on the way would otherwise take the whole whiteboard off the screen.
+  const change = (what: () => Promise<string | void>) =>
+    start(async () => {
+      try {
+        setGiven((await what()) ?? null);
+        router.refresh();
+      } catch (error) {
+        unstable_rethrow(error);
+        setGiven(NOT_SAVED);
+      }
+    });
   return (
     <PanelFrame title="Share" onClose={onClose}>
       {sharing.people.length > 0 ? (
@@ -514,12 +541,9 @@ function SharePanel({
                   type="button"
                   disabled={pending}
                   onClick={() =>
-                    start(async () => {
+                    change(async () => {
                       const r = await giveBoardAction(boardId, p.id);
-                      setGiven(
-                        r.error ?? `${p.name} can draw here now, and has a message from you.`,
-                      );
-                      router.refresh();
+                      return r.error ?? `${p.name} can draw here now, and has a message from you.`;
                     })
                   }
                   className="-mx-2 flex min-h-12 w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 text-left text-base hover:bg-surface"
@@ -544,12 +568,10 @@ function SharePanel({
           id="link-access"
           value={sharing.linkAccess}
           disabled={pending}
-          onChange={(e) =>
-            start(async () => {
-              await setLinkAccessAction(boardId, e.target.value);
-              router.refresh();
-            })
-          }
+          onChange={(e) => {
+            const next = e.target.value;
+            change(() => setLinkAccessAction(boardId, next));
+          }}
           className="h-10 w-full rounded-md border border-border-strong bg-raised px-2"
         >
           <option value="none">Off</option>
@@ -569,11 +591,14 @@ function SharePanel({
               size="sm"
               variant="secondary"
               onClick={async () => {
-                await navigator.clipboard.writeText(link);
-                setCopied(true);
+                const ok = await navigator.clipboard.writeText(link).then(
+                  () => true,
+                  () => false,
+                );
+                setCopied(ok ? "Copied" : "Could not copy");
               }}
             >
-              {copied ? "Copied" : "Copy link"}
+              {copied || "Copy link"}
             </Button>
           </div>
         ) : null}
@@ -584,12 +609,10 @@ function SharePanel({
           className="mt-1"
           checked={sharing.viewersCanExport}
           disabled={pending}
-          onChange={(e) =>
-            start(async () => {
-              await setViewersCanExportAction(boardId, e.target.checked);
-              router.refresh();
-            })
-          }
+          onChange={(e) => {
+            const next = e.target.checked;
+            change(() => setViewersCanExportAction(boardId, next));
+          }}
         />
         <span>Viewers can download the board as an image</span>
       </label>
@@ -609,12 +632,10 @@ function SharePanel({
                   id={`role-${m.id}`}
                   value={m.role ?? (m.direct ? "editor" : "link")}
                   disabled={pending}
-                  onChange={(e) =>
-                    start(async () => {
-                      await setMemberRoleAction(boardId, m.id, e.target.value);
-                      router.refresh();
-                    })
-                  }
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    change(() => setMemberRoleAction(boardId, m.id, next));
+                  }}
                   className="h-9 w-full rounded-md border border-border-strong bg-raised px-2"
                 >
                   {m.direct ? null : <option value="link">Same as the link</option>}
@@ -630,6 +651,8 @@ function SharePanel({
     </PanelFrame>
   );
 }
+
+const NOT_SAVED = "That did not save. Check your connection and try again.";
 
 const KIND_TEXT: Record<string, string> = {
   auto: "Saved automatically",

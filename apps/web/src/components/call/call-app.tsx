@@ -1,7 +1,9 @@
 "use client";
 import { keepGuestName } from "@/lib/guest-name";
 import { askFeedback } from "@/lib/feedback";
+import type { BeginsAt } from "./begins";
 import { firstName } from "@/lib/names";
+import { learnTime } from "@/lib/right-time";
 import { takeFocus } from "@/lib/take-focus";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -12,12 +14,17 @@ import { IncomingCall } from "./incoming-call";
 import { PulseProvider } from "@/components/app/pulse";
 import type { PulseState } from "@/server/home/pulse";
 import { leaveCallHistory } from "./back-button";
-import { CallOver } from "./call-over";
+import { CallOver, NOT_REACHED } from "./call-over";
 import type { Other } from "./calling";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ChatLine } from "./chat-panel";
+import type { LessonKeeper } from "./lesson-keeper";
 import { InCall, type Admitted } from "./in-call";
 import { ShareLesson } from "@/components/classes/share-lesson";
+import { OnceForm } from "@/components/ui/once-form";
+import { startPractice } from "@/server/actions/meetings";
+import type { BoardCopy } from "@/components/board/export";
+import { KeepBoard } from "./keep-board";
 import { PreJoin, type JoinChoices } from "./prejoin";
 
 type Phase =
@@ -30,6 +37,8 @@ type Phase =
       rejoin: boolean;
       inside: boolean;
       lost?: boolean;
+      /** The call never began: something between this device and the call is in the way. */
+      unreached?: boolean;
       /** The connection went: they are brought back like this when it returns. */
       again?: JoinChoices;
     };
@@ -53,6 +62,9 @@ const REFUSED: Record<string, string> = {
     "Joining without an account is paused on Connect for now. Sign in, then open the link again.",
   sign_in: "Please enter your name to join.",
 };
+
+/** How long to wait before each way back in. Longer each time, for a connection that comes and goes. */
+const RETURN_AFTER = [1500, 3000, 8000, 15_000, 20_000];
 
 const NO_NEWS: PulseState = {
   call: null,
@@ -91,20 +103,54 @@ function Frame({ signedIn, children }: { signedIn: boolean; children: React.Reac
   );
 }
 
+/** After a practice call: on to a real one. */
+function PracticeOver() {
+  return (
+    <div className="mx-auto w-full max-w-[30rem] px-5 py-16">
+      <h1
+        ref={takeFocus}
+        tabIndex={-1}
+        className="text-[1.75rem] leading-tight font-semibold tracking-tight outline-none"
+      >
+        Practice finished
+      </h1>
+      <div className="mt-7 flex flex-wrap gap-3">
+        <Link href="/meetings/new" className={buttonVariants({ size: "lg" })}>
+          Schedule a meeting
+        </Link>
+        <OnceForm action={startPractice}>
+          <Button type="submit" variant="secondary" size="lg">
+            Practice again
+          </Button>
+        </OnceForm>
+      </div>
+      <Link
+        href="/home"
+        className="mt-4 inline-flex min-h-11 items-center font-medium text-accent hover:underline"
+      >
+        Back to Home
+      </Link>
+    </div>
+  );
+}
+
 /** Pre-join, lobby and call, in one page at the meeting link (F3, F4, F6). */
 export function CallApp(props: {
   code: string;
   title: string;
   hostName: string;
   /** For someone who is early: when it begins. */
-  when: string | null;
+  when: BeginsAt | null;
   isHost: boolean;
   isGuest: boolean;
+  /** A call with a pretend student, to try everything (D-095). */
+  practice: boolean;
   /** New accounts are only for invited people now (D-072). */
   inviteOnly: boolean;
   goesToLobby: boolean;
   defaultName: string;
   recordingBy?: string | null;
+  recordingKind?: "local" | "lesson";
   tip?: { id: string; title: string; body: string } | null;
   userId: string | null;
   /** Where a signed-in person can look back at this meeting. */
@@ -117,11 +163,18 @@ export function CallApp(props: {
   invited: number;
   /** People in the call now, told only to those who can walk in. */
   peopleHere: number;
+  /** The whiteboard, for a host who is in the call on another device. */
+  boardHere: string | null;
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
   const [busy, setBusy] = useState(false);
   const [chat, setChat] = useState<ChatLine[]>([]);
+  const keeper = useRef<LessonKeeper | null>(null);
+  /** The lesson this person kept until they left, to look at. */
+  const [kept, setKept] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The whiteboard as it was when it was last seen. In this page only. */
+  const [board, setBoard] = useState<BoardCopy | null>(null);
   // Pressed Call or Answer a moment ago: no second press on this page.
   const [intent] = useState(() => (props.other ? peekCallIntent() : null));
   const [opening, setOpening] = useState(intent !== null);
@@ -129,11 +182,13 @@ export function CallApp(props: {
 
   /** When this page went back into the call by itself. */
   const returns = useRef<number[]>([]);
+  const lately = () => returns.current.filter((t) => Date.now() - t < 3 * 60_000).length;
   /** Not again and again: a call that keeps breaking off waits for a press. */
   const mayReturn = (choices: JoinChoices | undefined) =>
-    choices !== undefined &&
-    !props.other &&
-    returns.current.filter((t) => Date.now() - t < 3 * 60_000).length < 3;
+    choices !== undefined && lately() < RETURN_AFTER.length;
+
+  /** Was in the call and went to another of its rooms, so a failed way in is a lost connection. */
+  const moved = useRef(false);
 
   const gone = useRef(false);
   useEffect(() => {
@@ -172,6 +227,7 @@ export function CallApp(props: {
         }
         if (over()) return;
         if (!res) throw new Error("no_answer");
+        learnTime(res);
         const reply = (await res.json()) as EnterReply;
         if (over()) return;
         if ("error" in reply) throw new Error(reply.error);
@@ -195,7 +251,7 @@ export function CallApp(props: {
             setError(
               reply.network
                 ? "Many guests have joined from your network in the last hour. Sign in to join now, or try again later."
-                : "The lobby is full right now. Please try again in a few minutes.",
+                : "The lobby is full right now. Try again in a few minutes.",
             );
             setPhase({ kind: "prejoin" });
             return;
@@ -248,7 +304,7 @@ export function CallApp(props: {
         if (Date.now() - dropped > 5 * 60_000) return;
         returns.current.push(Date.now());
         void enter(back, null, 15);
-      }, 1500);
+      }, RETURN_AFTER[lately()] ?? 20_000);
     };
     if (navigator.onLine) go();
     else window.addEventListener("online", go, { once: true });
@@ -262,6 +318,24 @@ export function CallApp(props: {
       window.removeEventListener("online", go);
     };
   }, [back, enter]);
+
+  // Left for good: the lesson they kept ends here. While they are brought back in, it goes on.
+  const { code } = props;
+  const left = phase.kind === "prejoin" || (phase.kind === "done" && !phase.again);
+  useEffect(() => {
+    const keeps = keeper.current;
+    if (!left || !keeps) return;
+    keeper.current = null;
+    setKept(keeps.id);
+    void fetch(`/api/meetings/${code}/replay`, {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "stop" }),
+    })
+      .catch(() => null)
+      .then(() => keeps.finish());
+  }, [left, code]);
 
   if (phase.kind === "call") {
     return (
@@ -283,9 +357,28 @@ export function CallApp(props: {
         invited={props.invited}
         className={props.classroom?.name ?? null}
         signedIn={!props.isGuest}
-        onMove={(choices, arrival) => void enter(choices, arrival, 30)}
-        onLeave={(reason, again) => {
+        practice={props.practice}
+        onBoardLeft={setBoard}
+        keeper={keeper}
+        onMove={(choices, arrival) => {
+          moved.current = true;
+          void enter(choices, arrival, 30);
+        }}
+        onLeave={(why, again) => {
           leaveCallHistory();
+          // Back too early, while the connection still comes and goes: that is no reason to give up.
+          const wasIn = moved.current || returns.current.length > 0;
+          const reason = why === "unreached" && wasIn ? "error" : why;
+          if (props.practice && (reason === "left" || reason === "ended")) {
+            void fetch(`/api/meetings/${props.code}/practice`, {
+              method: "POST",
+              keepalive: true,
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ do: "end" }),
+            }).catch(() => undefined);
+            setPhase({ kind: "done", message: "", rejoin: false, inside: true });
+            return;
+          }
           // Signing out this device from another one also ends the call here (D-063).
           if (reason === "removed" && !props.isGuest) {
             void fetch("/api/me/pulse", { cache: "no-store" })
@@ -297,6 +390,7 @@ export function CallApp(props: {
               })
               .catch(() => undefined);
           }
+          const next = again ?? (reason === "error" && wasIn ? phase.choices : undefined);
           setPhase({
             kind: "done",
             message: {
@@ -307,11 +401,13 @@ export function CallApp(props: {
                 : `${props.hostName} ended the meeting`,
               elsewhere: "You joined from another tab or device",
               error: "You were disconnected",
+              unreached: "The call did not connect",
             }[reason],
-            rejoin: reason === "left" || reason === "elsewhere" || reason === "error",
+            rejoin: reason !== "removed" && reason !== "ended",
+            unreached: reason === "unreached",
             inside: reason !== "removed",
             lost: reason === "error",
-            again: mayReturn(again) ? again : undefined,
+            again: mayReturn(next) ? next : undefined,
           });
         }}
       />
@@ -321,13 +417,13 @@ export function CallApp(props: {
     return (
       <main
         id="main"
-        className="flex h-dvh flex-col items-center justify-center gap-5 bg-[#1b1c1f] px-5 text-center text-[#e8eaed]"
+        className="flex h-dvh flex-col items-center justify-center gap-5 bg-[#0f1319] px-5 text-center text-[#eef1f6]"
       >
         <Avatar id={props.other.id} name={props.other.name} size={144} />
         <h1 className="text-[1.75rem] leading-tight font-semibold wrap-anywhere">
           {props.other.name}
         </h1>
-        <p role="status" className="text-xl text-[#bdc1c6]">
+        <p role="status" className="text-xl text-[#b6bfcd]">
           {props.isHost ? "Calling" : "Connecting"}
         </p>
       </main>
@@ -336,8 +432,21 @@ export function CallApp(props: {
   if (phase.kind === "done" && props.other) {
     return (
       <Reachable signedIn={!props.isGuest}>
-        <CallOver other={props.other} lost={phase.lost} />
+        <CallOver
+          other={props.other}
+          lost={phase.lost}
+          unreached={phase.unreached}
+          returning={phase.again !== undefined}
+          onRejoin={() => (phase.again ? void enter(phase.again, null, 3) : choose())}
+        />
       </Reachable>
+    );
+  }
+  if (phase.kind === "done" && props.practice && !phase.rejoin) {
+    return (
+      <Frame signedIn>
+        <PracticeOver />
+      </Frame>
     );
   }
   if (phase.kind === "done") {
@@ -352,12 +461,16 @@ export function CallApp(props: {
             {phase.message}
           </h1>
           <p role="status" className="mt-3 text-lg text-text-2 empty:hidden">
-            {phase.again ? "We bring you back in as soon as the connection returns." : ""}
+            {phase.unreached
+              ? NOT_REACHED
+              : phase.again
+                ? "You rejoin when the connection returns."
+                : ""}
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             {phase.rejoin ? (
               <Button size="lg" onClick={choose}>
-                Rejoin
+                {phase.unreached ? "Try again" : "Rejoin"}
               </Button>
             ) : null}
             {props.isGuest ? null : (
@@ -372,6 +485,15 @@ export function CallApp(props: {
               </Link>
             )}
           </div>
+          {board && phase.inside ? <KeepBoard board={board} title={props.title} /> : null}
+          {kept ? (
+            <Link
+              href={`/lessons/${kept}`}
+              className="mt-6 inline-flex min-h-11 items-center gap-2 font-medium text-accent hover:underline"
+            >
+              Open the lesson replay
+            </Link>
+          ) : null}
           {props.classroom?.teacher && phase.inside ? (
             <ShareLesson
               classId={props.classroom.id}
@@ -388,7 +510,7 @@ export function CallApp(props: {
                 free account.{" "}
                 {props.inviteOnly
                   ? "Connect is by invitation for now: it works with the email address this meeting was sent to."
-                  : "You only need your email address."}
+                  : "Sign in with your email address."}
               </p>
               <Link
                 href="/sign-up"
@@ -429,12 +551,14 @@ export function CallApp(props: {
   return (
     <Frame signedIn={!props.isGuest}>
       <PreJoin
+        code={props.code}
         title={props.other ? `Call with ${props.other.name}` : props.title}
         hostName={props.other || props.isHost ? null : props.hostName}
         when={props.when}
         isGuest={props.isGuest}
         defaultName={props.defaultName}
         recordingBy={props.recordingBy}
+        recordingKind={props.recordingKind}
         busy={busy}
         userId={props.userId}
         waiting={
@@ -464,11 +588,16 @@ export function CallApp(props: {
           props.other
             ? "Join the call"
             : props.isHost
-              ? "Start meeting"
+              ? props.practice
+                ? "Start practice call"
+                : props.peopleHere > 0
+                  ? "Join now"
+                  : "Start meeting"
               : props.goesToLobby
                 ? "Ask to join"
                 : "Join now"
         }
+        boardHere={props.boardHere}
         onJoin={(choices) => void enter(choices)}
       />
     </Frame>

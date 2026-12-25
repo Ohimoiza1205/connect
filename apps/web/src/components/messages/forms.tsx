@@ -78,8 +78,8 @@ export function NewConversation({
       {q && !email && found.length === 0 ? (
         <p role="status" className="px-2 py-3 text-text-2">
           {adult
-            ? "No one by that name. Try their whole email address."
-            : "Nobody you can write to has that name."}
+            ? "No one by that name. Try their full email address."
+            : "No contact with that name."}
         </p>
       ) : null}
     </ActionForm>
@@ -106,7 +106,7 @@ export function ReportForm({
           </label>
         ))}
       </fieldset>
-      <Field label="Anything else we should know (optional)" htmlFor="report-details">
+      <Field label="Details (optional)" htmlFor="report-details">
         <textarea id="report-details" name="details" rows={3} maxLength={2000} className={area} />
       </Field>
       <label className="flex items-start gap-2 text-sm">

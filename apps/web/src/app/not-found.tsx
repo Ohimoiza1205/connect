@@ -1,7 +1,9 @@
 import "@/components/site/site.css";
 import type { Metadata } from "next";
+import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { LostConnection } from "@/components/site/lost-connection";
+import { SkipLink } from "@/components/site/skip-link";
 
 export const metadata: Metadata = {
   title: "Page not found",
@@ -11,8 +13,12 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <div className="site-light flex min-h-dvh flex-1 flex-col">
+      <SkipLink />
       <SiteHeader />
-      <LostConnection />
+      <main id="main" className="flex flex-1 flex-col outline-none">
+        <LostConnection />
+      </main>
+      <SiteFooter />
     </div>
   );
 }

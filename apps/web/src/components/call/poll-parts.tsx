@@ -42,7 +42,7 @@ export function PollAnswer({
                 setChosen(next);
                 if (!poll.multiple) void save(next);
               }}
-              className={`flex min-h-11 w-full items-center gap-3 rounded-md border px-3 py-2 text-left wrap-anywhere ${on ? "border-[#8ab4f8] bg-[#33415c]" : "border-[#5f6368] hover:bg-white/10"}`}
+              className={`flex min-h-11 w-full items-center gap-3 rounded-md border px-3 py-2 text-left wrap-anywhere ${on ? "border-[#8ab4f8] bg-[#2a4478]" : "border-[#667082] hover:bg-white/10"}`}
             >
               <span className="flex-1">{o}</span>
               {on ? <CallIcon name="check" size={20} /> : null}
@@ -55,7 +55,7 @@ export function PollAnswer({
           type="button"
           disabled={busy || chosen.length === 0}
           onClick={() => void save(chosen)}
-          className="mt-2 h-11 w-full rounded-md bg-accent font-medium text-on-accent disabled:opacity-50"
+          className="mt-2 h-11 w-full rounded-full bg-accent font-medium text-on-accent disabled:opacity-50"
         >
           {poll.mine ? "Change my answer" : "Send my answer"}
         </button>
@@ -80,9 +80,9 @@ export function PollResults({ poll }: { poll: PollView }) {
               <span className={`flex-1 wrap-anywhere ${right ? "font-semibold" : ""}`}>
                 {o}
                 {right ? <span className="text-[#81c995]"> (right)</span> : null}
-                {poll.mine?.includes(i) ? <span className="text-[#bdc1c6]"> (you)</span> : null}
+                {poll.mine?.includes(i) ? <span className="text-[#b6bfcd]"> (you)</span> : null}
               </span>
-              <span className="tabular-nums text-[#bdc1c6]">
+              <span className="tabular-nums text-[#b6bfcd]">
                 {n}
                 <span className="sr-only"> {n === 1 ? "person" : "people"}</span>, {share}%
               </span>
@@ -94,7 +94,7 @@ export function PollResults({ poll }: { poll: PollView }) {
               />
             </div>
             {names?.length ? (
-              <p className="mt-0.5 text-sm wrap-anywhere text-[#bdc1c6]">{names.join(", ")}</p>
+              <p className="mt-0.5 text-sm wrap-anywhere text-[#b6bfcd]">{names.join(", ")}</p>
             ) : null}
           </li>
         );
@@ -116,7 +116,7 @@ export function PollCard({
   return (
     <section
       aria-label={poll.state === "open" ? "Poll" : "Poll results"}
-      className="absolute top-12 left-1/2 z-10 max-h-[calc(100%-4rem)] w-[min(24rem,calc(100%-1rem))] -translate-x-1/2 overflow-y-auto rounded-lg border border-[#44474c] bg-[#2d2f33] p-4 shadow-lg"
+      className="absolute top-12 left-1/2 z-10 max-h-[calc(100%-4rem)] w-[min(24rem,calc(100%-1rem))] -translate-x-1/2 overflow-y-auto rounded-lg border border-[#3a4352] bg-[#222936] p-4 shadow-lg"
     >
       <div className="mb-2 flex items-start gap-2">
         <h2 className="flex-1 pt-1.5 font-semibold wrap-anywhere">{poll.question}</h2>
@@ -124,7 +124,7 @@ export function PollCard({
           type="button"
           onClick={onClose}
           aria-label={poll.state === "open" ? "Close poll" : "Close results"}
-          className="-mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-md text-[#bdc1c6] hover:bg-white/10"
+          className="-mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-md text-[#b6bfcd] hover:bg-white/10"
         >
           <CallIcon name="x" size={20} />
         </button>
@@ -132,7 +132,7 @@ export function PollCard({
       {poll.state === "open" ? (
         <>
           <PollAnswer poll={poll} onAnswer={onAnswer} />
-          <p className="mt-2 text-sm text-[#bdc1c6]">
+          <p className="mt-2 text-sm text-[#b6bfcd]">
             {poll.anonymous ? "Nobody sees who answered what." : "The host sees your name."}
           </p>
         </>

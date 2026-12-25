@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import Link from "next/link";
 import { pieceOf } from "@/lib/piece";
 import { ReadHere } from "./read-here";
@@ -93,11 +94,11 @@ export function WorkItems({
             )}
             {extra?.(m)}
             {remove ? (
-              <form action={remove(m.id)}>
+              <SteadyForm action={remove(m.id)}>
                 <button type="submit" className="min-h-11 text-text-2 hover:text-danger">
                   Remove<span className="sr-only"> {m.title}</span>
                 </button>
-              </form>
+              </SteadyForm>
             ) : null}
           </li>
         );

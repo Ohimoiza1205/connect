@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import { steady } from "@/lib/steady";
 import type { FeedState } from "@/server/actions/calendar";
 import { Button } from "@/components/ui/button";
 
@@ -11,7 +12,7 @@ export function FeedLink({
   on: boolean;
   action: (prev: FeedState, fd: FormData) => Promise<FeedState>;
 }) {
-  const [state, run] = useActionState(action, { on });
+  const [state, run] = useActionState(steady(action), { on });
   return (
     <form action={run} className="space-y-3">
       {state.url ? (
@@ -50,6 +51,11 @@ export function FeedLink({
           </Button>
         ) : null}
       </div>
+      {state.error ? (
+        <p role="alert" className="text-sm text-danger">
+          {state.error}
+        </p>
+      ) : null}
     </form>
   );
 }

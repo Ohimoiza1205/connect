@@ -1,7 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Phase 18: page weight and load time budgets for the main screens, measured on the production
 // build. JavaScript is counted compressed, as it travels. Budgets leave room to grow but catch a
@@ -19,6 +20,8 @@ type Measure = {
 // Compressed kilobytes of JavaScript a page may load before the budget fails.
 // Measured 2026-12-21: about 160 KB for app pages (React, Next.js and our shell), 380 KB for
 // the join screen (adds the LiveKit client), 575 KB for a whiteboard (adds Excalidraw).
+// 2026-12-25: the join screen measured 450 KB with lesson replay and writing on a tablet, so it may
+// have 460. The rest of a call is not split off: after an update, an open call could not load it.
 const JS_BUDGET_KB: Record<string, number> = {
   "/": 220,
   "/sign-in": 200,
@@ -28,7 +31,7 @@ const JS_BUDGET_KB: Record<string, number> = {
   "/classes": 200,
   "/boards": 200,
   board: 700,
-  prejoin: 450,
+  prejoin: 460,
 };
 const LCP_BUDGET_MS = 2500;
 

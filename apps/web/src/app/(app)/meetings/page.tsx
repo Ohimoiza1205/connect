@@ -8,7 +8,7 @@ import { MeetingList, NowRow, PastList } from "@/components/meetings/meeting-lis
 import { Button, buttonVariants } from "@/components/ui/button";
 import { clock } from "@/lib/relative-time";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
-import { endEmptyMeetings, startInstantMeeting } from "@/server/actions/meetings";
+import { endEmptyMeetings, startInstantMeeting, startPractice } from "@/server/actions/meetings";
 import { db } from "@/server/db";
 import { whoIsHere } from "@/server/calls/presence";
 import { SLOW_DOWN } from "@/server/limits";
@@ -61,7 +61,7 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
       <AutoRefresh ms={30_000} />
       <section
         aria-label="Start or join"
-        className="mt-5 grid grid-cols-2 items-start gap-2.5 lg:grid-cols-[auto_auto_minmax(0,24rem)] tight:grid-cols-1"
+        className="mt-5 grid grid-cols-2 items-center gap-2.5 lg:grid-cols-[auto_auto_minmax(0,24rem)] tight:grid-cols-1"
       >
         <OnceForm action={startInstantMeeting}>
           <Button type="submit" size="lg" className="w-full max-sm:px-2 lg:px-7">
@@ -83,14 +83,21 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
         <div className="max-lg:col-span-full">
           <JoinBox />
         </div>
-        {user.isMinor ? null : (
-          <Link
-            href="/meetings/booking"
-            className="col-span-full inline-flex min-h-11 w-fit items-center font-medium text-accent hover:underline"
-          >
-            Let others book time with you
-          </Link>
-        )}
+        <div className="col-span-full flex flex-wrap gap-x-7">
+          <OnceForm action={startPractice}>
+            <button type="submit" className="min-h-11 font-medium text-accent hover:underline">
+              Practice call
+            </button>
+          </OnceForm>
+          {user.isMinor ? null : (
+            <Link
+              href="/meetings/booking"
+              className="inline-flex min-h-11 items-center font-medium text-accent hover:underline"
+            >
+              Let others book time with you
+            </Link>
+          )}
+        </div>
         {slow ? (
           <p role="alert" className="col-span-full">
             {SLOW_DOWN}

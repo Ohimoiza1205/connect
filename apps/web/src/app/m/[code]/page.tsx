@@ -9,12 +9,14 @@ import { Notice } from "@/components/site/page";
 import { buttonVariants } from "@/components/ui/button";
 import { mediaEnv, serverEnv } from "@/lib/env";
 import { linkPreview } from "@/lib/link-preview";
+import { firstName } from "@/lib/names";
 import { inviteOnly } from "@/server/admission";
 import { meetingByCode, routeForPage } from "@/server/calls/attendees";
+import { recordingKind } from "@/server/calls/recording";
 import { whoIsHere } from "@/server/calls/presence";
+import { meetingBoard } from "@/server/boards/service";
 import { db } from "@/server/db";
 import { guestCookieName } from "@/server/calls/http";
-import { describeWhen } from "@/server/meetings/format";
 import { nextOf } from "@/server/meetings/series";
 import { isMeetingCode } from "@/server/meetings/code";
 import { passCookieName } from "@/server/meetings/pass";
@@ -31,9 +33,17 @@ export function generateMetadata(): Metadata {
       title: "You are invited to a call",
       description: "Open the link and type your name. There is nothing to install.",
       picture: "invitation",
-      alt: "You are invited to a call. A hand-drawn open door.",
+      alt: "Join the meeting",
     }),
   };
+}
+
+/** The host is in this call already, on another device: where its whiteboard is. */
+async function boardElsewhere(m: Parameters<typeof meetingBoard>[0], here: string[]) {
+  const there = await db().meetingAttendee.count({
+    where: { meetingId: m.id, userId: m.hostId, id: { in: here } },
+  });
+  return there > 0 ? `/boards/${(await meetingBoard(m)).id}` : null;
 }
 
 export default async function MeetingLinkPage({ params }: { params: Promise<{ code: string }> }) {
@@ -57,6 +67,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
   );
   const host = await db().user.findUnique({ where: { id: m.hostId }, select: { name: true } });
   const hostName = host?.name ?? "the host";
+  const isHost = user?.id === m.hostId;
 
   // A call between two people is named after the other one.
   const callee = m.kind === "call" ? m.invites[0]?.userId : null;
@@ -74,7 +85,13 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
   const next = m.kind === "scheduled" ? nextOf(m) : null;
   const when =
     next && next.start.getTime() - now.getTime() > 5 * 60_000
-      ? describeWhen(next.start, next.durationMin, user?.timeZone ?? m.timeZone, "none", now)
+      ? {
+          start: next.start.toISOString(),
+          minutes: next.durationMin,
+          zone: user?.timeZone ?? m.timeZone,
+          guess: !user?.timeZone,
+          now: now.toISOString(),
+        }
       : null;
   const backHere = `?next=${encodeURIComponent(`/m/${code}`)}`;
   // Uninvited people see only the title and host's name, never the invite list or settings.
@@ -96,26 +113,33 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
       const tip = prefs
         ? pickTip("call", new Set(prefs.tipDismissals.map((d) => d.tipId)), prefs.tipsOff)
         : null;
+      const here = route === "join" ? await whoIsHere(m) : null;
       return (
         <>
           <CallApp
+            key={code}
             code={code}
             title={m.title}
             hostName={hostName}
             when={when}
-            isHost={user?.id === m.hostId}
+            isHost={isHost}
             isGuest={!user}
+            practice={m.kind === "practice"}
             inviteOnly={!user && (await inviteOnly())}
             userId={user?.id ?? null}
             meetingId={m.id}
             classroom={myClass}
             other={other}
             invited={user?.id === m.hostId ? m.invites.length : 0}
-            peopleHere={route === "join" ? (await whoIsHere(m)).people : 0}
+            peopleHere={here?.people ?? 0}
+            boardHere={here && user?.id === m.hostId ? await boardElsewhere(m, here.ids) : null}
             goesToLobby={route === "lobby"}
             defaultName={user?.name ?? ""}
             recordingBy={m.recordingSince ? (m.recordingBy ?? "Someone") : null}
-            tip={tip ? { id: tip.id, title: tip.title, body: tip.body } : null}
+            tip={
+              tip && m.kind !== "practice" ? { id: tip.id, title: tip.title, body: tip.body } : null
+            }
+            recordingKind={recordingKind(m)}
           />
         </>
       );
@@ -158,15 +182,35 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
           </p>
         </>
       ) : (
-        <p className="text-text-2">
-          {route === "cancelled"
-            ? "The host cancelled this meeting. If you think this is a mistake, ask them for a new link."
-            : route === "ended"
-              ? m.kind === "call"
-                ? "This call has ended."
-                : "This meeting has ended."
-              : "The host has locked this meeting, so nobody new can join right now."}
-        </p>
+        <>
+          <p className="text-text-2">
+            {route === "cancelled"
+              ? "The host cancelled this meeting. If you think this is a mistake, ask them for a new link."
+              : route === "ended"
+                ? m.kind === "call"
+                  ? "This call has ended."
+                  : "This meeting has ended."
+                : "The host has locked this meeting, so nobody new can join right now."}
+            {route === "ended" && m.kind !== "call" && m.kind !== "practice" && !isHost
+              ? ` Ask ${host ? firstName(host.name) : "the host"} for a new link.`
+              : null}
+          </p>
+          {user ? (
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link href="/home" className={buttonVariants()}>
+                Back to Home
+              </Link>
+              {route === "ended" && isHost && m.kind !== "call" && m.kind !== "practice" ? (
+                <Link
+                  href={`/meetings/${m.id}`}
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  Notes and whiteboard
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
+        </>
       )}
     </MeetingShell>
   );

@@ -1,0 +1,95 @@
+/* The lesson player (D-096). Everything of the drawing library except the drawing is put away. */
+.lesson-canvas .excalidraw .layer-ui__wrapper,
+.lesson-canvas .excalidraw .App-bottom-bar {
+  display: none;
+}
+.lesson-canvas .excalidraw canvas {
+  cursor: pointer !important;
+}
+.lesson-pointer[data-laser="1"] > span:first-child {
+  background: #e0301e;
+}
+.lesson-scrub {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.lesson-scrub::-webkit-slider-runnable-track {
+  height: 2.5rem;
+  background: transparent;
+}
+.lesson-scrub::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.6875rem;
+  border: 3px solid var(--c-bg);
+  border-radius: 999px;
+  background: var(--c-accent);
+  box-shadow: 0 0 0 1px var(--c-accent);
+}
+.lesson-scrub::-moz-range-thumb {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 3px solid var(--c-bg);
+  border-radius: 999px;
+  background: var(--c-accent);
+  box-shadow: 0 0 0 1px var(--c-accent);
+}
+/* The keyboard is on the handle, not on the whole line. */
+@media not (forced-colors: active) {
+  .lesson-scrub:focus-visible {
+    outline: none;
+  }
+  .lesson-scrub:focus-visible::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 3px var(--c-bg),
+      0 0 0 6px var(--c-accent);
+  }
+  .lesson-scrub:focus-visible::-moz-range-thumb {
+    box-shadow:
+      0 0 0 3px var(--c-bg),
+      0 0 0 6px var(--c-accent);
+  }
+}
+/* A phone held sideways: the board gets the height, and the list goes beside it. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .lesson-head {
+    min-height: 2.75rem;
+    padding-block: 0;
+  }
+  .lesson-head h1 {
+    font-size: 1rem;
+  }
+  .lesson-head p,
+  .lesson-controls label > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .lesson-main {
+    flex-direction: row;
+  }
+  .lesson-moments {
+    width: 15rem;
+    height: auto;
+    border-top: 0;
+    border-left-width: 1px;
+  }
+  .lesson-controls {
+    flex-wrap: nowrap;
+    gap: 0;
+    overflow-x: auto;
+  }
+  .lesson-controls > * {
+    flex-shrink: 0;
+  }
+  .lesson-controls > button:not(:first-child) {
+    padding-inline: 0.375rem;
+  }
+  .lesson-moments [role="tablist"] {
+    gap: 0.375rem;
+  }
+}

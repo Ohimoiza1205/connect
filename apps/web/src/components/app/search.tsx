@@ -1,5 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { isPlainEnter } from "@/lib/enter-key";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { startTransition, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { pressedCall } from "@/lib/call-intent";
 import { cn } from "@/lib/cn";
@@ -10,7 +11,10 @@ import { startInstantMeeting } from "@/server/actions/meetings";
 import { startConversationAction } from "@/server/actions/messages";
 import type { Hit } from "@/server/search/rank";
 import { Avatar, ClassTile } from "./avatar";
+import { steady } from "@/lib/steady";
 import { AppIcon, type AppIconName } from "./icons";
+
+const messageSomeone = steady(startConversationAction);
 
 type Row = {
   key: string;
@@ -118,7 +122,7 @@ export function Search({ timeZone }: { timeZone: string }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-keyshortcuts="Control+K"
-        className="inline-flex h-11 items-center gap-2.5 rounded-md px-2.5 text-text-2 hover:bg-surface hover:text-text lg:w-80 lg:border lg:border-border lg:px-3"
+        className="inline-flex h-11 items-center gap-2.5 rounded-full px-3 text-text-2 hover:bg-surface hover:text-text lg:w-104 lg:bg-bg lg:px-4 lg:hover:bg-bg"
       >
         <AppIcon name="search" size={20} />
         <span className="sr-only lg:not-sr-only lg:flex-1 lg:text-left">Search</span>
@@ -175,8 +179,8 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
         if (!res.ok) {
           setProblem(
             res.status === 429
-              ? "That was a lot of searching. Please wait a few minutes."
-              : "Search is not answering. Please try again.",
+              ? "Too many searches. Try again in a few minutes."
+              : "Search is not answering. Try again.",
           );
           return;
         }
@@ -185,7 +189,7 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
         setFound({ q, hits });
         setAt(0);
       } catch {
-        if (!stop.signal.aborted) setProblem("Search needs a connection. Please try again.");
+        if (!stop.signal.aborted) setProblem("Search needs a connection. Try again.");
       }
     }, 160);
     return () => {
@@ -198,10 +202,27 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
     close();
     router.push(href);
   };
+  const [going, setGoing] = useState(false);
   const act = (action: () => Promise<unknown>) => () => {
-    close();
+    if (going) return;
+    setGoing(true);
     startTransition(async () => {
-      await action();
+      try {
+        await action();
+      } catch (error) {
+        setGoing(false);
+        try {
+          // Going to another page is how these actions end.
+          unstable_rethrow(error);
+        } catch (elsewhere) {
+          close();
+          throw elsewhere;
+        }
+        setProblem("Something went wrong. Check your connection and try again.");
+        return;
+      }
+      setGoing(false);
+      close();
     });
   };
 
@@ -264,7 +285,7 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
             : async () => {
                 const data = new FormData();
                 data.set("to", h.id);
-                const r = await startConversationAction({}, data);
+                const r = await messageSomeone({}, data);
                 if (r?.error) setProblem(r.error);
                 else close();
               },
@@ -359,7 +380,7 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
               if (rows.length === 0) return;
               if (e.key === "ArrowDown") step(1);
               else if (e.key === "ArrowUp") step(-1);
-              else if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              else if (isPlainEnter(e)) {
                 void rows[current]?.run();
               } else return;
               e.preventDefault();

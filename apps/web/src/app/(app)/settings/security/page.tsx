@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Badge } from "@/components/site/page";
@@ -21,6 +22,14 @@ export default async function SecuritySettingsPage() {
     }),
     db().account.count({ where: { userId: user.id, providerId: "google" } }),
   ]);
+  const zone = user.timeZone ?? "UTC";
+  const mine = (s: { id: string }) => s.id === session.id;
+  // The device in front of them comes first. A session is renewed once a day while it is used.
+  const listed = [...sessions.filter(mine), ...sessions.filter((s) => !mine(s))].map((s) => {
+    const since = longDate(s.createdAt, zone);
+    const last = longDate(s.updatedAt, zone);
+    return { ...s, when: `Signed in ${since}${last === since ? "" : `, last used ${last}`}` };
+  });
   return (
     <section aria-labelledby="sec-h" className="space-y-6">
       <h2 id="sec-h" className="text-xl font-semibold tracking-tight">
@@ -33,19 +42,17 @@ export default async function SecuritySettingsPage() {
       <div>
         <h3 className="mb-2 font-semibold">Where you are signed in</h3>
         <ul className="divide-y divide-border-subtle border-y border-border-subtle">
-          {sessions.map((s) => (
+          {listed.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div>
                 <p className="font-medium">
                   {deviceName(s.userAgent)}{" "}
-                  {s.id === session.id ? <Badge tone="success">This device</Badge> : null}
+                  {mine(s) ? <Badge tone="success">This device</Badge> : null}
                 </p>
-                <p className="text-sm text-text-2">
-                  Signed in {longDate(s.createdAt, user.timeZone ?? "UTC")}
-                </p>
+                <p className="text-sm text-text-2">{s.when}</p>
               </div>
-              {s.id !== session.id ? (
-                <form action={revokeSession}>
+              {!mine(s) ? (
+                <SteadyForm action={revokeSession}>
                   <input type="hidden" name="id" value={s.id} />
                   <Button
                     type="submit"
@@ -55,18 +62,18 @@ export default async function SecuritySettingsPage() {
                   >
                     Sign out
                   </Button>
-                </form>
+                </SteadyForm>
               ) : null}
             </li>
           ))}
         </ul>
       </div>
       {sessions.length > 1 ? (
-        <form action={revokeOtherSessions}>
+        <SteadyForm action={revokeOtherSessions}>
           <Button type="submit" variant="secondary" className="min-h-11">
             Sign out everywhere else
           </Button>
-        </form>
+        </SteadyForm>
       ) : null}
     </section>
   );

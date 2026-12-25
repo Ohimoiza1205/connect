@@ -1,4 +1,5 @@
 "use client";
+import { SteadyForm } from "@/components/ui/steady-form";
 import type { ReactNode } from "react";
 import { pressedCall } from "@/lib/call-intent";
 import { startCallAction } from "@/server/actions/calls";
@@ -14,10 +15,10 @@ export function CallButton({
   children: ReactNode;
 }) {
   return (
-    <form action={startCallAction.bind(null, personId)} onSubmit={() => pressedCall(true)}>
+    <SteadyForm action={startCallAction.bind(null, personId)} onSubmit={() => pressedCall(true)}>
       <button type="submit" className={className}>
         {children}
       </button>
-    </form>
+    </SteadyForm>
   );
 }

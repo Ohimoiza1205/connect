@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./test";
 
 /** The page is there, and its scripts only arrive when the test says so. */
 async function slowly(page: Page, path: string) {

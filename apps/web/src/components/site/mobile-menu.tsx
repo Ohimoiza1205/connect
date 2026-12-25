@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { products } from "@/content/products";
 import { mainNav } from "@/lib/site";
+import { ProductIcon } from "./products-menu";
+import { useClosingDetails } from "./use-closing-details";
 
 const links = [
   ...mainNav,
@@ -10,54 +12,33 @@ const links = [
   { href: "/sign-up", label: "Create an account" },
 ];
 
-/**
- * The menu on small screens. A native disclosure, so it opens without JavaScript; with it, the
- * menu also closes after choosing a page, with Escape, and when tapping elsewhere.
- */
+/** The menu on small screens. A native disclosure, so it opens without JavaScript. */
 export function MobileMenu() {
-  const ref = useRef<HTMLDetailsElement>(null);
-
-  useEffect(() => {
-    const menu = ref.current;
-    if (!menu) return;
-    const close = () => {
-      menu.open = false;
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || !menu.open) return;
-      close();
-      menu.querySelector("summary")?.focus();
-    };
-    const onPointer = (e: PointerEvent) => {
-      if (!menu.contains(e.target as Node)) close();
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onPointer);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointer);
-    };
-  }, []);
-
+  const { ref, close } = useClosingDetails();
   return (
-    <details ref={ref} className="relative md:hidden">
-      <summary className="site-menu-button flex h-11 cursor-pointer list-none items-center rounded-lg border border-border px-3.5 text-[0.9375rem] font-medium [&::-webkit-details-marker]:hidden">
-        Menu
+    <details ref={ref} className="phone-menu md:hidden">
+      <summary className="site-menu-button">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path className="menu-open" d="M4 8h16M4 16h16" />
+          <path className="menu-close" d="m6 6 12 12M18 6 6 18" />
+        </svg>
+        <span className="sr-only">Menu</span>
       </summary>
-      <nav
-        aria-label="Main"
-        className="absolute right-0 z-10 mt-2 w-60 rounded-xl border border-border-subtle bg-white p-2 shadow-[0_24px_48px_-16px_rgba(20,23,28,0.3)]"
-      >
+      <nav aria-label="Main">
+        <ul className="phone-menu-products">
+          {products.map((p) => (
+            <li key={p.slug}>
+              <Link href={`/products/${p.slug}`} onClick={close}>
+                <ProductIcon slug={p.slug} />
+                {p.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
         <ul>
           {links.map((link) => (
             <li key={link.href}>
-              <Link
-                href={link.href}
-                onClick={() => {
-                  if (ref.current) ref.current.open = false;
-                }}
-                className="block rounded-lg px-3 py-3 text-[1.0625rem] hover:bg-surface"
-              >
+              <Link href={link.href} onClick={close}>
                 {link.label}
               </Link>
             </li>

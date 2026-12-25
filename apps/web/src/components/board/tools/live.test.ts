@@ -9,6 +9,7 @@ const person = (on: Record<string, number>, vote = "v"): Person => ({
   name: "A",
   me: false,
   view: null,
+  page: null,
   ballot: { vote, on },
   ideas: null,
 });

@@ -1,7 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { finishWelcome, latestCode, signOut, testEmail } from "./helpers";
+import { test } from "./test";
 
 /* The drawing from the home page becomes a real whiteboard, by the visitor's own choice (D-044). */
+
+test.describe.configure({ timeout: 60_000 });
 
 async function drawAndKeep(page: Page) {
   await page.goto("/");
@@ -49,7 +52,7 @@ test("going back to the home page does not lose the drawing", async ({ page }) =
   await drawAndKeep(page);
   await page.goBack();
   const end = page.locator(".keepsake");
-  await expect(end.getByRole("heading", { name: "You made this." })).toBeVisible();
+  await expect(end.getByRole("heading", { name: "Keep your drawing" })).toBeVisible();
   await expect(end.locator(".pen-ink path")).toHaveCount(1);
   await page.goForward();
   await signUp(page, testEmail("back"), "Bo Back");

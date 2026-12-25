@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./test";
 
 // D-057: a real camera, microphone and speaker check before a call. Chromium's fake devices show
 // a green test picture and beep, so the whole path runs for real.
@@ -82,7 +83,7 @@ test("someone checks camera, microphone and speaker with the keyboard, and nothi
   expect(sent).toEqual([]);
   expect(broken).toEqual([]);
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
-  await page.getByRole("link", { name: "Practise joining a call" }).click();
+  await page.getByRole("link", { name: "Practice joining a call" }).click();
   await expect(page).toHaveURL(/\/help#practice$/);
 });
 

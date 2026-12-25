@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { Client } from "pg";
 import { joinFromInvite, openAct, ownerInvitePath } from "./admin-helpers";
 import { databaseUrl, finishWelcome, latestCode, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 databaseUrl(); // loads .env.local for local runs
 

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { joinFromInvite, ownerInvitePath } from "./admin-helpers";
 import {
   callMenu,
@@ -10,6 +10,7 @@ import {
   sql,
   testEmail,
 } from "./helpers";
+import { test } from "./test";
 
 // "Send feedback" from any page, and the place in Admin where it is read and answered (D-090).
 databaseUrl();
@@ -45,7 +46,7 @@ test("someone writes, the owner answers, and the answer arrives by email", async
     await route.abort();
   });
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(dialog.getByRole("alert")).toContainText("did not get through");
+  await expect(dialog.getByRole("alert")).toContainText("Not sent.");
   await expect(dialog.getByLabel("What happened?")).toHaveValue(words);
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
   await expect(dialog.getByRole("status")).toContainText("Thank you");

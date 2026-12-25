@@ -13,6 +13,19 @@ const hash = (id: string): number => {
 
 export const pairFor = (id: string): number => hash(id) % PAIRS;
 
+/** The same colors, deep enough for white words on them in light and dark: the top of a class. */
+const DEEP = [
+  "#76306a",
+  "#17603c",
+  "#8a4500",
+  "#8f2440",
+  "#4f3391",
+  "#0f5560",
+  "#4d5110",
+  "#34445c",
+] as const;
+export const deepFor = (id: string): string => DEEP[pairFor(id)] ?? DEEP[7];
+
 /** Half of all people have their pair the other way round, so 16 of them can be told apart. */
 export const isDeep = (id: string): boolean => (hash(id) >>> 9) % 2 === 1;
 

@@ -23,7 +23,7 @@ export function allInView(drawn: readonly Box[], v: View): boolean {
 }
 
 /** Room for the tools above the drawing, and a little air beside it. */
-const TOP = 76;
+const topRoom = (width: number) => (width < 1024 ? 140 : 76);
 const SIDE = 12;
 
 /**
@@ -41,14 +41,15 @@ export function lookAt(
   const top = Math.min(...drawn.map((e) => Math.min(e.y, e.y + e.height)));
   const width = Math.max(...drawn.map((e) => Math.max(e.x, e.x + e.width))) - left;
   const height = Math.max(...drawn.map((e) => Math.max(e.y, e.y + e.height))) - top;
+  const above = topRoom(screen.width);
   const across = (screen.width - 2 * SIDE) / Math.max(width, 1);
-  const down = (screen.height - 2 * TOP) / Math.max(height, 1);
+  const down = (screen.height - 2 * above) / Math.max(height, 1);
   const tall = down < across && down * width < screen.width * 0.6 && height > width * 1.5;
   if (!tall) return null;
   const zoom = Math.max(0.1, Math.min(1, across));
   const scrollX = screen.width / 2 / zoom - (left + width / 2);
   const middle = at === undefined ? null : screen.height / 2 / zoom - at;
-  return { zoom, scrollX, scrollY: Math.min(middle ?? Infinity, TOP / zoom - top) };
+  return { zoom, scrollX, scrollY: Math.min(middle ?? Infinity, above / zoom - top) };
 }
 
 type Drawn = Box & {
@@ -78,7 +79,7 @@ export function pagesOf<T extends Drawn>(drawn: readonly T[]): T[] {
 /** The page that somebody reads: the one under the tools, or else the nearest. */
 export function pageInView(pages: readonly Box[], v: View): number {
   const x = v.width / 2 / v.zoom.value - v.scrollX;
-  const y = Math.min(TOP + 60, v.height / 2) / v.zoom.value - v.scrollY;
+  const y = Math.min(topRoom(v.width) + 60, v.height / 2) / v.zoom.value - v.scrollY;
   const away = (at: number, from: number, size: number) => Math.max(from - at, at - from - size, 0);
   const far = pages.map((p) => away(x, p.x, p.width) + away(y, p.y, p.height));
   return far.indexOf(Math.min(...far));
@@ -93,6 +94,8 @@ export function lookAtPage(
   v: Omit<View, "scrollX" | "scrollY">,
   left = SIDE,
   keep = false,
+  /** Who only watches has no tools above the drawing. */
+  watching = false,
 ) {
   const wide = Math.max(0.1, Math.min(1, (v.width - left - SIDE) / Math.max(p.width, 1)));
   const zoom = keep ? Math.max(wide, Math.min(v.zoom.value, 4 * wide)) : wide;
@@ -101,7 +104,7 @@ export function lookAtPage(
     zoom,
     // Larger than the screen: from the left, where the writing starts.
     scrollX: zoom > wide ? left / zoom - p.x : middle,
-    scrollY: TOP / zoom - p.y,
+    scrollY: (watching ? 36 : topRoom(v.width)) / zoom - p.y,
   };
 }
 

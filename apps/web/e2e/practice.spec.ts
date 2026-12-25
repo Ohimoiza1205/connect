@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./test";
 
 /** A practice call made for one person (website round 28). Names and drawing stay in the link. */
 
@@ -50,7 +51,7 @@ test("somebody finds a drawing inside their practice call, and no server learns 
 
   // A chat can leave a full stop at the end of a link.
   await two.goto(`${link}.`);
-  await expect(h1(two)).toHaveText("Grandpa, Zaneta made this for you.");
+  await expect(h1(two)).toHaveText("Grandpa, a practice call from Zaneta");
   await two.getByRole("button", { name: /sun-dayc-all/ }).click();
   await two.getByLabel("Your name").fill("Kofi");
   await two.getByRole("button", { name: "Ask to join" }).click();
@@ -80,17 +81,17 @@ test("the address changing never loses the page it belongs to", async ({ page })
 
   await page.goto("/help");
   await page.goto(first);
-  await expect(h1(page)).toHaveText("Dad, Ama made this for you.");
+  await expect(h1(page)).toHaveText("Dad, a practice call from Ama");
   // "Skip to content" is not a link from somebody.
   await page.locator('a[href="#main"]').first().press("Enter");
   await expect(page.locator("#main")).toBeFocused();
-  await expect(h1(page)).toHaveText("Dad, Ama made this for you.");
+  await expect(h1(page)).toHaveText("Dad, a practice call from Ama");
   await page.getByRole("button", { name: /sun-dayc-all/ }).click();
   await expect(page.getByLabel("Your name")).toBeVisible();
 
   // Another link in the same tab starts from the beginning.
   await page.evaluate((l) => window.location.assign(l), second);
-  await expect(h1(page)).toHaveText("Dad, Ben made this for you.");
+  await expect(h1(page)).toHaveText("Dad, a practice call from Ben");
   await expect(page.getByRole("button", { name: /sun-dayc-all/ })).toBeVisible();
 
   // Our own link to this page opens an empty one, and Back returns.
@@ -98,13 +99,13 @@ test("the address changing never loses the page it belongs to", async ({ page })
     .getByRole("contentinfo")
     .getByRole("link", { name: /practice call/i })
     .click();
-  await expect(h1(page)).toHaveText("Make their first call easy.");
+  await expect(h1(page)).toHaveText("Send a practice call");
   await expect(page).toHaveURL(/\/practice$/);
   await page.goBack();
-  await expect(h1(page)).toHaveText("Dad, Ben made this for you.");
+  await expect(h1(page)).toHaveText("Dad, a practice call from Ben");
 
   await page.goto("/practice#nonsense");
-  await expect(h1(page)).toHaveText("This link is not whole.");
+  await expect(h1(page)).toHaveText("This link is incomplete");
 });
 
 test("looking first keeps what was made, also with the browser's Back", async ({ page }) => {
@@ -113,10 +114,10 @@ test("looking first keeps what was made, also with the browser's Back", async ({
   const see = page.getByRole("button", { name: "See it first" });
   for (const back of ["button", "browser"]) {
     await see.click();
-    await expect(h1(page)).toHaveText("Mum & Dad, J.R. made this for you.");
+    await expect(h1(page)).toHaveText("Mum & Dad, a practice call from J.R.");
     if (back === "button") await page.getByRole("button", { name: "Back to making it" }).click();
     else await page.goBack();
-    await expect(h1(page)).toHaveText("Make their first call easy.");
+    await expect(h1(page)).toHaveText("Send a practice call");
     await expect(page.getByLabel(/Who is it for/)).toHaveValue("Mum & Dad");
     await expect(page.locator(".practice-make .pen-ink path")).toHaveCount(1);
     await expect(see).toBeFocused();

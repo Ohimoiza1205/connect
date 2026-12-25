@@ -17,6 +17,7 @@ export function Calling({
   other,
   caller,
   left,
+  cutOff,
   children,
 }: {
   meetingId: string;
@@ -25,6 +26,8 @@ export function Calling({
   caller: boolean;
   /** The other person was here and has gone. */
   left: boolean;
+  /** Not by choice: they are likely to come back. */
+  cutOff: boolean;
   /** The person's own picture. */
   children: React.ReactNode;
 }) {
@@ -53,7 +56,9 @@ export function Calling({
   const unanswered = caller && !left && (ring === "declined" || ring === "missed");
 
   const text = left
-    ? `${first} left the call`
+    ? cutOff
+      ? `${first} lost the connection. Waiting for them to come back.`
+      : `${first} left the call`
     : {
         ringing: "Calling",
         accepted: caller ? `${first} is joining` : "Connecting",
@@ -72,7 +77,7 @@ export function Calling({
           className="mx-auto mb-3 hidden flat:grid"
         />
         <h2 className="text-[1.75rem] leading-tight font-semibold wrap-anywhere">{other.name}</h2>
-        <p role="status" className="mt-2 text-xl text-[#bdc1c6]">
+        <p role="status" className="mt-2 text-xl text-[#b6bfcd]">
           {text}
         </p>
       </div>

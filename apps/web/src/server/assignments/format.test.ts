@@ -5,6 +5,7 @@ describe("assignment formatting", () => {
   it("shows the due time in the reader's time zone", () => {
     const at = new Date("2026-12-29T05:59:00Z");
     expect(dueText(at, "America/Chicago")).toBe("Due Mon, Dec 28, 11:59 PM CST");
+    expect(dueText(at, "America/Chicago", false)).toBe("Due Mon, Dec 28, 11:59 PM");
     expect(dueText(null, "UTC")).toBe("No due date");
   });
   it("writes grades with and without points", () => {

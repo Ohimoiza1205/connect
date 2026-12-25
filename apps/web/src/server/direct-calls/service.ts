@@ -201,19 +201,33 @@ export async function answerCall(
 ) {
   const prisma = db();
   const call = await prisma.directCall.findFirst({
-    where: { id: callId, calleeId: userId, state: "ringing" },
+    where: { id: callId, calleeId: userId },
   });
   if (!call) return null;
-  await prisma.directCall.update({
-    where: { id: call.id },
+  // Pressed again because the answer to the first press got lost.
+  const again =
+    accept &&
+    call.state === "accepted" &&
+    call.answeredAt !== null &&
+    Date.now() - call.answeredAt.getTime() < 60_000;
+  if (again) return { accepted: true, code: await codeOf(call.meetingId) };
+  if (call.state !== "ringing") return null;
+  // Only while it still rings: the caller may hang up, or another device answer, at this moment.
+  const mine = await prisma.directCall.updateMany({
+    where: { id: call.id, state: "ringing" },
     data: { state: accept ? "accepted" : "declined", answeredAt: new Date() },
   });
+  if (mine.count === 0) return null;
   alertOver(call.id, { answeredOn: sessionId });
-  const meeting = await prisma.meeting.findUnique({
-    where: { id: call.meetingId },
+  return { accepted: accept, code: await codeOf(call.meetingId) };
+}
+
+async function codeOf(meetingId: string) {
+  const meeting = await db().meeting.findUnique({
+    where: { id: meetingId },
     select: { code: true },
   });
-  return { accepted: accept, code: meeting?.code ?? null };
+  return meeting?.code ?? null;
 }
 
 /** What the caller sees while waiting: ringing, accepted, declined, missed or cancelled. */

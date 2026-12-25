@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { Client } from "pg";
 import {
   databaseUrl,
@@ -10,6 +10,7 @@ import {
   testEmail,
   removeFromClass,
 } from "./helpers";
+import { test } from "./test";
 
 // Classrooms (Phase 11): create, join by code and link, approval, email invites, stream,
 // classwork with safe uploads, roles, removal, archive and the class meeting.
@@ -73,6 +74,8 @@ test("a teacher runs a class and students join, read, comment and download", asy
   // Stream: the teacher posts, the student comments, the teacher turns comments off.
   await t.page.getByLabel("Share something with your class").fill("Welcome to Biology!");
   await t.page.getByRole("button", { name: "Post", exact: true }).click();
+  // The words alone are also in the box they were typed in.
+  await expect(t.page.getByText("Posted.")).toBeVisible();
   await expect(t.page.getByText("Welcome to Biology!")).toBeVisible();
   await s.page.goto(classUrl);
   await expect(s.page.getByText("Welcome to Biology!")).toBeVisible();
@@ -120,7 +123,7 @@ test("a teacher runs a class and students join, read, comment and download", asy
 
   // Approval: with it on, joining by link waits for a teacher.
   await tab(t.page, "Settings").click();
-  await t.page.getByLabel(/Teachers approve people/).check();
+  await t.page.getByLabel(/Teachers approve new members/).check();
   await t.page.getByRole("button", { name: "Save" }).click();
   await expect(t.page.getByText("Saved.")).toBeVisible();
   await o.page.goto(`/classes/join/${code}`);
@@ -145,7 +148,6 @@ test("a teacher runs a class and students join, read, comment and download", asy
   const mail = await latestEmail(coEmail, /Invitation to join Biology 101/, sent);
   const inviteLink = /(https?:\/\/\S+\/classes\/invite\/\S+)/.exec(mail.text)![1]!;
   await s.page.goto(new URL(inviteLink).pathname);
-  await s.page.getByRole("button", { name: "Accept and join" }).click();
   await expect(s.page.getByText(/sent to another email address/)).toBeVisible();
   const ctxCo = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
   const co = await ctxCo.newPage();
@@ -155,6 +157,15 @@ test("a teacher runs a class and students join, read, comment and download", asy
   await co.goto(new URL(inviteLink).pathname);
   await co.getByRole("button", { name: "Accept and join" }).click();
   await expect(tab(co, "Settings")).toBeVisible();
+  // The same email brings them back to the class later. A stranger learns nothing from it.
+  await co.goto(inviteLink.slice(new URL(inviteLink).origin.length));
+  await expect(tab(co, "Settings")).toBeVisible();
+  const { page: nobody } = await person(browser, "nobody", "Nora Nobody");
+  await nobody.goto(inviteLink.slice(new URL(inviteLink).origin.length));
+  await expect(nobody.getByText(/expired or was already used/)).toBeVisible();
+  await expect(nobody.getByText("Biology 101")).toHaveCount(0);
+  await nobody.goto("/classes/join/zzzzzzz");
+  await expect(nobody.getByRole("heading", { name: "No class with this link" })).toBeVisible();
 
   // The class meeting: class members join without the lobby.
   await t.page.getByRole("button", { name: "Start class meeting" }).click();

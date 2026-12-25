@@ -1,4 +1,5 @@
-import { chromium, expect, test } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
+import { test } from "./test";
 
 // Many people set their browser to larger text. Every size on the website follows that setting,
 // and nothing is cut off or runs out of the page (WCAG 1.4.4 and 1.4.10).
@@ -58,7 +59,7 @@ for (const percent of [150, 200]) {
     ]);
     expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y + b!.height);
     // Samples keep their words inside their frame, and their parts beside each other.
-    await page.goto("/features");
+    await page.goto("/products/classroom");
     const frame = (await page.locator(".marking").boundingBox())!;
     for (const cell of await page.locator(".marking td, .marking-work p").all()) {
       const box = (await cell.boundingBox())!;

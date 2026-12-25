@@ -320,7 +320,11 @@ export async function inviteByEmail(
     sent++;
     // Someone who blocked the inviter hears nothing, and the inviter is not told (COM-05).
     if (silent.has(email)) continue;
-    const link = new URL(`/classes/invite/${token}`, serverEnv().APP_URL).toString();
+    // The class is named too: once used, the same link opens the class for whoever is in it.
+    const link = new URL(
+      `/classes/invite/${token}?class=${view.classroom.id}`,
+      serverEnv().APP_URL,
+    ).toString();
     await queueEmails([
       {
         kind: "class_invite",
@@ -340,6 +344,41 @@ export async function inviteByEmail(
 
 export type InviteResult =
   { kind: "joined"; classId: string } | { kind: "wrong_account" } | { kind: "invalid" };
+
+export type InviteView =
+  | { kind: "open"; className: string; teacher: string | null; role: string }
+  | { kind: "member"; classId: string }
+  | { kind: "wrong_account" }
+  | { kind: "invalid" };
+
+/** What an invitation link is for, before anyone presses. Others learn nothing about the class. */
+export async function viewInvite(
+  user: { id: string; email: string },
+  token: string,
+  classId: string,
+): Promise<InviteView> {
+  const prisma = db();
+  const invite = await prisma.classInvite.findUnique({
+    where: { tokenHash: sha256(token) },
+    include: { classroom: { select: { name: true, archivedAt: true } } },
+  });
+  if (!invite) {
+    const place = await classForMember(classId, user.id);
+    return place ? { kind: "member", classId } : { kind: "invalid" };
+  }
+  if (normaliseEmail(user.email) !== invite.email) return { kind: "wrong_account" };
+  if (invite.expiresAt < new Date() || invite.classroom.archivedAt) return { kind: "invalid" };
+  const teacher = await prisma.user.findUnique({
+    where: { id: invite.invitedById },
+    select: { name: true },
+  });
+  return {
+    kind: "open",
+    className: invite.classroom.name,
+    teacher: teacher?.name ?? null,
+    role: invite.role,
+  };
+}
 
 /**
  * Accept an email invitation. The invite works only for the account with the invited address,
@@ -791,11 +830,16 @@ export async function usedBytes(
   userId: string,
   prisma: Prisma.TransactionClient = db(),
 ): Promise<number> {
-  const r = await prisma.storedFile.aggregate({
+  const files = await prisma.storedFile.aggregate({
     where: { ownerId: userId },
     _sum: { sizeBytes: true },
   });
-  return r._sum.sizeBytes ?? 0;
+  // Lessons they kept (D-096) take from the same space.
+  const lessons = await prisma.lessonReplay.aggregate({
+    where: { authorId: userId },
+    _sum: { sizeBytes: true },
+  });
+  return (files._sum.sizeBytes ?? 0) + (lessons._sum.sizeBytes ?? 0);
 }
 
 export async function materialInClass(materialId: string, classId: string) {

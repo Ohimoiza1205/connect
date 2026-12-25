@@ -1,4 +1,4 @@
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, type Browser } from "@playwright/test";
 import {
   callMenu,
   databaseUrl,
@@ -9,6 +9,7 @@ import {
   signIn,
   testEmail,
 } from "./helpers";
+import { test } from "./test";
 
 // Real calls through a local LiveKit server (`livekit-server --dev`), with fake devices.
 databaseUrl(); // loads .env.local, where LIVEKIT_URL is set for local runs
@@ -41,6 +42,19 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
   await expect(host.getByRole("button", { name: "Share screen" })).toHaveCount(
     test.info().project.name === "phone" ? 0 : 1,
   );
+
+  // The way out is never off the screen: the smallest phone, with the largest letters.
+  if (test.info().project.name === "phone") {
+    const usual = host.viewportSize()!;
+    const larger = (on: boolean) =>
+      host.evaluate((x) => document.documentElement.classList.toggle("letters-larger", x), on);
+    await host.setViewportSize({ width: 320, height: 640 });
+    await larger(true);
+    for (const name of ["Mute", "More", "Leave"])
+      await expect(host.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+    await larger(false);
+    await host.setViewportSize(usual);
+  }
 
   // Background blur runs on the device, with assets from our own site (D-026).
   const blocked: string[] = [];
@@ -123,6 +137,7 @@ test("host starts a call, admits a guest from the lobby, chats and removes them"
   });
   await host.goto(link);
   await expect(host.getByText("This meeting has ended.")).toBeVisible();
+  await expect(host.getByRole("link", { name: "Notes and whiteboard" })).toBeVisible();
   await hostCtx.close();
   await guestCtx.close();
 });

@@ -525,6 +525,7 @@ The owner chose to see a hosting plan before anything goes live.
 - About half of the words on the website are gone, and helper text is shorter across sign-in, the app and Admin.
 - New Home with tabs, picture cards, a photo and a row of facts. Tinted panels on Features, About, Security and Accessibility.
 - No migration, no new dependency. Browser tests follow the new words and the tabs.
+
 ## 2026-12-23: Fewer GitHub Actions minutes (D-074)
 
 - A push starts nothing. The label `ready to merge` runs the full checks once, quick checks first. `npm run check:full` does the same locally.
@@ -563,3 +564,52 @@ The owner chose to see a hosting plan before anything goes live.
 - `src/components/site/film.tsx` on Home, files in `public/media/film`, credits in `docs/MEDIA_CREDITS.md`. No new dependency.
 - Fixed: a whiteboard that stopped when an undo crossed someone else's change (`packages/whiteboard-sync/src/diff.ts`, `binding.ts`).
 - Tests: `e2e/landing.spec.ts` (film), `packages/whiteboard-sync/src/diff.test.ts` (undo).
+
+## 2026-12-25: The film plays by itself (D-094)
+
+- `film.tsx` starts silently on scroll, from edge to edge, with a pause and a sound button. The heading, the button and the words around it are gone. Tests in `e2e/landing.spec.ts`.
+
+## 2026-12-25: One look for the website, sign-in and the app (D-097)
+
+- Website rebuilt around recordings of the running app, with a page for each product. App: new frame, headings, buttons, class cards. Calls and sign-in follow. Shorter words everywhere.
+- No new dependency (`@fontsource-variable/schibsted-grotesk` is now loaded in the app too). No migration.
+- Fixed: in Safari the notes on a whiteboard stayed in a stand-in font until touched (`components/board/letters.ts`). A tablet held upright shows the whole week in the calendar.
+- A guest sees when a meeting begins on their own clock, not the host's (`components/call/begins.tsx`). Lists and search leave out the time zone, which is the reader's own.
+- With the largest letters: Leave stays on a 320 pixel screen in a call, and nothing runs off the audit log. On a phone held sideways, Add and Together stand beside the whiteboard's tools and no longer cover the hand (`e2e/call.spec.ts`, `e2e/board-tools.spec.ts`).
+- The calendar opens before the first meeting of a week that has none until the afternoon, and around now when the next meeting is tonight. An unknown product or policy address shows one header, not two. Settings lists the device in use first, and when each was last used. Help has four answers about what is new in a call. On a slow phone, films and the people in the sample call could stay still pictures: several answers of the browser arrive at once, and only the oldest was read (`src/lib/on-screen.ts`).
+
+## 2026-12-25: The first lesson without preparation (D-095)
+
+- Twelve ready-made lessons, practice questions on twelve topics and 24 diagrams for math and physics, a calculator, graphs with sliders, a ruler and a protractor, flowcharts from text, a practice call with a practice student, the whiteboard in Connect's own look.
+- Homework from practice questions as a self-grading quiz, and "Rosa is on page 3" on whiteboards with pages. Fixed: no minus sign in a quiz on an iPhone.
+- The whiteboard of a call as a PDF for everyone who was in it, and "Copy invitation" on a meeting.
+- No migration, no new dependency. One new route, `/api/meetings/[code]/practice`, for the host of a practice call only.
+- Fixed: calls ended at once under `npm run dev`; slides opened behind the buttons on a phone.
+- Tests: `e2e/first-lesson.spec.ts`, `e2e/board-teaching.spec.ts`, one more line in `e2e/authz.spec.ts`, unit tests for `flowchart`, `lessons`, `diagrams`, `exercises`, `calculate`, `measure` and `invitation`.
+
+## 2026-12-25: Lesson replay (D-096)
+
+- Pause during the lesson, and a list of what was written on the board to jump to.
+- Outside a class, a replay opens only for who was in the call while it was kept (`replay_person`). Tried with a 75 minute lesson of 4,000 strokes and three voices: put together in 1 second, 17 MB. A break in the teacher's connection, and phones held sideways, have tests in `e2e/replay.spec.ts`.
+- Keep a lesson from the call, go through it again from the class or the meeting. Code in `apps/collab/src/replay.ts`, `apps/web/src/server/replay`, `src/lib/replay`, `src/components/lesson`.
+- Migration `20261225100000_lesson_replay`: four new tables, `meeting.recordingKind`. No new dependency.
+- Privacy policy 0.22 (draft), asked to be accepted again. Retention, download, restore and Settings, Privacy know about it.
+- Tests: `e2e/replay.spec.ts` (four people in a real call), unit tests beside the code, `e2e/restore.spec.ts`.
+
+## 2026-12-25: Weak spots in calls, messages and sign-in (D-098)
+
+- Calls: back after a break as everyone else has it, also from a breakout room and in a call between two people; "Connecting"; blocked networks named; Sound only; a sound when someone waits in the lobby; a hint when someone talks while muted.
+- Safari: call sounds are made ready at the first press, voice messages play after a slow download, Enter that ends a Japanese or Chinese word does not send, fields no longer zoom the page on an iPhone.
+- Messages: one that arrives while the page is open but not shown yet stays unread. A call is answered only while it still rings.
+- Recording: the recorder's own voice stays in after a change of microphone.
+- Checked: every page in Safari's engine (55 visits), a call between Firefox and Chrome, ten people in one call, 320 pixels wide with the largest letters and very long names, and pages for a teacher with 20 classes, 24,000 answers and 60,000 messages (each under 0.6 seconds).
+- Added: Write on a tablet (`src/components/call/tablet-panel.tsx`, `POST /api/meetings/[code]/board/link`), with the QR package that Admin already uses.
+- Classes: an invitation email opens the class again later, an old class link says to ask for the current one.
+- Fixed: the buttons above a call's whiteboard were cut off next to an open side panel. A host who comes to a running meeting reads "Join now", not "Start meeting".
+- Backgrounds: chosen before joining too, on the camera before the first picture is sent, kept after a lost connection, a reload and in a breakout room, and switched off together with the video when the device cannot keep up.
+- "Leave and talk to" goes straight into the other call. Side panels of a call are loaded once the call has begun, so the page before it is lighter.
+- Big classes: people by name with a search, "Lower all", and more than forty guests from one school network (`e2e/big-class.spec.ts`).
+- A computer whose clock is wrong shows the right next meeting and the right time left in a breakout room (`src/lib/right-time.ts`).
+- Whiteboard: words being typed when it closes are finished first.
+- Removed: two files nothing used (`flag-fields.tsx`, `use-media-query.ts`). No migration, no new dependency.
+- Tests: `e2e/weak-connection.spec.ts`, `e2e/tablet.spec.ts`, `e2e/background.spec.ts`, `e2e/lost-answer.spec.ts`, unit tests for `muted-talk` and `sound`.

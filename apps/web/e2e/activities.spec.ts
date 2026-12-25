@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import {
   callMenu,
   databaseUrl,
@@ -10,6 +10,7 @@ import {
   sql,
   testEmail,
 } from "./helpers";
+import { test } from "./test";
 
 // D-083: polls, questions with votes, a shared timer, reactions and one person shown large.
 databaseUrl();
@@ -126,7 +127,7 @@ test("a poll, a question, a timer and a reaction in one call", async ({ browser 
   await openPeople(host);
   await host.getByRole("button", { name: "Pick someone at random" }).click();
   await expect(host.getByText("Mia Moss (Guest) was picked.")).toBeVisible();
-  await expect(mia.getByText("You were picked. It is your turn.")).toBeVisible();
+  await expect(mia.getByText("You were picked")).toBeVisible();
   await host.getByRole("button", { name: /^More options for Mia/ }).click();
   await host.getByRole("button", { name: "Show large for everyone", exact: true }).click();
   await expect(mia.getByRole("region", { name: "Shown large" })).toBeVisible();

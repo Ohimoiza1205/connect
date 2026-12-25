@@ -6,10 +6,21 @@ import {
   type LocalAudioTrack,
   type LocalVideoTrack,
 } from "livekit-client";
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Avatar } from "@/components/app/avatar";
 import { CopyButton } from "@/components/meetings/copy-button";
 import { settingsPlace, whichBrowser } from "@/lib/media-help";
+import {
+  applyEffect,
+  EFFECTS,
+  effectsSupported,
+  saveEffect,
+  savedEffect,
+  watchSlow,
+  type EffectId,
+} from "./effects";
+import { Begins, type BeginsAt } from "./begins";
 import { problemText } from "./device-problem";
 import { cn } from "@/lib/cn";
 import { firstName } from "@/lib/names";
@@ -21,6 +32,8 @@ export interface JoinChoices {
   micId?: string;
   camId?: string;
   name: string;
+  /** No video from others, chosen before the connection went or in another room. */
+  soundOnly?: boolean;
 }
 
 type Devices = { mics: MediaDeviceInfo[]; cams: MediaDeviceInfo[] };
@@ -30,10 +43,11 @@ type Devices = { mics: MediaDeviceInfo[]; cams: MediaDeviceInfo[] };
  * guests, a name. Permission problems are explained in words, and joining without devices works.
  */
 export function PreJoin(props: {
+  code: string;
   title: string;
   /** Nothing for a call between two people, whose name is the title. */
   hostName: string | null;
-  when: string | null;
+  when: BeginsAt | null;
   isGuest: boolean;
   defaultName: string;
   /** The account, for the colour shown while the camera is off. Guests have none. */
@@ -43,7 +57,10 @@ export function PreJoin(props: {
   note?: string;
   /** Someone is recording (REC-03): people are told before they join. */
   recordingBy?: string | null;
+  recordingKind?: "local" | "lesson";
   onJoin: (choices: JoinChoices) => void;
+  /** Already in the call on another device: the whiteboard alone can come to this one. */
+  boardHere?: string | null;
   /** The person asked to join and waits for the host. The preview stays, so they can check it. */
   waiting?: { text: string; onLeave: () => void } | null;
 }) {
@@ -71,6 +88,36 @@ export function PreJoin(props: {
   const waiting = props.waiting ?? null;
   const videoTrack = useRef<LocalVideoTrack | null>(null);
   const audioTrack = useRef<LocalAudioTrack | null>(null);
+  /** The browser asks once for both. Asked one by one, it would ask twice. */
+  const [asked] = useState(() => (typeof window === "undefined" ? null : askForBoth()));
+
+  // A background can be chosen before anyone sees the room, not only once the call has begun.
+  const [background, setBackground] = useState<EffectId>(() =>
+    typeof window === "undefined" ? "none" : savedEffect(props.code).id,
+  );
+  const wanted = useRef(background);
+  const [backgrounds, setBackgrounds] = useState(false);
+  useEffect(() => setBackgrounds(effectsSupported()), []);
+  const noBackground = useEffectEvent((why: string) => {
+    wanted.current = "none";
+    setBackground("none");
+    saveEffect(props.code, "none", false);
+    setFailed((f) => ({ ...f, cam: why }));
+    setCamOn(false);
+  });
+  function chooseBackground(id: EffectId) {
+    setBackground(id);
+    saveEffect(props.code, id, savedEffect(props.code).everyCall);
+  }
+  useEffect(() => {
+    if (wanted.current === background) return;
+    wanted.current = background;
+    const track = videoTrack.current;
+    if (track) void applyEffect(track, background).catch(() => noBackground(NO_EFFECT));
+  }, [background]);
+  useEffect(() => {
+    if (camOn && background !== "none") return watchSlow(() => noBackground(TOO_SLOW));
+  }, [camOn, background]);
 
   // Camera preview follows the switch and the chosen device.
   useEffect(() => {
@@ -80,12 +127,24 @@ export function PreJoin(props: {
       videoTrack.current = null;
       if (!camOn) return;
       try {
+        const both = await asked;
+        if (cancelled) return;
+        if (attempt === 0 && both?.refused) throw both.refused;
         const track = await createLocalVideoTrack({
           deviceId: camId,
           resolution: { width: 1280, height: 720 },
         });
         if (cancelled) return track.stop();
         videoTrack.current = track;
+        if (wanted.current !== "none" && effectsSupported()) {
+          try {
+            await applyEffect(track, wanted.current);
+          } catch {
+            if (!cancelled) noBackground(NO_EFFECT);
+            return track.stop();
+          }
+          if (cancelled) return track.stop();
+        }
         if (videoRef.current) track.attach(videoRef.current);
         setFailed((f) => ({ ...f, cam: undefined }));
       } catch (error) {
@@ -100,7 +159,7 @@ export function PreJoin(props: {
       videoTrack.current?.stop();
       videoTrack.current = null;
     };
-  }, [camOn, camId, attempt]);
+  }, [camOn, camId, attempt, asked]);
 
   // Microphone level meter, so people can see that they will be heard.
   useEffect(() => {
@@ -111,6 +170,9 @@ export function PreJoin(props: {
       setQuiet(false);
       if (!micOn) return setLevel(0);
       try {
+        const both = await asked;
+        if (cancelled) return;
+        if (attempt === 0 && both?.refused) throw both.refused;
         const track = await createLocalAudioTrack({
           deviceId: micId,
           echoCancellation: true,
@@ -125,7 +187,14 @@ export function PreJoin(props: {
         ctx.createMediaStreamSource(new MediaStream([track.mediaStreamTrack])).connect(analyser);
         const data = new Uint8Array(analyser.frequencyBinCount);
         let heard = Date.now();
+        const sound = ctx;
         timer = setInterval(() => {
+          // Some browsers let a page listen only after the first press on it. Nothing measured is
+          // not the same as nothing said.
+          if (sound.state !== "running") {
+            heard = Date.now();
+            void sound.resume().catch(() => undefined);
+          }
           analyser.getByteFrequencyData(data);
           const avg = data.reduce((a, b) => a + b, 0) / data.length;
           if (avg > 2) heard = Date.now();
@@ -146,7 +215,7 @@ export function PreJoin(props: {
       audioTrack.current?.stop();
       audioTrack.current = null;
     };
-  }, [micOn, micId, attempt]);
+  }, [micOn, micId, attempt, asked]);
 
   useEffect(() => {
     async function load() {
@@ -242,9 +311,28 @@ export function PreJoin(props: {
         />
         <details className="group ml-auto max-sm:w-full">
           <summary className="flex h-12 cursor-pointer list-none items-center rounded-md px-3 text-text-2 underline-offset-4 hover:underline max-sm:px-0 [&::-webkit-details-marker]:hidden">
-            Change<span className="flat:sr-only">&nbsp;microphone or camera</span>
+            Change<span className="flat:sr-only">&nbsp;devices or background</span>
           </summary>
           <div className="grid gap-2 sm:absolute sm:z-10 sm:w-80 sm:rounded-xl sm:border sm:border-border sm:bg-raised sm:p-4 sm:shadow-[0_8px_28px_rgba(20,23,28,0.14)]">
+            {backgrounds ? (
+              <div>
+                <label htmlFor="dev-background" className="mb-1 block text-sm font-medium">
+                  Background
+                </label>
+                <select
+                  id="dev-background"
+                  value={background}
+                  onChange={(e) => chooseBackground(e.target.value as EffectId)}
+                  className="h-12 w-full rounded-lg border border-border-strong bg-raised px-3"
+                >
+                  {EFFECTS.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
             <DeviceSelect
               label="Microphone"
               value={micId}
@@ -257,7 +345,7 @@ export function PreJoin(props: {
       </div>
       {quiet && micOn && !problem ? (
         <p role="status" className="mt-2 text-text-2">
-          We can&apos;t hear you yet. Say something, or change the microphone.
+          No sound yet. Say something, or change the microphone.
         </p>
       ) : null}
     </div>
@@ -297,8 +385,18 @@ export function PreJoin(props: {
       ) : null}
       {props.recordingBy ? (
         <p role="alert" className="rounded-lg border border-danger bg-danger-subtle px-4 py-3">
-          <span className="font-semibold">This meeting is being recorded</span> by{" "}
-          {props.recordingBy}. If you join, you will be in the recording. You can leave at any time.
+          {props.recordingKind === "lesson" ? (
+            <>
+              <span className="font-semibold">This lesson is being kept.</span> {props.recordingBy}{" "}
+              keeps the whiteboard and their own voice. Your voice is not kept unless you allow it.
+            </>
+          ) : (
+            <>
+              <span className="font-semibold">This meeting is being recorded</span> by{" "}
+              {props.recordingBy}. If you join, you will be in the recording. You can leave at any
+              time.
+            </>
+          )}
         </p>
       ) : null}
       {waiting ? (
@@ -309,7 +407,7 @@ export function PreJoin(props: {
           <button
             type="button"
             onClick={waiting.onLeave}
-            className="h-13 w-full rounded-lg border border-border-strong text-lg font-medium hover:bg-surface"
+            className="h-13 w-full rounded-full border border-border-strong text-lg font-medium hover:bg-surface"
           >
             Leave
           </button>
@@ -357,11 +455,19 @@ export function PreJoin(props: {
             <button
               type="submit"
               disabled={props.busy || (problem !== null && noCalls())}
-              className="h-13 w-full rounded-lg bg-accent text-lg font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+              className="h-13 w-full rounded-full bg-accent text-lg font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
             >
               {props.busy ? "Joining..." : props.buttonLabel}
             </button>
             {props.note ? <p className="text-text-2">{props.note}</p> : null}
+            {props.boardHere ? (
+              <Link
+                href={props.boardHere}
+                className="flex h-13 items-center justify-center rounded-full border border-border-strong text-lg font-medium hover:bg-surface"
+              >
+                Only the whiteboard
+              </Link>
+            ) : null}
           </div>
         </form>
       )}
@@ -375,11 +481,39 @@ export function PreJoin(props: {
           {props.title}
         </h1>
         {props.hostName ? <p className="mt-1 text-text-2">With {props.hostName}</p> : null}
-        {props.when ? <p className="mt-1 text-text-2">Begins {props.when}</p> : null}
+        {props.when ? (
+          <p className="mt-1 text-text-2">
+            <Begins at={props.when} />
+          </p>
+        ) : null}
       </div>
       {isGuest ? [form, preview] : [preview, form]}
     </div>
   );
+}
+
+/**
+ * One question for the camera and the microphone together, and only when the browser would ask for
+ * both. `refused` when the person said no: asking for each alone would be asking again.
+ */
+async function askForBoth(): Promise<{ refused?: unknown }> {
+  if (unsupported() || noCalls()) return {};
+  const state = (name: string) =>
+    navigator.permissions
+      ?.query({ name: name as PermissionName })
+      .then((p) => p.state)
+      .catch(() => null) ?? Promise.resolve(null);
+  const [mic, cam] = await Promise.all([state("microphone"), state("camera")]);
+  // Known already, or one of the two is settled: then each is asked for by itself.
+  if (mic !== "prompt" || cam !== "prompt") return {};
+  try {
+    const got = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+    got.getTracks().forEach((t) => t.stop());
+    return {};
+  } catch (error) {
+    // No camera at all, for example, says nothing about the microphone.
+    return error instanceof Error && error.name === "NotAllowedError" ? { refused: error } : {};
+  }
 }
 
 const onPhone = () =>
@@ -488,6 +622,10 @@ function DeviceSelect(props: {
     </div>
   );
 }
+
+const TOO_SLOW = "This device is too slow for a background. Turn the camera on to go without one.";
+const NO_EFFECT =
+  "The background could not start on this device. Turn the camera on to go without one.";
 
 const NAME_KEY = "connect.guest-name";
 function keptName(): string | null {

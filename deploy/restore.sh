@@ -45,6 +45,8 @@ meeting|id status lobby allowGuests passcodeHash locked closedUntil|-
 meeting_attendee|all|-
 meeting_invite|id|-
 meeting_visit|all|-
+lesson_replay|id sharedAt|-
+replay_voice|id|-
 classroom|id code joinApproval|-
 class_member|all|-
 class_removal|all|-
@@ -189,9 +191,12 @@ SELECT was.remove('class_member', 'classId', 'classroom', 'userId', 'user'),
   was.remove('board_member', 'boardId', 'board', 'userId', 'user'),
   was.remove('class_invite', 'classId', 'classroom'),
   was.remove('meeting_invite', 'meetingId', 'meeting'),
-  was.remove('meeting_visit', 'meetingId', 'meeting', 'userId', 'user');
+  was.remove('meeting_visit', 'meetingId', 'meeting', 'userId', 'user'),
+  -- A lesson that was deleted, and a voice that was taken out, stay gone (D-096).
+  was.remove('replay_voice', 'replayId', 'lesson_replay', 'userId', 'user'),
+  was.remove('lesson_replay', 'meetingId', 'meeting', 'authorId', 'user');
 SELECT was.follow(t) FROM unnest(ARRAY['guardian_request', 'staff_member', 'staff_invite', 'user_report',
-  'brake', 'signup_invite', 'meeting', 'meeting_attendee', 'classroom', 'class_member', 'class_removal', 'board', 'board_member',
+  'brake', 'signup_invite', 'meeting', 'meeting_attendee', 'lesson_replay', 'classroom', 'class_member', 'class_removal', 'board', 'board_member',
   'direct_message', 'notification_setting']) t;
 SELECT was.add(t) FROM unnest(ARRAY['guardian_request', 'staff_member', 'staff_invite', 'user_report',
   'brake', 'signup_invite', 'user_block', 'meeting_attendee', 'class_member', 'class_removal', 'board_member', 'notification_setting',

@@ -119,7 +119,7 @@ export function NewAssignment({
       const left: Thing[] = [];
       for (const [i, t] of all.entries()) {
         setBusy(all.length > 1 ? `Adding ${i + 1} of ${all.length}` : `Adding ${t.name}`);
-        const wrong = await send(t, saved.id).catch(() => "This did not get through.");
+        const wrong = await send(t, saved.id).catch(() => "Not sent.");
         if (wrong) left.push({ ...t, error: wrong });
       }
       setThings(left);
@@ -134,7 +134,7 @@ export function NewAssignment({
       setBusy(now && !later ? "Assigned" : "Saved");
       startTransition(() => router.push(`/classes/${classId}/assignments/${saved.id}`));
     } catch {
-      setError("That did not get through. Everything is still here: try again.");
+      setError("Not sent. Check your connection and try again. Nothing was lost.");
     } finally {
       working.current = false;
       setBusy((b) => (b === "Assigned" || b === "Saved" ? b : null));

@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { dbCount, joinFromInvite, openAct, ownerInvitePath, staffSignIn } from "./admin-helpers";
 import { finishWelcome, latestEmail, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Staff flows wait for authenticator time steps, so give them room.
 test.describe.configure({ timeout: 120_000 });

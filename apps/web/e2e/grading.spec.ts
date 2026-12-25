@@ -1,5 +1,6 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Work from start to finish (D-064): an assignment that has its worksheet before the class hears
 // of it, homework on a whiteboard, a PDF and a photo read and marked on the page, and what the

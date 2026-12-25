@@ -1102,6 +1102,127 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **When a scene changes.** If the look of the whiteboard or the call changes much, the film has to be made again, or taken off.
 
+## D-094: The film plays by itself
+
+2026-12-25. The owner asked to take off the button and the words around the film, and to let it play by itself on scroll, as the product pages of large companies do. Replaces how D-093 shows it; the film itself is the same.
+
+- From edge to edge, opening up while it scrolls in (CSS only, and only without reduced motion). It plays while a third of it is on screen and stops when it is not, so it costs no data to somebody who never scrolls there.
+- Silent at first: browsers do not allow sound before a press. A small sound button starts the film from the beginning with sound. Without sound it opens on a face in the call, the same moment as the still picture, so nothing jumps.
+- A small pause button, because WCAG 2.2.2 asks for one for anything that moves by itself for more than 5 seconds. It is the same switch as for the other moving pictures.
+- With reduced motion or Save-Data it stays a picture until somebody presses play. The film in words is still there for screen readers.
+
+## D-097: One look for the website, sign-in and the app
+
+2026-12-25. The owner asked for a new look and for words like a company's, not a blog's. Website and app had grown apart: the app was small and grey with its own headings, the website had pastel panels with drawn pieces of the product.
+
+**The idea: the product is the picture.** The website shows recordings of the running app. The app got the website's headings, its buttons and one frame.
+
+- **Website.** Home: headline, the film (on a computer it begins smaller, so the first screen shows a whole face, and grows from edge to edge while the page scrolls), a tour of the four products, whiteboard tools, the sample call to try, one photo, four facts. A page for each product (`/products/meetings`, `whiteboard`, `classroom`, `messages`, content in `src/content/products.ts`) and a menu for them. Features is now the full list with the limits. The pastel mosaic (D-081) and the drawn person are gone.
+- **App.** Menu and bar on one tinted frame with the page as a sheet on it. Headings in Schibsted Grotesk. Pill buttons. Classes are cards in their own colour, and the same colour heads the class. No coloured bars at the side of rows.
+- **Calls.** Darker room, rounder tiles, larger round controls. Nothing decorative was added.
+- **Words.** A heading names the thing: "Security", not "What we can see, and what we cannot." At most one line of help. American spelling.
+
+**Turned down.** A dark website (refused before, D-041). Pictures made by AI, and drawn people. A second accent colour: blue stays the only colour for something to press.
+
+**When a screen changes.** The recordings in `public/media/app` are of the app on this date. If the look of a call or the whiteboard changes, film them again (`docs/MEDIA_CREDITS.md` says how).
+
+## D-095: The first lesson without preparation
+
+2026-12-25. The owner asked for an easier first visit (a ready-made math or physics board and a one-tap practice call) and for a whiteboard without another product's name or look on it. The person in mind teaches math and physics online, is 68, and sends students a link.
+
+**Ready-made lessons.** Twelve, with three or four slides each and three questions with covered answers at the end: straight lines, quadratic equations, right triangles, sine and cosine, adding fractions, percentages, speed and acceleration, forces, energy, projectiles, electric circuits, waves. They are plain text in `src/lib/board/lessons.ts` and become ordinary things on a board, so everything can be changed. They start from Whiteboards or Home, or are added to any board with "Add", "Lessons". A teacher should still check them: they were written here, not taken from a course book.
+
+**Diagrams.** 24 small drawings for circuits, forces and geometry (`src/lib/board/diagrams.ts`), each added in one piece. The little pictures in the panel are drawn from the same parts, so they cannot differ from what is added.
+
+**Practice questions.** Twelve topics, easier or harder, with new numbers every time and the answers covered (`src/lib/board/exercises.ts`). The numbers are chosen so that no calculator is needed. No AI: every answer is worked out by the code, and the tests solve every kind of question a second way, from its words alone.
+
+**Homework from the same questions.** In a self-grading quiz, "Math and physics questions" adds them with their right answers. Where a question has two answers it asks for the larger one, and fractions are accepted in every way of writing the lowest terms. The unit is in the question, because an answer in another unit would otherwise count as right.
+
+**Which page the teacher is on.** On a board with pages, whoever leads tells their page number with their pointer. Everyone else reads "Rosa is on page 3" and can go there. It does not move anyone's screen: that is what "Everyone follows me" is for.
+
+**Graphs that move.** A letter in a graph, as in "ax^2 + b", gets a slider. On a computer the panel stays open after adding, and the graph on the board follows whenever the slider rests, so a class sees what "a" does. Not at every step of the slider: each position is a picture that is kept with the board.
+
+**Calculator, ruler, protractor.** The calculator writes the sum on the board as a formula with its answer. The ruler and the protractor are pictures one can see through, and are moved and turned like any other thing. The ruler was turned down in D-087; the first teacher here teaches geometry and physics, so it is worth the one picture it costs.
+
+**The whiteboard after the call.** Everyone who leaves a call can download its whiteboard as a PDF, without an account. It is made on their own device from what they were just looking at, so nothing is stored for it and nobody gets to see more than they saw.
+
+**Copy invitation.** The time, the link and what to do, as one message to paste anywhere (`src/lib/invitation.ts`).
+
+**Practice call.** A real call: the real lobby, the real call screen and a real media room. The practice student is a second participant that runs in the teacher's own browser. It knocks, sends a picture and sound through the media server, says back what the teacher said, and raises a hand. One line above the controls says what to try next, and is ticked off by doing it.
+
+- Not a drawing of a call, as on the website's `/practice` for guests: the question before a first lesson is whether _this_ microphone and _this_ connection work, and only a real call answers it.
+- The student is called "Practice student" everywhere. The film is the one of "Sam" on the website (`docs/MEDIA_CREDITS.md`).
+- What the teacher says is recorded for four seconds in the browser, played into the room once, and gone. Nothing is stored.
+- A meeting of the kind `practice` is closed to everybody but its host, whatever they do with the link. It is in no list, search or count, ends for good when the host leaves, and is deleted after a day. No migration: `kind` is text.
+
+**The whiteboard's own look.** "Mermaid to Excalidraw" is now "Flowchart from text": one step on each line, answers under their question, no arrows to learn. Copied Mermaid flowcharts are read too. The library's help, its list of fonts, its menu of extra tools and its question before clearing are replaced or gone. Shapes are drawn with straight lines and typed words in clear letters by default; before, both imitated handwriting. Boards drawn earlier stay as they are.
+
+**Turned down.** A tour with arrows pointing at buttons (people close it), lessons made by AI (nobody could vouch for them), a practice call without an account (it would use the media server for anyone who asks).
+
+**Found on the way.** Calls ended at once under `npm run dev`, because React mounts everything twice while developing. On a phone, a slide opened with its title behind the buttons.
+
+## D-096: Lesson replay
+
+2026-12-25. The owner asked for it: after class, a student scrolls back through the whiteboard and hears what was said at each moment.
+
+**Built.** A host or co-host chooses More, Lesson replay. Afterwards the lesson is under Lessons in the class, or on the page of the meeting. The board and the voices follow one clock. Pressing something drawn goes to when it was drawn. Also: speed, skip pauses, the whole board with later parts faint, what was said as text with search (when captions were on), a list of the pages and everything written on the board (worked out in the browser, `lib/replay/moments.ts`), and private marks, also during the lesson.
+
+**Not a video.** The board is kept as its changes, about 2 MB an hour or less, and each voice at 24 kbit/s, about 11 MB an hour. A video would be hundreds. It counts in the file space of whoever keeps it (1 lesson at a time, 3 hours at most, 40 MB must be free).
+
+**Who is kept.** The whiteboard, and the voice of the person who keeps the lesson. Everyone else is asked, and only people of 18 and over with an account can say yes. The media server tells the recording browser who said yes, so nobody can say it for someone else. Each voice is a file of its own, so it can be taken out again, at any time, by its owner. In a breakout room nothing is kept.
+
+**Pause.** Whoever keeps the lesson can pause it for a private moment. The sound stops at once in their browser, the whiteboard and the words on the server, and everyone sees "paused". The lesson's own clock stands still (`lessonTime`), so the replay goes straight on. When it is not known whether a pause worked, the sound stays off.
+
+**Who may open it.** The class as it is now, or whoever was in the call while it was kept and was not removed (`replay_person`). Not whoever was there that day: a tutor can use one link for a different student every hour. Decided only in `server/policy/replay.ts`; every byte goes through `openedLesson`. The teachers, the host and whoever kept it can rename, unshare and delete it. It goes with the account of whoever kept it, because it is their voice.
+
+**How.** `apps/collab/src/replay.ts` writes the board's changes, `components/call/lesson-keeper.ts` the sound, `server/replay/build.ts` puts them together, `components/lesson` plays them. No new dependency, no new service: the WebM files are written by `lib/replay/webm.ts`. Sound goes through the virus scan. Migrations `20261225100000_lesson_replay`, `20261225120000_lesson_pause` and `20261225130000_lesson_people` only add.
+
+**When things go wrong.** The teacher's page may be loaded again: the same lesson goes on. Up to the last 5 seconds of sound before that are lost. If their computer is gone, the server ends the lesson after three minutes and saves what it has. A sound file that a browser cannot play is left out, and the whiteboard plays on.
+
+**Found on the way, and fixed.** The call was left as soon as the browser asked "Leave this page?", also for someone who chose to stay (this was so for ordinary recordings too).
+
+**Turned down.** Video of faces and shared screens (storage, and children), asking children or their parents for their voice, summaries by AI, public links.
+
+**Known limits.** Can be started only in a browser that records WebM with Opus. Played with sound files made in Chrome; not tried on a real phone, in Safari or with two real microphones. A child near an adult's microphone can be heard.
+
+## D-098: A call stays true through a bad connection
+
+2026-12-25. Calls were tested with the connection cut, with a network that blocks calls, with ten people, and in Firefox.
+
+**After a break.** What our server and the others said meanwhile never arrived, so someone who came back saw an old call: a board that was closed, a chat that was off, a hand nobody saw. The page now asks how things stand (`POST /api/meetings/[code]/room`, changes nothing) and says again what the others should know. Someone cut off in a breakout room that has closed goes to the main room.
+
+**Coming back by itself.** Up to five tries in three minutes, each after a longer wait, also in a call between two people. The other person waits 90 seconds for someone who lost the connection and 12 seconds for someone who closed the page. The media server says which of the two it was.
+
+**Said as it is.** "Connecting" until the call has begun, instead of "You are the only one here". A network that blocks calls is named, with what to try. A microphone that stopped is not blamed on the host. Someone who talks while muted is told, three times in a call at most.
+
+**Sound only.** Under More, and offered when the connection is weak. The videos of others are not sent to this device. Its own camera stays as it was.
+
+**Messages from strangers to the call.** A message of someone whose arrival is not known yet is kept until it is. Before, one in eight hands raised right after joining was lost, and such a message passed for one of Connect's own.
+
+**Sign-in.** A code works once. When the answer to it is lost, the page first looks whether it is signed in, and only then tries again.
+
+**An answer that got lost.** Pressing Answer again within a minute works, also when the first press did reach the server. Answering someone who just hung up says so.
+
+**Write on a tablet.** More, Write on a tablet, shows a code to scan. The host's whiteboard opens on the tablet as an ordinary whiteboard page, and the call stays on the computer. Opening the meeting's link on a second device offers "Only the whiteboard" too. Only the owner of the board can do this: nobody else can open a meeting's board outside the call, and that stays. No new rights and no new link: the address is useless to anyone else.
+
+**Invitations to a class.** The emailed link names the class and who invited, before anyone presses. Once used, it opens the class for whoever is in it (`?class=` in the link). It used to say that the invitation had expired.
+
+**Backgrounds.** A background can be chosen before joining, with the preview showing it. A blurred or changed background is on the camera before the first picture is sent (`cameraWith` in `effects.ts`: every place that turns the camera on passes it). Before, others saw the real room for a moment, and saw it for good after a lost connection, a reload or a breakout room unless the background was kept for every call. When a background leaves the page less than half of its time for ten seconds, the video goes off together with it and the person is told. Not the background alone: someone who hid their room should not suddenly show it.
+
+**A whole school behind one address.** Forty new guests an hour may come from one network. Once the host admits people, the count begins again, so a lecture of 45 comes in. Someone who floods the lobby is not admitted and gets no further.
+
+**A class of forty.** The list of people is you, the hosts, then everyone by name, with a search from eleven people on. "Lower all" appears with three raised hands. Measured with 41 people in one call: the host's page never had a task longer than 50 milliseconds. 29 people drawing on one whiteboard at the same time for 20 seconds: every one of 319 strokes arrived, and the longest pause on the host's page was 53 milliseconds. The whiteboard keeps its own layers (`isolate`), because its buttons once covered "Admit all".
+
+**Nothing lies over a button.** 25 states of a call were checked on six screen sizes. "Wants to join" (`asking-line.tsx`) is now a line above the controls, like a raised hand: before, it covered "Stop sharing", "Stop recording" and "Close whiteboard" until someone answered. On a phone there is room for one such line, and the person at the door comes first. Captions stay above the whiteboard's own buttons. What still may cover others: a menu, a full-screen panel and the notice that recording has begun.
+
+**A press that does not get through.** The page stays, one line says so, and what was typed is still there. Before, 33 forms and single buttons replaced the page (the whole whiteboard, in one case) or stayed locked. Forms of one button use `SteadyForm` (`src/components/ui/steady-form.tsx`), forms with their own sentence use `steady` and `byHand` (`src/lib/steady.ts`). Never `<form action={...}>` alone in the app. A page that does fail keeps the menu (`(app)/error.tsx`). Test: `e2e/no-answer.spec.ts`.
+
+**A clock that is wrong.** The app and calls count with the server's time (`src/lib/right-time.ts`), learned from its answers. A computer three hours ahead used to show the next lesson as ended.
+
+**Turned down.** Keeping what was said in the chat during a break (the chat is not stored, on purpose), and trying to come back forever (a battery, and a call the person has given up on).
+
+**Not tried.** A real iPhone: ringing, voice messages, the one question for camera and microphone, a phone call that comes in during a call.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

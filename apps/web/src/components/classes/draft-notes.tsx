@@ -22,7 +22,7 @@ export function keepWords<T>(draft: Draft<T>, action: Action): Action {
       // Going to another page is how some buttons end.
       unstable_rethrow(error);
       draft.resume();
-      return { error: "We could not tell if that arrived. Your words are still here." };
+      return { error: "This may not have been sent. Your text is still here." };
     }
   };
 }
@@ -37,8 +37,8 @@ export function OtherWords({
 }) {
   return (
     <div role="alert" className="space-y-3 rounded-lg bg-warning-subtle p-4">
-      <p className="font-medium">There is another version of this. Which one do you want?</p>
-      <p className="max-h-40 overflow-y-auto border-l-2 border-warning pl-3 wrap-anywhere whitespace-pre-wrap">
+      <p className="font-medium">There are two versions of this. Choose one to keep.</p>
+      <p className="max-h-40 overflow-y-auto rounded-md bg-bg p-3 wrap-anywhere whitespace-pre-wrap">
         {words.trim() || "It is empty."}
       </p>
       <div className="flex flex-wrap gap-2">

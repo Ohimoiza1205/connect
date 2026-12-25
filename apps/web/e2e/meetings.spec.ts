@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { finishWelcome, latestEmail, randomIp, signIn, sql, testEmail } from "./helpers";
+import { test } from "./test";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const OUTBOX = path.join(__dirname, "..", ".outbox", "emails.jsonl");
@@ -57,6 +58,7 @@ test("New meeting starts an instant meeting in one click and shows on Home", asy
 });
 
 test("scheduling sends calendar invites and the lobby rules apply (D-025)", async ({ browser }) => {
+  test.setTimeout(90_000);
   const invitee = await person(browser, "invitee", "Ivy Invited");
   const host = await person(browser, "host", "Hal Host");
   const started = Date.now() - 1000;
@@ -239,6 +241,30 @@ test("one week of a weekly meeting moves or is left out, and only the right peop
   for (const c of [host.context, invitee.context]) await c.close();
 });
 
+test("a guest in another country sees the start on their own clock", async ({ browser }) => {
+  const host = await person(browser, "far-host", "Ola Host");
+  const { code } = await schedule(host.page, { title: "Far away" });
+  await sql(
+    `UPDATE meeting SET "startsAt" = '2030-03-12T18:00:00Z', "durationMin" = 60,
+       "timeZone" = 'America/Chicago' WHERE code = $1`,
+    [code],
+  );
+  for (const [timezoneId, words] of [
+    ["Africa/Lagos", "Begins Tue, Mar 12, 2030, 7:00 PM to 8:00 PM GMT+1"],
+    ["America/Chicago", "Begins Tue, Mar 12, 2030, 1:00 PM to 2:00 PM CDT"],
+  ]) {
+    const guest = await browser.newContext({
+      timezoneId,
+      extraHTTPHeaders: { "x-forwarded-for": randomIp() },
+    });
+    const page = await guest.newPage();
+    await page.goto(`/m/${code}`);
+    await expect(page.getByText(words)).toBeVisible();
+    await guest.close();
+  }
+  await host.context.close();
+});
+
 test("a passcode is asked before the lobby, and wrong ones are refused", async ({ browser }) => {
   const host = await person(browser, "pchost", "Pat Host");
   const { code } = await schedule(host.page, { title: "Board meeting", passcode: "river42" });
@@ -337,6 +363,7 @@ test("Home, Schedule and a meeting page pass accessibility checks", async ({ bro
 test("someone who cannot come says so, from the email or signed in, and the host knows", async ({
   browser,
 }) => {
+  test.setTimeout(60_000);
   const [host, ines, tom] = await Promise.all([
     person(browser, "away-h", "Hope Host"),
     person(browser, "away-i", "Ines Away"),

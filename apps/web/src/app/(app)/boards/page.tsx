@@ -1,7 +1,11 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import { FreshPictures } from "@/components/board/fresh-pictures";
 import type { Metadata } from "next";
 import { BoardTile } from "@/components/board/board-tile";
 import { AppIcon } from "@/components/app/icons";
+import { LessonPicture } from "@/components/board/lesson-picture";
+import { OnceForm } from "@/components/ui/once-form";
+import { LESSONS } from "@/lib/board/lessons";
 import { dayWord } from "@/lib/relative-time";
 import { newBoard } from "@/server/actions/boards";
 import { listBoards, type BoardListItem } from "@/server/boards/service";
@@ -50,7 +54,7 @@ export default async function BoardsPage({ searchParams }: PageProps<"/boards">)
         </h2>
         <ul className={GRID}>
           <li>
-            <form action={newBoard}>
+            <SteadyForm action={newBoard.bind(null, undefined)}>
               <button
                 type="submit"
                 className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-lg bg-accent-subtle font-medium text-accent hover:brightness-[0.97]"
@@ -58,7 +62,7 @@ export default async function BoardsPage({ searchParams }: PageProps<"/boards">)
                 <AppIcon name="plus" size={28} />
                 New whiteboard
               </button>
-            </form>
+            </SteadyForm>
           </li>
           {mine.map(tile)}
         </ul>
@@ -71,6 +75,26 @@ export default async function BoardsPage({ searchParams }: PageProps<"/boards">)
           <ul className={GRID}>{shared.map(tile)}</ul>
         </section>
       ) : null}
+      <section aria-labelledby="lessons-h">
+        <h2 id="lessons-h" className="mb-4 text-lg font-semibold tracking-tight">
+          Ready-made lessons
+        </h2>
+        <ul className={GRID}>
+          {LESSONS.map((l) => (
+            <li key={l.id}>
+              <OnceForm action={newBoard.bind(null, l.id)}>
+                <button type="submit" className="group block w-full rounded-lg text-left">
+                  <LessonPicture id={l.id} className="group-hover:border-accent" />
+                  <span className="mt-2.5 block truncate font-medium group-hover:underline">
+                    {l.name}
+                  </span>
+                  <span className="block text-sm text-text-2">{l.subject}</span>
+                </button>
+              </OnceForm>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

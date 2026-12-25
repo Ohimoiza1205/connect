@@ -1,0 +1,78 @@
+/*
+ * The drawing library in Connect's look: our colours, our corners, and none of its own offers
+ * (D-095). Loaded with the canvas, after the library's own styles.
+ */
+[data-board-canvas] .excalidraw {
+  --color-primary: var(--c-accent);
+  --color-primary-darker: var(--c-accent-hover);
+  --color-primary-darkest: var(--c-accent-hover);
+  --color-primary-hover: var(--c-accent-hover);
+  --color-primary-light: var(--c-accent-subtle);
+  --color-primary-light-darker: var(--c-accent-subtle);
+  --color-brand-hover: var(--c-accent-hover);
+  --color-brand-active: var(--c-accent);
+  --color-surface-lowest: var(--c-raised);
+  --color-surface-low: var(--c-surface);
+  --color-surface-mid: var(--c-surface);
+  --color-surface-high: var(--c-surface);
+  --color-surface-primary-container: var(--c-accent-subtle);
+  --color-on-primary-container: var(--c-accent);
+  --color-on-surface: var(--c-text);
+  --color-border-outline: var(--c-border);
+  --color-border-outline-variant: var(--c-border);
+  --color-slider-track: var(--c-accent);
+  --color-slider-thumb: var(--c-accent);
+  --color-selection: var(--c-accent);
+  --default-border-color: var(--c-border);
+  --sidebar-border-color: var(--c-border-subtle);
+  --island-bg-color: var(--c-raised);
+  --text-primary-color: var(--c-text);
+  --popup-text-color: var(--c-text);
+  --focus-highlight-color: var(--c-accent);
+  --shadow-island: 0 1px 3px rgb(20 23 28 / 0.12);
+}
+/* The board's own dark mode, while the rest of Connect is light. */
+[data-board-canvas] .excalidraw.theme--dark {
+  --c-surface: #1a1d23;
+  --c-raised: #22262d;
+  --c-border: #3a3f49;
+  --c-border-subtle: #2a2e36;
+  --c-text: #e8eaed;
+  --c-accent: #6b9bff;
+  --c-accent-hover: #8fb3ff;
+  --c-accent-subtle: #1b2740;
+}
+/* "Add" has slides, flowcharts and the rest. The laser has its own button. */
+[data-board-canvas]
+  .excalidraw
+  :is(.App-toolbar__extra-tools-trigger, [data-testid="font-family-show-fonts"]) {
+  display: none;
+}
+/* Shapes are drawn clean here, so there is nothing to choose. */
+[data-board-canvas] .excalidraw fieldset:has(input[name="sloppiness"]) {
+  display: none;
+}
+[data-board-canvas] .excalidraw .HelpDialog {
+  visibility: hidden;
+}
+[data-board-canvas] .excalidraw .Island {
+  border: 1px solid var(--c-border-subtle);
+}
+[data-board-canvas] .excalidraw .dropdown-menu .dropdown-menu-item {
+  min-height: 2.5rem;
+  font-size: 0.9375rem;
+}
+[data-board-canvas] .excalidraw :is(h3, legend, .control-label) {
+  color: var(--c-text-2);
+  font-size: 0.8125rem;
+}
+/* The hand on a phone: as large as the other tools, and not cut off by the edge. */
+[data-board-canvas] .excalidraw .mobile-misc-tools-container {
+  right: 0;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: var(--border-radius-lg);
+}
+[data-board-canvas] .excalidraw .mobile-misc-tools-container .ToolIcon__icon {
+  width: 2.75rem;
+  height: 2.75rem;
+}

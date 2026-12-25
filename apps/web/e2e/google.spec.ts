@@ -1,8 +1,9 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
 import { withOwnApp } from "./own-app";
+import { test } from "./test";
 
 // "Continue with Google" with a stand-in for Google, so the way there and back is tried without
 // keys of a real project (D-091).

@@ -7,10 +7,20 @@ import { viewportCoordsToSceneCoords } from "@excalidraw/excalidraw";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { CURVE_COLORS, graphSvg, GRAPH_SIZE, REACHES } from "@/lib/board/graph";
-import { curveOf } from "@/lib/board/expression";
+import { curveOf, lettersOf, type Values } from "@/lib/board/expression";
 import { ideasOf, placeIdeas } from "@/lib/board/mind-map";
+import { LESSONS } from "@/lib/board/lessons";
+import { DIAGRAMS } from "@/lib/board/diagrams";
+import { MEASURES } from "@/lib/board/measure";
+import { Calculator } from "./calculator";
+import { Questions } from "./questions";
+import { DiagramPicture } from "./diagram-picture";
+import { LessonPicture } from "../lesson-picture";
+import { addDiagram, addLesson } from "./lesson";
 import { boardPicture, type DrawnElement } from "@/server/boards/picture";
 import { importedPlace } from "../import-file";
+import { FlowForm } from "./flow-form";
+import { addLarge, drawFromText, lettersReady } from "./large";
 import { goTo, pagesOf } from "../view";
 import type { Picture } from "./formula-picture";
 import { ToolIcon, type ToolIconName } from "./icons";
@@ -47,8 +57,13 @@ type Panel =
   | "graph"
   | "table"
   | "mind"
+  | "flow"
   | "stamps"
   | "templates"
+  | "lessons"
+  | "diagrams"
+  | "calculator"
+  | "questions"
   | "paper"
   | null;
 
@@ -59,18 +74,15 @@ const TITLES: Record<Exclude<Panel, null>, string> = {
   graph: "Graph",
   table: "Table",
   mind: "Mind map",
+  flow: "Flowchart from text",
   stamps: "Stamps",
   templates: "Templates",
+  lessons: "Lessons",
+  diagrams: "Diagrams",
+  calculator: "Calculator",
+  questions: "Practice questions",
   paper: "Paper",
 };
-
-/** The letters a board is written in have to be there before anything is measured with them. */
-const lettersReady = () =>
-  Promise.all(
-    ['20px "Nunito"', '20px "Excalifont"'].map((f) =>
-      document.fonts.load(f, "Aa1").catch(() => undefined),
-    ),
-  );
 
 export interface DockProps {
   api: ExcalidrawImperativeAPI;
@@ -119,14 +131,16 @@ export function Dock(props: DockProps) {
     const ids = Object.keys(api.getAppState().selectedElementIds);
     const all = api.getSceneElements().filter((e) => ids.includes(e.id));
     const made = madeOf(all[0]);
-    if (made?.kind === "mind") return { id: all[0]!.id, kind: made.kind };
+    if (made?.kind === "mind" || made?.kind === "flow") return { id: all[0]!.id, kind: made.kind };
     return all.length === 1 && (made?.kind === "formula" || made?.kind === "graph")
       ? { id: all[0]!.id, kind: made.kind }
       : null;
   });
 
   const button =
-    "inline-flex h-11 items-center gap-1.5 rounded-lg border border-border bg-raised px-3 font-medium text-text shadow-sm hover:bg-surface aria-expanded:bg-accent-subtle aria-expanded:text-accent";
+    "inline-flex h-11 items-center gap-1.5 rounded-lg border border-border bg-raised px-3 @max-[18rem]:gap-1 @max-[18rem]:px-2 flat:@max-[62rem]:gap-1 flat:@max-[62rem]:px-2 font-medium text-text shadow-sm hover:bg-surface aria-expanded:bg-accent-subtle aria-expanded:text-accent";
+  // On a phone on its side the buttons stand beside the tools: nothing else is free there.
+  const word = "flat:@max-[46rem]:sr-only";
   const toggle = (to: "add" | "together", by: HTMLButtonElement) => {
     opener.current = by;
     setStamp(null);
@@ -138,7 +152,7 @@ export function Dock(props: DockProps) {
     <>
       <div
         data-board-dock
-        className="absolute top-4 right-4 z-10 flex gap-2 @max-[64rem]:top-[5.25rem] @max-[46rem]:right-auto @max-[46rem]:left-4"
+        className="absolute top-4 right-4 z-10 flex gap-2 @max-[64rem]:top-[5.25rem] @max-[46rem]:right-auto @max-[46rem]:left-4 @max-[18rem]:left-2 @max-[18rem]:gap-1 flat:@max-[62rem]:top-4! flat:@max-[62rem]:right-auto! flat:@max-[62rem]:left-2! flat:@max-[62rem]:gap-1"
       >
         <button
           type="button"
@@ -147,7 +161,7 @@ export function Dock(props: DockProps) {
           className={button}
         >
           <ToolIcon name="plus" size={20} />
-          Add
+          <span className={word}>Add</span>
         </button>
         {lead ? (
           <button
@@ -157,7 +171,7 @@ export function Dock(props: DockProps) {
             className={button}
           >
             <ToolIcon name="together" size={20} />
-            Together
+            <span className={word}>Together</span>
           </button>
         ) : null}
         {picked && !panel ? (
@@ -170,7 +184,7 @@ export function Dock(props: DockProps) {
             }}
             className={cn(button, "text-accent @min-[46rem]:order-first")}
           >
-            Change {picked.kind === "mind" ? "mind map" : picked.kind}
+            Change {{ mind: "mind map", flow: "flowchart" }[picked.kind as string] ?? picked.kind}
           </button>
         ) : null}
       </div>
@@ -211,10 +225,15 @@ export function Dock(props: DockProps) {
             {panel === "add" ? <AddMenu {...props} open={open} close={close} /> : null}
             {panel === "together" ? <TogetherMenu {...props} close={close} /> : null}
             {panel === "formula" ? <FormulaForm key={from?.id} {...tool} /> : null}
-            {panel === "graph" ? <GraphForm key={from?.id} {...tool} /> : null}
+            {panel === "graph" ? <GraphForm key={from?.id} {...tool} onMade={setFrom} /> : null}
             {panel === "mind" ? <MindForm key={from?.id} {...tool} /> : null}
+            {panel === "flow" ? <FlowForm key={from?.id} {...tool} /> : null}
             {panel === "table" ? <TableForm {...tool} /> : null}
             {panel === "templates" ? <Templates {...tool} /> : null}
+            {panel === "lessons" ? <Lessons {...tool} /> : null}
+            {panel === "calculator" ? <Calculator api={api} /> : null}
+            {panel === "questions" ? <Questions api={api} close={close} /> : null}
+            {panel === "diagrams" ? <Diagrams {...tool} /> : null}
             {panel === "paper" ? <Papers live={live} /> : null}
             {panel === "stamps" ? (
               <Stamps
@@ -327,7 +346,7 @@ function AddMenu({
     <div className="space-y-4">
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Sticky note</legend>
-        <div className="flex justify-between gap-1.5">
+        <div className="grid grid-cols-6 gap-1.5">
           {Object.entries(NOTE_COLORS).map(([name, c], i) => (
             <button
               key={name}
@@ -337,12 +356,18 @@ function AddMenu({
               title={name}
               style={{ background: c }}
               onClick={() => void addNote(c)}
-              className="size-12 rounded-md shadow-[inset_0_0_0_1px_rgba(20,23,28,0.12)] hover:brightness-95"
+              className="h-12 min-w-0 rounded-md shadow-[inset_0_0_0_1px_rgba(20,23,28,0.12)] hover:brightness-95"
             />
           ))}
         </div>
       </fieldset>
       <div className="grid grid-cols-3 gap-2">
+        <Tile icon="lesson" onClick={() => open("lessons")}>
+          Lessons
+        </Tile>
+        <Tile icon="questions" onClick={() => open("questions")}>
+          Questions
+        </Tile>
         <Tile icon="template" onClick={() => open("templates")}>
           Templates
         </Tile>
@@ -352,8 +377,17 @@ function AddMenu({
         <Tile icon="graph" onClick={() => open("graph")}>
           Graph
         </Tile>
+        <Tile icon="calculator" onClick={() => open("calculator")}>
+          Calculator
+        </Tile>
+        <Tile icon="diagram" onClick={() => open("diagrams")}>
+          Diagrams
+        </Tile>
         <Tile icon="mind" onClick={() => open("mind")}>
           Mind map
+        </Tile>
+        <Tile icon="flow" onClick={() => open("flow")}>
+          Flowchart
         </Tile>
         <Tile icon="table" onClick={() => open("table")}>
           Table
@@ -509,7 +543,7 @@ function TogetherMenu({ api, live, close, onPresent }: DockProps & { close: () =
         }}
       >
         <label className="block font-medium" htmlFor="ideas-q">
-          Everyone writes first, then you show it all
+          Answers stay hidden until you show them
         </label>
         <input
           id="ideas-q"
@@ -679,35 +713,69 @@ function FormulaForm({ api, close, from }: ToolProps) {
 
 const svgUrl = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
 
-function GraphForm({ api, close, from }: ToolProps) {
+/** From one end to the other for letters in a graph. */
+const FAR = 10;
+
+function GraphForm({
+  api,
+  close,
+  from,
+  onMade,
+}: ToolProps & { onMade: (e: ExcalidrawElement) => void }) {
   const before = madeOf(from ?? undefined) as Extract<Made, { kind: "graph" }> | undefined;
   const [curves, setCurves] = useState<string[]>(before?.curves ?? ["x^2"]);
   const [reach, setReach] = useState<number>(before?.reach ?? 10);
+  const [values, setValues] = useState<Values>(before?.values ?? {});
   const drawn = curves.filter((c) => c.trim());
-  const svg = graphSvg({ curves, reach });
-  const readable = drawn.filter((c) => curveOf(c));
+  const svg = graphSvg({ curves, reach, values });
+  const readable = drawn.filter((c) => curveOf(c, false, true, {}));
+  const letters = lettersOf(curves);
+  function put(numbers: Values) {
+    const kept = {
+      curves: readable,
+      reach,
+      ...(letters.length
+        ? { values: Object.fromEntries(letters.map((l) => [l, numbers[l] ?? 1])) }
+        : {}),
+    };
+    const picture = graphSvg(kept);
+    const height = Number(/height="(\d+)"/.exec(picture)?.[1] ?? GRAPH_SIZE);
+    return addPicture(
+      api,
+      { svg: picture, width: GRAPH_SIZE, height },
+      { kind: "graph", ...kept },
+      from ?? undefined,
+    );
+  }
+  /** A graph that is on the board already moves there too, whenever the slider rests. */
+  const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(rest.current), []);
+  function move(letter: string, to: number) {
+    const next = { ...values, [letter]: to };
+    setValues(next);
+    clearTimeout(rest.current);
+    if (from && drawn.length === readable.length)
+      rest.current = setTimeout(() => void put(next), 150);
+  }
   return (
     <form
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        const kept = readable.length > 0 ? readable : [];
-        const picture = graphSvg({ curves: kept, reach });
-        const height = Number(/height="(\d+)"/.exec(picture)?.[1] ?? GRAPH_SIZE);
-        void addPicture(
-          api,
-          { svg: picture, width: GRAPH_SIZE, height },
-          { kind: "graph", curves: kept, reach },
-          from ?? undefined,
-        );
-        close();
+        clearTimeout(rest.current);
+        // Letters are there to be moved, so beside the board the sliders stay.
+        const stay = !from && letters.length > 0 && api.getAppState().width >= 1024;
+        void put(values).then((made) => {
+          if (stay && made) onMade(made);
+        });
+        if (!stay) close();
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- drawn here, in this browser */}
       <img src={svgUrl(svg)} alt="" className="mx-auto h-64 rounded-lg bg-white" />
       <ul className="space-y-2">
         {curves.map((c, i) => {
-          const wrong = c.trim() !== "" && !curveOf(c);
+          const wrong = c.trim() !== "" && !curveOf(c, false, true, {});
           return (
             <li key={i}>
               <div className="flex items-center gap-2">
@@ -748,8 +816,25 @@ function GraphForm({ api, close, from }: ToolProps) {
           );
         })}
       </ul>
+      {letters.map((l) => (
+        <label key={l} className="flex h-11 items-center gap-3">
+          <span className="w-16 shrink-0 tabular-nums">
+            <i>{l}</i> = {String(values[l] ?? 1).replace("-", "\u2212")}
+          </span>
+          <input
+            type="range"
+            aria-label={l}
+            min={-FAR}
+            max={FAR}
+            step={0.5}
+            value={values[l] ?? 1}
+            onChange={(e) => move(l, Number(e.target.value))}
+            className="h-11 min-w-0 flex-1 accent-accent"
+          />
+        </label>
+      ))}
       <div className="flex items-center gap-2">
-        <label className="mr-auto flex items-center gap-2 text-sm">
+        <label className="mr-auto flex shrink-0 items-center gap-2 text-sm">
           Up to
           <select
             value={reach}
@@ -762,11 +847,11 @@ function GraphForm({ api, close, from }: ToolProps) {
           </select>
         </label>
         {curves.length < CURVE_COLORS.length ? (
-          <Button variant="ghost" onClick={() => setCurves([...curves, ""])}>
+          <Button variant="ghost" className="!px-3" onClick={() => setCurves([...curves, ""])}>
             One more
           </Button>
         ) : null}
-        <Button type="submit" disabled={drawn.length !== readable.length}>
+        <Button type="submit" className="!px-4" disabled={drawn.length !== readable.length}>
           {from ? "Change" : "Add"}
         </Button>
       </div>
@@ -780,26 +865,22 @@ function MindForm({ api, close, from }: ToolProps) {
   const root = ideasOf(text);
   async function draw() {
     if (!root) return;
-    await lettersReady();
-    const id = before?.id ?? newId();
     const placed = placeIdeas(root);
-    const size = boundsOf(placed);
-    const old = before
-      ? api.getSceneElements().filter((e) => {
-          const m = madeOf(e);
-          return m?.kind === "mind" && m.id === id;
-        })
-      : [];
-    // Where it was, or where there is room.
-    const was = old.length > 0 ? boundsOf(old) : null;
-    const at = was
-      ? { x: was.x + was.width / 2 - size.width / 2, y: was.y + was.height / 2 - size.height / 2 }
-      : newPlace(api, size);
-    const [dx, dy] = [at.x - size.x, at.y - size.y];
+    await drawFromText(api, "mind", boundsOf(placed), before, (dx, dy, id) =>
+      planOf(placed, dx, dy, id),
+    );
+    close();
+  }
+  function planOf(
+    placed: ReturnType<typeof placeIdeas>,
+    dx: number,
+    dy: number,
+    id: string,
+  ): Skeletons {
     const data = { customData: { made: { kind: "mind", text, id } }, groupIds: [id] };
     const ids = placed.map(() => newId());
     const color = (p: (typeof placed)[number]) => BRANCH_COLORS[p.branch % BRANCH_COLORS.length]!;
-    const plan: Skeletons = [
+    return [
       ...placed.flatMap((p) => {
         if (p.parent === null) return [];
         const up = placed[p.parent]!;
@@ -854,11 +935,6 @@ function MindForm({ api, close, from }: ToolProps) {
           }) as Skeleton,
       ),
     ];
-    const made = make(plan);
-    add(api, made, { select: "nothing", instead: (e) => old.some((o) => o.id === e.id) });
-    api.setActiveTool({ type: "selection" });
-    if (!was) api.scrollToContent(made, { fitToContent: true });
-    close();
   }
   return (
     <form
@@ -886,28 +962,6 @@ function MindForm({ api, close, from }: ToolProps) {
       </Button>
     </form>
   );
-}
-
-/** Room for something large: in the middle of an empty board, or beside what is there. */
-function newPlace(api: ExcalidrawImperativeAPI, size: { width: number; height: number }) {
-  const all = api.getSceneElements();
-  return all.length === 0 ? freePlace(api, size) : importedPlace(all);
-}
-
-/** Something with many parts that people will write in: shown whole, nothing picked. */
-async function addLarge(api: ExcalidrawImperativeAPI, plan: Skeletons) {
-  await lettersReady();
-  const made = make(plan);
-  const b = boundsOf(made);
-  const at = newPlace(api, b);
-  const placed = made.map((e) => ({ ...e, x: e.x - b.x + at.x, y: e.y - b.y + at.y }));
-  add(api, placed as ExcalidrawElement[], { select: "nothing" });
-  api.setActiveTool({ type: "selection" });
-  api.scrollToContent(placed as ExcalidrawElement[], {
-    fitToViewport: true,
-    viewportZoomFactor: 0.72,
-    maxZoom: 1,
-  });
 }
 
 function TableForm({ api, close }: ToolProps) {
@@ -982,6 +1036,95 @@ function Templates({ api, close }: ToolProps) {
           </ul>
         </section>
       ))}
+    </div>
+  );
+}
+
+function Lessons({ api, close }: ToolProps) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="space-y-5">
+      {failed ? (
+        <p role="alert" className="text-danger">
+          Something went wrong. Try again.
+        </p>
+      ) : null}
+      {(["Math", "Physics"] as const).map((subject) => (
+        <section key={subject} aria-label={subject}>
+          <h3 className="mb-2 font-medium">{subject}</h3>
+          <ul className="grid grid-cols-2 gap-3">
+            {LESSONS.filter((l) => l.subject === subject).map((l) => (
+              <li key={l.id}>
+                <button
+                  type="button"
+                  onClick={() => addLesson(api, l).then(close, () => setFailed(true))}
+                  className="w-full rounded-lg text-left text-sm font-medium hover:text-accent"
+                >
+                  <LessonPicture id={l.id} />
+                  <span className="mt-1 block">{l.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Parts of circuits, forces and solids, to put into a drawing. */
+function Diagrams({ api, close }: ToolProps) {
+  const [failed, setFailed] = useState(false);
+  // A circuit takes several. Where the panel covers the board, it goes.
+  const put = (added: Promise<unknown>) =>
+    added.then(
+      () => (api.getAppState().width < 1024 ? close() : setFailed(false)),
+      () => setFailed(true),
+    );
+  const tile =
+    "rounded-lg p-1 text-center text-sm font-medium hover:bg-accent-subtle hover:text-accent";
+  return (
+    <div className="space-y-5">
+      {failed ? (
+        <p role="alert" className="text-danger">
+          Something went wrong. Try again.
+        </p>
+      ) : null}
+      {DIAGRAMS.map((g) => (
+        <section key={g.name} aria-label={g.name}>
+          <h3 className="mb-2 font-medium">{g.name}</h3>
+          <ul className="grid grid-cols-3 gap-2">
+            {g.items.map((d) => (
+              <li key={d.id} className="contents">
+                <button type="button" onClick={() => put(addDiagram(api, d))} className={tile}>
+                  <DiagramPicture parts={d.parts} />
+                  <span className="mt-1 block leading-tight">{d.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <section aria-label="Measure">
+        <h3 className="mb-2 font-medium">Measure</h3>
+        <ul className="grid grid-cols-3 gap-2">
+          {MEASURES.map((m) => (
+            <li key={m.id} className="contents">
+              <button
+                type="button"
+                onClick={() => put(addPicture(api, m, { kind: "measure", id: m.id }))}
+                className={tile}
+              >
+                <span className="grid aspect-[4/3] place-items-center rounded-md border border-border bg-white p-1.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- drawn here, in this browser */}
+                  <img src={svgUrl(m.svg)} alt="" className="max-h-full max-w-full" />
+                </span>
+                <span className="mt-1 block leading-tight">{m.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

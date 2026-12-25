@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./test";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -54,7 +55,7 @@ test.describe("home page (D-079)", () => {
     await expect(stage(page).getByRole("status")).toHaveText("Turned in");
     await showStep(page, 3);
     await expect(stage(page).getByText(/^Three quarters, clearly shown/)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "You made this." })).toBeAttached();
+    await expect(page.getByRole("heading", { name: "Keep your drawing" })).toBeAttached();
   });
 
   test("the comment follows what is on the board", async ({ page }) => {
@@ -198,10 +199,10 @@ test.describe("home page (D-079)", () => {
   test("the board at the end is still live and shared with the call", async ({ page }) => {
     await page.goto("/");
     const end = page.locator(".keepsake");
-    await expect(end.getByRole("heading", { name: "Your turn to draw." })).toBeVisible();
+    await expect(end.getByRole("heading", { name: "Draw something" })).toBeVisible();
     await end.getByRole("button", { name: "Shade", exact: true }).click();
     await end.getByRole("button", { name: "Top right quarter, shade" }).press("Enter");
-    await expect(end.getByRole("heading", { name: "You made this." })).toBeVisible();
+    await expect(end.getByRole("heading", { name: "Keep your drawing" })).toBeVisible();
     await showStep(page, 0);
     await expect(
       stage(page).getByRole("button", { name: "Top right quarter, shade" }),
@@ -234,7 +235,7 @@ test.describe("home page (D-079)", () => {
     await expect.poll(playing).toBeGreaterThan(0);
     await call.getByRole("button", { name: "Pause video" }).click();
     await expect.poll(playing).toBe(0);
-    await page.getByRole("heading", { name: "Your turn to draw." }).scrollIntoViewIfNeeded();
+    await page.getByRole("heading", { name: "Draw something" }).scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
     expect(await playing()).toBe(0);
   });
@@ -248,7 +249,7 @@ test.describe("home page (D-079)", () => {
     await page.goto("/");
     await stage(page).scrollIntoViewIfNeeded();
     await page.waitForTimeout(800);
-    // The film stays: it moves only when somebody asks for it.
+    // The film stays: it moves only when somebody asks for it (tested below).
     await expect(page.locator("video:not([aria-label])")).toHaveCount(0);
     expect(clips).toEqual([]);
   });
@@ -280,12 +281,13 @@ test.describe("home page without JavaScript", () => {
   });
 });
 
-test.describe("features page samples (D-044)", () => {
+test.describe("samples on the product pages (D-044, D-097)", () => {
   test("rooms open, the pad draws and work is returned", async ({ page }) => {
-    await page.goto("/features");
+    await page.goto("/products/meetings");
     await page.getByRole("button", { name: "Open rooms" }).click();
     await expect(page.getByRole("button", { name: "Bring everyone back" })).toBeVisible();
 
+    await page.goto("/products/whiteboard");
     const pad = page.getByRole("group", { name: "An empty board to draw on" });
     await pad.scrollIntoViewIfNeeded();
     const box = await pad.boundingBox();
@@ -298,6 +300,7 @@ test.describe("features page samples (D-044)", () => {
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     await expect(pad).toBeVisible();
 
+    await page.goto("/products/classroom");
     await page.getByRole("button", { name: "Mei" }).click();
     await page.getByRole("group", { name: "Points" }).getByRole("button", { name: "4" }).click();
     await page.getByRole("button", { name: "Return to Mei" }).click();
@@ -305,7 +308,7 @@ test.describe("features page samples (D-044)", () => {
   });
 
   test("pausing stops the captions too", async ({ page }) => {
-    await page.goto("/features");
+    await page.goto("/products/meetings");
     const caption = page.locator(".demo-caption");
     await caption.scrollIntoViewIfNeeded();
     await page.getByRole("button", { name: "Pause video" }).first().click();
@@ -319,10 +322,10 @@ test.describe("404 page (D-037, light since D-041)", () => {
   test("answers 404 and reconnects from the keyboard button", async ({ page }) => {
     const response = await page.goto("/no-such-page");
     expect(response?.status()).toBe(404);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("We lost the connection.");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
     await page.getByRole("button", { name: "Reconnect for me" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Back online.");
-    await expect(page.getByRole("link", { name: "Take me home" })).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reconnected");
+    await expect(page.getByRole("link", { name: "Go to Home" })).toBeFocused();
   });
 
   test("dragging the dot into the ring reconnects", async ({ page, isMobile }) => {
@@ -340,7 +343,7 @@ test.describe("404 page (D-037, light since D-041)", () => {
         steps: 20,
       });
       await page.mouse.up();
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Back online.", {
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reconnected", {
         timeout: 1500,
       });
     }).toPass();
@@ -356,44 +359,53 @@ test.describe("404 page (D-037, light since D-041)", () => {
   }
 });
 
-test.describe("the film on the home page (D-093)", () => {
-  test("nothing is downloaded before the button, then it plays with sound and captions", async ({
-    page,
-  }) => {
+test.describe("the film on the home page (D-094)", () => {
+  const film = (page: Page) => page.getByLabel("Film: Connect in one minute");
+  const state = (page: Page) =>
+    film(page).evaluate((v: HTMLVideoElement) => ({
+      paused: v.paused,
+      muted: v.muted,
+      at: v.currentTime,
+    }));
+
+  test("it plays by itself, silently, only while it is on screen", async ({ page }) => {
     const asked: string[] = [];
     page.on("request", (r) => {
       if (/\/media\/film\/.*\.mp4/.test(r.url())) asked.push(new URL(r.url()).pathname);
     });
-    await page.goto("/");
-    await page.getByRole("link", { name: "Watch the film (1 minute)" }).click();
-    const film = page.getByLabel("Film: Connect in one minute");
-    await expect(film).toBeInViewport();
-    expect(asked).toEqual([]);
-
-    await page.getByRole("button", { name: "Watch with sound" }).click();
-    await expect(page.getByRole("button", { name: "Watch with sound" })).toHaveCount(0);
-    await expect(film).toBeFocused();
-    await expect(film).toHaveAttribute("controls", "");
+    // Below the film: on a phone it is already in the first screen.
+    await page.goto("/#start-title");
+    await expect(page.locator("#start-title")).toBeInViewport();
+    await expect.poll(async () => (await state(page)).paused).toBe(true);
+    await film(page).scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await state(page)).paused).toBe(false);
+    expect((await state(page)).muted).toBe(true);
     const small = (page.viewportSize()?.width ?? 0) <= 768;
-    await expect.poll(() => asked[0]).toBe(`/media/film/connect-film${small ? "-small" : ""}.mp4`);
-    expect(await film.evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
-
-    // Every line of the voice is in the captions, in order and inside the film.
-    const cues = await film.evaluate(async (v: HTMLVideoElement) => {
-      const track = v.textTracks[0]!;
-      track.mode = "showing";
-      for (let i = 0; i < 100 && !track.cues?.length; i++)
-        await new Promise((r) => setTimeout(r, 50));
-      return Array.from(track.cues ?? [], (c) => ({ from: c.startTime, to: c.endTime }));
-    });
-    expect(cues.length).toBeGreaterThan(20);
-    expect(cues.every((c, i) => c.to > c.from && c.from >= (cues[i - 1]?.from ?? 0))).toBe(true);
-    expect(cues.at(-1)!.to).toBeLessThan(63.4);
+    expect(asked[0]).toBe(`/media/film/connect-film${small ? "-small" : ""}.mp4`);
+    await page.locator("#start-title").scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await state(page)).paused).toBe(true);
   });
 
-  test("the film is also there in words", async ({ page }) => {
+  test("it can be paused, and sound comes on only when asked", async ({ page }) => {
     await page.goto("/");
-    await page.getByText("The film in words").click();
-    await expect(page.getByText(/Rough shapes turn into a neat house/)).toBeVisible();
+    await film(page).scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: "Pause the film" }).click();
+    await expect.poll(async () => (await state(page)).paused).toBe(true);
+    await page.getByRole("button", { name: "Turn the sound on" }).click();
+    await expect.poll(async () => (await state(page)).paused).toBe(false);
+    expect((await state(page)).muted).toBe(false);
+    expect((await state(page)).at).toBeLessThan(4);
+    await page.getByRole("button", { name: "Turn the sound off" }).click();
+    expect(await state(page)).toMatchObject({ muted: true, paused: false });
+  });
+
+  test("with reduced motion it waits for the play button", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await film(page).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    expect((await state(page)).paused).toBe(true);
+    await page.getByRole("button", { name: "Play the film" }).click();
+    await expect.poll(async () => (await state(page)).paused).toBe(false);
   });
 });

@@ -50,7 +50,7 @@ export function BringBoard({
     dialog.current?.showModal();
     const res = await fetch("/api/boards", { cache: "no-store" }).catch(() => null);
     if (res?.ok) setList(((await res.json()) as { boards: Choice[] }).boards);
-    else setProblem("Your whiteboards could not be loaded. Close this and try again.");
+    else setProblem("Whiteboards could not be loaded. Close this and try again.");
   }
 
   async function choose(b: Choice) {
@@ -58,7 +58,7 @@ export function BringBoard({
     if (!h || busy) return;
     setBusy(b.id);
     setProblem(null);
-    const said = await bring(h, b.id).catch(() => "That did not work. Try again.");
+    const said = await bring(h, b.id).catch(() => "Something went wrong. Try again.");
     setBusy(null);
     if (said) return setProblem(said);
     dialog.current?.close();
@@ -117,7 +117,7 @@ export function BringBoard({
         <button
           type="button"
           onClick={() => dialog.current?.close()}
-          className="mt-5 h-11 rounded-md border border-border-strong px-4 font-medium hover:bg-surface"
+          className="mt-5 h-11 rounded-full border border-border-strong px-4 font-medium hover:bg-surface"
         >
           Close
         </button>

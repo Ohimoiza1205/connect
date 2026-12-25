@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { cn } from "@/lib/cn";
 import { useSitePaused } from "@/lib/site-motion";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
+import { onScreen } from "@/lib/on-screen";
 import { AutoVideo } from "./auto-video";
 import { answerTo, type Answer } from "./draws-back";
 import { Drawing } from "./lesson/drawing";
@@ -26,7 +27,7 @@ function useOnScreen<T extends Element>() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setOn(Boolean(e?.isIntersecting)));
+    const io = new IntersectionObserver((entries) => setOn(onScreen(entries)));
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -355,7 +356,7 @@ export function PadDemo() {
         </p>
       </div>
       <div className="demo-bar">
-        <div role="group" aria-label="Pen colour" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Pen color" className="flex flex-wrap gap-1.5">
           {COLOURS.map((c) => (
             <button
               key={c.name}

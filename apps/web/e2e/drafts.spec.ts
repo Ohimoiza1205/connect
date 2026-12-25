@@ -1,5 +1,6 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Words people write are never lost: going Back, a second window, no connection, signed out.
 
@@ -60,9 +61,7 @@ test("an answer survives Back, a second window, no connection and signing out", 
   await answer(student).fill("It turned blue, then green.");
   await saved(student);
   await answer(second).fill("It turned red.");
-  await expect(
-    second.getByText("There is another version of this.", { exact: false }),
-  ).toBeVisible();
+  await expect(second.getByText("There are two versions of this.", { exact: false })).toBeVisible();
   await student.reload();
   await expect(answer(student)).toHaveValue("It turned blue, then green.");
   await second.getByRole("button", { name: "Use the other version" }).click();
@@ -73,7 +72,7 @@ test("an answer survives Back, a second window, no connection and signing out", 
   await student.context().setOffline(true);
   await answer(student).fill("It turned blue, then green. Twice.");
   await student.getByRole("button", { name: "Turn in" }).click();
-  await expect(student.getByText(/could not tell if that arrived/)).toBeVisible();
+  await expect(student.getByText(/may not have been sent/)).toBeVisible();
   await expect(answer(student)).toHaveValue("It turned blue, then green. Twice.");
   await student.context().setOffline(false);
   await saved(student);
@@ -131,9 +130,7 @@ test("two people planning one meeting, and a meeting that moves", async ({ brows
   await box(host).fill("Money\nPeople");
   await expect(host.getByText(/^Saved\./)).toBeVisible();
   await box(second).fill("Something else");
-  await expect(
-    second.getByText("There is another version of this.", { exact: false }),
-  ).toBeVisible();
+  await expect(second.getByText("There are two versions of this.", { exact: false })).toBeVisible();
   await second.close();
 
   // Moving the meeting takes its plan along.

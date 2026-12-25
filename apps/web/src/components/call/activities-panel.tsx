@@ -6,10 +6,11 @@ import { PollAnswer, PollResults } from "./poll-parts";
 import type { ActivityAction } from "./use-activities";
 
 const field =
-  "min-h-11 w-full rounded-md border border-[#5f6368] bg-[#1b1c1f] px-3 text-base text-white placeholder:text-[#9aa0a6]";
+  "min-h-11 w-full rounded-md border border-[#667082] bg-[#0f1319] px-3 text-base text-white placeholder:text-[#9aa0a6]";
 const plain = "min-h-11 rounded-md px-3 font-medium text-[#8ab4f8] hover:bg-white/10";
-const filled = "min-h-11 rounded-md bg-accent px-4 font-medium text-on-accent disabled:opacity-50";
-const outlined = "min-h-11 rounded-md border border-[#5f6368] px-3 font-medium hover:bg-white/10";
+const filled =
+  "min-h-11 rounded-full bg-accent px-4 font-medium text-on-accent disabled:opacity-50";
+const outlined = "min-h-11 rounded-full border border-[#667082] px-3 font-medium hover:bg-white/10";
 
 type Send = (a: ActivityAction) => Promise<boolean>;
 const TABS = [
@@ -45,7 +46,7 @@ export function ActivitiesPanel({
             type="button"
             aria-pressed={tab === id}
             onClick={() => onTab(id)}
-            className={`min-h-11 flex-1 rounded-md px-2 font-medium ${tab === id ? "bg-[#33415c] text-[#c6dafc]" : "text-[#bdc1c6] hover:bg-white/10"}`}
+            className={`min-h-11 flex-1 rounded-md px-2 font-medium ${tab === id ? "bg-[#2a4478] text-[#c6dafc]" : "text-[#b6bfcd] hover:bg-white/10"}`}
           >
             {label}
             {id === "questions" && waiting ? ` (${waiting})` : ""}
@@ -57,7 +58,7 @@ export function ActivitiesPanel({
       </p>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
         {!data ? (
-          <p className="text-[#bdc1c6]">One moment.</p>
+          <p className="text-[#b6bfcd]">One moment.</p>
         ) : tab === "polls" ? (
           <Polls polls={data.polls} send={send} isMod={isMod} />
         ) : tab === "questions" ? (
@@ -107,11 +108,11 @@ function Polls({ polls, send, isMod }: { polls: PollView[]; send: Send; isMod: b
           ))}
         </div>
       ) : null}
-      {polls.length === 0 ? <p className="text-[#bdc1c6]">No polls yet.</p> : null}
+      {polls.length === 0 ? <p className="text-[#b6bfcd]">No polls yet.</p> : null}
       {polls.map((p) => (
         <section key={p.id} aria-label={p.question} className="rounded-lg bg-[#33373d] p-3">
           <h3 className="font-semibold wrap-anywhere">{p.question}</h3>
-          <p className="mb-2 text-sm text-[#bdc1c6]">
+          <p className="mb-2 text-sm text-[#b6bfcd]">
             {p.state === "draft"
               ? "Not asked yet"
               : `${p.state === "open" ? "Open" : "Closed"}, ${p.answered} ${p.answered === 1 ? "answer" : "answers"}`}
@@ -311,7 +312,7 @@ function Questions({
           Ask
         </button>
       </form>
-      {questions.length === 0 ? <p className="text-[#bdc1c6]">No questions yet.</p> : null}
+      {questions.length === 0 ? <p className="text-[#b6bfcd]">No questions yet.</p> : null}
       <ul className="space-y-3">
         {questions.map((q) => (
           <li key={q.id} className="flex gap-3">
@@ -320,15 +321,15 @@ function Questions({
               aria-pressed={q.voted}
               disabled={q.mine || q.answered}
               onClick={() => void send({ do: "up", id: q.id, on: !q.voted })}
-              className={`flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-md border ${q.voted ? "border-[#8ab4f8] bg-[#33415c] text-[#c6dafc]" : "border-[#5f6368] enabled:hover:bg-white/10"} disabled:border-transparent`}
+              className={`flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-md border ${q.voted ? "border-[#8ab4f8] bg-[#2a4478] text-[#c6dafc]" : "border-[#667082] enabled:hover:bg-white/10"} disabled:border-transparent`}
             >
               <CallIcon name="up" size={18} />
               <span className="sr-only">I want to know this too: {q.text}. Votes:</span>
               {q.votes}
             </button>
             <div className="min-w-0 flex-1">
-              <p className={`wrap-anywhere ${q.answered ? "text-[#bdc1c6]" : ""}`}>{q.text}</p>
-              <p className="text-sm text-[#bdc1c6]">
+              <p className={`wrap-anywhere ${q.answered ? "text-[#b6bfcd]" : ""}`}>{q.text}</p>
+              <p className="text-sm text-[#b6bfcd]">
                 {q.mine ? "You" : q.by}
                 {q.answered ? ", answered" : ""}
               </p>
@@ -368,7 +369,7 @@ function TimerForm({ running, send }: { running: boolean; send: Send }) {
   const minutes = Number(own);
   return (
     <div className="space-y-4">
-      <p className="text-[#bdc1c6]">Everyone sees the time that is left.</p>
+      <p className="text-[#b6bfcd]">Everyone sees the time that is left.</p>
       <div className="grid grid-cols-3 gap-2">
         {MINUTES.map((m) => (
           <button key={m} type="button" onClick={() => start(m)} className={outlined}>

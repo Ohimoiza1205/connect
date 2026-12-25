@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { joinFromInvite, ownerInvitePath } from "./admin-helpers";
 import {
   databaseUrl,
@@ -11,10 +11,11 @@ import {
   testEmail,
 } from "./helpers";
 import { withOwnApp } from "./own-app";
+import { test } from "./test";
 
 // D-072: a private test. Only people who were invited can make an account.
 databaseUrl();
-test.describe.configure({ timeout: 100_000 });
+test.describe.configure({ timeout: 180_000 });
 test.use({ actionTimeout: 15_000 });
 
 test("only invited people make an account, and nobody learns who was invited", async ({

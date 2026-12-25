@@ -1,20 +1,25 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./test";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const pages: { path: string; h1: string | RegExp }[] = [
-  { path: "/", h1: "Meetings, whiteboards and classes in one place." },
-  { path: "/features", h1: "Everything in Connect." },
-  { path: "/about", h1: "It should be easy to be in the same room." },
-  { path: "/contact", h1: "Talk to us." },
-  { path: "/help", h1: "How can we help?" },
-  { path: "/check", h1: "Check your camera and sound." },
-  { path: "/practice", h1: "Make their first call easy." },
-  { path: "/draw", h1: "Draw something for someone." },
+  { path: "/", h1: "Meetings, whiteboards and classes in one place" },
+  { path: "/features", h1: "All features" },
+  { path: "/products/meetings", h1: "Meetings" },
+  { path: "/products/whiteboard", h1: "Whiteboard" },
+  { path: "/products/classroom", h1: "Classroom" },
+  { path: "/products/messages", h1: "Messages and calendar" },
+  { path: "/about", h1: "About Connect" },
+  { path: "/contact", h1: "Contact" },
+  { path: "/help", h1: "Help" },
+  { path: "/check", h1: "Camera and sound check" },
+  { path: "/practice", h1: "Send a practice call" },
+  { path: "/draw", h1: "Send a drawing" },
   { path: "/status", h1: "System status" },
-  { path: "/security", h1: "What we can see, and what we cannot." },
-  { path: "/accessibility", h1: "Use it your way." },
+  { path: "/security", h1: "Security" },
+  { path: "/accessibility", h1: "Accessibility" },
   { path: "/legal/privacy", h1: "Privacy Policy" },
   { path: "/legal/terms", h1: "Terms of Service" },
   { path: "/legal/acceptable-use", h1: "Acceptable Use Policy" },
@@ -87,7 +92,7 @@ test("skip link moves focus to the main content", async ({ page }) => {
 
 test("status page runs live checks", async ({ page }) => {
   await page.goto("/status");
-  await expect(page.getByText("All services are answering.")).toBeVisible();
+  await expect(page.getByText("All services are working")).toBeVisible();
   const web = page
     .getByRole("main")
     .getByRole("listitem")
@@ -142,14 +147,14 @@ test("the phone menu closes with Escape, a tap outside and after choosing a page
 }) => {
   test.skip(!isMobile, "small screens only");
   await page.goto("/");
-  const menu = page.locator("header details");
-  const summary = page.locator("header summary");
+  const menu = page.locator(".phone-menu");
+  const summary = page.locator(".phone-menu summary");
   await summary.click();
   await page.keyboard.press("Escape");
   await expect(menu).not.toHaveAttribute("open", "");
   await expect(summary).toBeFocused();
   await summary.click();
-  await page.mouse.click(20, 500);
+  await page.mouse.click(20, 760);
   await expect(menu).not.toHaveAttribute("open", "");
   await summary.click();
   await menu.getByRole("link", { name: "Features" }).click();
@@ -208,7 +213,7 @@ test("Security shows one call as its people see it and as staff see it", async (
   await expect(views.getByText("Fractions with Daniel")).toBeVisible();
 });
 
-test("a nervous guest can practise joining a call with the keyboard alone", async ({ page }) => {
+test("a nervous guest can practice joining a call with the keyboard alone", async ({ page }) => {
   // It must never ask for a camera or send the name anywhere.
   const sent: string[] = [];
   page.on("request", (r) => {
@@ -276,24 +281,36 @@ test("very large text and very small phones never need sideways scrolling", asyn
   expect(wide).toEqual([]);
 });
 
+test("an unknown address says so once, with one header and one way out", async ({ page }) => {
+  for (const path of ["/no-such-page", "/products/no-such-product", "/legal/no-such-policy"]) {
+    const answer = await page.goto(path);
+    expect(answer?.status(), path).toBe(404);
+    await expect(page).toHaveTitle(/Page not found/);
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toHaveCount(1);
+    await expect(page.getByRole("banner")).toHaveCount(1);
+    await expect(page.getByRole("main")).toHaveCount(1);
+    await expect(page.getByRole("contentinfo")).toHaveCount(1);
+  }
+});
+
 test("without JavaScript nothing asks for what cannot work", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/no-such-page");
-  await expect(page.getByText("This page doesn't exist.")).toBeVisible();
+  await expect(page.getByText("Page not found")).toBeVisible();
   await expect(page.getByText("Drag the dot")).toBeHidden();
   await expect(page.getByRole("button", { name: "Reconnect for me" })).toBeHidden();
   await page.goto("/security");
   await expect(page.getByText("Fractions with Daniel")).toBeVisible();
   await expect(page.locator(".views-row").getByText("Recording")).toBeVisible();
   await page.goto("/help");
-  await expect(page.getByText("Practising needs JavaScript")).toBeVisible();
+  await expect(page.getByText("The practice call needs JavaScript")).toBeVisible();
   await expect(page.locator(".practice")).toBeHidden();
   await context.close();
 });
 
-test("a sentence on Features becomes a to-do for the right person", async ({ page }) => {
-  await page.goto("/features");
+test("a sentence on Meetings becomes a to-do for the right person", async ({ page }) => {
+  await page.goto("/products/meetings");
   const demo = page.locator(".todo");
   const field = demo.getByLabel("Say who does what");
   // One example is already there, so the first press is Add.
@@ -314,7 +331,7 @@ test("a sentence on Features becomes a to-do for the right person", async ({ pag
 });
 
 test("the drawing pad works by keyboard", async ({ page }) => {
-  await page.goto("/features");
+  await page.goto("/products/whiteboard");
   const figure = page.locator(".demo", { has: page.locator(".pad") });
   const pad = figure.getByRole("application", { name: /^Pen, lifted/ });
   const drawing = figure.getByRole("application", { name: /^Pen, drawing/ });
@@ -335,10 +352,10 @@ test("the drawing pad works by keyboard", async ({ page }) => {
   await expect(page.getByRole("group", { name: "Your drawing, 1 line" })).toBeVisible();
 });
 
-test("the sample class: tick the work, return it, and a change has to be returned again", async ({
+test("the sample class: check the work, return it, and a change has to be returned again", async ({
   page,
 }) => {
-  await page.goto("/features");
+  await page.goto("/products/classroom");
   const sample = page.locator(".marking");
   const ink = sample.locator(".pen-ink path");
   await sample.getByRole("button", { name: "Mei", exact: true }).click();
@@ -368,7 +385,7 @@ test("the main button explains why it asks for an account", async ({ page }) => 
 
 test("somebody draws back on the pad, and leaves with the line they answered", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/features");
+  await page.goto("/products/whiteboard");
   const figure = page.locator(".demo", { has: page.locator(".pad") });
   const pad = figure.locator(".pad");
   await pad.scrollIntoViewIfNeeded();
@@ -396,7 +413,7 @@ test("somebody draws back on the pad, and leaves with the line they answered", a
 });
 
 test("a quick line on the pad keeps its end", async ({ page }) => {
-  await page.goto("/features");
+  await page.goto("/products/whiteboard");
   const pad = page.locator(".pad");
   await pad.scrollIntoViewIfNeeded();
   // Press, move and release within one frame, as a flick does on a slow phone.

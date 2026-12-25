@@ -1,7 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
+import { startTransition, type FormEvent } from "react";
 
-export const NOT_THROUGH =
-  "That did not get through. Check your connection and try again. What you wrote is still here.";
+export const NOT_THROUGH = "Not sent. Check your connection and try again. Nothing was lost.";
 
 /** A form action that answers with a sentence when the connection fails, and never ends the page. */
 export function steady<S extends { error?: string }, D>(
@@ -17,3 +17,13 @@ export function steady<S extends { error?: string }, D>(
     }
   };
 }
+
+/**
+ * For `onSubmit`: sends the form by hand. React empties a form after its action, also when the
+ * answer is an error, and what someone typed would be gone.
+ */
+export const byHand = (run: (data: FormData) => void) => (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+  startTransition(() => run(data));
+};

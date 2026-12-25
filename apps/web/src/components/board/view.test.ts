@@ -15,8 +15,8 @@ it("opens a pile of pages on the first one, as wide as a phone", () => {
   const phone = { width: 390, height: 700 };
   const at = lookAt(pages, phone)!;
   expect(at.zoom * 1400).toBeGreaterThan(350);
-  // The top of the first page is just under the tools.
-  expect((0 + at.scrollY) * at.zoom).toBeCloseTo(76);
+  // The top of the first page is just under the tools: two rows of them on a phone.
+  expect((0 + at.scrollY) * at.zoom).toBeCloseTo(140);
   // Around a place further down, that place is in the middle.
   const lower = lookAt(pages, phone, 3000)!;
   expect((3000 + lower.scrollY) * lower.zoom).toBeCloseTo(350);
@@ -55,4 +55,18 @@ it("knows the pages, their order, and which one is read", () => {
       expect(pageInView(pages, { ...to, zoom, width, height })).toBe(i);
     });
   }
+});
+
+it("starts a page at the top for someone who only watches, and still knows which one it is", () => {
+  const pages = [0, 800, 1600].map((y) => ({ x: 0, y, width: 1280, height: 720 }));
+  for (const v of [
+    { width: 390, height: 640 },
+    { width: 800, height: 340 },
+    { width: 1280, height: 700 },
+  ])
+    pages.forEach((p, i) => {
+      const to = lookAtPage(p, { ...v, zoom: { value: 1 } }, undefined, false, true);
+      expect((p.y + to.scrollY) * to.zoom).toBeCloseTo(36);
+      expect(pageInView(pages, { ...v, ...to, zoom: { value: to.zoom } })).toBe(i);
+    });
 });

@@ -1,7 +1,8 @@
 import path from "node:path";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { Client } from "pg";
 import { databaseUrl, finishWelcome, latestEmail, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Phase 13: notifications with email settings and unsubscribe, the calendar and its private
 // feed, reminders from the jobs endpoint, direct messages with files, block and report, and a
@@ -212,5 +213,13 @@ test("messages and calendar work on a phone and pass accessibility checks", asyn
     const results = await new AxeBuilder({ page: a.page }).analyze();
     expect(results.violations, url).toEqual([]);
   }
+
+  // A phone lists the days, a tablet held upright shows the week.
+  await a.page.goto("/calendar");
+  const week = a.page.getByText("Press a time to plan a meeting.");
+  await expect(week).toBeHidden();
+  await expect(a.page.getByRole("link", { name: "Schedule", exact: true })).toHaveCount(1);
+  await a.page.setViewportSize({ width: 820, height: 1180 });
+  await expect(week).toBeVisible();
   await a.ctx.close();
 });

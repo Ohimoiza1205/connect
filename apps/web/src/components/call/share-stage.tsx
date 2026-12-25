@@ -158,17 +158,17 @@ export function ShareStage(props: {
       aria-label="Shared screen"
       className={
         small
-          ? "flex shrink-0 flex-row-reverse items-center gap-1 rounded-lg bg-[#25272b] p-2"
+          ? "flex shrink-0 flex-row-reverse items-center gap-1 rounded-lg bg-[#1a202a] p-2"
           : "flex min-h-0 min-w-0 flex-1 flex-col gap-2"
       }
     >
       <div
-        className={`flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-[#25272b] px-3 py-1.5 text-[0.9375rem] ${small ? "flex-1" : ""}`}
+        className={`flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-[#1a202a] px-3 py-1.5 text-[0.9375rem] ${small ? "flex-1" : ""}`}
       >
         <CallIcon name="share" size={18} />
         <p className="mr-auto font-medium">
           {mine ? "You are sharing your screen" : `${name} is presenting`}
-          {hasAudio ? <span className="text-[#bdc1c6]"> with sound</span> : null}
+          {hasAudio ? <span className="text-[#b6bfcd]"> with sound</span> : null}
         </p>
         {canDraw && !drawing ? (
           <button
@@ -192,7 +192,7 @@ export function ShareStage(props: {
           <button
             type="button"
             onClick={() => props.onStopTheirs(pub.trackSid)}
-            className="h-11 rounded-md border border-[#5c2b29] px-3 text-[#f28b82] hover:bg-white/10"
+            className="h-11 rounded-full border border-[#5c2b29] px-4 text-[#f28b82] hover:bg-white/10"
           >
             Stop their share
           </button>
@@ -202,9 +202,9 @@ export function ShareStage(props: {
         <div
           role="toolbar"
           aria-label="Annotation tools"
-          className="flex flex-wrap items-center gap-2 rounded-lg bg-[#25272b] px-3 py-2 text-sm"
+          className="flex flex-wrap items-center gap-2 rounded-lg bg-[#1a202a] px-3 py-2 text-sm"
         >
-          <div role="group" aria-label="Pen colour" className="flex gap-1">
+          <div role="group" aria-label="Pen color" className="flex gap-1">
             {ANN_COLORS.map((c, i) => (
               <button
                 key={c}
@@ -288,7 +288,7 @@ export function ShareStage(props: {
               playsInline
             />
           ) : (
-            <div className="grid size-full place-items-center rounded-lg bg-black text-sm text-[#bdc1c6]">
+            <div className="grid size-full place-items-center rounded-lg bg-black text-sm text-[#b6bfcd]">
               Loading the shared screen...
             </div>
           )}

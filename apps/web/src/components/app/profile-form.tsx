@@ -1,14 +1,17 @@
 "use client";
 import type { Zone } from "@/lib/zones";
+import { byHand, steady } from "@/lib/steady";
 import { useActionState } from "react";
 import { Field, Select, TextInput } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
 import { updateProfile, type ActionState } from "@/server/actions/account";
 
+const send = steady(updateProfile);
+
 export function ProfileForm(props: { name: string; timeZone: string; timeZones: Zone[] }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(updateProfile, {});
+  const [state, action, pending] = useActionState<ActionState, FormData>(send, {});
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onSubmit={byHand(action)} className="space-y-4">
       <Field label="Name" htmlFor="name" hint="Shown to people in your calls and classes.">
         <TextInput
           id="name"

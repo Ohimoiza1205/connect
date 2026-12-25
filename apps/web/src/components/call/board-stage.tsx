@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { copyOf, exportBoard, type BoardCopy } from "@/components/board/export";
 import { importFile } from "@/components/board/import-file";
 import {
   STATUS_TEXT,
@@ -19,6 +20,7 @@ import { Whiteboard } from "@/components/board/whiteboard";
  */
 export function BoardStage(props: {
   code: string;
+  title: string;
   userName: string;
   /** Guests have no whiteboards of their own to bring. */
   signedIn: boolean;
@@ -28,6 +30,8 @@ export function BoardStage(props: {
   /** People the host gave a pen to while everyone else watches. */
   drawers: { id: string; name: string }[];
   onStopDrawing: (id: string) => void;
+  /** When it closes, whoever closed it: what was on it, to save after the call. */
+  onLeft: (board: BoardCopy | null) => void;
 }) {
   const { onEveryoneDraws } = props;
   const [status, setStatus] = useState<SyncStatus>("connecting");
@@ -50,6 +54,12 @@ export function BoardStage(props: {
     handle.current = h;
   }, []);
 
+  const left = useEffectEvent(() => {
+    if (handle.current) props.onLeft(copyOf(handle.current));
+  });
+  // Before the drawing itself is taken down, which an ordinary effect would come after.
+  useLayoutEffect(() => () => left(), []);
+
   async function setEveryoneDraws(value: boolean) {
     const before = ticket;
     if (ticket) setTicket({ ...ticket, attendeesCanDraw: value });
@@ -58,9 +68,9 @@ export function BoardStage(props: {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ attendeesCanDraw: value }),
-    });
+    }).catch(() => null);
     setSaving(false);
-    if (!res.ok) {
+    if (!res?.ok) {
       setTicket(before);
       setNote("That change did not save. Try again.");
     }
@@ -75,14 +85,29 @@ export function BoardStage(props: {
     setNote(r.ok ? `Added ${r.pages === 1 ? "1 page" : `${r.pages} pages`}.` : r.error);
   }
 
+  const download = (kind: "pdf" | "png") => {
+    if (handle.current)
+      void exportBoard(handle.current, props.title, kind).catch(() =>
+        setNote("Something went wrong. Try again."),
+      );
+  };
+
   return (
     <section
       aria-label="Whiteboard"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-white text-text"
+      className="@container/board isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-white text-text"
     >
       <div className="relative flex items-center gap-3 border-b border-border-subtle px-3 py-1.5 text-sm">
         <h2 className="shrink-0 font-semibold whitespace-nowrap">Whiteboard</h2>
-        <span className="min-w-0 truncate text-muted" role="status" aria-live="polite">
+        <span
+          // On a phone there is only room to say when something is wrong.
+          className={cn(
+            "min-w-0 truncate text-muted",
+            !note && status === "saved" && "max-sm:sr-only",
+          )}
+          role="status"
+          aria-live="polite"
+        >
           {note ?? STATUS_TEXT[status]}
         </span>
         {ticket && (ticket.isHost || !ticket.readOnly) ? (
@@ -90,7 +115,7 @@ export function BoardStage(props: {
             type="button"
             aria-expanded={options}
             onClick={() => setOptions((o) => !o)}
-            className="ml-auto hidden h-11 shrink-0 rounded-md px-3 font-medium hover:bg-surface cramped:block"
+            className="ml-auto hidden h-11 shrink-0 rounded-md px-3 font-medium hover:bg-surface boardbar:block"
           >
             Options
           </button>
@@ -99,8 +124,8 @@ export function BoardStage(props: {
           className={cn(
             "ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap",
             // One row on a small screen: what is drawn needs the space.
-            "cramped:absolute cramped:top-full cramped:right-2 cramped:z-20 cramped:flex-col cramped:items-stretch cramped:rounded-lg cramped:border cramped:border-border cramped:bg-raised cramped:p-3 cramped:shadow-[0_8px_28px_rgba(20,23,28,0.2)]",
-            options ? null : "cramped:hidden",
+            "boardbar:absolute boardbar:top-full boardbar:right-2 boardbar:z-20 boardbar:flex-col boardbar:items-stretch boardbar:rounded-lg boardbar:border boardbar:border-border boardbar:bg-raised boardbar:p-3 boardbar:shadow-[0_8px_28px_rgba(20,23,28,0.2)]",
+            options ? null : "boardbar:hidden",
           )}
         >
           {ticket?.isHost ? (
@@ -150,7 +175,7 @@ export function BoardStage(props: {
                   setOptions(false);
                   fileInput.current?.click();
                 }}
-                className="h-11 rounded-md border border-border-strong px-3 hover:bg-surface"
+                className="h-11 rounded-full border border-border-strong px-4 hover:bg-surface"
               >
                 Import PDF or image
               </button>
@@ -159,7 +184,7 @@ export function BoardStage(props: {
                   board={() => handle.current}
                   onDone={() => setOptions(false)}
                   onSay={setNote}
-                  className="h-11 rounded-md border border-border-strong px-3 hover:bg-surface"
+                  className="h-11 rounded-full border border-border-strong px-4 hover:bg-surface"
                 />
               ) : null}
             </>
@@ -171,14 +196,14 @@ export function BoardStage(props: {
           aria-label="Close whiteboard"
           className="h-11 shrink-0 rounded-md px-3 hover:bg-surface"
         >
-          Close<span className="cramped:hidden"> whiteboard</span>
+          Close<span className="boardbar:hidden"> whiteboard</span>
         </button>
       </div>
       <div className="relative min-h-0 flex-1">
         <Whiteboard
           ticketEndpoint={`/api/meetings/${props.code}/board`}
           userName={props.userName}
-          canExport
+          onDownload={download}
           // In a call people come to the board to draw: the pen is already in their hand.
           penReady
           onTicket={onTicket}

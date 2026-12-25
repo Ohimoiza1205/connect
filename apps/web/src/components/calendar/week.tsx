@@ -8,7 +8,7 @@ import { DialogButton } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { clock } from "@/lib/relative-time";
 import { pairFor } from "@/lib/person-colour";
-import { MIN_SHOWN, layoutTwo, openAt } from "@/lib/week-layout";
+import { MIN_SHOWN, layoutTwo, openAt, startOfToday, startOfWeek } from "@/lib/week-layout";
 
 export type WeekDay = {
   date: string;
@@ -68,10 +68,13 @@ export function WeekGrid({
   const [firstMin] = useState(nowMin);
   const usual = days.some((d) => d.today) ? Math.min(8 * 60, Math.max(0, firstMin - 60)) : 8 * 60;
   // Never in the middle of a meeting: its name is at its top.
-  const open = openAt(
-    usual,
-    days.flatMap((d) => d.meetings),
+  const planned = days.flatMap((d) => d.meetings);
+  const start = startOfToday(
+    startOfWeek(usual, planned),
+    firstMin,
+    days.find((d) => d.today)?.meetings ?? [],
   );
+  const open = openAt(start, planned);
   const early = days.map((d) => d.meetings.filter((m) => m.endMin <= open));
   const week = days[0]?.date;
   useLayoutEffect(() => {
@@ -93,7 +96,7 @@ export function WeekGrid({
   };
   const rowName = "pt-1 pr-2 text-right text-sm text-text-2";
   return (
-    <div className="flex h-[calc(100dvh-14.5rem)] min-h-96 flex-col">
+    <div className="flex h-[calc(100dvh-18.5rem)] min-h-96 lg:h-[calc(100dvh-14.5rem)] flex-col">
       {nothing ? (
         <p className="pb-4 text-text-2">Nothing this week. Press a time to plan a meeting.</p>
       ) : null}
@@ -127,11 +130,11 @@ export function WeekGrid({
           </div>
           {early.some((l) => l.length > 0) ? (
             <div style={cols} className="border-t border-border-subtle py-1.5">
-              <span className={rowName}>Early</span>
+              <span className={rowName}>Earlier</span>
               {days.map((d, i) => (
                 <ul
                   key={d.date}
-                  aria-label={`Early on ${d.weekday} ${d.number}`}
+                  aria-label={`Earlier on ${d.weekday} ${d.number}`}
                   className="min-w-0 space-y-1 px-0.5"
                 >
                   {early[i]!.length > 2 ? (
@@ -348,11 +351,11 @@ function MeetingRow({ m }: { m: Block }) {
   return (
     <Link
       href={m.href}
-      className="flex min-h-15 items-stretch gap-3.5 rounded-md px-3 py-2 hover:bg-surface"
+      className="flex min-h-15 items-start gap-3.5 rounded-md px-3 py-2 hover:bg-surface"
     >
       <span
         aria-hidden="true"
-        className="w-1 shrink-0 rounded-full"
+        className="mt-1.5 size-2.5 shrink-0 rounded-full"
         style={{ background: m.past ? "var(--c-border-strong)" : `var(--pair-${pair}-fg)` }}
       />
       <span className="min-w-0">
@@ -385,9 +388,12 @@ function DayRows({ d }: { d: WeekDay }) {
             <li key={a.key}>
               <Link
                 href={a.href}
-                className="flex min-h-15 items-stretch gap-3.5 rounded-md px-3 py-2 hover:bg-surface"
+                className="flex min-h-15 items-start gap-3.5 rounded-md px-3 py-2 hover:bg-surface"
               >
-                <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-border-strong" />
+                <span
+                  aria-hidden="true"
+                  className="mt-1.5 size-2.5 shrink-0 rounded-sm bg-border-strong"
+                />
                 <span className="min-w-0">
                   <span className={cn("block font-medium wrap-anywhere", a.done && "text-text-2")}>
                     {a.title}

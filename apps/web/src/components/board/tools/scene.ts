@@ -1,7 +1,11 @@
 "use client";
 import { CaptureUpdateAction, convertToExcalidrawElements } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement, FileId } from "@excalidraw/excalidraw/element/types";
-import type { DataURL, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+import type {
+  BinaryFileData,
+  DataURL,
+  ExcalidrawImperativeAPI,
+} from "@excalidraw/excalidraw/types";
 import { boundsOf, type Box } from "./box";
 
 export type Skeletons = NonNullable<Parameters<typeof convertToExcalidrawElements>[0]>;
@@ -12,9 +16,11 @@ export { boundsOf, type Box };
 export type Made =
   | { kind: "note" }
   | { kind: "cover" }
+  | { kind: "measure"; id: string }
   | { kind: "formula"; text: string; color: string }
-  | { kind: "graph"; curves: string[]; reach: number }
-  | { kind: "mind"; text: string; id: string };
+  | { kind: "graph"; curves: string[]; reach: number; values?: Record<string, number> }
+  | { kind: "mind"; text: string; id: string }
+  | { kind: "flow"; text: string; id: string };
 
 export const madeOf = (e: { customData?: Record<string, unknown> } | undefined) =>
   e?.customData?.made as Made | undefined;
@@ -40,9 +46,13 @@ const meet = (a: Box, b: Box) =>
 function clearView(api: ExcalidrawImperativeAPI): Box {
   const v = viewBox(api);
   const { zoom, width } = api.getAppState();
-  const [left, right, top, bottom] = [width >= 1000 ? 232 : 12, 12, 84, 76].map(
-    (n) => n / zoom.value,
-  ) as [number, number, number, number];
+  const [left, right, top, bottom] = [
+    width >= 1000 ? 232 : 12,
+    // Beside an open panel, which some tools leave open.
+    width >= 1024 ? 12 + (document.querySelector("[data-board-panel]")?.clientWidth ?? 0) : 12,
+    width < 1024 ? 140 : 84,
+    76,
+  ].map((n) => n / zoom.value) as [number, number, number, number];
   return {
     x: v.x + left,
     y: v.y + top,
@@ -180,37 +190,43 @@ function base64(text: string): string {
   return btoa(bytes);
 }
 
+/** A drawn picture as a file for a board. The same picture has the same name everywhere. */
+export async function svgFile(svg: string): Promise<BinaryFileData> {
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(svg));
+  return {
+    id: [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("") as FileId,
+    dataURL: `data:image/svg+xml;base64,${base64(svg)}` as DataURL,
+    mimeType: "image/svg+xml",
+    created: Date.now(),
+  };
+}
+
 /** Puts a drawn picture (SVG) on the board, or in the place of one that is changed. */
 export async function addPicture(
   api: ExcalidrawImperativeAPI,
   pic: { svg: string; width: number; height: number },
   made: Made,
   instead?: ExcalidrawElement,
-) {
-  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(pic.svg));
-  const id = [...new Uint8Array(digest)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("") as FileId;
-  api.addFiles([
-    {
-      id,
-      dataURL: `data:image/svg+xml;base64,${base64(pic.svg)}` as DataURL,
-      mimeType: "image/svg+xml",
-      created: Date.now(),
-    },
-  ]);
+): Promise<ExcalidrawElement | undefined> {
+  const file = await svgFile(pic.svg);
+  const id = file.id as FileId;
+  api.addFiles([file]);
   if (instead) {
+    // As it is now: it may have been moved since it was picked.
+    instead = api.getSceneElements().find((e) => e.id === instead!.id);
+    if (!instead) return;
     // As large as it was made by hand, around the same left edge and middle.
     const before = instead.customData?.size as { width: number } | undefined;
     const scale = before ? instead.width / before.width : 1;
     const height = pic.height * scale;
-    return change(api, instead.id, {
+    change(api, instead.id, {
       fileId: id,
       width: pic.width * scale,
       height,
       y: instead.y + (instead.height - height) / 2,
       customData: { made, size: { width: pic.width } },
     });
+    return instead;
   }
   const zoom = api.getAppState().zoom.value;
   const room = clearView(api);
@@ -226,13 +242,29 @@ export async function addPicture(
       type: "image",
       fileId: id,
       status: "saved",
-      ...freePlace(api, size),
+      // A ruler belongs on the drawing, not beside it.
+      ...(made.kind === "measure"
+        ? {
+            x: room.x + (room.width - size.width) / 2,
+            y: room.y + (room.height - size.height) / 2,
+          }
+        : freePlace(api, size)),
       ...size,
       customData: { made, size: { width: pic.width } },
     } as Skeleton,
   ]);
   add(api, drawn);
   see(api, drawn);
+  return drawn[0];
+}
+
+/** Takes everything off, in a step that "Undo" brings back. */
+export function clear(api: ExcalidrawImperativeAPI) {
+  api.updateScene({
+    elements: without(api, () => true),
+    appState: { selectedElementIds: {} },
+    captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+  });
 }
 
 /** Takes one thing off, in a step that "Undo" brings back. The board has the keyboard after it. */

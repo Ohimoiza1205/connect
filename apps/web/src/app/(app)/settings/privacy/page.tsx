@@ -1,6 +1,8 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteAccountForm } from "@/components/app/delete-account-form";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { getLegalDoc } from "@/content/legal";
 import { serverEnv } from "@/lib/env";
 import { maskEmail } from "@/lib/mask-email";
@@ -8,10 +10,12 @@ import { longDate } from "@/lib/relative-time";
 import { DELETION_GRACE_DAYS } from "@/server/account";
 import { needsGuardian } from "@/server/age";
 import { unblockAction } from "@/server/actions/messages";
+import { takeVoiceOutAction } from "@/server/actions/replays";
 import { signInAgain } from "@/server/actions/sign-out";
 import { classesWithout, sharedNotesWithout } from "@/server/classes/leaving";
 import { db } from "@/server/db";
 import { blockedPeople } from "@/server/messages/service";
+import { voicesOf } from "@/server/replay/service";
 import { isFresh, requireActiveUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Privacy and data" };
@@ -19,7 +23,7 @@ export const metadata: Metadata = { title: "Privacy and data" };
 export default async function PrivacySettingsPage() {
   const session = await requireActiveUser();
   const { user } = session;
-  const [consents, blocked, approval, account, classes, shared] = await Promise.all([
+  const [consents, blocked, approval, account, classes, shared, voices] = await Promise.all([
     db().policyAcceptance.findMany({
       where: { userId: user.id },
       orderBy: { acceptedAt: "desc" },
@@ -33,6 +37,7 @@ export default async function PrivacySettingsPage() {
     db().user.findUnique({ where: { id: user.id }, select: { birthDate: true } }),
     classesWithout(user.id),
     sharedNotesWithout(user.id),
+    voicesOf(user.id),
   ]);
   const ending = classes.filter((c) => !c.next);
   const passing = classes.filter((c) => c.next);
@@ -80,20 +85,20 @@ export default async function PrivacySettingsPage() {
           <a
             href="/api/account/export"
             download
-            className="inline-flex min-h-12 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
+            className="inline-flex min-h-12 items-center rounded-full border border-border-strong px-5 font-medium hover:bg-raised"
           >
             Download my data
           </a>
         ) : (
-          <form action={signInAgain.bind(null, "/settings/privacy")} className="space-y-2">
+          <SteadyForm action={signInAgain.bind(null, "/settings/privacy")} className="space-y-2">
             <p className="text-sm text-text-2">Sign in again first, for your safety.</p>
             <button
               type="submit"
-              className="inline-flex min-h-12 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
+              className="inline-flex min-h-12 items-center rounded-full border border-border-strong px-5 font-medium hover:bg-raised"
             >
               Sign in again to download
             </button>
-          </form>
+          </SteadyForm>
         )}
       </section>
       <section aria-labelledby="blocked-h" className="space-y-3">
@@ -107,25 +112,56 @@ export default async function PrivacySettingsPage() {
             {blocked.map((b) => (
               <li key={b.blockedId} className="flex items-center justify-between gap-2 py-3">
                 <span>{b.blocked.name}</span>
-                <form action={unblockAction.bind(null, b.blockedId)}>
+                <SteadyForm action={unblockAction.bind(null, b.blockedId)}>
                   <button
                     type="submit"
                     className="min-h-11 rounded-md px-3 font-medium text-accent hover:bg-surface"
                   >
                     Unblock<span className="sr-only"> {b.blocked.name}</span>
                   </button>
-                </form>
+                </SteadyForm>
               </li>
             ))}
           </ul>
         )}
         <Link
           href="/report"
-          className="inline-flex min-h-12 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-raised"
+          className="inline-flex min-h-12 items-center rounded-full border border-border-strong px-5 font-medium hover:bg-raised"
         >
           Block or report someone
         </Link>
       </section>
+      {voices.length > 0 ? (
+        <section aria-labelledby="voices-h" className="space-y-3">
+          <h2 id="voices-h" className="text-xl font-semibold tracking-tight">
+            Your voice in lessons
+          </h2>
+          <ul className="divide-y divide-border-subtle border-y border-border-subtle">
+            {voices.map((v) => (
+              <li key={v.id} className="flex items-center justify-between gap-2 py-3">
+                <span className="min-w-0 wrap-anywhere">
+                  {v.replay.title}
+                  <span className="block text-sm text-text-2">
+                    {longDate(v.replay.startedAt, user.timeZone ?? "UTC")}, {v.replay.author.name}
+                  </span>
+                </span>
+                <ConfirmDelete
+                  action={takeVoiceOutAction.bind(null, v.replay.id, v.id)}
+                  label={`Remove my voice from ${v.replay.title}`}
+                  question="Remove your voice?"
+                  detail="The sound and its text are deleted for everyone. This cannot be undone."
+                  verb="Remove"
+                  doing="Removing"
+                  failure="It was not removed."
+                  className="min-h-11 shrink-0 rounded-md px-3 font-medium text-danger hover:bg-surface"
+                >
+                  Remove
+                </ConfirmDelete>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section aria-labelledby="consent-h" className="space-y-3">
         <h2 id="consent-h" className="text-xl font-semibold tracking-tight">
           Policies you accepted
@@ -151,7 +187,7 @@ export default async function PrivacySettingsPage() {
           Delete your account
         </h2>
         {user.deletionRequestedAt ? (
-          <p className="text-text-2">You already asked for this. See the top of this page.</p>
+          <p className="text-text-2">Already requested. See the top of this page.</p>
         ) : (
           <>
             <p className="text-text-2">

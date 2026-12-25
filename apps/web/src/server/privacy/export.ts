@@ -36,15 +36,19 @@ meetings.json        Meetings you host or were invited to or joined, your bookin
                      recordings you made, and polls and questions in calls.
 classes.json         Your classes, posts, comments and materials you added.
 assignments.json     Assignments you set, and your own work, grades and private comments.
+lessons.json         Lesson replays you kept, your voice and words in lesson replays, and moments
+                     you marked.
 messages.json        Your conversations, including the other person's messages to you.
 notifications.json   Your notifications from the last 90 days.
 reports.json         Reports and feedback you sent to Connect staff, and answers to feedback.
 boards/              Your whiteboards as .excalidraw files (open them at excalidraw.com or
                      import them into Connect).
+voices/              Your voice in lesson replays, one sound file for each lesson.
 photo.webp           Your profile photo, if you added one.
 files/               Files you uploaded, as you uploaded them.
 
 Recordings are not here: Connect never stores them. They are on the computer that made them.
+In a lesson replay, the voices of other people are theirs and are not here.
 `;
 
 /** One entry at a time: whiteboards and files are read only when their turn comes. */
@@ -364,6 +368,30 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     }),
   ]);
 
+  const [lessonsKept, voices, moments, lessonsAttended] = await Promise.all([
+    prisma.lessonReplay.findMany({
+      where: { authorId: userId },
+      select: { title: true, startedAt: true, durationMs: true, sharedAt: true },
+    }),
+    prisma.replayVoice.findMany({
+      where: { userId },
+      select: {
+        id: true,
+        agreedAt: true,
+        words: true,
+        replay: { select: { title: true, startedAt: true, state: true } },
+      },
+    }),
+    prisma.replayMark.findMany({
+      where: { userId },
+      select: { atMs: true, note: true, createdAt: true, replay: { select: { title: true } } },
+    }),
+    prisma.replayPerson.findMany({
+      where: { userId },
+      select: { replay: { select: { title: true, startedAt: true } } },
+    }),
+  ]);
+
   const now = new Date();
   const { calendarTokenHash, sessions, ...profile } = user;
   const visits = await prisma.meetingVisit.findMany({
@@ -432,6 +460,20 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
       }),
     },
     {
+      path: "lessons.json",
+      data: json({
+        lessonsYouKept: lessonsKept,
+        lessonsYouWereIn: lessonsAttended.map((l) => l.replay),
+        yourVoice: voices.map(({ words, agreedAt, replay }) => ({
+          lesson: replay.title,
+          startedAt: replay.startedAt,
+          youSaidYesAt: agreedAt,
+          words,
+        })),
+        momentsYouMarked: moments,
+      }),
+    },
+    {
       path: "messages.json",
       data: json(
         conversations.map((c) => ({
@@ -454,6 +496,21 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
   ];
   const photo = await prisma.profilePhoto.findUnique({ where: { userId } });
   if (photo) yield { path: "photo.webp", data: photo.data, modified: photo.createdAt };
+  for (const v of voices) {
+    if (v.replay.state !== "ready") continue;
+    const parts = await prisma.replayPart.findMany({
+      where: { voiceId: v.id, kind: "sound" },
+      orderBy: { seq: "asc" },
+      select: { data: true },
+    });
+    if (parts.length === 0) continue;
+    const day = v.replay.startedAt.toISOString().slice(0, 10);
+    yield {
+      path: `voices/${v.replay.title || "Lesson"} ${day}.webm`,
+      data: Buffer.concat(parts.map((p) => p.data)),
+      modified: v.replay.startedAt,
+    };
+  }
   for (const b of boards) {
     const drawing = await prisma.board.findUnique({
       where: { id: b.id },

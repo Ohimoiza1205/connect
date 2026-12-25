@@ -36,6 +36,7 @@
 | Polls and questions in calls | Question, choices, who chose what, questions and votes (D-083) | Service, chosen by people in the meeting | Contract | With the meeting |
 | Booking page | Name, free hours, time zone; who booked a meeting (D-083) | Lets others pick a time | Contract | Until changed or the account is deleted |
 | Meeting media | Audio, video, screen | Real-time delivery only | Contract | Not stored unless recorded |
+| Lesson replays (D-096) | Whiteboard changes with times, voices of adults who said yes, their captions as text, private marks | User-requested feature | Consent for each voice, notice for everyone | 12 months, or until deleted by the teacher; a voice until its owner removes it |
 | Recordings and transcripts | Video files, captions | User-requested feature | Contract plus participant notice | Local recordings stay on the recorder's computer (D-035); Connect keeps only who recorded and when. Cloud recording retention to decide with REC-02 |
 | Chat and messages | Message text, attachments, voice messages, reactions, messages waiting for their time (D-083) | Communication | Contract | Meeting chat: with meeting unless saved; DMs: until deleted |
 | Whiteboards | Board content, versions | Collaboration | Contract | Until deleted; versions pruned after 90 days |

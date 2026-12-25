@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -433,7 +434,7 @@ async function StudentView({
               <p className="text-text-2">Returned without a grade.</p>
             ) : null}
             {answered.returnedFeedback ? (
-              <p className="border-l-2 border-accent pl-3 whitespace-pre-wrap">
+              <p className="rounded-lg bg-surface p-4 whitespace-pre-wrap">
                 {answered.returnedFeedback}
               </p>
             ) : null}
@@ -513,16 +514,16 @@ async function StudentView({
           </p>
         ) : null}
         {canUnsubmit ? (
-          <form action={unsubmitAction.bind(null, classId, a.id)}>
+          <SteadyForm action={unsubmitAction.bind(null, classId, a.id)}>
             <Button type="submit" variant="secondary" size="lg">
-              {back ? "Improve it and turn it in again" : "Take back to change"}
+              {back ? "Improve and turn in again" : "Take back to change"}
             </Button>
             <p className="mt-2 text-sm text-text-2">
               {back
                 ? "Your teacher grades it again after that."
                 : "It is not turned in until you turn it in again."}
             </p>
-          </form>
+          </SteadyForm>
         ) : null}
       </section>
       <div className="min-w-0 max-lg:border-t max-lg:border-border-subtle max-lg:pt-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-2">

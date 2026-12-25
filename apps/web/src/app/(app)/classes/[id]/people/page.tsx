@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -86,7 +87,7 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
   );
 
   return (
-    <div className="max-w-2xl space-y-8">
+    <div className="space-y-8">
       {canInvite && pending.length > 0 ? (
         <section aria-labelledby="req-h">
           <h2 id="req-h" className="text-lg font-semibold tracking-tight">
@@ -106,19 +107,19 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
                   ) : null}
                 </div>
                 <div className="flex items-center gap-3">
-                  <form action={approveAction.bind(null, c.id, m.userId, false)}>
+                  <SteadyForm action={approveAction.bind(null, c.id, m.userId, false)}>
                     <button
                       type="submit"
                       className="min-h-11 px-2 font-medium text-text-2 hover:text-danger"
                     >
                       Decline<span className="sr-only"> {m.user.name}</span>
                     </button>
-                  </form>
-                  <form action={approveAction.bind(null, c.id, m.userId, true)}>
+                  </SteadyForm>
+                  <SteadyForm action={approveAction.bind(null, c.id, m.userId, true)}>
                     <button type="submit" className={buttonVariants()}>
                       Approve<span className="sr-only"> {m.user.name}</span>
                     </button>
-                  </form>
+                  </SteadyForm>
                 </div>
               </li>
             ))}
@@ -174,11 +175,11 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
                     <span>
                       {i.email} ({i.role === "coteacher" ? "co-teacher" : "student"})
                     </span>
-                    <form action={cancelInviteAction.bind(null, c.id, i.id)}>
+                    <SteadyForm action={cancelInviteAction.bind(null, c.id, i.id)}>
                       <button type="submit" className="text-text-2 hover:text-danger">
                         Cancel<span className="sr-only"> invitation for {i.email}</span>
                       </button>
-                    </form>
+                    </SteadyForm>
                   </li>
                 ))}
               </ul>

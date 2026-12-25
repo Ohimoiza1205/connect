@@ -1,10 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { databaseUrl, finishWelcome, openPeople, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Phase 08 exit check: a 10-person call stays up and each person joins in under 3 seconds.
 // Heavy on CPU, so it only runs when asked: LOAD_TEST=1 npm run test:e2e -- load.spec.ts
 databaseUrl();
 test.skip(!process.env.LOAD_TEST || !process.env.LIVEKIT_URL, "set LOAD_TEST=1 to run");
+
+test.use({ actionTimeout: 15_000 });
 
 test("ten people join one call", async ({ browser }) => {
   test.setTimeout(240_000);
@@ -16,6 +19,7 @@ test("ten people join one call", async ({ browser }) => {
   // Lobby off, so guests join directly.
   await host.goto("/meetings/new");
   await host.getByLabel("Title").fill("Load check");
+  await host.getByText("Security", { exact: true }).click();
   await host.getByRole("radio", { name: /Nobody/ }).check();
   await host.getByRole("button", { name: "Schedule meeting" }).click();
   const code = (await host.locator("text=/^Code: /").textContent())!.match(

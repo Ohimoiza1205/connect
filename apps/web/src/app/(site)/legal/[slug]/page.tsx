@@ -9,7 +9,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/legal/[slug]">): Promise<Metadata> {
   const doc = getLegalDoc((await params).slug);
-  return doc ? { title: `${doc.title} (draft)`, description: doc.summary } : {};
+  return doc
+    ? { title: `${doc.title} (draft)`, description: doc.summary }
+    : { title: "Page not found" };
 }
 
 export default async function LegalPage({ params }: PageProps<"/legal/[slug]">) {

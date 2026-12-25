@@ -1,4 +1,5 @@
 "use client";
+import { isPlainEnter } from "@/lib/enter-key";
 import {
   useCallback,
   useEffect,
@@ -14,6 +15,7 @@ import { FULL, countNotes, notesOf, readMarks, thin, type Mark } from "@/lib/mar
 import { watchMarks } from "@/lib/marks-gate";
 import { openPdf, type OpenPdf } from "@/lib/pdf";
 import { useDraft } from "@/lib/use-draft";
+import { onScreen } from "@/lib/on-screen";
 import { OtherWords, SignedOut } from "./draft-notes";
 
 /** One handed-in file or whiteboard that can be read on the page. */
@@ -102,7 +104,7 @@ export function WriteOnWork({
       }
       line={
         full
-          ? "There is no room for more on this. Rub something out first."
+          ? "There is no room for more on this. Erase something first."
           : state === "refused"
             ? `${studentName} took this back, so nothing more can be written on it.`
             : saveText(state)
@@ -167,7 +169,7 @@ const TOOLS: { tool: Tool; label: string; icon: ReactNode }[] = [
   },
   { tool: "tick", label: "Tick", icon: <path d="m5 12.5 4.5 4.5L19 7" /> },
   { tool: "pen", label: "Pen", icon: <path d="M5 19l1-4L16.5 4.500l3 3L9 18z" /> },
-  { tool: "rub", label: "Rub out", icon: <path d="M9 19h10M5.500 14.500 14 6l5 5-7 7H9z" /> },
+  { tool: "rub", label: "Erase", icon: <path d="M9 19h10M5.500 14.500 14 6l5 5-7 7H9z" /> },
 ];
 
 function Icon({ children }: { children: ReactNode }) {
@@ -534,8 +536,8 @@ function PdfPage({
       void draw();
     };
     const seen = new IntersectionObserver(
-      ([e]) => {
-        near = e!.isIntersecting;
+      (entries) => {
+        near = onScreen(entries);
         void draw();
       },
       { rootMargin: "800px" },
@@ -883,10 +885,7 @@ function Editor({
         value={note.text}
         onChange={(e) => write(e.target.value)}
         onKeyDown={(e) => {
-          if (
-            e.key === "Escape" ||
-            (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing)
-          ) {
+          if (e.key === "Escape" || isPlainEnter(e)) {
             e.preventDefault();
             finish();
           }

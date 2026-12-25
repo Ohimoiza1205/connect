@@ -1,5 +1,6 @@
 "use client";
 import { useRef, type ReactNode } from "react";
+import { SteadyForm } from "./steady-form";
 
 /** A form of one button that starts something new: a double click starts it once. */
 export function OnceForm({
@@ -13,7 +14,7 @@ export function OnceForm({
 }) {
   const last = useRef(0);
   return (
-    <form
+    <SteadyForm
       action={action}
       className={className}
       onSubmit={(e) => {
@@ -23,6 +24,6 @@ export function OnceForm({
       }}
     >
       {children}
-    </form>
+    </SteadyForm>
   );
 }

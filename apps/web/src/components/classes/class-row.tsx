@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ClassTile } from "@/components/app/avatar";
-import { AppIcon } from "@/components/app/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { deepFor } from "@/lib/person-colour";
 import { clock, dayWord } from "@/lib/relative-time";
 import { gradeText } from "@/server/assignments/format";
 import type { ClassNews } from "@/server/classes/service";
@@ -61,50 +61,52 @@ export function byNews(
     .sort((a, b) => a.news.rank - b.news.rank);
 }
 
-export function ClassRow({
-  c,
-  news,
-  live,
-  small = false,
-}: {
-  c: ClassItem;
-  news: ClassLine;
-  live?: string;
-  small?: boolean;
-}) {
-  const sub = [c.section, c.role === "owner" ? null : c.teacher].filter(Boolean).join(", ");
-  const tone = news.rank < 2 ? "font-medium text-accent" : "text-text-2";
+/** A class on Home: one line, and what it needs. */
+export function ClassRow({ c, news }: { c: ClassItem; news: ClassLine }) {
   return (
-    <li className="flex items-center gap-3">
+    <li>
       <Link
-        // On Home the line about one piece of work opens that work.
-        href={small && news.work ? `/classes/${c.id}/assignments/${news.work}` : `/classes/${c.id}`}
-        className={cn(
-          "-mx-3 flex min-w-0 flex-1 items-center gap-4 rounded-lg px-3 hover:bg-surface",
-          small ? "min-h-16 py-2" : "min-h-20 py-3",
-        )}
+        // The line about one piece of work opens that work.
+        href={news.work ? `/classes/${c.id}/assignments/${news.work}` : `/classes/${c.id}`}
+        className="-mx-3 flex min-h-16 items-center gap-4 rounded-lg px-3 py-2 hover:bg-surface"
       >
-        <ClassTile id={c.id} name={c.name} size={small ? 40 : 52} />
+        <ClassTile id={c.id} name={c.name} size={40} />
         <span className="min-w-0 flex-1">
-          <span className={cn("block truncate font-medium", !small && "text-lg")}>{c.name}</span>
-          {small ? (
-            <span className={cn("block truncate text-sm", tone)}>{news.text}</span>
-          ) : (
-            <>
-              {sub ? <span className="block truncate text-text-2">{sub}</span> : null}
-              <span className={cn("block truncate md:hidden", tone)}>{news.text}</span>
-            </>
-          )}
+          <span className="block truncate font-medium">{c.name}</span>
+          <span className={cn("block truncate text-sm", toneOf(news))}>{news.text}</span>
         </span>
-        {small ? null : (
-          <>
-            <span className={cn("max-w-[45%] truncate max-md:hidden", tone)}>{news.text}</span>
-            {live ? null : <AppIcon name="chevronRight" className="text-muted" />}
-          </>
-        )}
       </Link>
-      {live && !small ? (
-        <a href={`/m/${live}`} className={buttonVariants({ size: "lg" })}>
+    </li>
+  );
+}
+
+const toneOf = (news: ClassLine) => (news.rank < 2 ? "font-medium text-accent" : "text-text-2");
+
+/** A class on the page of all classes, in its own color. */
+export function ClassCard({ c, news, live }: { c: ClassItem; news: ClassLine; live?: string }) {
+  const sub = [c.section, c.role === "owner" ? null : c.teacher].filter(Boolean).join(", ");
+  return (
+    <li className="relative flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-bg hover:border-border-strong">
+      <Link
+        href={`/classes/${c.id}`}
+        className="flex flex-1 flex-col rounded-xl after:absolute after:inset-0 after:rounded-xl"
+      >
+        <span
+          className="flex min-h-28 flex-col justify-end px-5 py-4 text-white"
+          style={{ background: deepFor(c.id) }}
+        >
+          <span className="line-clamp-2 font-display text-xl leading-tight tracking-tight wrap-anywhere">
+            {c.name}
+          </span>
+          {sub ? <span className="mt-0.5 truncate text-sm">{sub}</span> : null}
+        </span>
+        <span className={cn("line-clamp-2 min-h-14 px-5 py-4", toneOf(news))}>{news.text}</span>
+      </Link>
+      {live ? (
+        <a
+          href={`/m/${live}`}
+          className={buttonVariants({ size: "lg", className: "relative z-10 mx-5 mb-5" })}
+        >
           Join<span className="sr-only"> the {c.name} meeting</span>
         </a>
       ) : null}

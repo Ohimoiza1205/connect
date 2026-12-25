@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./test";
 
 test("responses carry the security headers", async ({ request }) => {
   const response = await request.get("/");

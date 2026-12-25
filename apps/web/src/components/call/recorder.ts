@@ -48,6 +48,9 @@ export function startRecorder(room: Room, display: MediaStream, onEnded: () => v
     }
   };
   addAll();
+  // Another microphone, or this one started again (noise removal, plugged in anew), is a new sound
+  // that no event of the room tells about. Without this the recorder's own voice goes missing.
+  const again = setInterval(addAll, 500);
   room.on(RoomEvent.TrackSubscribed, addAll).on(RoomEvent.LocalTrackPublished, addAll);
 
   const mimeType = pickMimeType((t) => MediaRecorder.isTypeSupported(t));
@@ -69,6 +72,7 @@ export function startRecorder(room: Room, display: MediaStream, onEnded: () => v
     stop: () =>
       new Promise<Blob>((resolve) => {
         const finish = () => {
+          clearInterval(again);
           room.off(RoomEvent.TrackSubscribed, addAll).off(RoomEvent.LocalTrackPublished, addAll);
           display.getTracks().forEach((t) => t.stop());
           void ctx.close();

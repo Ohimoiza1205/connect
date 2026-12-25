@@ -1,18 +1,40 @@
 "use client";
+import { steady } from "@/lib/steady";
 import { takeFocus } from "@/lib/take-focus";
 import Link from "next/link";
 import { useActionState } from "react";
 import { Avatar } from "@/components/app/avatar";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { askFeedback } from "@/lib/feedback";
 import { startConversationAction } from "@/server/actions/messages";
 import { CallButton } from "./call-button";
 import type { Other } from "./calling";
 
+const send = steady(startConversationAction);
+
+/** What to try when the media server cannot be reached at all, as in some schools and offices. */
+export const NOT_REACHED =
+  "Your network may block video calls. Try another one, such as your phone's hotspot.";
+
 /** After a call between two people: call again, write, or go Home. */
-export function CallOver({ other, lost }: { other: Other; lost?: boolean }) {
-  const [state, write] = useActionState(startConversationAction, {});
+export function CallOver({
+  other,
+  lost,
+  unreached,
+  returning,
+  onRejoin,
+}: {
+  other: Other;
+  /** The connection went, and the call may still be on: the other person waits in it. */
+  lost?: boolean;
+  /** The call never began on this device. */
+  unreached?: boolean;
+  /** This page goes back into the call by itself. */
+  returning?: boolean;
+  onRejoin: () => void;
+}) {
+  const [state, write] = useActionState(send, {});
   const size = "h-13 w-full text-lg";
   return (
     <main
@@ -26,14 +48,24 @@ export function CallOver({ other, lost }: { other: Other; lost?: boolean }) {
           tabIndex={-1}
           className="text-[1.75rem] leading-tight font-semibold tracking-tight outline-none"
         >
-          {lost ? "The connection was lost" : "Call ended"}
+          {unreached ? "The call did not connect" : lost ? "The connection was lost" : "Call ended"}
         </h1>
         <p className="mt-1 text-lg wrap-anywhere text-text-2">{other.name}</p>
+        <p role="status" className="mt-3 text-text-2 empty:hidden">
+          {unreached ? NOT_REACHED : returning ? "Connecting you again." : ""}
+        </p>
       </div>
       <div className="w-full space-y-3 [&_form]:w-full">
-        <CallButton personId={other.id} className={cn(buttonVariants(), size)}>
-          Call again
-        </CallButton>
+        {lost || unreached ? (
+          // Calling again would ring someone who is still in this call.
+          <Button className={size} onClick={onRejoin}>
+            {unreached ? "Try again" : "Rejoin"}
+          </Button>
+        ) : (
+          <CallButton personId={other.id} className={cn(buttonVariants(), size)}>
+            Call again
+          </CallButton>
+        )}
         <form action={write}>
           <input type="hidden" name="to" value={other.id} />
           <button type="submit" className={cn(buttonVariants({ variant: "secondary" }), size)}>

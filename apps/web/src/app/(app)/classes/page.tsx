@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClassRow, byNews } from "@/components/classes/class-row";
+import { ClassCard, byNews } from "@/components/classes/class-row";
 import { JoinClassForm } from "@/components/classes/forms";
 import { RefreshOnLive } from "@/components/classes/live";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,9 +24,9 @@ export default async function ClassesPage() {
   const learning = active.filter((c) => c.role === "student");
   const archived = all.filter((c) => c.archived && !c.pending);
   const list = (items: Item[]) => (
-    <ul className="mt-2 divide-y divide-border-subtle">
+    <ul className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
       {byNews(items, news, now, timeZone).map((r) => (
-        <ClassRow key={r.c.id} {...r} />
+        <ClassCard key={r.c.id} {...r} />
       ))}
     </ul>
   );

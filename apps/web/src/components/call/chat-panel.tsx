@@ -71,10 +71,10 @@ export function ChatPanel({
         <div ref={end} />
       </div>
       {!canSend ? (
-        <p className="p-3 text-sm text-[#bdc1c6]">The host has turned off chat for participants.</p>
+        <p className="p-3 text-sm text-[#b6bfcd]">The host has turned off chat for participants.</p>
       ) : null}
       <p role="alert" className="px-4 pt-2 text-sm text-[#f6aea9] empty:hidden">
-        {problem ? "Not sent. Try again when the connection is back." : ""}
+        {problem ? "Not sent. Try again when you are online." : ""}
       </p>
       <form
         hidden={!canSend}
@@ -99,12 +99,12 @@ export function ChatPanel({
           onChange={(e) => setText(e.target.value)}
           maxLength={2000}
           placeholder="Send a message to everyone"
-          className="h-12 min-w-0 flex-1 rounded-md border border-[#5f6368] bg-[#1b1c1f] px-3 text-base text-white placeholder:text-[#9aa0a6]"
+          className="h-12 min-w-0 flex-1 rounded-md border border-[#667082] bg-[#0f1319] px-3 text-base text-white placeholder:text-[#9aa0a6]"
         />
         <button
           type="submit"
           aria-label="Send"
-          className="grid size-12 place-items-center rounded-md text-[#bdc1c6] hover:bg-white/10"
+          className="grid size-12 place-items-center rounded-md text-[#b6bfcd] hover:bg-white/10"
         >
           <CallIcon name="send" size={22} />
         </button>

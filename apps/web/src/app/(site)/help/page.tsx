@@ -6,7 +6,7 @@ import { PageIntro } from "@/components/site/page";
 import { PracticeCall } from "@/components/site/practice-call";
 
 export const metadata: Metadata = {
-  title: "Help Center",
+  title: "Help",
   description: "How to join a call, what you need, and what happens to your data.",
 };
 
@@ -46,6 +46,31 @@ const groups: { name: string; faqs: { q: string; a: ReactNode; id?: string }[] }
         id: "cut-off",
         q: "My internet stopped during a call. What now?",
         a: "Leave the page open and it brings you back by itself. If not, open the link again.",
+      },
+    ],
+  },
+  {
+    name: "During a call",
+    faqs: [
+      {
+        id: "slow",
+        q: "The picture stops and starts. What helps?",
+        a: "Press More, then Sound only. You still hear everyone.",
+      },
+      {
+        id: "background",
+        q: "Can I hide the room behind me?",
+        a: "Yes, in most browsers. Before you join, open Change devices or background. During a call, press More, then Background and sound.",
+      },
+      {
+        id: "tablet",
+        q: "Can I write on a tablet during my lesson?",
+        a: "Yes. Press More, then Write on a tablet, and scan the code with it.",
+      },
+      {
+        id: "replay",
+        q: "Can my class go through a lesson again?",
+        a: "Yes. Press More, then Lesson replay, before you begin. Afterwards it is in your class, under Lessons.",
       },
     ],
   },
@@ -137,7 +162,7 @@ export default function HelpPage() {
   return (
     <>
       <PageIntro
-        title="How can we help?"
+        title="Help"
 
         mark={
           <div className="w-[23rem]">
@@ -155,19 +180,19 @@ export default function HelpPage() {
         className="practice-section scroll-mt-20 mx-auto w-full max-w-7xl px-5 pb-20 lg:px-8"
       >
         <h2 id="practice-title" className="site-h2-stop mb-6">
-          Practise joining a call
+          Practice joining
         </h2>
         <PracticeCall />
         <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[1.0625rem]">
           <Link href="/check" className="site-link">
-            Check your camera and sound
+            Camera and sound check
           </Link>
           <Link href="/practice" className="site-link">
-            Make a practice call for someone
+            Send a practice call
           </Link>
         </p>
         <p className="only-without-js text-text-2">
-          Practising needs JavaScript, which is off in this browser.
+          The practice call needs JavaScript, which is off in this browser.
         </p>
       </section>
       <div className="mx-auto w-full max-w-7xl px-5 pb-28 lg:px-8">
@@ -208,9 +233,9 @@ export default function HelpPage() {
           ))}
         </div>
         <p className="mt-14 text-[1.0625rem] text-text-2">
-          Not here?{" "}
+          Something else?{" "}
           <Link href="/contact" className="site-link">
-            Write to us
+            Contact us
           </Link>
         </p>
       </div>

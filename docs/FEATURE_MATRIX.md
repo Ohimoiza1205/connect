@@ -11,7 +11,7 @@
 | Accounts | Email verification (by the sign-in code itself) | ACC-03 | P0 | 05 | Built |
 | Accounts | Optional password and recovery | ACC-04 | P1 | later | Planned (not needed while sign-in is passwordless) |
 | Accounts | Profile (name, time zone, language, photo for adults) | ACC-05 | P0 | 05 | Built; photo D-092 |
-| Accounts | Feedback from inside Connect, answered in Admin | | P0 | 19 | Built (D-090) |
+| Accounts | Feedback from inside Connect, answered in Admin |  | P0 | 19 | Built (D-090) |
 | Accounts | Session management | ACC-06 | P0 | 05 | Built |
 | Accounts | User MFA and passkeys | ACC-07 | P1 | later | Planned |
 | Accounts | Account deletion | ACC-08 | P0 | 05 / 16 | In progress (request, 30-day grace and undo built; the job that erases after 30 days comes in Phase 16) |
@@ -39,17 +39,20 @@
 | Meetings | Timer, reactions, one person large for everyone, hold space to talk, small window | MEET-15 | P2 | App round 13 | Built (D-083) |
 | Meetings | Captions translated on the reader's own device | MEET-15 | P2 | App round 13 | Built (Chrome and Edge on computers only, D-083). Not tried with real speech |
 | Meetings | Booking page | MEET-16 | P2 | App round 13 | Built (adults only, D-083) |
+| Meetings | Back in the call by itself after a lost connection, sound only, hint when talking while muted | MEET-18 | P1 | 08 | Built (D-098). Tried in Chrome and Firefox, not on a real iPhone |
+| Meetings | Write on a tablet while the call stays on the computer | MEET-19 | P1 | 09 | Built (hosts, signed in on both, D-098). Not tried on a real tablet |
+| Meetings | Practice call with a practice student | MEET-17 | P1 | 08 | Built (a real call, closed to everyone else, nothing kept, D-095) |
 | Home | Search across a person's own things, and planning a meeting by typing it (D-047) | HOME-01 | P1 | 07 | Built (Ctrl+K or the search box; messages are not searched) |
 | Home | A class that is meeting now shows on Home, in Classes and as a notification (D-049) | HOME-02 | P1 | 11 | Built |
 | Home | Missed calls with the caller's note and Call back (D-051) | HOME-02 | P2 | 13 | Built |
 | Home | Where the whiteboard was left at the last meeting, for the host (D-051) | HOME-02 | P2 | 09 | Built |
 | Video and audio | HD adaptive video | AV-01 | P0 | 08 | Built (720p, simulcast, adaptive stream) |
-| Video and audio | Device selection | AV-02 | P0 | 08 | Built (before joining; switching during a call comes later) |
+| Video and audio | Device selection | AV-02 | P0 | 08 | Built (before joining and during the call, under Effects) |
 | Video and audio | Noise suppression | AV-03 | P1 | 14 | Built (browser noise suppression, on by default, switch in Effects) |
-| Video and audio | Background blur and images, on device (D-026) | AV-04 | P0 | 08 | Built (slight blur, blur, 4 built-in images; own uploads later) |
+| Video and audio | Background blur and images, on device (D-026) | AV-04 | P0 | 08 | Built (slight blur, blur, 4 built-in images; before joining too, D-098; own uploads later) |
 | Video and audio | Gallery and speaker views | AV-05 | P0 | 08 | Built (gallery, speaker view on computers, presenter layout with a video strip) |
 | Video and audio | Connection quality, reconnection | AV-06 | P0 | 08 | Built (plain-words warnings, automatic reconnect, rejoin) |
-| Video and audio | Mute, raise hand, reactions | AV-07 | P0 | 08 | In progress (mute and raise hand built; reactions later) |
+| Video and audio | Mute, raise hand, reactions | AV-07 | P0 | 08 | Built ("Lower all" from three hands, D-098) |
 | Screen sharing | Screen, window, tab | SHARE-01 | P0 | 10 | Built (screen, window or tab on computer browsers; one presenter at a time, a new share replaces the old; phones cannot share, so no button there) |
 | Screen sharing | Tab audio | SHARE-02 | P1 | 10 | Built (tab or system sound where the browser offers it, shown as "with sound") |
 | Screen sharing | Annotations | SHARE-03 | P2 | 10 | Built (pen in 5 colours over the shared screen for everyone in the call; presenter and host always, others when the presenter allows; not saved; not drawn on the presenter's real screen) |
@@ -65,6 +68,9 @@
 | Whiteboards | Multiple pages | WB-09 | P1 | 20 | Built (imported pages, D-073, and slides, D-087; a separate board for each page is not planned) |
 | Whiteboards | Notes, formulas, graphs, templates, mind maps, tables, stamps, covers, paper, tidy shapes | WB-10 | P1 | 09 | Built (D-087) |
 | Whiteboards | Timer, voting, everyone writes first, follow me, presenting | WB-11 | P1 | 09 | Built (D-087) |
+| Whiteboards | Ready-made math and physics lessons, practice questions, diagrams, flowchart from text | WB-13 | P1 | 09 | Built (12 lessons, 12 topics of questions, 24 diagrams, D-095) |
+| Whiteboards | Calculator, graphs with sliders, ruler and protractor | WB-14 | P2 | 09 | Built (D-095) |
+| Whiteboards | Keep the whiteboard of a call as a PDF, without an account | WB-15 | P1 | 09 | Built (made on the person's own device, D-095) |
 | Whiteboards | Video of the board with your voice | WB-12 | P2 | 09 | Built (made and kept on the device, D-087) |
 | Classrooms | Create class | CLS-01 | P0 | 11 | Built (name, section, description) |
 | Classrooms | Invite and class codes | CLS-02 | P0 | 11 | Built (7-character code and link, rate limited; email invites bound to the invited address; optional teacher approval; code reset) |
@@ -93,7 +99,7 @@
 | Communication | Voice messages | COM-04 | P2 | App round 13 | Built (3 minutes at most, played in the page, D-083). Not tried on a real iPhone |
 | Communication | Send a message later | COM-03 | P2 | App round 13 | Built (needs the worker; contact rules are asked again when it goes out, D-083) |
 | Communication | Report and block | COM-05 | P0 | 13 | Built (D-033): block, report with optional message excerpt, Admin report queue |
-| Host controls | Waiting room | HOST-01 | P0 | 08 | Built (lobby with admit, deny, admit all) |
+| Host controls | Waiting room | HOST-01 | P0 | 08 | Built (lobby with admit, deny, admit all; a line above the controls, D-098) |
 | Host controls | Mute, stop video, remove | HOST-02 | P0 | 08 / 14 | Built (mute, mute all, stop video, remove) |
 | Host controls | Lock meeting | HOST-03 | P0 | 08 | Built (plus end for everyone) |
 | Host controls | Co-hosts | HOST-04 | P0 | 14 | Built (host picks co-hosts; class teachers are co-hosts in class meetings) |
@@ -104,6 +110,7 @@
 | Recording | Recording consent and indicator | REC-03 | P0 | 15 | Built (notice in every room, before joining, label, consent record) |
 | Recording | Live captions | REC-04 | P1 | 15 | Built (on-device speech recognition only; browsers without it see others' captions) |
 | Recording | Transcripts | REC-05 | P2 | 15 | Built (text transcript saved next to a local recording when captions are on) |
+| Recording | Lesson replay: whiteboard and voices in step, 18 and over only, with their yes | REC-07 | P1 | after 18 | Built (D-096). Not tried on a real phone or in Safari |
 | Recording | Playback and download | REC-06 | P1 | 15 / 20 | Partly: local recordings play in any video player; playback in Connect waits for REC-02 |
 | Calendar | Calendar view | CAL-01 | P0 | 13 | Built (D-033): a week of hours on computers, a list of days on phones (D-045, D-059) |
 | Calendar | Reminders | CAL-02 | P1 | 13 | Built (D-033): 10 minutes before meetings, 24 hours before due work, needs the worker |

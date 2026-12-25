@@ -3,6 +3,8 @@
  * addresses. Made fresh from the board, so there is no second copy of a drawing to look after.
  */
 
+import { pagesOf } from "@/components/board/view";
+
 type Point = readonly [number, number];
 export type DrawnElement = {
   type: string;
@@ -33,6 +35,11 @@ export type DrawnElement = {
     naturalHeight: number;
   } | null;
   endArrowhead?: string | null;
+  frameId?: string | null;
+  locked?: boolean;
+  customData?: Record<string, unknown>;
+  /** When it was last changed, in milliseconds. */
+  updated?: number;
 };
 
 /** Pictures bigger than this are shown as a grey area: a list of boards must stay light. */
@@ -142,6 +149,27 @@ function newestPart(all: [number, number, number, number][]) {
   return all.slice(from);
 }
 
+/** Things that came onto a board together, such as a ready-made lesson, differ by less than this. */
+const TOGETHER = 2000;
+
+/**
+ * The page that was worked on last. Of pages that came together it is the first one, because that
+ * is how people know a lesson: by its beginning.
+ */
+function newestPage(drawn: readonly DrawnElement[]) {
+  const pages = pagesOf(drawn);
+  if (pages.length < 2) return null;
+  const last = most(drawn.map((e) => num(e.updated)));
+  const fresh = drawn.filter((e) => num(e.updated) >= last - TOGETHER).map(boundsOf);
+  const page = pages.map(boundsOf).find(([x0, y0, x1, y1]) =>
+    fresh.some((b) => {
+      const [x, y] = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+      return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    }),
+  );
+  return page ? [page] : null;
+}
+
 export function boardPicture(
   elements: readonly DrawnElement[],
   files: Record<string, { dataURL?: string }> = {},
@@ -152,8 +180,9 @@ export function boardPicture(
   if (drawn.length === 0) return null;
   const every = drawn.map(boundsOf);
   // On a board that has grown wide, everything at once would be specks: a small picture shows
-  // the part that was drawn last.
-  const all = full ? every : newestPart(every);
+  // the page or the part that was drawn last.
+  const part = full ? every : newestPart(every);
+  const all = part.length < every.length ? (newestPage(drawn) ?? part) : part;
   let [x0, y0] = [least(all.map((b) => b[0])), least(all.map((b) => b[1]))];
   const [x1, y1] = [most(all.map((b) => b[2])), most(all.map((b) => b[3]))];
   if (![x0, y0, x1, y1].every(Number.isFinite)) return null;

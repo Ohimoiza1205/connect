@@ -1,7 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { joinFromInvite, ownerInvitePath } from "./admin-helpers";
 import { databaseUrl, finishWelcome, latestCode, randomIp, signIn, testEmail } from "./helpers";
 import { withOwnApp } from "./own-app";
+import { test } from "./test";
 
 // D-050: the owner can stop new accounts and guests for everyone, and end a call for good.
 databaseUrl();

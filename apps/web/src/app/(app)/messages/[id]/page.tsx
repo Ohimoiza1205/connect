@@ -1,3 +1,4 @@
+import { SteadyForm } from "@/components/ui/steady-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -142,7 +143,7 @@ export default async function ConversationPage({
         maxMb={MAX_FILE_BYTES / 1024 / 1024}
         accept={ACCEPT}
         unreadId={newest?.id ?? missed?.id ?? null}
-        markRead={markReadAction.bind(null, id)}
+        markRead={markReadAction.bind(null, id, newest?.id)}
         earlier={from ? `/messages/${id}?before=${messages[0]!.id}` : null}
         closed={
           until ? (
@@ -153,7 +154,7 @@ export default async function ConversationPage({
               Back to the newest messages
             </Link>
           ) : decision.ok ? null : iBlocked ? (
-            <form
+            <SteadyForm
               action={blockAction.bind(null, id, false)}
               className="flex flex-wrap items-center gap-4"
             >
@@ -161,7 +162,7 @@ export default async function ConversationPage({
               <Button type="submit" variant="secondary">
                 Unblock {other.name}
               </Button>
-            </form>
+            </SteadyForm>
           ) : (
             decision.reason
           )
@@ -186,7 +187,7 @@ export default async function ConversationPage({
               className="grid size-11 place-items-center rounded-md text-text-2 hover:bg-surface"
             >
               {iBlocked ? null : (
-                <form action={blockAction.bind(null, id, true)} className="space-y-2">
+                <SteadyForm action={blockAction.bind(null, id, true)} className="space-y-2">
                   <Button type="submit" variant="secondary">
                     Block {other.name}
                   </Button>
@@ -194,7 +195,7 @@ export default async function ConversationPage({
                     Blocked people cannot message, call or invite you. They are not told. You may
                     still see each other in classes and group meetings.
                   </p>
-                </form>
+                </SteadyForm>
               )}
               <div className="mt-6 border-t border-border-subtle pt-5">
                 <h3 className="mb-3 font-semibold">Report {other.name}</h3>

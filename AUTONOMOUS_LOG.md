@@ -1139,3 +1139,51 @@ Should email over the allowance wait instead of being left out? No: it would arr
 - **Turned down:** photos that a teacher approves (work for the teacher, and an approved photo is still a child's face), cartoon pictures for children (nice, not needed), the photo from a Google account (nobody asked for it to be shown here), photos on the page before joining a meeting (a link can be passed on).
 - **Attacked in the tests:** a stranger asks for the photo by account id, a child sends one directly to the server, a photo of a child already in the database, half a picture, a PDF named as a picture, a picture small to send and enormous to open, words hidden in or behind the picture, the exact address without being signed in, adding again after staff removed it.
 - **A hole found on the way:** Google lets people add an address without confirming it, and signing up with such an account would have made an account in someone else's name. Closed (D-091).
+
+### The first lesson, 2026-12-25 (D-095)
+
+- **Asked:** what stops a 68-year-old teacher ten minutes before the first online lesson? Three answers: an empty whiteboard, not knowing whether the microphone works, and not knowing what a student sees.
+- **Chosen:** boards that are ready to teach from, and a call one can fail in. **Turned down:** a tour with arrows, which people close, and a film to watch, which proves nothing about their own microphone.
+- **The teacher's chair:** three questions at the end of a lesson are used up in one lesson. Hence practice questions with new numbers. **The skeptic's:** a wrong answer on a covered card is worse than no card. Hence no AI, and a second way of solving every question in the tests.
+- **The student's chair:** after the call the board was gone for anyone without an account. Asking them to sign up for it would be a toll. Hence the PDF, made on their own device.
+- **Not proven:** none of this was tried on a real phone, in Safari, or by a teacher. The lessons and questions should be read by one.
+
+### The day after
+
+- The meeting list said "nobody else came" although a guest had been there. Guests are forgotten when a meeting ends, so nobody can know that: the list now says nothing.
+- The small picture of a whiteboard showed the last page of a ready-made lesson. It now shows the page that was worked on last, and the first one when they came together.
+- The link of a meeting that is over led nowhere. The host now gets to the notes and the whiteboard, and others are told whom to ask for a new link.
+- Tests left about 130 browser windows open, and the overload made other tests fail. `e2e/test.ts` closes them after each test.
+
+## The new look (2026-12-25, D-097)
+
+**Asked.** A new look by noon, a company's words instead of a blog's, and a film that plays by itself.
+
+**Found.** The website, the sign-in and the app looked like three products. The website showed drawn pieces of the app that were kept in step by hand. Error messages came in six styles.
+
+**Debated.**
+
+| Question                                     | Outcome                                                                                                                    |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Drawn pictures of the product, or recordings | Recordings of the running app. They cannot promise what is not built, and a changed screen is filmed again by a script.    |
+| A page for everything, or one per product    | One per product. Each has a name, a line, a recording, a sample to try and a list. Its numbers are compared with the app.  |
+| Colour for classes                           | A deep colour of its own at the top of a class. Brown was dropped after seeing it on the website; plum took its place.     |
+| Films that begin empty                       | A whiteboard film began with a white page, so a row of them looked broken. Each begins with its result, then shows how.    |
+
+**Found while filming.** The label of a recording lay on top of the whiteboard's heading and hid "All changes saved": it now stands above it. "Up to" broke over two lines beside a graph's sliders. Home could be scrolled sideways at 320 px.
+
+**Tried in other browsers.** Safari's engine and Firefox, website and app, a whiteboard and a lesson replay with sound. One fault, older than this night: Safari never says that a whiteboard's letters have arrived, so every note stayed in a stand-in font until somebody touched it (`components/board/letters.ts`). Not tried: a real iPhone, iPad or Mac.
+
+## Weak spots (2026-12-25, D-098)
+
+**Asked.** Find more, and clean again. So nothing new was planned: Connect was attacked, and what broke was mended.
+
+**How.** The connection cut after twelve minutes, a laptop asleep for four, a network that blocks calls, ten people in one call, the database gone while somebody draws, answers of the server that get lost, a school with 60,000 messages, letters twice as large on a screen of 320 pixels, and three people who press at random in the same call.
+
+**What random pressing found.** The page of one person stopped answering. The cause was a blurred background on a computer without a graphics chip. Reading that code showed something worse: with a saved background, the real room was sent first, and a background chosen for one call was gone after a lost connection.
+
+**Debated.** What to do when a background is too heavy. Turning only the background off keeps the person in the picture, and shows the room they meant to hide. The video goes off instead, and they decide.
+
+**Turned down.** Asking people to wait or to close programs (they are in the middle of a lesson), and making the blur worse step by step (a picture that is nearly blurred hides nothing).
+
+**Not proven.** A real iPhone or tablet, and a real slow computer: slowness was made by keeping the page busy.

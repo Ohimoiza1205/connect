@@ -12,6 +12,7 @@ import {
 } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { learnTime, rightNow } from "@/lib/right-time";
 import { NOTHING_SOON, askAgainIn, soonRow, type Soon, type SoonRow } from "@/lib/soon";
 import { usePulse } from "./pulse";
 
@@ -29,13 +30,11 @@ export function SoonProvider({ timeZone, children }: { timeZone: string; childre
   const classes = live.map((c) => c.id).join(" ");
   const path = usePathname();
   const latest = useEffectEvent(() => soon);
-  /** How far this device's clock is behind ours. */
-  const off = useRef(0);
   const again = useRef<() => void>(undefined);
   useEffect(() => {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const right = () => new Date(Date.now() + off.current);
+    const right = () => new Date(rightNow());
     const plan = (s: Soon) => {
       clearTimeout(timer);
       if (!stopped) timer = setTimeout(ask, askAgainIn(s, right()));
@@ -46,7 +45,7 @@ export function SoonProvider({ timeZone, children }: { timeZone: string; childre
       const res = await fetch("/api/me/next", { cache: "no-store" }).catch(() => null);
       const body = res?.ok ? ((await res.json().catch(() => null)) as Soon | null) : null;
       if (stopped) return;
-      if (body?.now) off.current = Date.parse(body.now) - Date.now();
+      learnTime(body?.now);
       setNow(right());
       if (body) setSoon(body);
       plan(body ?? latest());
@@ -94,7 +93,7 @@ export function SoonSide() {
   return (
     <div role="status" className="shrink-0">
       {row ? (
-        <div {...hold} className="mb-3 border-t border-border px-3 pt-4 pb-1">
+        <div {...hold} className="mb-3 rounded-xl bg-bg p-4">
           <p className="mb-2.5 font-medium">{row.text}</p>
           <Link href={row.href} prefetch={false} className={cn(buttonVariants(), "w-full")}>
             {row.action}

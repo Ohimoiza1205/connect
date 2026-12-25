@@ -650,7 +650,7 @@ export async function privateCommentAction(
   const body = clip(text(fd, "body"), 2000);
   if (!body) return { error: "Write a comment first." };
   if (!(await consume(`private-comment:${user.id}`, 60, 600))) {
-    return { error: "You are commenting very fast. Please wait a few minutes." };
+    return { error: "You are commenting very fast. Try again in a few minutes." };
   }
   await addPrivateComment(assignmentId, studentId, user.id, body);
   const note = {

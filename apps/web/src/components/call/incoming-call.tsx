@@ -19,6 +19,8 @@ export function IncomingCall() {
   const { call, clearCall } = usePulse();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** Who was calling, when Answer came too late. */
+  const [late, setLate] = useState<string | null>(null);
 
   // The tab's title says who is calling, for when Connect is behind another tab.
   const caller = call?.callerName;
@@ -43,7 +45,22 @@ export function IncomingCall() {
     return () => clearAlert(callId);
   }, [callId]);
 
-  if (!call) return null;
+  useEffect(() => {
+    if (!late) return;
+    const timer = setTimeout(() => setLate(null), 8000);
+    return () => clearTimeout(timer);
+  }, [late]);
+
+  if (!call) {
+    return late ? (
+      <p
+        role="alert"
+        className="fixed inset-x-0 top-4 z-50 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-xl border border-border-strong bg-raised px-5 py-4 font-medium wrap-anywhere"
+      >
+        {late} is no longer calling.
+      </p>
+    ) : null;
+  }
 
   async function answer(accept: boolean, camOn = false) {
     if (!call) return;
@@ -59,6 +76,7 @@ export function IncomingCall() {
     setFailed(!body);
     if (!body) return;
     clearCall();
+    if (accept && !body.code) setLate(call.callerName);
     if (accept && body?.code) {
       pressedCall(camOn);
       router.push(`/m/${body.code}`);
@@ -88,7 +106,7 @@ export function IncomingCall() {
       </div>
       {failed ? (
         <p role="alert" className="mt-4 text-danger">
-          That did not work. Check your connection and press it again.
+          Something went wrong. Check your connection and try again.
         </p>
       ) : null}
       <div className="mt-5 grid grid-cols-3 gap-2">

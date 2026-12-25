@@ -3,6 +3,7 @@ import { Track, type Participant } from "livekit-client";
 import { useState } from "react";
 import { CallIcon } from "./icons";
 import { CopyLink, MissingPeople } from "./missing";
+import { peopleInOrder } from "./people-order";
 import { isModRole, type Permissions, type Waiting } from "./roles";
 import { ReportInCall } from "./report-in-call";
 import { CallAvatar } from "./tile";
@@ -41,9 +42,14 @@ export function PeoplePanel(props: {
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [about, setAbout] = useState<{ id: string; name: string; account: boolean } | null>(null);
+  const [find, setFind] = useState("");
   const roleOf = (p: Participant) => p.attributes.role;
   const allowed = (key: (typeof PERMISSION_BOXES)[number]["key"]) =>
     key === "share" ? props.perms.share === "everyone" : props.perms[key];
+  const shown = peopleInOrder(
+    props.everyone.map((p) => ({ p, name: p.name ?? "", me: p.isLocal, role: roleOf(p) })),
+    props.everyone.length > 10 ? find : "",
+  ).map((x) => x.p);
   if (about) {
     const me = props.everyone.find((p) => p.isLocal);
     return (
@@ -79,7 +85,7 @@ export function PeoplePanel(props: {
               <li key={w.id} className="flex items-center gap-1 py-1.5">
                 <span className="min-w-0 flex-1 truncate">
                   {w.displayName}
-                  <span className="block text-sm text-[#bdc1c6]">
+                  <span className="block text-sm text-[#b6bfcd]">
                     {w.role === "guest" ? "Guest" : "Signed in, not invited"}
                   </span>
                 </span>
@@ -93,7 +99,7 @@ export function PeoplePanel(props: {
                 <button
                   type="button"
                   onClick={() => props.onDecide(w.id, true)}
-                  className="h-11 rounded-md bg-accent px-4 font-medium text-on-accent"
+                  className="h-11 rounded-full bg-accent px-4 font-medium text-on-accent"
                 >
                   Admit<span className="sr-only"> {w.displayName}</span>
                 </button>
@@ -102,8 +108,23 @@ export function PeoplePanel(props: {
           </ul>
         </section>
       ) : null}
+      {props.everyone.length > 10 ? (
+        <input
+          type="search"
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          placeholder="Find a person"
+          aria-label="Find a person"
+          className="mb-2 h-11 w-full rounded-lg border border-[#667082] bg-[#0f1319] px-3"
+        />
+      ) : null}
+      {shown.length === 0 ? (
+        <p role="status" className="py-2 text-[#b6bfcd]">
+          Nobody with this name.
+        </p>
+      ) : null}
       <ul>
-        {props.everyone.map((p) => {
+        {shown.map((p) => {
           const mic = p.getTrackPublication(Track.Source.Microphone);
           const cam = p.getTrackPublication(Track.Source.Camera);
           const isMuted = !mic || mic.isMuted;
@@ -120,7 +141,7 @@ export function PeoplePanel(props: {
                 <CallAvatar participant={p} size="2.5rem" />
                 <span className="min-w-0 flex-1 truncate">
                   {p.isLocal ? `${p.name} (You)` : p.name}
-                  <span className="block text-sm text-[#bdc1c6]">
+                  <span className="block text-sm text-[#b6bfcd]">
                     {[
                       r === "host"
                         ? "Host"
@@ -142,7 +163,7 @@ export function PeoplePanel(props: {
                     type="button"
                     aria-expanded={open === p.identity}
                     onClick={() => setOpen((o) => (o === p.identity ? null : p.identity))}
-                    className="grid size-11 place-items-center rounded-md text-[#bdc1c6] hover:bg-white/10"
+                    className="grid size-11 place-items-center rounded-md text-[#b6bfcd] hover:bg-white/10"
                   >
                     <CallIcon name="more" size={18} />
                     <span className="sr-only">More options for {p.name}</span>
@@ -267,7 +288,7 @@ export function PeoplePanel(props: {
         <button
           type="button"
           onClick={props.onPick}
-          className="mt-4 h-11 w-full rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
+          className="mt-4 h-11 w-full rounded-full border border-[#667082] font-medium hover:bg-white/10"
         >
           Pick someone at random
         </button>
@@ -276,7 +297,7 @@ export function PeoplePanel(props: {
         <details className="group mt-5 border-t border-[#3c4043] pt-2">
           <summary className="flex min-h-12 cursor-pointer list-none items-center rounded-md font-semibold [&::-webkit-details-marker]:hidden">
             <span className="flex-1">Meeting controls</span>
-            <span aria-hidden="true" className="text-[#bdc1c6] group-open:rotate-180">
+            <span aria-hidden="true" className="text-[#b6bfcd] group-open:rotate-180">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path d="m6 9 6 6 6-6" strokeWidth="2" strokeLinecap="round" />
               </svg>
@@ -296,20 +317,20 @@ export function PeoplePanel(props: {
                     });
                 }
               }}
-              className="h-11 flex-1 rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
+              className="h-11 flex-1 rounded-full border border-[#667082] font-medium hover:bg-white/10"
             >
               Mute all
             </button>
             <button
               type="button"
               onClick={() => void props.onModerate({ action: props.locked ? "unlock" : "lock" })}
-              className="h-11 flex-1 rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
+              className="h-11 flex-1 rounded-full border border-[#667082] font-medium hover:bg-white/10"
             >
               {props.locked ? "Unlock meeting" : "Lock meeting"}
             </button>
           </div>
           <fieldset className="mt-4">
-            <legend className="mb-1 text-[#bdc1c6]">Everyone may</legend>
+            <legend className="mb-1 text-[#b6bfcd]">Everyone may</legend>
             {PERMISSION_BOXES.map((box) => (
               <label key={box.key} className="flex min-h-11 items-center gap-3">
                 <input

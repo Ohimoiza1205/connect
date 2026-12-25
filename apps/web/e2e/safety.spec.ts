@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { joinFromInvite, ownerInvitePath } from "./admin-helpers";
 import {
   databaseUrl,
@@ -11,6 +11,7 @@ import {
   testEmail,
   removeFromClass,
 } from "./helpers";
+import { test } from "./test";
 
 // Ways around removing, blocking and reporting, each one done for real in an attack (D-063).
 databaseUrl();
@@ -99,7 +100,6 @@ test("someone removed from a class can only ask to come back", async ({ browser 
     await expect(teacher.page.getByRole("button", { name: `Options for ${name}` })).toHaveCount(0);
   }
   await spare.page.goto(/https?:\S+\/classes\/invite\/\S+/.exec(spareMail.text)![0]);
-  await spare.page.getByRole("button", { name: "Accept and join" }).click();
   await expect(spare.page.getByText(/expired or was already used/)).toBeVisible();
 
   await join(student.page, code);
@@ -372,7 +372,6 @@ test("small ways to mislead: a name with lines, a forwarded invitation, someone 
   await invite(owner.page, url, invited);
   const mail = await latestEmail(invited, /Latin/, since);
   await other.page.goto(/https?:\S+\/classes\/invite\/\S+/.exec(mail.text)![0]);
-  await other.page.getByRole("button", { name: "Accept and join" }).click();
   await expect(other.page.getByText(/sent to another email address/)).toBeVisible();
   await expect(other.page.getByText(invited)).toHaveCount(0);
 

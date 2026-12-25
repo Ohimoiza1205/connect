@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // What a whiteboard can do besides drawing: "Add" and "Together" (D-087).
 databaseUrl(); // loads .env.local, where COLLAB_URL is set for local runs
@@ -188,7 +189,7 @@ test("timer, vote, ideas and slides are shared, also with people who only watch"
   await owner.page.getByRole("button", { name: "Close", exact: true }).click();
 
   await together(owner.page);
-  await owner.page.getByLabel(/Everyone writes first/).fill("What did you learn?");
+  await owner.page.getByLabel(/Answers stay hidden/).fill("What did you learn?");
   await owner.page.getByLabel("Show names").uncheck();
   await panel(owner.page).getByRole("button", { name: "Start" }).last().click();
   await expect(guest.page.getByRole("heading", { name: "What did you learn?" })).toBeVisible();
@@ -229,10 +230,17 @@ test("every panel can be used without a mouse and read by a screen reader", asyn
       "Table",
       "Stamps",
       "Paper",
+      "Lessons",
+      "Diagrams",
+      "Calculator",
+      "Questions",
+      "Flowchart",
     ]) {
+      const title =
+        { Questions: "Practice questions", Flowchart: "Flowchart from text" }[name] ?? name;
       if (name === "Together") await together(page);
       else await openAdd(page, name === "Add" ? undefined : name);
-      await expect(panel(page).getByRole("heading", { name, exact: true })).toBeVisible();
+      await expect(panel(page).getByRole("heading", { name: title, exact: true })).toBeVisible();
       // The keyboard is in the panel, and Escape gives it back to the button.
       await expect(panel(page).locator(":focus")).toHaveCount(1);
       const axe = await new AxeBuilder({ page })
@@ -251,5 +259,39 @@ test("every panel can be used without a mouse and read by a screen reader", asyn
     }
   }
   expect(problems).toEqual([]);
+  await ctx.close();
+});
+
+test("on a phone held sideways, or with large letters, no button covers another", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== "phone", "phones only");
+  const { page, ctx } = await person(browser, "sideways", "Sana Small");
+  await newBoard(page);
+  const hand = page.locator('.mobile-misc-tools-container label[title^="Hand"]');
+  const menu = page.getByTestId("main-menu-trigger");
+  for (const [width, height, large] of [
+    [844, 390, false],
+    [360, 720, true],
+    [390, 844, false],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(
+      (on) => document.documentElement.classList.toggle("letters-larger", on),
+      large,
+    );
+    for (const it of [hand, menu]) {
+      await expect(it).toBeVisible();
+      await expect
+        .poll(() =>
+          it.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const on = (x: number) => el.contains(document.elementFromPoint(x, r.y + r.height / 2));
+            return on(r.x + 4) && on(r.right - 4);
+          }),
+        )
+        .toBe(true);
+    }
+  }
   await ctx.close();
 });

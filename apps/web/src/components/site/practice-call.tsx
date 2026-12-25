@@ -246,7 +246,7 @@ export function PracticeCall({ made }: { made?: Practice }) {
                 className="site-button site-button-lg site-button-quiet"
                 onClick={() => go("link")}
               >
-                Practise again
+                Practice again
               </button>
             </>
           ) : null}

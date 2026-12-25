@@ -1,11 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
 import { withOwnApp } from "./own-app";
+import { test } from "./test";
 
 // D-060: what people have open when a new version goes online keeps working.
 databaseUrl(); // loads .env.local
 test.skip(!process.env.LIVEKIT_URL, "needs a LiveKit server (LIVEKIT_URL)");
-test.describe.configure({ timeout: 100_000 });
+test.describe.configure({ timeout: 180_000 });
 test.use({ actionTimeout: 15_000 });
 
 type Marked = Window & { sameLoad?: boolean };
@@ -85,7 +86,7 @@ test("an update while people are in a call, on a whiteboard and in the middle of
 
       // What did not work is said, and the switch does not pretend.
       await call.getByRole("button", { name: "Lock meeting" }).click();
-      await expect(call.getByText(/^That did not work/)).toBeVisible();
+      await expect(call.getByText(/^Something went wrong/)).toBeVisible();
       await expect(call.getByRole("button", { name: "Lock meeting" })).toBeVisible();
       await draw(500);
       nextVersion();

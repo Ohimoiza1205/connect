@@ -36,6 +36,12 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   // Display names typed by guests are content; state and timestamps are also kept here.
   MeetingAttendee: "content",
   MeetingRecording: "content",
+  // Lesson replays (D-096): what was drawn and said, and moments people marked.
+  LessonReplay: "content",
+  ReplayVoice: "content",
+  ReplayPart: "content",
+  ReplayMark: "content",
+  ReplayPerson: "content",
   // What people write down in a meeting (D-047).
   MeetingDay: "content",
   MeetingVisit: "content",

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { rightNow } from "@/lib/right-time";
 import { useQuietRefresh } from "@/lib/unfinished";
 
 /**
@@ -9,7 +10,7 @@ import { useQuietRefresh } from "@/lib/unfinished";
 export function KeepFresh({ until }: { until: string }) {
   const refreshPage = useQuietRefresh();
   useEffect(() => {
-    const left = () => Date.parse(until) - Date.now();
+    const left = () => Date.parse(until) - rightNow();
     const refresh = () => {
       if (document.visibilityState === "visible" && left() <= 0) refreshPage();
     };
