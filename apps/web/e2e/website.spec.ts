@@ -146,14 +146,14 @@ test("the phone menu closes with Escape, a tap outside and after choosing a page
 }) => {
   test.skip(!isMobile, "small screens only");
   await page.goto("/");
-  const menu = page.locator("header details");
-  const summary = page.locator("header summary");
+  const menu = page.locator(".phone-menu");
+  const summary = page.locator(".phone-menu summary");
   await summary.click();
   await page.keyboard.press("Escape");
   await expect(menu).not.toHaveAttribute("open", "");
   await expect(summary).toBeFocused();
   await summary.click();
-  await page.mouse.click(20, 500);
+  await page.mouse.click(20, 760);
   await expect(menu).not.toHaveAttribute("open", "");
   await summary.click();
   await menu.getByRole("link", { name: "Features" }).click();

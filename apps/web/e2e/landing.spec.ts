@@ -372,15 +372,16 @@ test.describe("the film on the home page (D-094)", () => {
     page.on("request", (r) => {
       if (/\/media\/film\/.*\.mp4/.test(r.url())) asked.push(new URL(r.url()).pathname);
     });
-    await page.goto("/");
-    await page.waitForTimeout(500);
-    expect((await state(page)).paused).toBe(true);
+    // Below the film: on a phone it is already in the first screen.
+    await page.goto("/#start-title");
+    await expect(page.locator("#start-title")).toBeInViewport();
+    await expect.poll(async () => (await state(page)).paused).toBe(true);
     await film(page).scrollIntoViewIfNeeded();
     await expect.poll(async () => (await state(page)).paused).toBe(false);
     expect((await state(page)).muted).toBe(true);
     const small = (page.viewportSize()?.width ?? 0) <= 768;
     expect(asked[0]).toBe(`/media/film/connect-film${small ? "-small" : ""}.mp4`);
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator("#start-title").scrollIntoViewIfNeeded();
     await expect.poll(async () => (await state(page)).paused).toBe(true);
   });
 
