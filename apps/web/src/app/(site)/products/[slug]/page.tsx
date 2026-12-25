@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { CaptionsDemo, MarkingDemo, PadDemo, RoomsDemo } from "@/components/site/feature-demos";
 import { Footage, FootagePause } from "@/components/site/footage";
 import { StartBand } from "@/components/site/start-band";
-import { TodoDemo } from "@/components/site/todo-demo";
 import { Arrow } from "@/components/site/tour";
 import { productBySlug, products, type Product } from "@/content/products";
 import { cn } from "@/lib/cn";
@@ -27,9 +26,6 @@ const samples: Partial<Record<Product["slug"], ReactNode>> = {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-12 md:grid-cols-2">
       <CaptionsDemo />
       <RoomsDemo />
-      <div className="md:col-span-2">
-        <TodoDemo />
-      </div>
     </div>
   ),
   whiteboard: <PadDemo />,

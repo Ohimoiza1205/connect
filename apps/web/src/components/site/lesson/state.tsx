@@ -71,7 +71,7 @@ const RESTING: Point = { x: 96, y: 366 };
 
 export function LessonProvider({ children }: { children: ReactNode }) {
   const reduced = usePrefersReducedMotion();
-  const [sceneId, setScene] = useState<SceneId>("family");
+  const [sceneId, setScene] = useState<SceneId>("team");
   // What the visitor changed is kept apart from the other person's part, so shading early never
   // stops them half way. `base` replaces that part once the visitor clears the board.
   const [board, setBoard] = useState<{ base: Slices | null; edits: Edits }>(UNTOUCHED);

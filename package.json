@@ -1,7 +1,7 @@
 {
   "name": "connect",
   "private": true,
-  "description": "Connect: meet, teach, learn and collaborate in one place",
+  "description": "Connect: video meetings with a shared whiteboard",
   "workspaces": [
     "apps/*",
     "packages/*"

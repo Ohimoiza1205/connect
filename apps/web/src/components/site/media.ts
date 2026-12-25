@@ -39,8 +39,4 @@ export const photos = {
     src: "/media/photos/5905751.webp",
     alt: "A smiling teacher at a laptop, with sums on the whiteboard behind her",
   },
-  homework: {
-    src: "/media/photos/8055130.webp",
-    alt: "A father helping his daughter with her homework at the table",
-  },
 } as const;

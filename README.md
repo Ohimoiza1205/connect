@@ -1,6 +1,6 @@
 # Connect
 
-Meetings, whiteboards and classes in one place. Free, in the browser.
+Video meetings with a shared whiteboard. Free, in the browser.
 
 ![A call on Connect with six people drawing on one whiteboard](apps/web/public/media/app/board.webp)
 

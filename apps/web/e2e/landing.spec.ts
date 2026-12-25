@@ -10,6 +10,11 @@ const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 960;
 const stage = (page: Page) => page.locator(".stage:visible");
 
 const TABS = ["Call", "Whiteboard", "Homework", "Feedback"];
+/** The sample opens with a team, which has no homework. */
+async function openFamily(page: Page) {
+  await page.goto("/");
+  await stage(page).getByRole("button", { name: "Family" }).click();
+}
 async function showStep(page: Page, step: number) {
   await page
     .getByRole("group", { name: "Parts of the sample" })
@@ -34,7 +39,7 @@ test.describe("home page (D-079)", () => {
   });
 
   test("what the visitor shades travels from the call to the feedback", async ({ page }) => {
-    await page.goto("/");
+    await openFamily(page);
     const call = stage(page);
     // The other person shades the first half, then leaves the next quarter to the visitor.
     const quarter = call.getByRole("button", { name: "Bottom right quarter, shade" });
@@ -59,7 +64,7 @@ test.describe("home page (D-079)", () => {
   });
 
   test("the comment follows what is on the board", async ({ page }) => {
-    await page.goto("/");
+    await openFamily(page);
     const call = stage(page);
     await call.getByRole("button", { name: "Clear" }).click();
     await call.getByRole("button", { name: "Top left quarter, shade" }).click();
@@ -69,7 +74,7 @@ test.describe("home page (D-079)", () => {
 
   test("the board works from the keyboard and keeps focus", async ({ page, isMobile }) => {
     test.skip(isMobile, "keyboard");
-    await page.goto("/");
+    await openFamily(page);
     const quarter = stage(page).getByRole("button", { name: "Bottom right quarter, shade" });
     await quarter.focus();
     await page.keyboard.press("Space");
@@ -123,7 +128,7 @@ test.describe("home page (D-079)", () => {
   });
 
   test("finishing the drawing makes someone in the call react", async ({ page }) => {
-    await page.goto("/");
+    await openFamily(page);
     const call = stage(page);
     await expect(call.locator("[data-cue]")).toHaveCount(0);
     // Shading before Sam is done must not stop him half way.
@@ -136,7 +141,7 @@ test.describe("home page (D-079)", () => {
     page,
   }) => {
     test.skip(!isWide(page), "one shared stage on wide screens only");
-    await page.goto("/");
+    await openFamily(page);
     const call = stage(page);
     const board = call.locator("svg.drawing");
     // Pressing something further down must not scroll the page between the two measurements.
@@ -157,7 +162,7 @@ test.describe("home page (D-079)", () => {
 
   test("a team skips the homework and goes on to the last board", async ({ page }) => {
     await page.goto("/");
-    await stage(page).getByRole("button", { name: "Team" }).click();
+    await expect(stage(page).getByText("Friday lunch")).toBeVisible();
     await expect(page.getByRole("button", { name: "Homework", exact: true })).toHaveCount(0);
     await stage(page).getByRole("button", { name: "Leave" }).click();
     await stage(page).getByRole("button", { name: "Draw on it" }).click();
@@ -190,14 +195,14 @@ test.describe("home page (D-079)", () => {
   });
 
   test("turning in keeps keyboard focus on what comes next", async ({ page }) => {
-    await page.goto("/");
+    await openFamily(page);
     await showStep(page, 2);
     await stage(page).getByRole("button", { name: "Turn in" }).press("Enter");
     await expect(stage(page).getByRole("button", { name: "See what comes back" })).toBeFocused();
   });
 
   test("the board at the end is still live and shared with the call", async ({ page }) => {
-    await page.goto("/");
+    await openFamily(page);
     const end = page.locator(".keepsake");
     await expect(end.getByRole("heading", { name: "Draw something" })).toBeVisible();
     await end.getByRole("button", { name: "Shade", exact: true }).click();
@@ -210,7 +215,7 @@ test.describe("home page (D-079)", () => {
   });
 
   test("the people change with the conversation, the drawing stays", async ({ page }) => {
-    await page.goto("/");
+    await openFamily(page);
     const call = stage(page);
     await call.getByRole("button", { name: "Bottom right quarter, shade" }).click();
     await call.getByRole("button", { name: "Team" }).click();

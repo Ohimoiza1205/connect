@@ -51,7 +51,7 @@ export async function savePicture(
   ctx.lineWidth = 2.6;
   for (const d of [CIRCLE_PATH, ...CROSS_PATHS]) ctx.stroke(new Path2D(d));
 
-  const hand = (size: number) => `${size}px "Connect Hand", cursive`;
+  const hand = (size: number) => `${size}px "Connect Hand", sans-serif`;
   ctx.fillStyle = "#14171c";
   ctx.font = hand(28);
   ctx.fillText(scene.board, 62, 62);

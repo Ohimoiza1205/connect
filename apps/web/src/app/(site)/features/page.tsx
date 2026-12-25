@@ -8,7 +8,7 @@ import { products } from "@/content/products";
 
 export const metadata: Metadata = {
   title: "All features",
-  description: "Everything in Connect: meetings, whiteboards, classes, messages, and the limits.",
+  description: "Everything in Connect: meetings, whiteboards, messages, classes, and the limits.",
 };
 
 /** The full list, for people who want to check one thing. The pictures are on the product pages. */

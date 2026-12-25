@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Connect",
     short_name: "Connect",
-    description: "Meet, teach, learn and collaborate in one place.",
+    description: "Video meetings with a shared whiteboard.",
     id: "/home",
     start_url: "/home",
     display: "standalone",

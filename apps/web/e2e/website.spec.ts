@@ -5,7 +5,7 @@ import { test } from "./test";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const pages: { path: string; h1: string | RegExp }[] = [
-  { path: "/", h1: "Meetings, whiteboards and classes in one place" },
+  { path: "/", h1: "Video meetings with a shared whiteboard" },
   { path: "/features", h1: "All features" },
   { path: "/products/meetings", h1: "Meetings" },
   { path: "/products/whiteboard", h1: "Whiteboard" },
@@ -307,27 +307,6 @@ test("without JavaScript nothing asks for what cannot work", async ({ browser })
   await expect(page.getByText("The practice call needs JavaScript")).toBeVisible();
   await expect(page.locator(".practice")).toBeHidden();
   await context.close();
-});
-
-test("a sentence on Meetings becomes a to-do for the right person", async ({ page }) => {
-  await page.goto("/products/meetings");
-  const demo = page.locator(".todo");
-  const field = demo.getByLabel("Say who does what");
-  // One example is already there, so the first press is Add.
-  await expect(field).toHaveValue("Sam will bring the cake by Friday");
-  await field.focus();
-  await expect(demo.getByText("Will go to Sam, by")).toBeVisible();
-  await field.press("Enter");
-  await expect(demo.getByRole("list", { name: "Sam's to-dos" })).toContainText("Bring the cake");
-  await field.fill("I'll call the school tomorrow");
-  await field.press("Enter");
-  await expect(demo.getByRole("list", { name: "Your to-dos" })).toContainText("by tomorrow");
-  await field.fill("The cake was great");
-  await field.press("Enter");
-  await expect(demo.getByText("Note: The cake was great")).toBeVisible();
-  await demo.getByRole("checkbox", { name: /Bring the cake/ }).check();
-  const axe = await new AxeBuilder({ page }).include(".todo").withTags(WCAG_TAGS).analyze();
-  expect(axe.violations).toEqual([]);
 });
 
 test("the drawing pad works by keyboard", async ({ page }) => {

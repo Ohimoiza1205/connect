@@ -54,4 +54,4 @@ export const scenes: Record<SceneId, Scene> = {
   },
 };
 
-export const sceneOrder: SceneId[] = ["family", "team", "class"];
+export const sceneOrder: SceneId[] = ["team", "family", "class"];

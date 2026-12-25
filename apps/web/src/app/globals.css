@@ -368,7 +368,7 @@
 }
 
 @theme inline {
-  --font-hand: "Connect Hand", "Segoe Print", "Comic Sans MS", cursive;
+  --font-hand: "Connect Hand", "Segoe Print", "Comic Sans MS", sans-serif;
 }
 
 /* The signed-in app. The sheet of the page keeps its round corner under the bar while it slides. */

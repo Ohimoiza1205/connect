@@ -49,6 +49,5 @@ Resized to 1600 or 2400 pixels wide and saved as WebP. The Pexels pages do not o
 | --- | --- | --- | --- |
 | `8791207.webp`, `8791207-small.webp` | [Elderly woman making a video call](https://www.pexels.com/photo/8791207/) | On the Pexels page | Home, "Easy at any age" |
 | `5905751.webp` | [Teacher with a laptop in a classroom](https://www.pexels.com/photo/5905751/) | On the Pexels page | Home, Classes |
-| `8055130.webp` | [Father and daughter at the table](https://www.pexels.com/photo/8055130/) | On the Pexels page | About page |
 
 Titles above are short descriptions; the Pexels pages are the source of truth for each item. Before launch, re-check each link still resolves and keep this file next to any new media.

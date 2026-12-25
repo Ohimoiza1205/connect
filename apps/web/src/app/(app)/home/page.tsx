@@ -222,21 +222,21 @@ function Begin({ teaches }: { teaches: boolean }) {
     ...(teaches
       ? [
           {
-            href: "/classes/new",
-            icon: "classes" as const,
-            title: "Teach a class",
-            text: "Share work, grade it and meet.",
-          },
-          {
             icon: "meetings" as const,
             title: "Try a practice call",
             text: "With a practice student. Nobody else joins.",
           },
           {
-            href: "/boards#lessons-h",
+            href: "/boards",
             icon: "boards" as const,
-            title: "Open a ready-made lesson",
-            text: "Math and physics, on a whiteboard.",
+            title: "Open a whiteboard",
+            text: "Draw alone or with others.",
+          },
+          {
+            href: "/classes/new",
+            icon: "classes" as const,
+            title: "Teach a class",
+            text: "Share work, grade it and meet.",
           },
         ]
       : []),

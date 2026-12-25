@@ -1223,6 +1223,18 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Not tried.** A real iPhone: ringing, voice messages, the one question for camera and microphone, a phone call that comes in during a call.
 
+## D-099: Video meetings first, with the whiteboard
+
+2026-12-25, owner: "This is a video conferencing tool first, to replace zoom and with its whiteboard."
+
+- Order everywhere (website, footer, app menu): meetings, whiteboard, messages and calendar, classes last. On a phone: Home, Meetings, Whiteboards, Messages, and the rest under More.
+- Headline: "Video meetings with a shared whiteboard". Lessons, practice questions and lesson replay stand at the end of the whiteboard page and on the classroom page, never first. The sample call on Home opens with a team.
+- In the app: ready-made lessons are folded away under your own whiteboards, and come last under "Add".
+- No bare lists of a word and a line (Home's four facts, About's five). What matters is in the hero line, or in a sentence.
+- "Say who does what" is gone from the Meetings page: nobody saw at a glance what it was. To-dos from a sentence stay in the app.
+- Handwriting on the website falls back to a plain font, not to the phone's own cursive.
+- No class feature was removed.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

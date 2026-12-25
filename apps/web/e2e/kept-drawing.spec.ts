@@ -10,7 +10,7 @@ async function drawAndKeep(page: Page) {
   await page.goto("/");
   const end = page.locator(".keepsake");
   await end.getByRole("button", { name: "Shade", exact: true }).click();
-  await end.getByRole("button", { name: "Top right quarter, shade" }).press("Enter");
+  await end.getByRole("button", { name: "Curry quarter, shade" }).press("Enter");
   await end.getByRole("button", { name: "Pen" }).click();
   const board = end.locator(".drawing");
   await board.scrollIntoViewIfNeeded();
@@ -45,7 +45,7 @@ test("a drawing made before signing up becomes the first whiteboard", async ({ p
     await page.screenshot({ path: `${process.env.SHOT}-${test.info().project.name}.png` });
   }
   await page.goto("/boards");
-  await expect(page.getByRole("link", { name: /Shade three quarters/ })).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /Where shall we eat/ })).toHaveCount(1);
 });
 
 test("going back to the home page does not lose the drawing", async ({ page }) => {
