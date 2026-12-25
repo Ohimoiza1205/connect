@@ -433,7 +433,7 @@ async function StudentView({
               <p className="text-text-2">Returned without a grade.</p>
             ) : null}
             {answered.returnedFeedback ? (
-              <p className="border-l-2 border-accent pl-3 whitespace-pre-wrap">
+              <p className="rounded-lg bg-surface p-4 whitespace-pre-wrap">
                 {answered.returnedFeedback}
               </p>
             ) : null}

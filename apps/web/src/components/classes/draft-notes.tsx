@@ -38,7 +38,7 @@ export function OtherWords({
   return (
     <div role="alert" className="space-y-3 rounded-lg bg-warning-subtle p-4">
       <p className="font-medium">There are two versions of this. Choose one to keep.</p>
-      <p className="max-h-40 overflow-y-auto border-l-2 border-warning pl-3 wrap-anywhere whitespace-pre-wrap">
+      <p className="max-h-40 overflow-y-auto rounded-md bg-bg p-3 wrap-anywhere whitespace-pre-wrap">
         {words.trim() || "It is empty."}
       </p>
       <div className="flex flex-wrap gap-2">

@@ -348,11 +348,11 @@ function MeetingRow({ m }: { m: Block }) {
   return (
     <Link
       href={m.href}
-      className="flex min-h-15 items-stretch gap-3.5 rounded-md px-3 py-2 hover:bg-surface"
+      className="flex min-h-15 items-start gap-3.5 rounded-md px-3 py-2 hover:bg-surface"
     >
       <span
         aria-hidden="true"
-        className="w-1 shrink-0 rounded-full"
+        className="mt-1.5 size-2.5 shrink-0 rounded-full"
         style={{ background: m.past ? "var(--c-border-strong)" : `var(--pair-${pair}-fg)` }}
       />
       <span className="min-w-0">
@@ -385,9 +385,12 @@ function DayRows({ d }: { d: WeekDay }) {
             <li key={a.key}>
               <Link
                 href={a.href}
-                className="flex min-h-15 items-stretch gap-3.5 rounded-md px-3 py-2 hover:bg-surface"
+                className="flex min-h-15 items-start gap-3.5 rounded-md px-3 py-2 hover:bg-surface"
               >
-                <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-border-strong" />
+                <span
+                  aria-hidden="true"
+                  className="mt-1.5 size-2.5 shrink-0 rounded-sm bg-border-strong"
+                />
                 <span className="min-w-0">
                   <span className={cn("block font-medium wrap-anywhere", a.done && "text-text-2")}>
                     {a.title}
