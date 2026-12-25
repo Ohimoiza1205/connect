@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BoardPage } from "@/components/board/board-page";
+import { lessonOf } from "@/lib/board/lessons";
 import { serverEnv } from "@/lib/env";
 import { peopleFor } from "@/server/home/people";
 import { boardMembers, boardPlace, listVersions, openBoard } from "@/server/boards/service";
@@ -11,9 +12,9 @@ import { requireActiveUser } from "@/server/session";
 export const metadata: Metadata = { title: "Board" };
 
 /** A whiteboard, full screen. Access is checked here and again by the ticket route. */
-export default async function BoardRoute({ params }: { params: Promise<{ id: string }> }) {
+export default async function BoardRoute({ params, searchParams }: PageProps<"/boards/[id]">) {
   const { user } = await requireActiveUser();
-  const { id } = await params;
+  const [{ id }, { lesson }] = await Promise.all([params, searchParams]);
   const opened = await openBoard(id, user);
   if (!opened) notFound();
   const { board, role, locked } = opened;
@@ -38,6 +39,7 @@ export default async function BoardRoute({ params }: { params: Promise<{ id: str
       place={place}
       canExport={canOnBoard(ctx, "export").allowed}
       userName={user.name}
+      lesson={role === "owner" && board.sizeBytes === 0 ? lessonOf(lesson)?.id : undefined}
       meetingTitle={meeting?.title ?? null}
       link={`${serverEnv().APP_URL}/boards/${id}`}
       timeZone={user.timeZone ?? "UTC"}

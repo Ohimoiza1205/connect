@@ -105,6 +105,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
             when={when}
             isHost={user?.id === m.hostId}
             isGuest={!user}
+            practice={m.kind === "practice"}
             inviteOnly={!user && (await inviteOnly())}
             userId={user?.id ?? null}
             meetingId={m.id}
@@ -115,7 +116,9 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
             goesToLobby={route === "lobby"}
             defaultName={user?.name ?? ""}
             recordingBy={m.recordingSince ? (m.recordingBy ?? "Someone") : null}
-            tip={tip ? { id: tip.id, title: tip.title, body: tip.body } : null}
+            tip={
+              tip && m.kind !== "practice" ? { id: tip.id, title: tip.title, body: tip.body } : null
+            }
           />
         </>
       );

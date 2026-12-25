@@ -5,10 +5,12 @@
  * large. Fonts load from our own site (/vendor/excalidraw), never a CDN.
  */
 import { Button } from "@/components/ui/button";
+import { lessonOf } from "@/lib/board/lessons";
 import { reportFailure } from "@/lib/report-problem";
 import { SignedOut } from "./types";
 import { CaptureUpdateAction, Excalidraw, MainMenu } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
+import "./board.css";
 import type { ExcalidrawImperativeAPI, BinaryFileData } from "@excalidraw/excalidraw/types";
 import { HocuspocusProvider, WebSocketStatus } from "@hocuspocus/provider";
 import { ExcalidrawBinding, yjsToElements, type YElement } from "@connect/whiteboard-sync";
@@ -20,8 +22,11 @@ import { fixPages, hasFixedPages, isPage } from "./pages";
 import { PageArrows, panelRoom } from "./page-arrows";
 import { allInView, goTo, lookAt, lookAtPage, pagesOf } from "./view";
 import { Dock } from "./tools/dock";
+import { addLesson } from "./tools/lesson";
 import { Live } from "./tools/live";
 import { PaperSheet } from "./tools/paper";
+import { ClearBoard } from "./tools/clear-board";
+import { Shortcuts } from "./tools/shortcuts";
 import { Presenting } from "./tools/present";
 import { tidyLast } from "./tools/tidy-pen";
 import { follow as followPerson, LiveBar, OnBoard, useFollowing } from "./tools/together";
@@ -30,17 +35,25 @@ import { useLiveState } from "./tools/use-live";
 /** Pointer colours for other people, from the design system's data colours. */
 const COLORS = ["#1d5bd6", "#0f7b5f", "#b4540a", "#8a3ffc", "#c8302a", "#00708a", "#6b6b00"];
 
+/** Straight lines and clear letters, instead of the library's wobbly ones (D-095). */
+const CLEAN = {
+  appState: { currentItemRoughness: 0, currentItemFontFamily: 6, currentItemFillStyle: "solid" },
+} as const;
+
 export interface CanvasProps {
   /** Asks the web app for a ticket. Throws "gone" when access was removed. */
   getTicket: () => Promise<Ticket>;
   /** The first ticket, already fetched by the parent. */
   firstTicket: Extract<Ticket, { kind: "ok" }>;
   userName: string;
-  canExport: boolean;
+  /** In a call, where no other menu offers it. */
+  onDownload?: (kind: "pdf" | "png") => void;
   /** Emptying the whole board at once is for the person whose board it is. */
   mayClear: boolean;
   /** Start with the pen also when something is drawn already (in a call). */
   penReady?: boolean;
+  /** An empty board begins with this ready-made lesson. */
+  lesson?: string;
   onStatus: (s: SyncStatus) => void;
   /** Called when the person's access changed (view only now, or removed). */
   onAccessChanged: () => void;
@@ -60,6 +73,8 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
   const [live, setLive] = useState<Live | null>(null);
   const [presenting, setPresenting] = useState(false);
   const [tidy, setTidy] = useState(readTidy);
+  const [help, setHelp] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const catchUp = useRef(() => {});
   const latest = useRef(props);
   useEffect(() => {
@@ -186,6 +201,13 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           requestAnimationFrame(() => {
             if (closed || finish) return;
             const drawn = api.getSceneElements();
+            const lesson = lessonOf(latest.current.lesson);
+            if (lesson && !readOnly && api.getSceneElementsIncludingDeleted().length === 0) {
+              // Reloading the page must not bring a lesson back that was taken off.
+              window.history.replaceState(window.history.state, "", window.location.pathname);
+              void addLesson(api, lesson).catch(() => reportFailure("board_lesson"));
+              return;
+            }
             const v = api.getAppState();
             const pages = pagesOf(drawn);
             const place =
@@ -340,7 +362,9 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           if (tidy && !readOnly && api && tool.type === "freedraw")
             setTimeout(() => tidyLast(api), 80);
         }}
-        onChange={(elements) => {
+        onChange={(elements, state) => {
+          // "?" on the keyboard asks for the library's own help and saves pictures with its name.
+          if (state.openDialog?.name === "help") setHelp(true);
           // Element count for screen readers' summary and for tests; set directly, no re-render.
           wrap.current?.setAttribute(
             "data-elements",
@@ -357,6 +381,7 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
         }}
         aiEnabled={false}
         langCode="en"
+        initialData={CLEAN}
         theme={props.theme ?? "light"}
         validateEmbeddable={false}
         UIOptions={{
@@ -364,8 +389,8 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
             loadScene: false,
             saveToActiveFile: false,
             export: false,
-            saveAsImage: props.canExport,
-            clearCanvas: props.mayClear && !readOnly,
+            saveAsImage: false,
+            clearCanvas: false,
             toggleTheme: true,
             changeViewBackgroundColor: !readOnly,
           },
@@ -373,20 +398,39 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
         }}
       >
         <MainMenu>
-          {props.canExport ? <MainMenu.DefaultItems.SaveAsImage /> : null}
-          <MainMenu.DefaultItems.SearchMenu />
-          <MainMenu.DefaultItems.Help />
+          {props.onDownload ? (
+            <>
+              <MainMenu.Item onSelect={() => props.onDownload?.("pdf")}>
+                Download as a PDF
+              </MainMenu.Item>
+              <MainMenu.Item onSelect={() => props.onDownload?.("png")}>
+                Download as a picture
+              </MainMenu.Item>
+            </>
+          ) : null}
+          <MainMenu.Item
+            onSelect={() => api?.toggleSidebar({ name: "default", tab: "search", force: true })}
+          >
+            Find words
+          </MainMenu.Item>
+          <MainMenu.Item className="max-sm:hidden" onSelect={() => setHelp(true)}>
+            Keyboard shortcuts
+          </MainMenu.Item>
           {api && pages !== "none" ? (
             <MainMenu.Item onSelect={() => fixPages(api, pages === "loose")}>
               {pages === "fixed" ? "Move or remove pages" : "Fix pages in place"}
             </MainMenu.Item>
           ) : null}
-          {props.mayClear && !readOnly ? <MainMenu.DefaultItems.ClearCanvas /> : null}
+          {props.mayClear && !readOnly ? (
+            <MainMenu.Item onSelect={() => setClearing(true)}>Clear whiteboard</MainMenu.Item>
+          ) : null}
           <MainMenu.Separator />
           <MainMenu.DefaultItems.ToggleTheme />
           {readOnly ? null : <MainMenu.DefaultItems.ChangeCanvasBackground />}
         </MainMenu>
       </Excalidraw>
+      {clearing && api ? <ClearBoard api={api} onClose={() => setClearing(false)} /> : null}
+      {help && api ? <Shortcuts api={api} onClose={() => setHelp(false)} /> : null}
       {behind ? (
         <Button
           size="lg"

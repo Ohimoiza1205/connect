@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { copyOf, exportBoard, type BoardCopy } from "@/components/board/export";
 import { importFile } from "@/components/board/import-file";
 import {
   STATUS_TEXT,
@@ -19,6 +20,7 @@ import { Whiteboard } from "@/components/board/whiteboard";
  */
 export function BoardStage(props: {
   code: string;
+  title: string;
   userName: string;
   /** Guests have no whiteboards of their own to bring. */
   signedIn: boolean;
@@ -28,6 +30,8 @@ export function BoardStage(props: {
   /** People the host gave a pen to while everyone else watches. */
   drawers: { id: string; name: string }[];
   onStopDrawing: (id: string) => void;
+  /** When it closes, whoever closed it: what was on it, to save after the call. */
+  onLeft: (board: BoardCopy | null) => void;
 }) {
   const { onEveryoneDraws } = props;
   const [status, setStatus] = useState<SyncStatus>("connecting");
@@ -49,6 +53,12 @@ export function BoardStage(props: {
   const onReady = useCallback((h: WhiteboardHandle | null) => {
     handle.current = h;
   }, []);
+
+  const left = useEffectEvent(() => {
+    if (handle.current) props.onLeft(copyOf(handle.current));
+  });
+  // Before the drawing itself is taken down, which an ordinary effect would come after.
+  useLayoutEffect(() => () => left(), []);
 
   async function setEveryoneDraws(value: boolean) {
     const before = ticket;
@@ -74,6 +84,13 @@ export function BoardStage(props: {
     );
     setNote(r.ok ? `Added ${r.pages === 1 ? "1 page" : `${r.pages} pages`}.` : r.error);
   }
+
+  const download = (kind: "pdf" | "png") => {
+    if (handle.current)
+      void exportBoard(handle.current, props.title, kind).catch(() =>
+        setNote("That did not work. Try again."),
+      );
+  };
 
   return (
     <section
@@ -178,7 +195,7 @@ export function BoardStage(props: {
         <Whiteboard
           ticketEndpoint={`/api/meetings/${props.code}/board`}
           userName={props.userName}
-          canExport
+          onDownload={download}
           // In a call people come to the board to draw: the pen is already in their hand.
           penReady
           onTicket={onTicket}

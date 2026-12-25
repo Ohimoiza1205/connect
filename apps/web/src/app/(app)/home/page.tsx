@@ -21,7 +21,7 @@ import { firstName } from "@/lib/names";
 import { cn } from "@/lib/cn";
 import { dayWord, dueWords } from "@/lib/relative-time";
 import { newBoard } from "@/server/actions/boards";
-import { startInstantMeeting } from "@/server/actions/meetings";
+import { startInstantMeeting, startPractice } from "@/server/actions/meetings";
 import { db } from "@/server/db";
 import { homeFor, type HomeData, type Need } from "@/server/home/service";
 import { requireActiveUser } from "@/server/session";
@@ -149,7 +149,7 @@ export default async function HomePage() {
             <AppIcon name="calendar" size={26} className="text-accent" />
             Schedule
           </Link>
-          <OnceForm action={newBoard} className="contents">
+          <OnceForm action={newBoard.bind(null, undefined)} className="contents">
             <button type="submit" className={cn(TILE, "bg-surface hover:bg-border-subtle")}>
               <AppIcon name="boards" size={26} className="text-accent" />
               Whiteboard
@@ -212,7 +212,7 @@ function LeadWork({ n, now, timeZone }: { n: Need; now: Date; timeZone: string }
 
 /** A first visit: besides a meeting or a code, the other ways in, instead of empty lists. */
 function Begin({ teaches }: { teaches: boolean }) {
-  const ways: { href: string; icon: AppIconName; title: string; text: string }[] = [
+  const ways: { href?: string; icon: AppIconName; title: string; text: string }[] = [
     {
       href: "/messages",
       icon: "phone",
@@ -227,6 +227,17 @@ function Begin({ teaches }: { teaches: boolean }) {
             title: "Teach a class",
             text: "Share work, grade it and meet.",
           },
+          {
+            icon: "meetings" as const,
+            title: "Try a practice call",
+            text: "With a practice student. Nobody else joins.",
+          },
+          {
+            href: "/boards#lessons-h",
+            icon: "boards" as const,
+            title: "Open a ready-made lesson",
+            text: "Math and physics, on a whiteboard.",
+          },
         ]
       : []),
   ];
@@ -235,21 +246,35 @@ function Begin({ teaches }: { teaches: boolean }) {
       aria-label="More ways to begin"
       className="divide-y divide-border-subtle border-y border-border-subtle"
     >
-      {ways.map((w) => (
-        <li key={w.href}>
-          <Link
-            href={w.href}
-            className="-mx-3 flex min-h-18 items-center gap-4 rounded-md px-3 hover:bg-surface"
-          >
+      {ways.map((w) => {
+        const row = (
+          <>
             <AppIcon name={w.icon} size={24} className="text-accent" />
             <span className="flex-1">
               <span className="block font-medium">{w.title}</span>
               <span className="block text-sm text-text-2">{w.text}</span>
             </span>
             <AppIcon name="chevronRight" className="text-muted" />
-          </Link>
-        </li>
-      ))}
+          </>
+        );
+        const look =
+          "-mx-3 flex min-h-18 items-center gap-4 rounded-md px-3 text-left hover:bg-surface";
+        return (
+          <li key={w.title}>
+            {w.href ? (
+              <Link href={w.href} className={look}>
+                {row}
+              </Link>
+            ) : (
+              <OnceForm action={startPractice}>
+                <button type="submit" className={cn(look, "w-[calc(100%+1.5rem)]")}>
+                  {row}
+                </button>
+              </OnceForm>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

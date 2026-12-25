@@ -572,3 +572,10 @@ The owner chose to see a hosting plan before anything goes live.
 
 - Website rebuilt around recordings of the running app, with a page for each product. App: new frame, headings, buttons, class cards. Calls and sign-in follow. Shorter words everywhere.
 - No new dependency (`@fontsource-variable/schibsted-grotesk` is now loaded in the app too). No migration.
+
+## 2026-12-25: The first lesson without preparation (D-095)
+
+- Eight ready-made lessons and 24 diagrams for math and physics, flowcharts from text, a practice call with a practice student, the whiteboard in Connect's own look.
+- No migration, no new dependency. One new route, `/api/meetings/[code]/practice`, for the host of a practice call only.
+- Fixed: calls ended at once under `npm run dev`; slides opened behind the buttons on a phone.
+- Tests: `e2e/first-lesson.spec.ts`, one more line in `e2e/authz.spec.ts`, unit tests for `flowchart`, `lessons` and `diagrams`.
