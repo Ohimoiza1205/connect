@@ -1,9 +1,10 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { inflateRawSync } from "node:zlib";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { Client } from "pg";
 import { databaseUrl, finishWelcome, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Phase 16: download my data, a policy change that must be accepted again, and erasure of a
 // deleted account after its grace period.

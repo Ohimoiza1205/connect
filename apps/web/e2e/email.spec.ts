@@ -2,10 +2,11 @@ import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:net";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { Client } from "pg";
 import { seal } from "../src/server/seal";
 import { databaseUrl } from "./helpers";
+import { test } from "./test";
 
 // Email when the mail server misbehaves (D-048). Runs its own copy of the app with its own empty
 // database, so it can break email without touching the other tests.

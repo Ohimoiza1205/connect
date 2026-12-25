@@ -303,17 +303,17 @@ export const TOPICS: readonly Topic[] = [
       if (harder) {
         const t = r.one([0.01, 0.02, 0.05, 0.1, 0.2]);
         return {
-          ask: `A wave of ${long} m has a period of ${t} s. How fast does it travel?`,
+          ask: `A wave has a wavelength of ${long} m and a period of ${t} s. How fast does it travel?`,
           answer: unit(long / t, "m/s"),
         };
       }
       return r.one([
         {
-          ask: `A wave has ${f} Hz and is ${long} m long. How fast does it travel?`,
+          ask: `A wave has a frequency of ${f} Hz and a wavelength of ${long} m. How fast does it travel?`,
           answer: unit(f * long, "m/s"),
         },
         {
-          ask: `A wave travels at ${f * long} m/s with ${f} Hz. How long is one wave?`,
+          ask: `A wave travels at ${f * long} m/s with a frequency of ${f} Hz. What is its wavelength?`,
           answer: unit(long, "m"),
         },
       ]);
@@ -329,13 +329,13 @@ export const TOPICS: readonly Topic[] = [
       if (harder) {
         const side = r.one([2, 3, 4, 5]);
         return {
-          ask: `A cube with sides of ${side} cm weighs ${d * side ** 3} g. What is its density?`,
+          ask: `A cube with sides of ${side} cm has a mass of ${d * side ** 3} g. What is its density?`,
           answer: `${d} \\text{ g/cm}^3`,
         };
       }
       return r.one([
         {
-          ask: `${v} cm\u00b3 of a metal weighs ${d * v} g. What is its density?`,
+          ask: `${v} cm\u00b3 of a metal has a mass of ${d * v} g. What is its density?`,
           answer: `${d} \\text{ g/cm}^3`,
         },
         { ask: `What is the mass of ${v} cm\u00b3 with ${per}?`, answer: unit(d * v, "g") },

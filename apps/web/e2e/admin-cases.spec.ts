@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { Client } from "pg";
 import { joinFromInvite, ownerInvitePath } from "./admin-helpers";
 import { withOwnApp } from "./own-app";
 import { databaseUrl, finishWelcome, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // D-050: reports are read and decided as cases, in one place, and a decision can be taken back.
 test.describe.configure({ timeout: 120_000 });

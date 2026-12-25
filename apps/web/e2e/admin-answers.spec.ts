@@ -1,8 +1,9 @@
 import { createHmac, randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { Client } from "pg";
 import { joinFromInvite, openAct, ownerInvitePath } from "./admin-helpers";
 import { databaseUrl, latestEmail, randomIp, testEmail } from "./helpers";
+import { test } from "./test";
 
 // D-058: Admin answers the questions its owner really has, and says what every button did.
 test.describe.configure({ timeout: 120_000 });

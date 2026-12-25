@@ -1,5 +1,6 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { finishWelcome, latestCode, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // The connection goes at the worst moment (D-071): the server has it, and its answer never comes.
 

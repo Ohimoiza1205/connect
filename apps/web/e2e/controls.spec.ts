@@ -1,4 +1,4 @@
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, type Browser } from "@playwright/test";
 import {
   callMenu,
   databaseUrl,
@@ -9,6 +9,7 @@ import {
   signIn,
   testEmail,
 } from "./helpers";
+import { test } from "./test";
 
 // Phase 14: participant permissions, Allow to talk, breakout rooms and co-hosts, through a
 // real local LiveKit server with fake devices.

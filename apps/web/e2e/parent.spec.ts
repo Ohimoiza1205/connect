@@ -1,8 +1,9 @@
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { joinFromInvite, openAct, ownerInvitePath } from "./admin-helpers";
 import { finishWelcome, latestEmail, randomIp, signIn, sql, testEmail } from "./helpers";
+import { test } from "./test";
 
 // A parent's permission for a 12-year-old: given, seen by both sides, taken back, given again
 // (D-012, D-066).

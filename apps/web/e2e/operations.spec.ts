@@ -1,9 +1,10 @@
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { Client } from "pg";
 import { joinFromInvite, ownerInvitePath } from "./admin-helpers";
 import { databaseUrl, finishWelcome, latestEmail, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Phase 17: service checks, alerts, job history, live meetings with an emergency end, reports.
 databaseUrl();

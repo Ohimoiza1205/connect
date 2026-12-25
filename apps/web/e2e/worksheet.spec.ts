@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Browser, type Page, type WebSocketRoute } from "@playwright/test";
+import { expect, type Browser, type Page, type WebSocketRoute } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { databaseUrl, finishWelcome, randomIp, signIn, sql, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Worksheets people write on (D-071): one stroke at a time, pages that stay put, a copy for each
 // student, and a worked example that is written again step by step.

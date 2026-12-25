@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import {
   callMenu,
   databaseUrl,
@@ -12,6 +12,7 @@ import {
   sql,
   testEmail,
 } from "./helpers";
+import { test } from "./test";
 
 // Lesson replay (D-096): the whiteboard and the voices of those who said yes, kept while a real
 // call goes on, and gone through again afterwards by the people of that lesson and nobody else.

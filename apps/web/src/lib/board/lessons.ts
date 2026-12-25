@@ -883,7 +883,7 @@ export const LESSONS: readonly Lesson[] = [
         ],
       },
       {
-        title: "One after the other",
+        title: "Resistors in series",
         parts: [
           formula(64, 230, "R = R_1 + R_2", 1.8, "blue"),
           formula(64, 350, "R = 2 + 4 = 6 \\Omega", 1.5),
@@ -893,7 +893,7 @@ export const LESSONS: readonly Lesson[] = [
       },
       tryIt([
         ["9 V and 3 A. What is the resistance?", "3 \\Omega"],
-        ["10 Ω and 20 Ω in a row. Together?", "30 \\Omega"],
+        ["10 Ω and 20 Ω in series. Together?", "30 \\Omega"],
         ["6 V across 12 Ω. What is the current?", "0.5 \\text{ A}"],
       ]),
     ],

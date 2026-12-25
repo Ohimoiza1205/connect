@@ -1,4 +1,4 @@
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, type Browser } from "@playwright/test";
 import {
   callMenu,
   databaseUrl,
@@ -9,6 +9,7 @@ import {
   signIn,
   testEmail,
 } from "./helpers";
+import { test } from "./test";
 
 // Real calls through a local LiveKit server (`livekit-server --dev`), with fake devices.
 databaseUrl(); // loads .env.local, where LIVEKIT_URL is set for local runs

@@ -1,7 +1,8 @@
 import path from "node:path";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { Client } from "pg";
 import { databaseUrl, finishWelcome, latestEmail, randomIp, signIn, testEmail } from "./helpers";
+import { test } from "./test";
 
 // Phase 13: notifications with email settings and unsubscribe, the calendar and its private
 // feed, reminders from the jobs endpoint, direct messages with files, block and report, and a
