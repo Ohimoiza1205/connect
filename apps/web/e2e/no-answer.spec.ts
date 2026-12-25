@@ -22,6 +22,9 @@ test("without a connection a press says so, and the page stays", async ({ browse
   await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
 
   await page.goto("/home");
+  await page.getByRole("button", { name: "New meeting" }).first().click();
+  const sorry = page.getByText("That did not work. Check your connection and try again.");
+  await expect(sorry).toBeVisible();
   await page
     .getByRole("button", { name: /search/i })
     .first()
@@ -29,9 +32,7 @@ test("without a connection a press says so, and the page stays", async ({ browse
   const search = page.getByRole("combobox");
   await search.fill("start a meeting now");
   await search.press("Enter");
-  await expect(
-    page.getByText("That did not work. Check your connection and try again."),
-  ).toBeVisible();
+  await expect(sorry.last()).toBeVisible();
   away = false;
   await search.press("Enter");
   await expect(page).toHaveURL(/\/m\//);
