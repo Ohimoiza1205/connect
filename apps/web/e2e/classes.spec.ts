@@ -147,7 +147,6 @@ test("a teacher runs a class and students join, read, comment and download", asy
   const mail = await latestEmail(coEmail, /Invitation to join Biology 101/, sent);
   const inviteLink = /(https?:\/\/\S+\/classes\/invite\/\S+)/.exec(mail.text)![1]!;
   await s.page.goto(new URL(inviteLink).pathname);
-  await s.page.getByRole("button", { name: "Accept and join" }).click();
   await expect(s.page.getByText(/sent to another email address/)).toBeVisible();
   const ctxCo = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
   const co = await ctxCo.newPage();
@@ -157,6 +156,15 @@ test("a teacher runs a class and students join, read, comment and download", asy
   await co.goto(new URL(inviteLink).pathname);
   await co.getByRole("button", { name: "Accept and join" }).click();
   await expect(tab(co, "Settings")).toBeVisible();
+  // The same email brings them back to the class later. A stranger learns nothing from it.
+  await co.goto(inviteLink.slice(new URL(inviteLink).origin.length));
+  await expect(tab(co, "Settings")).toBeVisible();
+  const { page: nobody } = await person(browser, "nobody", "Nora Nobody");
+  await nobody.goto(inviteLink.slice(new URL(inviteLink).origin.length));
+  await expect(nobody.getByText(/expired or was already used/)).toBeVisible();
+  await expect(nobody.getByText("Biology 101")).toHaveCount(0);
+  await nobody.goto("/classes/join/zzzzzzz");
+  await expect(nobody.getByRole("heading", { name: "No class with this link" })).toBeVisible();
 
   // The class meeting: class members join without the lobby.
   await t.page.getByRole("button", { name: "Start class meeting" }).click();

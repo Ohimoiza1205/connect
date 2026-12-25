@@ -99,7 +99,6 @@ test("someone removed from a class can only ask to come back", async ({ browser 
     await expect(teacher.page.getByRole("button", { name: `Options for ${name}` })).toHaveCount(0);
   }
   await spare.page.goto(/https?:\S+\/classes\/invite\/\S+/.exec(spareMail.text)![0]);
-  await spare.page.getByRole("button", { name: "Accept and join" }).click();
   await expect(spare.page.getByText(/expired or was already used/)).toBeVisible();
 
   await join(student.page, code);
@@ -372,7 +371,6 @@ test("small ways to mislead: a name with lines, a forwarded invitation, someone 
   await invite(owner.page, url, invited);
   const mail = await latestEmail(invited, /Latin/, since);
   await other.page.goto(/https?:\S+\/classes\/invite\/\S+/.exec(mail.text)![0]);
-  await other.page.getByRole("button", { name: "Accept and join" }).click();
   await expect(other.page.getByText(/sent to another email address/)).toBeVisible();
   await expect(other.page.getByText(invited)).toHaveCount(0);
 

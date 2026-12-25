@@ -1201,6 +1201,12 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Sign-in.** A code works once. When the answer to it is lost, the page first looks whether it is signed in, and only then tries again.
 
+**An answer that got lost.** Pressing Answer again within a minute works, also when the first press did reach the server. Answering someone who just hung up says so.
+
+**Write on a tablet.** More, Write on a tablet, shows a code to scan. The host's whiteboard opens on the tablet as an ordinary whiteboard page, and the call stays on the computer. Opening the meeting's link on a second device offers "Only the whiteboard" too. Only the owner of the board can do this: nobody else can open a meeting's board outside the call, and that stays. No new rights and no new link: the address is useless to anyone else.
+
+**Invitations to a class.** The emailed link names the class and who invited, before anyone presses. Once used, it opens the class for whoever is in it (`?class=` in the link). It used to say that the invitation had expired.
+
 **Turned down.** Keeping what was said in the chat during a break (the chat is not stored, on purpose), and trying to come back forever (a battery, and a call the person has given up on).
 
 **Not tried.** A real iPhone: ringing, voice messages, the one question for camera and microphone, a phone call that comes in during a call.

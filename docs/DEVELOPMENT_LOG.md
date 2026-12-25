@@ -598,5 +598,8 @@ The owner chose to see a hosting plan before anything goes live.
 - Messages: one that arrives while the page is open but not shown yet stays unread. A call is answered only while it still rings.
 - Recording: the recorder's own voice stays in after a change of microphone.
 - Checked: every page in Safari's engine (55 visits), a call between Firefox and Chrome, ten people in one call, 320 pixels wide with the largest letters and very long names, and pages for a teacher with 20 classes, 24,000 answers and 60,000 messages (each under 0.6 seconds).
+- Added: Write on a tablet (`src/components/call/tablet-panel.tsx`, `POST /api/meetings/[code]/board/link`), with the QR package that Admin already uses.
+- Classes: an invitation email opens the class again later, an old class link says to ask for the current one.
+- Fixed: the buttons above a call's whiteboard were cut off next to an open side panel. A host who comes to a running meeting reads "Join now", not "Start meeting".
 - Removed: two files nothing used (`flag-fields.tsx`, `use-media-query.ts`). No migration, no new dependency.
-- Tests: `e2e/weak-connection.spec.ts`, `e2e/lost-answer.spec.ts`, unit tests for `muted-talk` and `sound`.
+- Tests: `e2e/weak-connection.spec.ts`, `e2e/tablet.spec.ts`, `e2e/lost-answer.spec.ts`, unit tests for `muted-talk` and `sound`.

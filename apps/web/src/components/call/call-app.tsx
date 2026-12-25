@@ -161,6 +161,8 @@ export function CallApp(props: {
   invited: number;
   /** People in the call now, told only to those who can walk in. */
   peopleHere: number;
+  /** The whiteboard, for a host who is in the call on another device. */
+  boardHere: string | null;
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
   const [busy, setBusy] = useState(false);
@@ -584,11 +586,14 @@ export function CallApp(props: {
             : props.isHost
               ? props.practice
                 ? "Start practice call"
-                : "Start meeting"
+                : props.peopleHere > 0
+                  ? "Join now"
+                  : "Start meeting"
               : props.goesToLobby
                 ? "Ask to join"
                 : "Join now"
         }
+        boardHere={props.boardHere}
         onJoin={(choices) => void enter(choices)}
       />
     </Frame>
