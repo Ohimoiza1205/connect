@@ -8,7 +8,8 @@ import type { ActivityAction } from "./use-activities";
 const field =
   "min-h-11 w-full rounded-md border border-[#5f6368] bg-[#1b1c1f] px-3 text-base text-white placeholder:text-[#9aa0a6]";
 const plain = "min-h-11 rounded-md px-3 font-medium text-[#8ab4f8] hover:bg-white/10";
-const filled = "min-h-11 rounded-md bg-accent px-4 font-medium text-on-accent disabled:opacity-50";
+const filled =
+  "min-h-11 rounded-full bg-accent px-4 font-medium text-on-accent disabled:opacity-50";
 const outlined = "min-h-11 rounded-md border border-[#5f6368] px-3 font-medium hover:bg-white/10";
 
 type Send = (a: ActivityAction) => Promise<boolean>;

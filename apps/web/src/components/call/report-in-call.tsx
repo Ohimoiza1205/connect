@@ -119,7 +119,7 @@ export function ReportInCall({
         <button
           type="submit"
           disabled={state === "sending"}
-          className="h-11 flex-1 rounded-md bg-accent px-4 font-medium text-on-accent"
+          className="h-11 flex-1 rounded-full bg-accent px-4 font-medium text-on-accent"
         >
           {state === "sending" ? "Sending" : "Send report"}
         </button>

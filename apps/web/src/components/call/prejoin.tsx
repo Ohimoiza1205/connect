@@ -357,7 +357,7 @@ export function PreJoin(props: {
             <button
               type="submit"
               disabled={props.busy || (problem !== null && noCalls())}
-              className="h-13 w-full rounded-lg bg-accent text-lg font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+              className="h-13 w-full rounded-full bg-accent text-lg font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
             >
               {props.busy ? "Joining..." : props.buttonLabel}
             </button>

@@ -55,7 +55,7 @@ export function PollAnswer({
           type="button"
           disabled={busy || chosen.length === 0}
           onClick={() => void save(chosen)}
-          className="mt-2 h-11 w-full rounded-md bg-accent font-medium text-on-accent disabled:opacity-50"
+          className="mt-2 h-11 w-full rounded-full bg-accent font-medium text-on-accent disabled:opacity-50"
         >
           {poll.mine ? "Change my answer" : "Send my answer"}
         </button>

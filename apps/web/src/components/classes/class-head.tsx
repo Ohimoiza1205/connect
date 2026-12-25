@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ClassTile } from "@/components/app/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { pairFor } from "@/lib/person-colour";
 
 /**
  * The top of a class, the same height on every tab, so the tabs stay under the finger that
@@ -34,22 +35,19 @@ export function ClassHead(props: {
       </header>
     );
   }
+  // The class has a color of its own everywhere; here it fills the top of the page.
+  const pair = pairFor(props.id);
   return (
     <header className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-          <span className="sm:hidden">
-            <ClassTile id={props.id} name={props.name} size={44} />
-          </span>
-          <span className="max-sm:hidden">
-            <ClassTile id={props.id} name={props.name} size={56} />
-          </span>
-          <div className="min-w-0">
-            <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-[1.75rem]">
-              {props.name}
-            </h1>
-            <p className="text-text-2">{props.line}</p>
-          </div>
+      <div
+        className="flex min-h-26 flex-wrap items-end justify-between gap-x-6 gap-y-4 rounded-xl px-5 py-5 sm:min-h-34 sm:px-8 sm:py-7"
+        style={{ background: `var(--pair-${pair}-bg)`, color: `var(--pair-${pair}-fg)` }}
+      >
+        <div className="min-w-0 flex-1 basis-48">
+          <h1 className="text-[1.75rem] leading-[1.1] font-semibold tracking-tight wrap-anywhere sm:text-[2.25rem]">
+            {props.name}
+          </h1>
+          {props.line ? <p className="mt-1 font-medium">{props.line}</p> : null}
         </div>
         {props.action ? (
           <div className={cn(!props.live && "max-sm:hidden")}>{props.action}</div>

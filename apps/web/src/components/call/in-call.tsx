@@ -1458,7 +1458,7 @@ export function InCall(props: {
                   type="button"
                   autoFocus
                   onClick={() => setRecordNotice(null)}
-                  className="rounded-md bg-accent px-4 py-1.5 text-sm font-medium text-white"
+                  className="rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-white"
                 >
                   OK
                 </button>
@@ -1477,7 +1477,7 @@ export function InCall(props: {
               <button
                 type="button"
                 onClick={() => setHostMessage(null)}
-                className="rounded-md bg-accent px-3 py-1 text-sm font-medium text-white"
+                className="rounded-full bg-accent px-3 py-1 text-sm font-medium text-white"
               >
                 OK
               </button>
@@ -1496,7 +1496,7 @@ export function InCall(props: {
                     <button
                       type="button"
                       onClick={() => void decide(waiting[0]!.id, true)}
-                      className="h-11 flex-1 rounded-md bg-accent font-medium text-on-accent"
+                      className="h-11 flex-1 rounded-full bg-accent font-medium text-on-accent"
                     >
                       Admit
                     </button>
@@ -1513,7 +1513,7 @@ export function InCall(props: {
                     <button
                       type="button"
                       onClick={() => void decide("all", true)}
-                      className="h-11 flex-1 rounded-md bg-accent font-medium text-on-accent"
+                      className="h-11 flex-1 rounded-full bg-accent font-medium text-on-accent"
                     >
                       Admit all
                     </button>
@@ -1861,7 +1861,7 @@ export function InCall(props: {
             </label>
             <button
               type="submit"
-              className="rounded-md bg-accent px-4 py-1.5 text-sm font-medium text-white"
+              className="rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-white"
             >
               OK
             </button>

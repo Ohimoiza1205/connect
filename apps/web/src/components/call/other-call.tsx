@@ -48,7 +48,7 @@ export function OtherCall() {
         <button
           type="button"
           onClick={() => void answer(false)}
-          className="h-11 flex-1 rounded-md bg-accent px-3 font-medium text-on-accent hover:bg-accent-hover"
+          className="h-11 flex-1 rounded-full bg-accent px-3 font-medium text-on-accent hover:bg-accent-hover"
         >
           Not now
         </button>

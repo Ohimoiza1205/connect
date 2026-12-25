@@ -118,7 +118,7 @@ export function Search({ timeZone }: { timeZone: string }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-keyshortcuts="Control+K"
-        className="inline-flex h-11 items-center gap-2.5 rounded-md px-2.5 text-text-2 hover:bg-surface hover:text-text lg:w-80 lg:border lg:border-border lg:px-3"
+        className="inline-flex h-11 items-center gap-2.5 rounded-full px-3 text-text-2 hover:bg-surface hover:text-text lg:w-104 lg:bg-bg lg:px-4 lg:hover:bg-bg"
       >
         <AppIcon name="search" size={20} />
         <span className="sr-only lg:not-sr-only lg:flex-1 lg:text-left">Search</span>

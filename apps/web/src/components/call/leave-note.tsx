@@ -48,7 +48,7 @@ export function LeaveNote({ meetingId, name }: { meetingId: string; name: string
       <button
         type="submit"
         disabled={!text.trim() || state === "sending"}
-        className="h-12 w-full rounded-lg bg-accent text-lg font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
+        className="h-12 w-full rounded-full bg-accent text-lg font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
       >
         Send
       </button>

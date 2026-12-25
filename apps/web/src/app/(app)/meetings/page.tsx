@@ -61,7 +61,7 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
       <AutoRefresh ms={30_000} />
       <section
         aria-label="Start or join"
-        className="mt-5 grid grid-cols-2 items-start gap-2.5 lg:grid-cols-[auto_auto_minmax(0,24rem)] tight:grid-cols-1"
+        className="mt-5 grid grid-cols-2 items-center gap-2.5 lg:grid-cols-[auto_auto_minmax(0,24rem)] tight:grid-cols-1"
       >
         <OnceForm action={startInstantMeeting}>
           <Button type="submit" size="lg" className="w-full max-sm:px-2 lg:px-7">

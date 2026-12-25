@@ -79,7 +79,7 @@ export function AlonePanel({
             setSaid(ok ? "Copied" : "Could not copy");
             setTimeout(() => setSaid(""), 2000);
           }}
-          className="h-12 flex-1 rounded-md bg-accent font-medium text-on-accent hover:bg-accent-hover"
+          className="h-12 flex-1 rounded-full bg-accent font-medium text-on-accent hover:bg-accent-hover"
         >
           {said || "Copy link"}
         </button>

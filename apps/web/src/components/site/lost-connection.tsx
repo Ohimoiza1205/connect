@@ -379,7 +379,7 @@ export function LostConnection() {
               <Link
                 ref={home}
                 href="/"
-                className="inline-flex h-12 items-center rounded-lg bg-accent px-6 font-medium text-on-accent hover:bg-accent-hover"
+                className="inline-flex h-12 items-center rounded-full bg-accent px-6 font-medium text-on-accent hover:bg-accent-hover"
               >
                 Take me home
               </Link>

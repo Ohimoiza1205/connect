@@ -16,7 +16,7 @@ export type FreeDay = {
 
 const DAYS_AT_ONCE = 7;
 const choice =
-  "cursor-pointer rounded-lg border border-border-strong has-checked:border-accent has-checked:bg-accent has-checked:text-on-accent has-focus-visible:ring-3 has-focus-visible:ring-accent/40";
+  "cursor-pointer rounded-full border border-border-strong has-checked:border-accent has-checked:bg-accent has-checked:text-on-accent has-focus-visible:ring-3 has-focus-visible:ring-accent/40";
 
 /** Pick a day, then a time (D-083). */
 export function PickTime({

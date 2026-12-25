@@ -93,7 +93,7 @@ export function PeoplePanel(props: {
                 <button
                   type="button"
                   onClick={() => props.onDecide(w.id, true)}
-                  className="h-11 rounded-md bg-accent px-4 font-medium text-on-accent"
+                  className="h-11 rounded-full bg-accent px-4 font-medium text-on-accent"
                 >
                   Admit<span className="sr-only"> {w.displayName}</span>
                 </button>
