@@ -576,7 +576,7 @@ The owner chose to see a hosting plan before anything goes live.
 - Fixed: in Safari the notes on a whiteboard stayed in a stand-in font until touched (`components/board/letters.ts`). A tablet held upright shows the whole week in the calendar.
 - A guest sees when a meeting begins on their own clock, not the host's (`components/call/begins.tsx`). Lists and search leave out the time zone, which is the reader's own.
 - With the largest letters: Leave stays on a 320 pixel screen in a call, and nothing runs off the audit log. On a phone held sideways, Add and Together stand beside the whiteboard's tools and no longer cover the hand (`e2e/call.spec.ts`, `e2e/board-tools.spec.ts`).
-- The calendar opens before the first meeting of a week that has none until the afternoon. Settings lists the device in use first, and when each was last used. Help has four answers about what is new in a call.
+- The calendar opens before the first meeting of a week that has none until the afternoon, and around now when the next meeting is tonight. An unknown product or policy address shows one header, not two. Settings lists the device in use first, and when each was last used. Help has four answers about what is new in a call.
 
 ## 2026-12-25: The first lesson without preparation (D-095)
 

@@ -126,7 +126,7 @@ export function MeetingList({
                   href={`/meetings/${m.id}`}
                   className="-mx-3 flex min-h-16 items-stretch gap-4 rounded-md px-3 py-2 hover:bg-surface"
                 >
-                  <span className="w-19 shrink-0 pt-2 font-medium text-text-2 tabular-nums tight:w-auto">
+                  <span className="w-21 shrink-0 pt-2 font-medium whitespace-nowrap text-text-2 tabular-nums tight:w-auto">
                     {clock(m.start, timeZone)}
                   </span>
                   <span className="min-w-0 flex-1 pt-2">
