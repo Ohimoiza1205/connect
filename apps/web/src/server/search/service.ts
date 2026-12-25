@@ -218,6 +218,8 @@ function whenText(m: Series & { createdAt: Date }, zone: string): string {
     next?.durationMin ?? m.durationMin,
     zone,
     next?.moved ? "none" : (m.recurrence as Recurrence),
+    new Date(),
+    false,
   );
 }
 
