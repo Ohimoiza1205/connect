@@ -884,13 +884,22 @@ button.site-link {
    grows from edge to edge while the page scrolls. */
 @media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
   .hero {
-    padding-top: clamp(2rem, 6svh, 5rem);
+    padding-top: clamp(1.75rem, 5.5svh, 5rem);
+  }
+  .site-h1-home {
+    font-size: min(clamp(2.625rem, 1.4rem + 5vw, 5.25rem), 9.4svh);
+  }
+  .hero-line {
+    margin-top: 1rem;
+  }
+  .hero-ways {
+    margin-top: 1.5rem;
   }
   .film-section {
-    margin-top: clamp(1.75rem, 4.5svh, 3.5rem);
+    margin-top: clamp(1.5rem, 4svh, 3.5rem);
   }
   .film {
-    max-width: 128svh;
+    max-width: 118svh;
     border-radius: 1.5rem;
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -915,7 +924,7 @@ button.site-link {
 }
 @keyframes film-grows {
   from {
-    transform: scale(0.64);
+    transform: scale(0.6);
     clip-path: inset(0 round 2.25rem);
   }
   to {
@@ -925,7 +934,7 @@ button.site-link {
 }
 @keyframes film-tools-stay {
   from {
-    transform: scale(1.56);
+    transform: scale(1.66);
   }
   to {
     transform: none;
