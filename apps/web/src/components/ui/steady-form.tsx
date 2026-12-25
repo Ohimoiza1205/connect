@@ -38,7 +38,7 @@ export function SteadyForm({
       {children}
       {failed ? (
         <p role="alert" className="mt-1 basis-full text-sm text-danger">
-          That did not work. Check your connection and try again.
+          Something went wrong. Check your connection and try again.
         </p>
       ) : null}
     </form>

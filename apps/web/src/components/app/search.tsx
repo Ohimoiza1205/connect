@@ -218,7 +218,7 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
           close();
           throw elsewhere;
         }
-        setProblem("That did not work. Check your connection and try again.");
+        setProblem("Something went wrong. Check your connection and try again.");
         return;
       }
       setGoing(false);

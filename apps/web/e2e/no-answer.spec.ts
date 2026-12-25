@@ -23,7 +23,7 @@ test("without a connection a press says so, and the page stays", async ({ browse
 
   await page.goto("/home");
   await page.getByRole("button", { name: "New meeting" }).first().click();
-  const sorry = page.getByText("That did not work. Check your connection and try again.");
+  const sorry = page.getByText("Something went wrong. Check your connection and try again.");
   await expect(sorry).toBeVisible();
   await page
     .getByRole("button", { name: /search/i })
@@ -48,7 +48,7 @@ test("without a connection a press says so, and the page stays", async ({ browse
   const fresh = page.getByRole("button", { name: /new whiteboard|blank/i }).first();
   await fresh.click();
   await expect(
-    page.getByText("That did not work. Check your connection and try again."),
+    page.getByText("Something went wrong. Check your connection and try again."),
   ).toBeVisible();
   away = false;
   await fresh.click();
