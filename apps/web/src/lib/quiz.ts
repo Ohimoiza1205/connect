@@ -177,7 +177,8 @@ export function isRight(q: Question, a: Answer | undefined): boolean | null {
     return Array.isArray(a) && a.length === q.right.length && a.every((n) => q.right.includes(n));
   if (typeof a !== "string") return false;
   if (q.kind === "short") return q.words.some((w) => plain(w) === plain(a));
-  const n = numberFrom(a);
+  // "x = 5" and "$5" are answers too. A unit is not looked at, because it may be the wrong one.
+  const n = numberFrom(a.replace(/^\s*[a-z]\s*=/i, "").replace(/^\s*[$€£]/, ""));
   // A hair more than asked for, or 0.1 + 0.2 would be wrong for 0.3.
   return n !== null && q.number !== null && Math.abs(n - q.number) <= q.within + 1e-9;
 }

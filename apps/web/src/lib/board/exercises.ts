@@ -433,3 +433,40 @@ export function exerciseSlides(topic: Topic, list: readonly Exercise[]): Lesson 
   }
   return { id: `practice-${topic.id}`, name: topic.name, subject: topic.subject, slides };
 }
+
+/** A question of a quiz that grades itself: what to ask, and the number or words that are right. */
+export function quizQuestion(
+  topic: Topic,
+  e: Exercise,
+): { text: string } & ({ number: number } | { words: string[] }) {
+  const math = e.math ? plainMath(e.math) : "";
+  if (topic.id === "fractions") {
+    const [top, bottom] = e.answer.split("/").map(Number) as [number, number | undefined];
+    const words = [e.answer];
+    if (bottom) {
+      words.push(`${top} / ${bottom}`);
+      if (top > bottom) words.push(`${Math.floor(top / bottom)} ${top % bottom}/${bottom}`);
+    }
+    return { text: `${math} = ? Answer in lowest terms, like 3/4.`, words };
+  }
+  if (topic.id === "powers") {
+    const [base, power] = e.answer.replace(/[()]/g, "").split("^") as [string, string];
+    return {
+      text: `${math} is one power of ${base}. What is its exponent?`,
+      number: Number(power),
+    };
+  }
+  if (e.math) {
+    const roots = e.answer.match(/-?\d+/g)!.map(Number);
+    return {
+      text: roots.length > 1 ? `${math}. What is the larger x?` : `${math}. What is x?`,
+      number: Math.max(...roots),
+    };
+  }
+  const said = plainMath(e.answer);
+  const [, number, unit] = /^\$?(\u2212?[\d.]+) ?(.*)$/.exec(said)!;
+  return {
+    text: unit ? `${e.ask} Answer in ${unit}.` : e.ask,
+    number: Number(number!.replace("\u2212", "-")),
+  };
+}

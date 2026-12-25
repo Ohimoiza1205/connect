@@ -45,6 +45,42 @@ async function tick(page: Page) {
   expect(res.status()).toBe(200);
 }
 
+test("homework from ready-made questions grades itself", async ({ browser }, info) => {
+  const { t, s, url } = await pair(browser);
+  await t.goto(`${url}/assignments/new`);
+  await t.getByLabel("Title", { exact: true }).fill("Equations");
+  await t.getByRole("button", { name: "Self-grading quiz" }).click();
+  await t.getByRole("button", { name: "Math and physics questions" }).click();
+  const picker = t.getByRole("region", { name: "Math and physics questions" });
+  await picker.getByLabel("Topic").selectOption({ label: "Equations" });
+  await picker.getByLabel("Level").selectOption("harder");
+  if (process.env.PICTURES)
+    await t.screenshot({ path: `/tmp/s/quiz-${info.project.name}.png`, fullPage: true });
+  await picker.getByRole("button", { name: "Add to quiz" }).click();
+  // The empty first question made room.
+  await expect(t.getByRole("group", { name: /^Question \d$/ })).toHaveCount(4);
+  await expect(t.getByText("4 points together")).toBeVisible();
+  const right: string[] = [];
+  for (const box of await t.getByLabel("Right number").all()) right.push(await box.inputValue());
+  await t.getByRole("button", { name: "Assign", exact: true }).click();
+  await expect(t.getByRole("heading", { level: 2, name: "Equations" })).toBeVisible();
+
+  await s.goto(t.url());
+  const fields = s.getByRole("textbox", { name: /What is x/ });
+  await expect(fields).toHaveCount(4);
+  await fields.nth(0).fill(`x = ${right[0]}`);
+  await fields.nth(1).fill(right[1]!.replace("-", "\u2212"));
+  await fields.nth(2).fill(right[2]!);
+  await fields.nth(3).fill("999");
+  if (process.env.PICTURES)
+    await s.screenshot({ path: `/tmp/s/ask-${info.project.name}.png`, fullPage: true });
+  await s.getByRole("button", { name: "Turn in", exact: true }).click();
+  await expect(s.getByText("1 of 1")).toHaveCount(3);
+  await expect(s.getByText("0 of 1")).toHaveCount(1);
+  if (process.env.PICTURES)
+    await s.screenshot({ path: `/tmp/s/result-${info.project.name}.png`, fullPage: true });
+});
+
 test("a quiz marks itself, and a longer answer waits for the teacher", async ({ browser }) => {
   const { t, s, url } = await pair(browser);
   await t.goto(`${url}/assignments/new`);

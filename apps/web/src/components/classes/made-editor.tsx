@@ -2,7 +2,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TextInput } from "@/components/auth/parts";
 import { AppIcon } from "@/components/app/icons";
+import { PracticePicker } from "@/components/board/practice-picker";
 import { Button } from "@/components/ui/button";
+import { quizQuestion } from "@/lib/board/exercises";
 import { KEPT, type Values } from "@/lib/keep-form";
 import {
   QUESTION_KINDS,
@@ -157,6 +159,9 @@ function PointsBox({
 function QuizEditor({ quiz, onChange }: { quiz: Quiz; onChange: (q: Quiz) => void }) {
   const set = (questions: Question[]) => onChange({ ...quiz, questions });
   const all = quiz.questions;
+  const [picking, setPicking] = useState(false);
+  /** A question that nobody wrote anything in yet makes room. */
+  const begun = all.filter((q) => q.text.trim() || q.options.some((o) => o.trim()));
   return (
     <div className="space-y-5">
       <ol className="space-y-5">
@@ -191,8 +196,40 @@ function QuizEditor({ quiz, onChange }: { quiz: Quiz; onChange: (q: Quiz) => voi
         >
           Add a question
         </Button>
-        <p className="text-text-2 tabular-nums">{fullMarks(quiz)} points together</p>
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          aria-expanded={picking}
+          disabled={begun.length >= QUIZ_LIMITS.questions}
+          onClick={() => setPicking((p) => !p)}
+        >
+          Math and physics questions
+        </Button>
+        <p className="text-text-2 tabular-nums">
+          {fullMarks(quiz)} {fullMarks(quiz) === 1 ? "point" : "points"} together
+        </p>
       </div>
+      {picking ? (
+        <section
+          aria-label="Math and physics questions"
+          className="rounded-xl border border-border-subtle bg-raised p-4"
+        >
+          <PracticePicker
+            add="Add to quiz"
+            onAdd={(topic, list) => {
+              const made = list.map((e): Question => {
+                const q = quizQuestion(topic, e);
+                return "number" in q
+                  ? { ...newQuestion("number"), text: q.text, number: q.number }
+                  : { ...newQuestion("short"), text: q.text, words: q.words };
+              });
+              set([...begun, ...made].slice(0, QUIZ_LIMITS.questions));
+              setPicking(false);
+            }}
+          />
+        </section>
+      ) : null}
       <div className="space-y-1">
         <label className="flex min-h-11 items-center gap-2.5">
           <input
@@ -404,7 +441,6 @@ function NumberBox({
     <label className="flex items-center gap-2">
       {label}
       <input
-        inputMode="decimal"
         value={text}
         aria-invalid={wrong || undefined}
         onChange={(e) => {

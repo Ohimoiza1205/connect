@@ -10,9 +10,9 @@ const KEYS: [sign: string, name: string, what: string][] = [
   ["√", "square root", "sqrt("],
   ["^", "to the power of", "^"],
   ["π", "pi", "π"],
-  ["sin", "sine", "sin("],
-  ["cos", "cosine", "cos("],
-  ["tan", "tangent", "tan("],
+  ["sin", "sin, sine", "sin("],
+  ["cos", "cos, cosine", "cos("],
+  ["tan", "tan, tangent", "tan("],
   ["(", "open bracket", "("],
   [")", "close bracket", ")"],
 ];

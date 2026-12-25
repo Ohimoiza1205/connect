@@ -110,7 +110,7 @@ export function QuizForm({
               ) : (
                 <TextInput
                   aria-labelledby={label}
-                  inputMode={q.kind === "number" ? "decimal" : undefined}
+                  // No number pad: on an iPhone it has no minus sign.
                   autoComplete="off"
                   maxLength={500}
                   value={typeof a === "string" ? a : ""}
