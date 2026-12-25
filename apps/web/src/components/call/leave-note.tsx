@@ -42,7 +42,7 @@ export function LeaveNote({ meetingId, name }: { meetingId: string; name: string
       />
       {state === "failed" ? (
         <p role="alert" className="text-[#f6aea9]">
-          Your note was not sent. Please try again.
+          Your note was not sent. Try again.
         </p>
       ) : null}
       <button

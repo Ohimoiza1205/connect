@@ -51,7 +51,7 @@ export default async function InvitationPage({
       </div>
       <div role="status" className="empty:hidden">
         {note === "often"
-          ? "This was changed very often today. Please try again tomorrow."
+          ? "This was changed very often today. Try again tomorrow."
           : note === "changed"
             ? "The time has just changed. Please look at it once more."
             : null}

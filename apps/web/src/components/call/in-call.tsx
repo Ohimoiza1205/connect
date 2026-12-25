@@ -399,7 +399,7 @@ export function InCall(props: {
         setBanner(null);
         // Chat goes from person to person, so nobody can send again what came during the gap.
         if (awaySince && Date.now() - awaySince > 3000) {
-          chatNote("You were away for a moment. Messages sent then are not shown.");
+          chatNote("You were disconnected. Messages sent meanwhile are not shown.");
         }
         awaySince = 0;
         update();
@@ -682,13 +682,13 @@ export function InCall(props: {
   function showPicked(id: string) {
     const lp = room.localParticipant;
     const name = room.remoteParticipants.get(id)?.name;
-    if (id === lp.identity) setNotice("You were picked. It is your turn.");
+    if (id === lp.identity) setNotice("You were picked");
     else if (name) setNotice(`${name} was picked.`);
   }
   /** Everyone has a turn before anyone has a second one. */
   function pickSomeone() {
     const all = [...room.remoteParticipants.values()].filter((p) => !isModRole(p.attributes.role));
-    if (all.length === 0) return setNotice("There is nobody to pick yet.");
+    if (all.length === 0) return setNotice("Nobody to pick yet.");
     let left = all.filter((p) => !picked.current.has(p.identity));
     if (left.length === 0) {
       picked.current.clear();
@@ -900,7 +900,7 @@ export function InCall(props: {
     const res = await fetch(`/api/meetings/${props.code}/room`, { method: "DELETE" }).catch(
       () => null,
     );
-    if (!res?.ok) setNotice("That did not work. Check your connection and try again.");
+    if (!res?.ok) setNotice("Something went wrong. Check your connection and try again.");
   }
   /** The other side of the phone: to show what you see. */
   async function turnCamera() {
@@ -930,7 +930,7 @@ export function InCall(props: {
       res = await send();
     }
     if (res?.ok) return true;
-    setNotice("That did not work. Check your connection and try again.");
+    setNotice("Something went wrong. Check your connection and try again.");
     return false;
   }
   async function decide(attendeeId: string, admit: boolean) {
@@ -1022,7 +1022,7 @@ export function InCall(props: {
     } catch (e) {
       // Closing the browser's picker is not an error worth showing.
       if (!(e instanceof Error && e.name === "NotAllowedError")) {
-        setNotice("Your screen could not be shared. Please try again.");
+        setNotice("Your screen could not be shared. Try again.");
       }
     }
     refresh();
@@ -1115,7 +1115,7 @@ export function InCall(props: {
       setNotice(
         res?.status === 409
           ? "Someone else is already recording this meeting."
-          : "Recording could not start. Please try again.",
+          : "Recording could not start. Try again.",
       );
       setRecBusy(false);
       return;
@@ -1191,7 +1191,7 @@ export function InCall(props: {
         autoGainControl: true,
         deviceId: room.getActiveDevice("audioinput") ?? props.choices.micId,
       })
-      .catch(() => setNotice("Your microphone could not be restarted. Please try again."));
+      .catch(() => setNotice("Your microphone could not be restarted. Try again."));
   }
 
   function toggleBoard() {

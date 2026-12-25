@@ -43,7 +43,7 @@ export function OtherCall() {
       className="absolute top-3 left-1/2 z-30 w-[min(26rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-lg border border-[#3a4352] bg-[#222936] px-4 py-3 shadow-lg"
     >
       <p className="font-medium wrap-anywhere">{call.callerName} is calling you</p>
-      {failed ? <p className="mt-1 text-[#f6aea9]">That did not work. Press it again.</p> : null}
+      {failed ? <p className="mt-1 text-[#f6aea9]">Something went wrong. Try again.</p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"

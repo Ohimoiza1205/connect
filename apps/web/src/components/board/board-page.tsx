@@ -193,7 +193,7 @@ export function BoardPage(props: BoardPageProps) {
   const download = (kind: "png" | "svg" | "pdf") => {
     if (handle.current)
       void exportBoard(handle.current, props.title, kind).catch(() =>
-        setNotice("That did not work. Try again."),
+        setNotice("Something went wrong. Try again."),
       );
   };
 

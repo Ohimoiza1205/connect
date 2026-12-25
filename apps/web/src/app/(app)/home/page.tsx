@@ -217,7 +217,7 @@ function Begin({ teaches }: { teaches: boolean }) {
       href: "/messages",
       icon: "phone",
       title: "Call or write to someone",
-      text: teaches ? "Find them by their email address." : "Anyone in your classes.",
+      text: teaches ? "Search by email address." : "Anyone in your classes.",
     },
     ...(teaches
       ? [

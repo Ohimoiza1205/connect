@@ -85,7 +85,7 @@ test("an update while people are in a call, on a whiteboard and in the middle of
 
       // What did not work is said, and the switch does not pretend.
       await call.getByRole("button", { name: "Lock meeting" }).click();
-      await expect(call.getByText(/^That did not work/)).toBeVisible();
+      await expect(call.getByText(/^Something went wrong/)).toBeVisible();
       await expect(call.getByRole("button", { name: "Lock meeting" })).toBeVisible();
       await draw(500);
       nextVersion();

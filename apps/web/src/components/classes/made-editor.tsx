@@ -49,7 +49,7 @@ const newRow = (): Rubric[number] => ({
 const WAYS: [Made, string][] = [
   ["points", "One grade"],
   ["rubric", "Grading table"],
-  ["quiz", "Quiz that marks itself"],
+  ["quiz", "Self-grading quiz"],
 ];
 
 /** How work is graded (D-083): one number, a table of what counts, or questions that mark themselves. */
@@ -277,7 +277,7 @@ function QuestionEditor({
       />
       {q.kind === "choice" || several ? (
         <div className="space-y-2">
-          <p className="text-sm text-text-2">Mark what is right.</p>
+          <p className="text-sm text-text-2">Mark the right answers.</p>
           {q.options.map((o, i) => (
             <div key={i} className="flex items-center gap-1.5">
               <label className="grid size-11 shrink-0 place-items-center">
@@ -336,7 +336,7 @@ function QuestionEditor({
         <div className="space-y-2">
           <label className="block space-y-1.5">
             <span className="text-sm text-text-2">
-              What counts as right, one on each line. Capitals do not matter.
+              Accepted answers, one per line. Capitals do not matter.
             </span>
             <textarea
               aria-label={`Right answers of question ${n}`}
@@ -436,7 +436,7 @@ function RubricEditor({ rubric, onChange }: { rubric: Rubric; onChange: (r: Rubr
             >
               <TextInput
                 aria-label={`What row ${i + 1} is about`}
-                placeholder="What counts, such as spelling"
+                placeholder="Criterion, such as spelling"
                 maxLength={200}
                 value={row.title}
                 onChange={(e) => set({ title: e.target.value })}

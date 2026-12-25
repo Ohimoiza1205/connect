@@ -104,7 +104,7 @@ export function MissingPeople({
           : state === "later"
             ? "No email went out: you have sent these often. Please wait a while."
             : state === "failed"
-              ? "That did not work. Please try again."
+              ? "Something went wrong. Try again."
               : ""}
       </p>
       {cannot}

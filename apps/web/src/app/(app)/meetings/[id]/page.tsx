@@ -261,7 +261,7 @@ export default async function MeetingPage({
         {answer ? (
           <p role="alert" className="mt-4">
             {answer === "often"
-              ? "This was changed very often today. Please try again tomorrow."
+              ? "This was changed very often today. Try again tomorrow."
               : "The time has just changed. Please look at it once more."}
           </p>
         ) : null}

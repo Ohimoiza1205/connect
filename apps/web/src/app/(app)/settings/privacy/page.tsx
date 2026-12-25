@@ -151,7 +151,7 @@ export default async function PrivacySettingsPage() {
           Delete your account
         </h2>
         {user.deletionRequestedAt ? (
-          <p className="text-text-2">You already asked for this. See the top of this page.</p>
+          <p className="text-text-2">Already requested. See the top of this page.</p>
         ) : (
           <>
             <p className="text-text-2">

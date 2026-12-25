@@ -257,7 +257,7 @@ export default async function ClassworkPage({
         )}
         {items.some((m) => m.file && m.file.scan !== "clean") ? (
           <p className="mt-2 text-xs text-muted">
-            Not every file here was checked for viruses. Open only files from people you trust.
+            Not every file was scanned for viruses. Open only files from people you trust.
           </p>
         ) : null}
       </section>

@@ -195,7 +195,7 @@ export function CallApp(props: {
             setError(
               reply.network
                 ? "Many guests have joined from your network in the last hour. Sign in to join now, or try again later."
-                : "The lobby is full right now. Please try again in a few minutes.",
+                : "The lobby is full right now. Try again in a few minutes.",
             );
             setPhase({ kind: "prejoin" });
             return;
@@ -352,7 +352,7 @@ export function CallApp(props: {
             {phase.message}
           </h1>
           <p role="status" className="mt-3 text-lg text-text-2 empty:hidden">
-            {phase.again ? "We bring you back in as soon as the connection returns." : ""}
+            {phase.again ? "You rejoin when the connection returns." : ""}
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             {phase.rejoin ? (
@@ -388,7 +388,7 @@ export function CallApp(props: {
                 free account.{" "}
                 {props.inviteOnly
                   ? "Connect is by invitation for now: it works with the email address this meeting was sent to."
-                  : "You only need your email address."}
+                  : "Sign in with your email address."}
               </p>
               <Link
                 href="/sign-up"

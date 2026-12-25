@@ -49,7 +49,7 @@ export function KeepDrawing() {
           No drawing is waiting here
         </h1>
         <p className="text-text-2">
-          Drawings from the home page wait for an hour, in the tab they were made in.
+          Drawings from the home page are kept for an hour, in the same tab.
         </p>
         <Link href="/boards" className={buttonVariants({ size: "lg" })}>
           Go to Whiteboards
@@ -67,7 +67,7 @@ export function KeepDrawing() {
         forgetDrawing();
         router.push(`/boards/${result.id}`);
       } else {
-        setError(result?.message ?? "That did not work. Check your connection and try again.");
+        setError(result?.message ?? "Something went wrong. Check your connection and try again.");
       }
     });
 

@@ -509,7 +509,7 @@ function TogetherMenu({ api, live, close, onPresent }: DockProps & { close: () =
         }}
       >
         <label className="block font-medium" htmlFor="ideas-q">
-          Everyone writes first, then you show it all
+          Answers stay hidden until you show them
         </label>
         <input
           id="ideas-q"

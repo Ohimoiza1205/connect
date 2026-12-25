@@ -175,8 +175,8 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
         if (!res.ok) {
           setProblem(
             res.status === 429
-              ? "That was a lot of searching. Please wait a few minutes."
-              : "Search is not answering. Please try again.",
+              ? "Too many searches. Try again in a few minutes."
+              : "Search is not answering. Try again.",
           );
           return;
         }
@@ -185,7 +185,7 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
         setFound({ q, hits });
         setAt(0);
       } catch {
-        if (!stop.signal.aborted) setProblem("Search needs a connection. Please try again.");
+        if (!stop.signal.aborted) setProblem("Search needs a connection. Try again.");
       }
     }, 160);
     return () => {

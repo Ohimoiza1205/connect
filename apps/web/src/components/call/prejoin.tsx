@@ -257,7 +257,7 @@ export function PreJoin(props: {
       </div>
       {quiet && micOn && !problem ? (
         <p role="status" className="mt-2 text-text-2">
-          We can&apos;t hear you yet. Say something, or change the microphone.
+          No sound yet. Say something, or change the microphone.
         </p>
       ) : null}
     </div>

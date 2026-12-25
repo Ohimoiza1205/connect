@@ -109,7 +109,7 @@ export function ReportInCall({
           {missing
             ? "Choose what is wrong."
             : state === "slow"
-              ? "Many reports were sent from here. Please try again in an hour."
+              ? "Many reports were sent from here. Try again in an hour."
               : state === "out"
                 ? "You are not in this call any more, or not signed in. Copy what you wrote and send it to us from the Contact page."
                 : "This could not be sent. Check your connection and try again."}

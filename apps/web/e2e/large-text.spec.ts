@@ -58,7 +58,7 @@ for (const percent of [150, 200]) {
     ]);
     expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y + b!.height);
     // Samples keep their words inside their frame, and their parts beside each other.
-    await page.goto("/features");
+    await page.goto("/products/classroom");
     const frame = (await page.locator(".marking").boundingBox())!;
     for (const cell of await page.locator(".marking td, .marking-work p").all()) {
       const box = (await cell.boundingBox())!;

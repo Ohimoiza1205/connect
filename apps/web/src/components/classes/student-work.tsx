@@ -160,7 +160,7 @@ export function AddWork({
         const res = await fetch(uploadUrl, { method: "POST", body: data });
         if (!res.ok) {
           const body = (await res.json().catch(() => ({}))) as { error?: string };
-          setError(body.error ?? `${file.name} could not be uploaded. Please try again.`);
+          setError(body.error ?? `${file.name} could not be uploaded. Try again.`);
         }
         // Without a connection this would put the browser's own error page here.
         router.refresh();

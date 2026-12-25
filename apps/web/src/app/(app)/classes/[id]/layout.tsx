@@ -56,7 +56,7 @@ export default async function ClassLayout({
           Join class meeting
         </button>
       ) : (
-        <StartMeeting classId={c.id} />
+        <StartMeeting />
       )}
     </form>
   ) : live > 0 && meeting?.status === "scheduled" ? (

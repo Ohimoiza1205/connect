@@ -38,7 +38,7 @@ function useAlerts(userId: string, serverKey: string) {
       if (next) setState(next);
       setSaid(next === "on" || !next ? done : "");
     } catch {
-      setSaid("That did not work. Check your connection and try again.");
+      setSaid("Something went wrong. Check your connection and try again.");
     } finally {
       setBusy(false);
     }

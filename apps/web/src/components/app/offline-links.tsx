@@ -34,7 +34,7 @@ export function OfflineLinks() {
     >
       {said ? (
         <p className="rounded-lg border border-border bg-raised px-4 py-3 shadow-[0_8px_28px_rgba(20,23,28,0.14)]">
-          You are offline, so this cannot open. The page you are on stays as it is.
+          You are offline. This page cannot open.
         </p>
       ) : null}
     </div>

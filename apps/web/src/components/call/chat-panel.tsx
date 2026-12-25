@@ -74,7 +74,7 @@ export function ChatPanel({
         <p className="p-3 text-sm text-[#b6bfcd]">The host has turned off chat for participants.</p>
       ) : null}
       <p role="alert" className="px-4 pt-2 text-sm text-[#f6aea9] empty:hidden">
-        {problem ? "Not sent. Try again when the connection is back." : ""}
+        {problem ? "Not sent. Try again when you are online." : ""}
       </p>
       <form
         hidden={!canSend}

@@ -57,9 +57,7 @@ export function ClassHead(props: {
   );
 }
 
-/** The main thing to do on Stream. On the other tabs something else is, and this steps back. */
-export function StartMeeting({ classId }: { classId: string }) {
-  const stream = usePathname() === `/classes/${classId}`;
+export function StartMeeting() {
   return (
     <button type="submit" className={buttonVariants({ size: "lg", variant: "secondary" })}>
       Start class meeting
