@@ -57,6 +57,8 @@ export interface WhiteboardProps {
   /** Puts "Download" in the board's own menu. */
   onDownload?: (kind: "pdf" | "png") => void;
   penReady?: boolean;
+  /** An empty board begins with this ready-made lesson. */
+  lesson?: string;
   /** Whose board it is. In a meeting the ticket says who the hosts are. */
   mine?: boolean;
   onReady?: (h: WhiteboardHandle | null) => void;
@@ -138,6 +140,7 @@ export function Whiteboard(props: WhiteboardProps) {
       userName={props.userName}
       onDownload={props.onDownload}
       penReady={props.penReady}
+      lesson={props.lesson}
       mayClear={props.mine ?? ticket.isHost ?? false}
       onStatus={(s) => props.onStatus?.(s)}
       onAccessChanged={onAccessChanged}

@@ -5,6 +5,7 @@
  * large. Fonts load from our own site (/vendor/excalidraw), never a CDN.
  */
 import { Button } from "@/components/ui/button";
+import { lessonOf } from "@/lib/board/lessons";
 import { reportFailure } from "@/lib/report-problem";
 import { SignedOut } from "./types";
 import { CaptureUpdateAction, Excalidraw, MainMenu } from "@excalidraw/excalidraw";
@@ -21,6 +22,7 @@ import { fixPages, hasFixedPages, isPage } from "./pages";
 import { PageArrows, panelRoom } from "./page-arrows";
 import { allInView, goTo, lookAt, lookAtPage, pagesOf } from "./view";
 import { Dock } from "./tools/dock";
+import { addLesson } from "./tools/lesson";
 import { Live } from "./tools/live";
 import { PaperSheet } from "./tools/paper";
 import { Shortcuts } from "./tools/shortcuts";
@@ -44,6 +46,8 @@ export interface CanvasProps {
   mayClear: boolean;
   /** Start with the pen also when something is drawn already (in a call). */
   penReady?: boolean;
+  /** An empty board begins with this ready-made lesson. */
+  lesson?: string;
   onStatus: (s: SyncStatus) => void;
   /** Called when the person's access changed (view only now, or removed). */
   onAccessChanged: () => void;
@@ -190,6 +194,13 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           requestAnimationFrame(() => {
             if (closed || finish) return;
             const drawn = api.getSceneElements();
+            const lesson = lessonOf(latest.current.lesson);
+            if (lesson && !readOnly && api.getSceneElementsIncludingDeleted().length === 0) {
+              // Reloading the page must not bring a lesson back that was taken off.
+              window.history.replaceState(window.history.state, "", window.location.pathname);
+              void addLesson(api, lesson).catch(() => reportFailure("board_lesson"));
+              return;
+            }
             const v = api.getAppState();
             const pages = pagesOf(drawn);
             const place =

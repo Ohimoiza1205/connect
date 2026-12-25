@@ -16,6 +16,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:reset": "prisma migrate reset --force",
     "admin:invite-owner": "node scripts/invite-owner.mjs",
+    "lessons:pictures": "node scripts/lesson-pictures.mjs",
     "push:keys": "node scripts/push-keys.mjs",
     "worker": "node scripts/worker.mjs",
     "prebuild": "node scripts/copy-media-assets.mjs",

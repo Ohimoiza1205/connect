@@ -9,6 +9,9 @@ import { cn } from "@/lib/cn";
 import { CURVE_COLORS, graphSvg, GRAPH_SIZE, REACHES } from "@/lib/board/graph";
 import { curveOf } from "@/lib/board/expression";
 import { ideasOf, placeIdeas } from "@/lib/board/mind-map";
+import { LESSONS } from "@/lib/board/lessons";
+import { LessonPicture } from "../lesson-picture";
+import { addLesson } from "./lesson";
 import { boardPicture, type DrawnElement } from "@/server/boards/picture";
 import { importedPlace } from "../import-file";
 import { FlowForm } from "./flow-form";
@@ -52,6 +55,7 @@ type Panel =
   | "flow"
   | "stamps"
   | "templates"
+  | "lessons"
   | "paper"
   | null;
 
@@ -65,6 +69,7 @@ const TITLES: Record<Exclude<Panel, null>, string> = {
   flow: "Flowchart from text",
   stamps: "Stamps",
   templates: "Templates",
+  lessons: "Lessons",
   paper: "Paper",
 };
 
@@ -212,6 +217,7 @@ export function Dock(props: DockProps) {
             {panel === "flow" ? <FlowForm key={from?.id} {...tool} /> : null}
             {panel === "table" ? <TableForm {...tool} /> : null}
             {panel === "templates" ? <Templates {...tool} /> : null}
+            {panel === "lessons" ? <Lessons {...tool} /> : null}
             {panel === "paper" ? <Papers live={live} /> : null}
             {panel === "stamps" ? (
               <Stamps
@@ -340,6 +346,9 @@ function AddMenu({
         </div>
       </fieldset>
       <div className="grid grid-cols-3 gap-2">
+        <Tile icon="lesson" onClick={() => open("lessons")}>
+          Lessons
+        </Tile>
         <Tile icon="template" onClick={() => open("templates")}>
           Templates
         </Tile>
@@ -945,6 +954,38 @@ function Templates({ api, close }: ToolProps) {
                 >
                   <TemplatePicture template={t} ready={ready} />
                   <span className="mt-1 block">{t.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function Lessons({ api, close }: ToolProps) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="space-y-5">
+      {failed ? (
+        <p role="alert" className="text-danger">
+          That did not work. Try again.
+        </p>
+      ) : null}
+      {(["Math", "Physics"] as const).map((subject) => (
+        <section key={subject} aria-label={subject}>
+          <h3 className="mb-2 font-medium">{subject}</h3>
+          <ul className="grid grid-cols-2 gap-3">
+            {LESSONS.filter((l) => l.subject === subject).map((l) => (
+              <li key={l.id}>
+                <button
+                  type="button"
+                  onClick={() => addLesson(api, l).then(close, () => setFailed(true))}
+                  className="w-full rounded-lg text-left text-sm font-medium hover:text-accent"
+                >
+                  <LessonPicture id={l.id} />
+                  <span className="mt-1 block">{l.name}</span>
                 </button>
               </li>
             ))}

@@ -1,7 +1,11 @@
 "use client";
 import { CaptureUpdateAction, convertToExcalidrawElements } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement, FileId } from "@excalidraw/excalidraw/element/types";
-import type { DataURL, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+import type {
+  BinaryFileData,
+  DataURL,
+  ExcalidrawImperativeAPI,
+} from "@excalidraw/excalidraw/types";
 import { boundsOf, type Box } from "./box";
 
 export type Skeletons = NonNullable<Parameters<typeof convertToExcalidrawElements>[0]>;
@@ -181,6 +185,17 @@ function base64(text: string): string {
   return btoa(bytes);
 }
 
+/** A drawn picture as a file for a board. The same picture has the same name everywhere. */
+export async function svgFile(svg: string): Promise<BinaryFileData> {
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(svg));
+  return {
+    id: [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("") as FileId,
+    dataURL: `data:image/svg+xml;base64,${base64(svg)}` as DataURL,
+    mimeType: "image/svg+xml",
+    created: Date.now(),
+  };
+}
+
 /** Puts a drawn picture (SVG) on the board, or in the place of one that is changed. */
 export async function addPicture(
   api: ExcalidrawImperativeAPI,
@@ -188,18 +203,9 @@ export async function addPicture(
   made: Made,
   instead?: ExcalidrawElement,
 ) {
-  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(pic.svg));
-  const id = [...new Uint8Array(digest)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("") as FileId;
-  api.addFiles([
-    {
-      id,
-      dataURL: `data:image/svg+xml;base64,${base64(pic.svg)}` as DataURL,
-      mimeType: "image/svg+xml",
-      created: Date.now(),
-    },
-  ]);
+  const file = await svgFile(pic.svg);
+  const id = file.id as FileId;
+  api.addFiles([file]);
   if (instead) {
     // As large as it was made by hand, around the same left edge and middle.
     const before = instead.customData?.size as { width: number } | undefined;

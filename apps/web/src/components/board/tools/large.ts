@@ -76,5 +76,6 @@ export async function drawFromText(
       parts.has(e.id) || ("containerId" in e && e.containerId !== null && parts.has(e.containerId)),
   });
   api.setActiveTool({ type: "selection" });
-  if (!was) api.scrollToContent(made, { fitToContent: true });
+  if (!was)
+    api.scrollToContent(made, { fitToViewport: true, viewportZoomFactor: 0.72, maxZoom: 1 });
 }
