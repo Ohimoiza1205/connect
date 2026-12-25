@@ -321,13 +321,13 @@ export function CallApp(props: {
     return (
       <main
         id="main"
-        className="flex h-dvh flex-col items-center justify-center gap-5 bg-[#1b1c1f] px-5 text-center text-[#e8eaed]"
+        className="flex h-dvh flex-col items-center justify-center gap-5 bg-[#0f1319] px-5 text-center text-[#eef1f6]"
       >
         <Avatar id={props.other.id} name={props.other.name} size={144} />
         <h1 className="text-[1.75rem] leading-tight font-semibold wrap-anywhere">
           {props.other.name}
         </h1>
-        <p role="status" className="text-xl text-[#bdc1c6]">
+        <p role="status" className="text-xl text-[#b6bfcd]">
           {props.isHost ? "Calling" : "Connecting"}
         </p>
       </main>

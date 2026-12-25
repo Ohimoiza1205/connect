@@ -309,7 +309,7 @@ export function PreJoin(props: {
           <button
             type="button"
             onClick={waiting.onLeave}
-            className="h-13 w-full rounded-lg border border-border-strong text-lg font-medium hover:bg-surface"
+            className="h-13 w-full rounded-full border border-border-strong text-lg font-medium hover:bg-surface"
           >
             Leave
           </button>

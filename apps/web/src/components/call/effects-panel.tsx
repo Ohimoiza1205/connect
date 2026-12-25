@@ -30,7 +30,7 @@ export function EffectsPanel(props: {
   );
   if (!effectsSupported()) {
     return (
-      <div className="px-4 text-[0.9375rem] text-[#bdc1c6]">
+      <div className="px-4 text-[0.9375rem] text-[#b6bfcd]">
         <CallDevices room={props.room} />
         {noiseBox}
         <p>This browser cannot run background effects. Chrome, Edge and recent Safari can.</p>
@@ -42,7 +42,7 @@ export function EffectsPanel(props: {
       <CallDevices room={props.room} />
       {noiseBox}
       {!props.cameraOn ? (
-        <p className="mb-3 text-[#bdc1c6]">Turn on your camera to see the effect.</p>
+        <p className="mb-3 text-[#b6bfcd]">Turn on your camera to see the effect.</p>
       ) : null}
       {props.error ? (
         <p role="alert" className="mb-3 text-[#fdd663]">
@@ -56,7 +56,7 @@ export function EffectsPanel(props: {
             type="button"
             aria-pressed={props.effect === e.id}
             onClick={() => props.onChoose(e.id)}
-            className={`flex flex-col gap-1 rounded-md p-1 text-sm ${props.effect === e.id ? "text-[#8ab4f8] ring-2 ring-[#8ab4f8]" : "text-[#bdc1c6] hover:bg-white/10"}`}
+            className={`flex flex-col gap-1 rounded-md p-1 text-sm ${props.effect === e.id ? "text-[#8ab4f8] ring-2 ring-[#8ab4f8]" : "text-[#b6bfcd] hover:bg-white/10"}`}
           >
             <span
               aria-hidden="true"

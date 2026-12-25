@@ -1334,18 +1334,18 @@ export function InCall(props: {
   };
 
   return (
-    <div className="flex h-dvh flex-col bg-[#1b1c1f] text-[#e8eaed]">
+    <div className="flex h-dvh flex-col bg-[#0f1319] text-[#eef1f6]">
       <p role="status" aria-live="polite" className="sr-only">
         {announce}
       </p>
       <AudioRenderer room={room} />
       {audioBlocked ? (
-        <div className="flex items-center justify-center gap-3 bg-[#33415c] px-4 py-2 text-sm">
+        <div className="flex items-center justify-center gap-3 bg-[#2a4478] px-4 py-2 text-sm">
           Your browser paused the sound.
           <button
             type="button"
             onClick={() => void room.startAudio()}
-            className="rounded-md bg-white px-3 py-1 font-medium text-[#1b1c1f]"
+            className="rounded-md bg-white px-3 py-1 font-medium text-[#0f1319]"
           >
             Turn on sound
           </button>
@@ -1368,10 +1368,10 @@ export function InCall(props: {
             </p>
           ) : null}
           {inBreakout ? (
-            <p className="mb-2 self-center rounded-md bg-[#2d2f33] px-3 py-1 text-sm">
+            <p className="mb-2 self-center rounded-md bg-[#222936] px-3 py-1 text-sm">
               <span className="font-semibold">Room {breakout.room}</span>
               {breakout.endsAt ? (
-                <span className="text-[#bdc1c6]">, closes in {timeLeft(breakout.endsAt, now)}</span>
+                <span className="text-[#b6bfcd]">, closes in {timeLeft(breakout.endsAt, now)}</span>
               ) : null}
             </p>
           ) : null}
@@ -1437,7 +1437,7 @@ export function InCall(props: {
             <div
               role="alertdialog"
               aria-labelledby="rec-notice-title"
-              className="absolute top-12 left-1/2 z-20 w-full max-w-md -translate-x-1/2 rounded-lg border border-[#44474c] bg-[#2d2f33] p-4 shadow-lg"
+              className="absolute top-12 left-1/2 z-20 w-full max-w-md -translate-x-1/2 rounded-lg border border-[#3a4352] bg-[#222936] p-4 shadow-lg"
             >
               <h2 id="rec-notice-title" className="font-semibold">
                 This meeting is being recorded
@@ -1468,7 +1468,7 @@ export function InCall(props: {
           {hostMessage ? (
             <div
               role="alert"
-              className="absolute top-12 left-1/2 z-10 flex max-w-lg -translate-x-1/2 items-start gap-3 rounded-lg border border-[#44474c] bg-[#2d2f33] px-4 py-3 shadow-lg"
+              className="absolute top-12 left-1/2 z-10 flex max-w-lg -translate-x-1/2 items-start gap-3 rounded-lg border border-[#3a4352] bg-[#222936] px-4 py-3 shadow-lg"
             >
               <p className="text-sm">
                 <span className="font-semibold">Message from {hostMessage.from}</span>
@@ -1484,7 +1484,7 @@ export function InCall(props: {
             </div>
           ) : null}
           {isMod && waiting.length > 0 && panel !== "people" ? (
-            <div className="absolute top-2 right-2 z-10 w-80 max-w-[calc(100%-1rem)] rounded-lg border border-[#44474c] bg-[#2d2f33] p-4 shadow-lg">
+            <div className="absolute top-2 right-2 z-10 w-80 max-w-[calc(100%-1rem)] rounded-lg border border-[#3a4352] bg-[#222936] p-4 shadow-lg">
               <p className="font-semibold wrap-anywhere">
                 {waiting.length === 1
                   ? `${waiting[0]!.displayName} wants to join`
@@ -1503,7 +1503,7 @@ export function InCall(props: {
                     <button
                       type="button"
                       onClick={() => void decide(waiting[0]!.id, false)}
-                      className="h-11 flex-1 rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
+                      className="h-11 flex-1 rounded-full border border-[#667082] font-medium hover:bg-white/10"
                     >
                       Deny
                     </button>
@@ -1520,7 +1520,7 @@ export function InCall(props: {
                     <button
                       type="button"
                       onClick={() => setPanel("people")}
-                      className="h-11 flex-1 rounded-md border border-[#5f6368] font-medium hover:bg-white/10"
+                      className="h-11 flex-1 rounded-full border border-[#667082] font-medium hover:bg-white/10"
                     >
                       See who
                     </button>
@@ -1645,14 +1645,14 @@ export function InCall(props: {
               <button
                 type="button"
                 onClick={openChat}
-                className="pointer-events-auto max-w-lg rounded-lg bg-[#2d2f33] px-4 py-2.5 text-left shadow-[0_4px_20px_rgba(0,0,0,0.5)] hover:bg-[#3a3c41]"
+                className="pointer-events-auto max-w-lg rounded-lg bg-[#222936] px-4 py-2.5 text-left shadow-[0_4px_20px_rgba(0,0,0,0.5)] hover:bg-[#2e3644]"
               >
                 <span className="font-semibold">{said.from}</span>
                 <span className="line-clamp-3 break-words">{said.text}</span>
               </button>
             ) : null}
             {notice ? (
-              <p role="alert" className="rounded-md bg-[#2d2f33] px-4 py-2 shadow-lg">
+              <p role="alert" className="rounded-md bg-[#222936] px-4 py-2 shadow-lg">
                 {notice}
               </p>
             ) : null}
@@ -1669,7 +1669,7 @@ export function InCall(props: {
                 <select
                   value={ccLang}
                   onChange={(e) => void chooseCaptionLanguage(e.target.value)}
-                  className="h-11 rounded-md bg-[#2d2f33] px-2"
+                  className="h-11 rounded-md bg-[#222936] px-2"
                 >
                   <option value="">The language spoken</option>
                   {CAPTION_LANGUAGES.map((l) => (
@@ -1688,7 +1688,7 @@ export function InCall(props: {
               >
                 {captions.map((c) => (
                   <p key={c.id} lang={ccLang && c.translated ? ccLang : undefined}>
-                    <span className="font-semibold text-[#bdc1c6]">{c.who}: </span>
+                    <span className="font-semibold text-[#b6bfcd]">{c.who}: </span>
                     {(ccLang && c.translated) || c.text}
                   </p>
                 ))}
@@ -1699,7 +1699,7 @@ export function InCall(props: {
         {panel !== "none" ? (
           <aside
             ref={aside}
-            className="flex w-full max-w-[22rem] flex-col rounded-lg bg-[#25272b] max-md:fixed max-md:inset-0 max-md:z-20 max-md:max-w-none max-md:rounded-none"
+            className="flex w-full max-w-[22rem] flex-col rounded-lg bg-[#1a202a] max-md:fixed max-md:inset-0 max-md:z-20 max-md:max-w-none max-md:rounded-none"
             aria-label={PANEL_TITLES[panel]}
           >
             <div className="flex items-center justify-between px-4 pt-3 pb-2">
@@ -1710,7 +1710,7 @@ export function InCall(props: {
                 type="button"
                 onClick={() => setPanel("none")}
                 aria-label="Close panel"
-                className="grid size-11 place-items-center rounded-md text-[#bdc1c6] hover:bg-white/10"
+                className="grid size-11 place-items-center rounded-md text-[#b6bfcd] hover:bg-white/10"
               >
                 <CallIcon name="x" size={22} />
               </button>
@@ -1835,7 +1835,7 @@ export function InCall(props: {
       {showTip && props.tip ? (
         <aside
           aria-labelledby="call-tip"
-          className="mx-auto mb-1 w-full max-w-md rounded-lg border border-[#4a4d52] bg-[#2d2f33] px-4 py-3 shadow-lg"
+          className="mx-auto mb-1 w-full max-w-md rounded-lg border border-[#404a5a] bg-[#222936] px-4 py-3 shadow-lg"
         >
           <p id="call-tip" className="font-semibold">
             Tip: {props.tip.title}
@@ -1855,7 +1855,7 @@ export function InCall(props: {
             }}
             className="mt-3 flex items-center gap-3"
           >
-            <label className="mr-auto flex items-center gap-2 text-sm text-[#bdc1c6]">
+            <label className="mr-auto flex items-center gap-2 text-sm text-[#b6bfcd]">
               <input type="checkbox" name="never" className="size-4" />
               No more tips
             </label>
@@ -2133,7 +2133,8 @@ const endDirectCall = (meeting: string) =>
     body: JSON.stringify({ meeting }),
   }).catch(() => undefined);
 
-const LEAVE = "!bg-[#d93025] text-white hover:!bg-[#b3261e] @3xl/bar:ml-3";
+const LEAVE =
+  "[&>span:first-child]:bg-[#d93025] [&>span:first-child]:text-white hover:[&>span:first-child]:bg-[#b3261e] @3xl/bar:ml-3";
 
 /** Plays everyone else's microphone. Hidden: sound has no visual. */
 function AudioRenderer({ room }: { room: Room }) {

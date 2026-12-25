@@ -38,7 +38,7 @@ export function LeaveNote({ meetingId, name }: { meetingId: string; name: string
         maxLength={500}
         rows={2}
         placeholder="Call me after dinner"
-        className="field-sizing-content block max-h-40 min-h-18 w-full resize-none rounded-lg border border-[#5f6368] bg-[#25272b] px-3.5 py-2.5 text-lg text-[#e8eaed] outline-none placeholder:text-[#9aa0a6] focus:border-[#8ab4f8]"
+        className="field-sizing-content block max-h-40 min-h-18 w-full resize-none rounded-lg border border-[#667082] bg-[#1a202a] px-3.5 py-2.5 text-lg text-[#eef1f6] outline-none placeholder:text-[#9aa0a6] focus:border-[#8ab4f8]"
       />
       {state === "failed" ? (
         <p role="alert" className="text-[#f6aea9]">

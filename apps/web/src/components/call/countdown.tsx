@@ -59,7 +59,7 @@ export function Countdown({
   return (
     <p
       role="timer"
-      className={`mb-2 flex items-center gap-2 self-center rounded-md px-3 py-1 text-lg font-semibold tabular-nums ${left <= 0 ? "bg-[#fde293] text-[#202124]" : left < 10_500 ? "bg-[#5c4a1c] text-[#fde293]" : "bg-[#2d2f33]"}`}
+      className={`mb-2 flex items-center gap-2 self-center rounded-md px-3 py-1 text-lg font-semibold tabular-nums ${left <= 0 ? "bg-[#fde293] text-[#202124]" : left < 10_500 ? "bg-[#5c4a1c] text-[#fde293]" : "bg-[#222936]"}`}
     >
       <CallIcon name="timer" size={20} />
       {left > 0 ? timeLeft(new Date(end + 999).toISOString(), now) : "Time is up"}
