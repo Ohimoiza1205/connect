@@ -1173,3 +1173,17 @@ Should email over the allowance wait instead of being left out? No: it would arr
 **Found while filming.** The label of a recording lay on top of the whiteboard's heading and hid "All changes saved": it now stands above it. "Up to" broke over two lines beside a graph's sliders. Home could be scrolled sideways at 320 px.
 
 **Tried in other browsers.** Safari's engine and Firefox, website and app, a whiteboard and a lesson replay with sound. One fault, older than this night: Safari never says that a whiteboard's letters have arrived, so every note stayed in a stand-in font until somebody touched it (`components/board/letters.ts`). Not tried: a real iPhone, iPad or Mac.
+
+## Weak spots (2026-12-25, D-098)
+
+**Asked.** Find more, and clean again. So nothing new was planned: Connect was attacked, and what broke was mended.
+
+**How.** The connection cut after twelve minutes, a laptop asleep for four, a network that blocks calls, ten people in one call, the database gone while somebody draws, answers of the server that get lost, a school with 60,000 messages, letters twice as large on a screen of 320 pixels, and three people who press at random in the same call.
+
+**What random pressing found.** The page of one person stopped answering. The cause was a blurred background on a computer without a graphics chip. Reading that code showed something worse: with a saved background, the real room was sent first, and a background chosen for one call was gone after a lost connection.
+
+**Debated.** What to do when a background is too heavy. Turning only the background off keeps the person in the picture, and shows the room they meant to hide. The video goes off instead, and they decide.
+
+**Turned down.** Asking people to wait or to close programs (they are in the middle of a lesson), and making the blur worse step by step (a picture that is nearly blurred hides nothing).
+
+**Not proven.** A real iPhone or tablet, and a real slow computer: slowness was made by keeping the page busy.

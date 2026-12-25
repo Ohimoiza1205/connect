@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useReducer, useState } from "react";
+import { learnTime, rightNow } from "@/lib/right-time";
 import { timeLeft } from "./layout";
 import { isModRole } from "./roles";
 
@@ -23,7 +24,7 @@ export function BreakoutPanel(props: {
   const [minutes, setMinutes] = useState(10);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(rightNow);
   const [tick, bump] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
@@ -32,8 +33,9 @@ export function BreakoutPanel(props: {
       const res = await fetch(`/api/meetings/${props.code}/breakouts`, {
         cache: "no-store",
       }).catch(() => null);
+      learnTime(res);
       if (res?.ok && !stop) setStatus((await res.json()) as BreakoutStatus);
-      setNow(Date.now());
+      setNow(rightNow());
     }
     void poll();
     const timer = setInterval(poll, 3000);

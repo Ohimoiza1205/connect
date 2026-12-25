@@ -2,6 +2,7 @@
 import { keepGuestName } from "@/lib/guest-name";
 import { askFeedback } from "@/lib/feedback";
 import { firstName } from "@/lib/names";
+import { learnTime } from "@/lib/right-time";
 import { takeFocus } from "@/lib/take-focus";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -225,6 +226,7 @@ export function CallApp(props: {
         }
         if (over()) return;
         if (!res) throw new Error("no_answer");
+        learnTime(res);
         const reply = (await res.json()) as EnterReply;
         if (over()) return;
         if ("error" in reply) throw new Error(reply.error);
@@ -548,6 +550,7 @@ export function CallApp(props: {
   return (
     <Frame signedIn={!props.isGuest}>
       <PreJoin
+        code={props.code}
         title={props.other ? `Call with ${props.other.name}` : props.title}
         hostName={props.other || props.isHost ? null : props.hostName}
         when={props.when}
