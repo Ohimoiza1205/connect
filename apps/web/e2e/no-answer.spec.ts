@@ -36,7 +36,18 @@ test("without a connection a press says so, and the page stays", async ({ browse
   await search.press("Enter");
   await expect(page).toHaveURL(/\/m\//);
 
+  // A button without words of its own: the page says it failed, and the menu stays.
+  away = true;
   await page.goto("/boards");
+  await page
+    .getByRole("button", { name: /new whiteboard|blank/i })
+    .first()
+    .click();
+  await expect(page.getByRole("heading", { name: "This page did not load" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Messages" }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "Whiteboards", level: 1 })).toBeVisible();
+  away = false;
   await page
     .getByRole("button", { name: /new whiteboard|blank/i })
     .first()
