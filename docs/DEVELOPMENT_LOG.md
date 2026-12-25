@@ -573,6 +573,7 @@ The owner chose to see a hosting plan before anything goes live.
 
 - Website rebuilt around recordings of the running app, with a page for each product. App: new frame, headings, buttons, class cards. Calls and sign-in follow. Shorter words everywhere.
 - No new dependency (`@fontsource-variable/schibsted-grotesk` is now loaded in the app too). No migration.
+- Fixed: in Safari the notes on a whiteboard stayed in a stand-in font until touched (`components/board/letters.ts`). A tablet held upright shows the whole week in the calendar.
 
 ## 2026-12-25: The first lesson without preparation (D-095)
 
