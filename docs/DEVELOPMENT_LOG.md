@@ -587,3 +587,13 @@ The owner chose to see a hosting plan before anything goes live.
 - Migration `20261225100000_lesson_replay`: four new tables, `meeting.recordingKind`. No new dependency.
 - Privacy policy 0.22 (draft), asked to be accepted again. Retention, download, restore and Settings, Privacy know about it.
 - Tests: `e2e/replay.spec.ts` (four people in a real call), unit tests beside the code, `e2e/restore.spec.ts`.
+
+## 2026-12-25: Weak spots in calls, messages and sign-in (D-098)
+
+- Calls: back after a break as everyone else has it, also from a breakout room and in a call between two people; "Connecting"; blocked networks named; Sound only; a sound when someone waits in the lobby; a hint when someone talks while muted.
+- Safari: call sounds are made ready at the first press, voice messages play after a slow download, Enter that ends a Japanese or Chinese word does not send, fields no longer zoom the page on an iPhone.
+- Messages: one that arrives while the page is open but not shown yet stays unread. A call is answered only while it still rings.
+- Recording: the recorder's own voice stays in after a change of microphone.
+- Checked: every page in Safari's engine (55 visits), a call between Firefox and Chrome, ten people in one call, 320 pixels wide with the largest letters and very long names, and pages for a teacher with 20 classes, 24,000 answers and 60,000 messages (each under 0.6 seconds).
+- Removed: two files nothing used (`flag-fields.tsx`, `use-media-query.ts`). No migration, no new dependency.
+- Tests: `e2e/weak-connection.spec.ts`, `e2e/lost-answer.spec.ts`, unit tests for `muted-talk` and `sound`.
