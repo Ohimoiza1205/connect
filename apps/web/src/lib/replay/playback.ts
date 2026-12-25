@@ -1,8 +1,11 @@
 /** The parts of an <audio> element this needs. */
 export type Sound = Pick<
   HTMLMediaElement,
-  "currentTime" | "playbackRate" | "paused" | "pause" | "play" | "readyState" | "muted"
+  "currentTime" | "playbackRate" | "pause" | "play" | "ended" | "error"
 >;
+
+/** "blocked": the browser wants a press first. "silent": it cannot play some of the sound. */
+export type Started = "ok" | "blocked" | "silent";
 
 /** Voices may run this far apart before the others are put back in step. */
 const APART_MS = 200;
@@ -44,21 +47,37 @@ export class Playback {
     for (const s of this.sounds) s.currentTime = t / 1000;
   }
 
-  /** False when the browser did not allow sound: it wants a press first. */
-  async play(): Promise<boolean> {
+  async play(): Promise<Started> {
     if (this.time() >= this.durationMs - 50) this.seek(0);
     this.from = this.time();
     this.since = this.now();
     this.playing = true;
-    try {
-      await Promise.all(this.sounds.map((s) => s.play()));
-      return true;
-    } catch (error) {
-      // Stopped again before it had begun.
-      if (error instanceof DOMException && error.name === "AbortError") return true;
+    const failed = await Promise.all(
+      this.sounds.map((s) =>
+        s.play().then(
+          () => null,
+          (e: unknown) => ({ s, why: e instanceof Error ? e.name : "" }),
+        ),
+      ),
+    );
+    if (failed.some((f) => f?.why === "NotAllowedError")) {
       this.pause();
-      return false;
+      return "blocked";
     }
+    // "AbortError": stopped again before it had begun.
+    const broken = failed.flatMap((f) => (f && f.why !== "AbortError" ? [f.s] : []));
+    this.without(broken);
+    return broken.length > 0 ? "silent" : "ok";
+  }
+
+  /** A sound that cannot be played is left out: the whiteboard and the other voices go on. */
+  private without(broken: Sound[]) {
+    if (broken.length === 0) return;
+    const t = this.time();
+    const rest = this.sounds.filter((s) => !broken.includes(s));
+    this.sounds.splice(0, this.sounds.length, ...rest);
+    this.from = t;
+    this.since = this.now();
   }
 
   pause() {
@@ -77,10 +96,11 @@ export class Playback {
   /** Called for every picture: keeps the voices together and stops at the end. True: it is over. */
   step(): boolean {
     if (!this.playing) return false;
+    this.without(this.sounds.filter((s) => s.error));
     const t = this.time();
     for (const s of this.sounds.slice(1))
       if (Math.abs(s.currentTime * 1000 - t) > APART_MS) s.currentTime = t / 1000;
-    if (t < this.durationMs - 30) return false;
+    if (t < this.durationMs - 30 && !this.sounds[0]?.ended) return false;
     this.pause();
     return true;
   }

@@ -148,10 +148,15 @@ export function LessonPlayer({
       return setPlaying(false);
     }
     setPlaying(true);
-    if (!(await play.play())) {
-      setPlaying(false);
-      setSaid("The sound did not start. Press Play again.");
-    } else setSaid("");
+    const started = await play.play();
+    if (started === "blocked") setPlaying(false);
+    setSaid(
+      {
+        ok: "",
+        blocked: "The sound did not start. Press Play again.",
+        silent: "Some sound cannot be played in this browser.",
+      }[started],
+    );
   }, [play]);
 
   useEffect(() => {
