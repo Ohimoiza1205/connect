@@ -50,7 +50,7 @@ export function Lesson() {
       <div className="showcase-narrow">
         <Stage stop={stop} goTo={goTo} />
       </div>
-      <p className="mt-4 text-center text-sm text-text-2">A sample. Try it.</p>
+      <p className="mt-4 text-center text-sm text-text-2">Sample call with recorded people</p>
     </div>
   );
 }
