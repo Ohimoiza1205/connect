@@ -440,7 +440,9 @@ export default function ExcalidrawCanvas(props: CanvasProps) {
           See what is being drawn
         </Button>
       ) : null}
-      {api && !presenting ? <PageArrows api={api} readOnly={readOnly} /> : null}
+      {api && live && !presenting ? (
+        <PageArrows api={api} live={live} lead={props.mayClear} readOnly={readOnly} />
+      ) : null}
       {api && live ? (
         <>
           <OnBoard api={api} live={live} lead={props.mayClear} readOnly={readOnly} />

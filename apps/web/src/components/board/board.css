@@ -66,3 +66,13 @@
   color: var(--c-text-2);
   font-size: 0.8125rem;
 }
+/* The hand on a phone: as large as the other tools, and not cut off by the edge. */
+[data-board-canvas] .excalidraw .mobile-misc-tools-container {
+  right: 0;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: var(--border-radius-lg);
+}
+[data-board-canvas] .excalidraw .mobile-misc-tools-container .ToolIcon__icon {
+  width: 2.75rem;
+  height: 2.75rem;
+}

@@ -1136,6 +1136,10 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Practice questions.** Twelve topics, easier or harder, with new numbers every time and the answers covered (`src/lib/board/exercises.ts`). The numbers are chosen so that no calculator is needed. No AI: every answer is worked out by the code, and the tests solve every kind of question a second way, from its words alone.
 
+**Homework from the same questions.** In a self-grading quiz, "Math and physics questions" adds them with their right answers. Where a question has two answers it asks for the larger one, and fractions are accepted in every way of writing the lowest terms. The unit is in the question, because an answer in another unit would otherwise count as right.
+
+**Which page the teacher is on.** On a board with pages, whoever leads tells their page number with their pointer. Everyone else reads "Rosa is on page 3" and can go there. It does not move anyone's screen: that is what "Everyone follows me" is for.
+
 **Graphs that move.** A letter in a graph, as in "ax^2 + b", gets a slider. On a computer the panel stays open after adding, and the graph on the board follows whenever the slider rests, so a class sees what "a" does. Not at every step of the slider: each position is a picture that is kept with the board.
 
 **Calculator, ruler, protractor.** The calculator writes the sum on the board as a formula with its answer. The ruler and the protractor are pictures one can see through, and are moved and turned like any other thing. The ruler was turned down in D-087; the first teacher here teaches geometry and physics, so it is worth the one picture it costs.

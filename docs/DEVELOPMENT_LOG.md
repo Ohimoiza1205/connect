@@ -577,6 +577,7 @@ The owner chose to see a hosting plan before anything goes live.
 ## 2026-12-25: The first lesson without preparation (D-095)
 
 - Twelve ready-made lessons, practice questions on twelve topics and 24 diagrams for math and physics, a calculator, graphs with sliders, a ruler and a protractor, flowcharts from text, a practice call with a practice student, the whiteboard in Connect's own look.
+- Homework from practice questions as a self-grading quiz, and "Rosa is on page 3" on whiteboards with pages. Fixed: no minus sign in a quiz on an iPhone.
 - The whiteboard of a call as a PDF for everyone who was in it, and "Copy invitation" on a meeting.
 - No migration, no new dependency. One new route, `/api/meetings/[code]/practice`, for the host of a practice call only.
 - Fixed: calls ended at once under `npm run dev`; slides opened behind the buttons on a phone.
