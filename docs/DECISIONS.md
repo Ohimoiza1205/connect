@@ -1117,7 +1117,7 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **The idea: the product is the picture.** The website shows recordings of the running app. The app got the website's headings, its buttons and one frame.
 
-- **Website.** Home: headline, the running call, the film, a tour of the four products, whiteboard tools, the sample call to try, one photo, four facts. A page for each product (`/products/meetings`, `whiteboard`, `classroom`, `messages`, content in `src/content/products.ts`) and a menu for them. Features is now the full list with the limits. The pastel mosaic (D-081) and the drawn person are gone.
+- **Website.** Home: headline, the film (on a computer it begins smaller, so the first screen shows a whole face, and grows from edge to edge while the page scrolls), a tour of the four products, whiteboard tools, the sample call to try, one photo, four facts. A page for each product (`/products/meetings`, `whiteboard`, `classroom`, `messages`, content in `src/content/products.ts`) and a menu for them. Features is now the full list with the limits. The pastel mosaic (D-081) and the drawn person are gone.
 - **App.** Menu and bar on one tinted frame with the page as a sheet on it. Headings in Schibsted Grotesk. Pill buttons. Classes are cards in their own colour, and the same colour heads the class. No coloured bars at the side of rows.
 - **Calls.** Darker room, rounder tiles, larger round controls. Nothing decorative was added.
 - **Words.** A heading names the thing: "Security", not "What we can see, and what we cannot." At most one line of help. American spelling.
