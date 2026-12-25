@@ -43,7 +43,7 @@ export const shots = {
   },
   calendar: {
     id: "calendar",
-    alt: "A week in the calendar with meetings and due dates",
+    alt: "A week in the calendar with meetings",
     still: true,
   },
   home: { id: "home", alt: "The Home page with the next meeting and the day", still: true },

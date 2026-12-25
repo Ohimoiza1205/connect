@@ -618,3 +618,4 @@ The owner chose to see a hosting plan before anything goes live.
 
 - Website: new headline, products in the order meetings, whiteboard, messages, classroom; facts on Home, the list on About and the to-do sample on Meetings removed; sample call opens with a team; link preview and app pictures made again.
 - App: menu, first steps on Home, Whiteboards page and "Add" in the same order. No migration, no new dependency.
+- Found while filming: a whiteboard stopped with "This page did not load" after a frame was drawn around something, then something else was added and moved. Two things with the same or a wrong sort key (`packages/whiteboard-sync/src/diff.ts`). Fixed, with tests that failed before.

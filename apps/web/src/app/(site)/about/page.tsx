@@ -28,7 +28,7 @@ export default function AboutPage() {
           className="mt-10 aspect-[4/3] w-full rounded-[1.25rem] object-cover object-[50%_35%] sm:mt-14 sm:aspect-[21/10]"
         />
       </div>
-      <Section className="pt-16 pb-24 sm:pt-24">
+      <Section className="pt-10 pb-24 sm:pt-14">
         <div className="max-w-3xl space-y-5 text-[1.1875rem] leading-relaxed text-pretty sm:text-[1.375rem]">
           <p>
             Connect is free, with no paid features and no ads. We do not sell data, and we do not
