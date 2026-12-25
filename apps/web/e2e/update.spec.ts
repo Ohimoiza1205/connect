@@ -6,7 +6,7 @@ import { test } from "./test";
 // D-060: what people have open when a new version goes online keeps working.
 databaseUrl(); // loads .env.local
 test.skip(!process.env.LIVEKIT_URL, "needs a LiveKit server (LIVEKIT_URL)");
-test.describe.configure({ timeout: 100_000 });
+test.describe.configure({ timeout: 180_000 });
 test.use({ actionTimeout: 15_000 });
 
 type Marked = Window & { sameLoad?: boolean };

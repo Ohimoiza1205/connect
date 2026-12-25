@@ -65,6 +65,10 @@ export async function finishWelcome(page: Page, name: string, month: number, yea
   await page.getByLabel("Month").selectOption(String(month));
   await page.getByLabel("Year").selectOption(String(year));
   await page.getByRole("button", { name: "Continue" }).click();
+  // Going elsewhere before the next page is there would be overtaken by it. Some stay: too young.
+  await page
+    .waitForURL((url) => url.pathname !== "/welcome", { timeout: 15_000 })
+    .catch(() => undefined);
 }
 
 export function databaseUrl(): string {

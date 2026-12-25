@@ -112,6 +112,7 @@ export default async function MeetingLinkPage({ params }: { params: Promise<{ co
       return (
         <>
           <CallApp
+            key={code}
             code={code}
             title={m.title}
             hostName={hostName}

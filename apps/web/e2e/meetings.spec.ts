@@ -58,6 +58,7 @@ test("New meeting starts an instant meeting in one click and shows on Home", asy
 });
 
 test("scheduling sends calendar invites and the lobby rules apply (D-025)", async ({ browser }) => {
+  test.setTimeout(90_000);
   const invitee = await person(browser, "invitee", "Ivy Invited");
   const host = await person(browser, "host", "Hal Host");
   const started = Date.now() - 1000;

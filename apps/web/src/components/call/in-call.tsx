@@ -19,18 +19,32 @@ import { firstName } from "@/lib/names";
 import { knock } from "@/lib/sound";
 import { stayAwake } from "@/lib/stay-awake";
 import { reportFailure } from "@/lib/report-problem";
-import { ActivitiesPanel, type ActivityTab } from "./activities-panel";
+import type { ActivityTab } from "./activities-panel";
 import { AlonePanel } from "./alone-panel";
 import { Calling, type Other } from "./calling";
 import { ChatPanel, type ChatLine } from "./chat-panel";
-import { applyEffect, effectsSupported, saveEffect, savedEffect, type EffectId } from "./effects";
+import {
+  applyEffect,
+  cameraWith,
+  effectsSupported,
+  saveEffect,
+  savedEffect,
+  watchSlow,
+  type EffectId,
+} from "./effects";
 import { Countdown } from "./countdown";
 import { FloatingCall, canFloat, openFloating } from "./floating";
 import { PollCard } from "./poll-parts";
 import { REACTIONS, ReactionRow, ReactionsShown, type Reaction } from "./reactions";
 import { useActivities } from "./use-activities";
-import { EffectsPanel } from "./effects-panel";
-import { TabletPanel } from "./tablet-panel";
+import {
+  ActivitiesPanel,
+  BreakoutPanel,
+  CallNotebook,
+  EffectsPanel,
+  TabletPanel,
+  fetchPanels,
+} from "./panels";
 import { OtherCall } from "./other-call";
 import { Gallery, ROOM_FOR } from "./gallery";
 import { CallIcon } from "./icons";
@@ -46,9 +60,7 @@ import { HandsLine, myHandText, type Hand } from "./hands-line";
 import { watchMutedTalk } from "./muted-talk";
 import { Connecting } from "./connecting";
 import { PeoplePanel } from "./people-panel";
-import { CallNotebook } from "@/components/meetings/notebook";
 import { isModRole, type Permissions, type Waiting } from "./roles";
-import { BreakoutPanel } from "./rooms-panel";
 import { bringIntoView, keepOrder } from "./stage-layout";
 import { Tile } from "./tile";
 import { MenuItem, ToolButton, ToolMenu } from "./toolbar";
@@ -702,6 +714,10 @@ export function InCall(props: {
         if (where && props.chat.length > 0) chatNote(where);
         // Start with only what this person may send (HOST-05).
         const lp = room.localParticipant;
+        const saved = savedEffect(props.code);
+        const background = effectsSupported() ? saved.id : "none";
+        setEffect(background);
+        setRememberEffect(saved.everyCall);
         await Promise.all([
           lp
             .setMicrophoneEnabled(
@@ -712,15 +728,11 @@ export function InCall(props: {
           lp
             .setCameraEnabled(props.choices.camOn && permissionAllows(lp.permissions, "camera"), {
               deviceId: props.choices.camId,
+              ...cameraWith(background),
             })
             .catch(() => undefined),
         ]);
         setAudioBlocked(!room.canPlaybackAudio);
-        const saved = savedEffect();
-        if (saved !== "none" && effectsSupported()) {
-          setEffect(saved);
-          setRememberEffect(true);
-        }
         update();
       } catch (e) {
         if (!alive) return;
@@ -923,6 +935,9 @@ export function InCall(props: {
 
   // A phone does not go to sleep in the middle of a call.
   useEffect(() => stayAwake(), []);
+  useEffect(() => {
+    if (connected) fetchPanels();
+  }, [connected]);
 
   // One tip per call, never in the first two minutes or while the person is talking (D-026), and
   // never in a lesson or over something that people are looking at.
@@ -954,7 +969,8 @@ export function InCall(props: {
   // Short notices (share stopped, not allowed) fade after a few seconds.
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 6000);
+    // On a slow device the page needs a moment before it shows anything at all.
+    const timer = setTimeout(() => setNotice(null), notice === TOO_SLOW ? 20_000 : 6000);
     return () => clearTimeout(timer);
   }, [notice]);
 
@@ -1022,6 +1038,24 @@ export function InCall(props: {
     .map((p) => ({ id: p.identity, name: p.name ?? "Someone" }));
   const micOn = local.isMicrophoneEnabled;
   const camOn = local.isCameraEnabled;
+  // The video goes with the background: nobody who hid their room should suddenly show it.
+  const tooSlow = useEffectEvent(() => {
+    setEffect("none");
+    setRememberEffect(false);
+    saveEffect(props.code, "none", false);
+    setNotice(TOO_SLOW);
+    own.current.cam = true;
+    void local
+      .setCameraEnabled(false)
+      .catch(() => undefined)
+      .then(() => {
+        own.current.cam = false;
+        refresh();
+      });
+  });
+  useEffect(() => {
+    if (camOn && effect !== "none") return watchSlow(tooSlow);
+  }, [camOn, effect]);
   useEffect(() => {
     heardAndSeen.current = { micOn, camOn, soundOnly };
   }, [micOn, camOn, soundOnly]);
@@ -1475,7 +1509,9 @@ export function InCall(props: {
       return;
     }
     own.current.cam = camOn;
-    await local.setCameraEnabled(!camOn).catch(() => setNotice(blocked("camera")));
+    await local
+      .setCameraEnabled(!camOn, camOn ? undefined : cameraWith(effect))
+      .catch(() => setNotice(blocked("camera")));
     own.current.cam = false;
     refresh();
   }
@@ -2079,11 +2115,11 @@ export function InCall(props: {
                 onChoose={(id) => {
                   setEffectError(null);
                   setEffect(id);
-                  saveEffect(id, rememberEffect);
+                  saveEffect(props.code, id, rememberEffect);
                 }}
                 onRemember={(on) => {
                   setRememberEffect(on);
-                  saveEffect(effect, on);
+                  saveEffect(props.code, effect, on);
                 }}
               />
             ) : (
@@ -2523,6 +2559,8 @@ function AudioRenderer({ room }: { room: Room }) {
   }, [room]);
   return <div ref={ref} hidden />;
 }
+
+const TOO_SLOW = "Your video is off. This device is too slow for a background.";
 
 const stopped = (what: "microphone" | "camera") =>
   `Your ${what} stopped working. Check that it is connected, then turn it on again.`;

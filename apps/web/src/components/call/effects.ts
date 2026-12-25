@@ -34,48 +34,104 @@ export function effectsSupported(): boolean {
   }
 }
 
-export function savedEffect(): EffectId {
+const known = (value: string | null | undefined): EffectId | null =>
+  EFFECTS.find((e) => e.id === value)?.id ?? null;
+
+/** What this call begins with, and whether every call on this device does. */
+export function savedEffect(code: string): { id: EffectId; everyCall: boolean } {
   try {
-    const value = localStorage.getItem(STORAGE_KEY);
-    return EFFECTS.some((e) => e.id === value) ? (value as EffectId) : "none";
+    const always = known(localStorage.getItem(STORAGE_KEY));
+    // Chosen in this call: it holds after a lost connection, a reload and in a breakout room.
+    const [where, now] = (sessionStorage.getItem(STORAGE_KEY) ?? "").split(" ");
+    const here = where === code ? known(now) : null;
+    return { id: here ?? always ?? "none", everyCall: always !== null && always !== "none" };
   } catch {
-    return "none";
+    return { id: "none", everyCall: false };
   }
 }
 
-export function saveEffect(id: EffectId, remember: boolean) {
+export function saveEffect(code: string, id: EffectId, everyCall: boolean) {
   try {
-    if (remember) localStorage.setItem(STORAGE_KEY, id);
+    sessionStorage.setItem(STORAGE_KEY, `${code} ${id}`);
+    if (everyCall) localStorage.setItem(STORAGE_KEY, id);
     else localStorage.removeItem(STORAGE_KEY);
   } catch {
-    // Private browsing can block storage; the effect still applies to this call.
+    // Private browsing can block storage; the effect still applies until this page is left.
   }
 }
 
-const processors = new WeakMap<LocalVideoTrack, BackgroundProcessorWrapper>();
+function optionsFor(id: EffectId) {
+  const effect = EFFECTS.find((e) => e.id === id);
+  if (id === "slight") return { mode: "background-blur", blurRadius: 6 } as const;
+  if (id === "blur") return { mode: "background-blur", blurRadius: 18 } as const;
+  return {
+    mode: "virtual-background",
+    imagePath: effect && "image" in effect ? effect.image : "",
+  } as const;
+}
+
+/**
+ * For turning the camera on: the background is there before anyone sees a picture. Applied a
+ * moment later, others would see the room behind the person first (D-098).
+ */
+export function cameraWith(id: EffectId): { processor?: BackgroundProcessorWrapper } {
+  if (id === "none" || !effectsSupported()) return {};
+  return { processor: BackgroundProcessor({ ...optionsFor(id), assetPaths: ASSETS }) };
+}
 
 /** Apply an effect to the camera track, reusing one processor so switching does not flicker. */
 export async function applyEffect(track: LocalVideoTrack, id: EffectId): Promise<void> {
-  let processor = processors.get(track);
+  const processor = track.getProcessor() as BackgroundProcessorWrapper | undefined;
   if (id === "none") {
-    if (processor) await processor.switchTo({ mode: "disabled" });
+    // Stopped, not only switched off: it would go on working through every picture.
+    if (processor) await track.stopProcessor();
     return;
   }
-  const effect = EFFECTS.find((e) => e.id === id);
-  const options =
-    id === "slight"
-      ? ({ mode: "background-blur", blurRadius: 6 } as const)
-      : id === "blur"
-        ? ({ mode: "background-blur", blurRadius: 18 } as const)
-        : ({
-            mode: "virtual-background",
-            imagePath: effect && "image" in effect ? effect.image : "",
-          } as const);
   if (!processor) {
-    processor = BackgroundProcessor({ ...options, assetPaths: ASSETS });
-    processors.set(track, processor);
-    await track.setProcessor(processor);
+    await track.setProcessor(BackgroundProcessor({ ...optionsFor(id), assetPaths: ASSETS }));
   } else {
-    await processor.switchTo(options);
+    await processor.switchTo(optionsFor(id));
   }
+}
+
+const TICK_MS = 500;
+/** So long the page may be busy with more than half of its time. The model loads first. */
+const SLOW_MS = 10_000;
+
+/**
+ * How late a clock runs, tick by tick: true when the page has had less than half of its time for
+ * ten seconds on end. Buttons take seconds to answer then.
+ */
+export function slowness() {
+  let since: number | null = null;
+  let fine = 0;
+  return (lateMs: number, now: number): boolean => {
+    if (lateMs < TICK_MS) {
+      // One good moment in between does not mean that it is over.
+      if (++fine > 1) since = null;
+      return false;
+    }
+    fine = 0;
+    since ??= now;
+    return now - since >= SLOW_MS;
+  };
+}
+
+/** Without a strong graphics chip an effect can make the whole call unusable. */
+export function watchSlow(onSlow: () => void): () => void {
+  let slow = slowness();
+  let timer: ReturnType<typeof setTimeout>;
+  // Each tick starts the next: a repeating clock would hurry to catch up after every delay.
+  const next = () => {
+    const due = performance.now() + TICK_MS;
+    timer = setTimeout(() => {
+      const now = performance.now();
+      // Browsers slow the clocks of a page that nobody looks at, and a laptop may have slept.
+      if (document.hidden || now - due > 30_000) slow = slowness();
+      else if (slow(now - due, now)) return onSlow();
+      next();
+    }, TICK_MS);
+  };
+  next();
+  return () => clearTimeout(timer);
 }
