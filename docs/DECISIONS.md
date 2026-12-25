@@ -1102,6 +1102,15 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **When a scene changes.** If the look of the whiteboard or the call changes much, the film has to be made again, or taken off.
 
+## D-094: The film plays by itself
+
+2026-12-25. The owner asked to take off the button and the words around the film, and to let it play by itself on scroll, as the product pages of large companies do. Replaces how D-093 shows it; the film itself is the same.
+
+- From edge to edge, opening up while it scrolls in (CSS only, and only without reduced motion). It plays while a third of it is on screen and stops when it is not, so it costs no data to somebody who never scrolls there.
+- Silent at first: browsers do not allow sound before a press. A small sound button starts the film from the beginning with sound. Without sound it opens on a face in the call, the same moment as the still picture, so nothing jumps.
+- A small pause button, because WCAG 2.2.2 asks for one for anything that moves by itself for more than 5 seconds. It is the same switch as for the other moving pictures.
+- With reduced motion or Save-Data it stays a picture until somebody presses play. The film in words is still there for screen readers.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

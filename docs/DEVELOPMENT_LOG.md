@@ -563,3 +563,7 @@ The owner chose to see a hosting plan before anything goes live.
 - `src/components/site/film.tsx` on Home, files in `public/media/film`, credits in `docs/MEDIA_CREDITS.md`. No new dependency.
 - Fixed: a whiteboard that stopped when an undo crossed someone else's change (`packages/whiteboard-sync/src/diff.ts`, `binding.ts`).
 - Tests: `e2e/landing.spec.ts` (film), `packages/whiteboard-sync/src/diff.test.ts` (undo).
+
+## 2026-12-25: The film plays by itself (D-094)
+
+- `film.tsx` starts silently on scroll, from edge to edge, with a pause and a sound button. The heading, the button and the words around it are gone. Tests in `e2e/landing.spec.ts`.

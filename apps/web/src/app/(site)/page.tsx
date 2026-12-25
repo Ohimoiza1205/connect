@@ -36,7 +36,7 @@ export default function HomePage() {
           <JoinForm bare className="text-left" />
         </div>
       </section>
-      <Film />
+      <FilmSection />
       <Tour />
       <Tools />
       <section aria-labelledby="try-title" className="try-band">
@@ -54,6 +54,23 @@ export default function HomePage() {
       </section>
       <StartBand />
     </LessonProvider>
+  );
+}
+
+/** The film follows the way in, with nothing around it (D-094). */
+function FilmSection() {
+  return (
+    <section aria-label="Connect in one minute" className="film-section">
+      <Film describedBy="film-words" />
+      <p id="film-words" className="sr-only">
+        A pencil draws the Connect logo. Six people meet in a video call and open a whiteboard,
+        where all of them draw one solar system at the same time. Rough shapes turn into a neat
+        house. A typed formula and a graph land on the board. A list becomes a mind map. Everyone
+        adds a note and votes on it. Sixteen templates pass by, then presenting, recording,
+        downloading, and the same board on a phone. &ldquo;Other apps charge for this. Here,
+        it&rsquo;s free. For everyone.&rdquo;
+      </p>
+    </section>
   );
 }
 

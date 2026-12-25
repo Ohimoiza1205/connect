@@ -4,13 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { setSitePaused, useSitePaused } from "@/lib/site-motion";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
+import { savesData } from "./auto-video";
 import { shots, type Shot, type ShotName } from "./footage-list";
-
-/** True when the person asked their browser to use less data. */
-function savesData(): boolean {
-  const c = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return Boolean(c?.saveData);
-}
 
 /**
  * A recording of the app that plays without sound while it is on screen. The still picture is
