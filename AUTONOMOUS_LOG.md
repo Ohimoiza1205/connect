@@ -1139,3 +1139,11 @@ Should email over the allowance wait instead of being left out? No: it would arr
 - **Turned down:** photos that a teacher approves (work for the teacher, and an approved photo is still a child's face), cartoon pictures for children (nice, not needed), the photo from a Google account (nobody asked for it to be shown here), photos on the page before joining a meeting (a link can be passed on).
 - **Attacked in the tests:** a stranger asks for the photo by account id, a child sends one directly to the server, a photo of a child already in the database, half a picture, a PDF named as a picture, a picture small to send and enormous to open, words hidden in or behind the picture, the exact address without being signed in, adding again after staff removed it.
 - **A hole found on the way:** Google lets people add an address without confirming it, and signing up with such an account would have made an account in someone else's name. Closed (D-091).
+
+### The first lesson, 2026-12-25 (D-095)
+
+- **Asked:** what stops a 68-year-old teacher ten minutes before the first online lesson? Three answers: an empty whiteboard, not knowing whether the microphone works, and not knowing what a student sees.
+- **Chosen:** boards that are ready to teach from, and a call one can fail in. **Turned down:** a tour with arrows, which people close, and a film to watch, which proves nothing about their own microphone.
+- **The teacher's chair:** three questions at the end of a lesson are used up in one lesson. Hence practice questions with new numbers. **The skeptic's:** a wrong answer on a covered card is worse than no card. Hence no AI, and a second way of solving every question in the tests.
+- **The student's chair:** after the call the board was gone for anyone without an account. Asking them to sign up for it would be a toll. Hence the PDF, made on their own device.
+- **Not proven:** none of this was tried on a real phone, in Safari, or by a teacher. The lessons and questions should be read by one.

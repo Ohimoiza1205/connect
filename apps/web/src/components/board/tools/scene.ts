@@ -16,8 +16,9 @@ export { boundsOf, type Box };
 export type Made =
   | { kind: "note" }
   | { kind: "cover" }
+  | { kind: "measure"; id: string }
   | { kind: "formula"; text: string; color: string }
-  | { kind: "graph"; curves: string[]; reach: number }
+  | { kind: "graph"; curves: string[]; reach: number; values?: Record<string, number> }
   | { kind: "mind"; text: string; id: string }
   | { kind: "flow"; text: string; id: string };
 
@@ -206,22 +207,26 @@ export async function addPicture(
   pic: { svg: string; width: number; height: number },
   made: Made,
   instead?: ExcalidrawElement,
-) {
+): Promise<ExcalidrawElement | undefined> {
   const file = await svgFile(pic.svg);
   const id = file.id as FileId;
   api.addFiles([file]);
   if (instead) {
+    // As it is now: it may have been moved since it was picked.
+    instead = api.getSceneElements().find((e) => e.id === instead!.id);
+    if (!instead) return;
     // As large as it was made by hand, around the same left edge and middle.
     const before = instead.customData?.size as { width: number } | undefined;
     const scale = before ? instead.width / before.width : 1;
     const height = pic.height * scale;
-    return change(api, instead.id, {
+    change(api, instead.id, {
       fileId: id,
       width: pic.width * scale,
       height,
       y: instead.y + (instead.height - height) / 2,
       customData: { made, size: { width: pic.width } },
     });
+    return instead;
   }
   const zoom = api.getAppState().zoom.value;
   const room = clearView(api);
@@ -237,13 +242,20 @@ export async function addPicture(
       type: "image",
       fileId: id,
       status: "saved",
-      ...freePlace(api, size),
+      // A ruler belongs on the drawing, not beside it.
+      ...(made.kind === "measure"
+        ? {
+            x: room.x + (room.width - size.width) / 2,
+            y: room.y + (room.height - size.height) / 2,
+          }
+        : freePlace(api, size)),
       ...size,
       customData: { made, size: { width: pic.width } },
     } as Skeleton,
   ]);
   add(api, drawn);
   see(api, drawn);
+  return drawn[0];
 }
 
 /** Takes everything off, in a step that "Undo" brings back. */
