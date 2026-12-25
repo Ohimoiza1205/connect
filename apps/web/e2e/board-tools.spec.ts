@@ -268,8 +268,8 @@ test("on a phone held sideways, or with large letters, no button covers another"
   test.skip(info.project.name !== "phone", "phones only");
   const { page, ctx } = await person(browser, "sideways", "Sana Small");
   await newBoard(page);
-  const hand = page.locator(".mobile-misc-tools-container label");
-  const menu = page.locator(".App-toolbar-content .dropdown-menu-button").first();
+  const hand = page.locator('.mobile-misc-tools-container label[title^="Hand"]');
+  const menu = page.getByTestId("main-menu-trigger");
   for (const [width, height, large] of [
     [844, 390, false],
     [360, 720, true],
