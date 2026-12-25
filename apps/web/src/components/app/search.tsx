@@ -1,6 +1,6 @@
 "use client";
 import { isPlainEnter } from "@/lib/enter-key";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { startTransition, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { pressedCall } from "@/lib/call-intent";
 import { cn } from "@/lib/cn";
@@ -11,7 +11,10 @@ import { startInstantMeeting } from "@/server/actions/meetings";
 import { startConversationAction } from "@/server/actions/messages";
 import type { Hit } from "@/server/search/rank";
 import { Avatar, ClassTile } from "./avatar";
+import { steady } from "@/lib/steady";
 import { AppIcon, type AppIconName } from "./icons";
+
+const messageSomeone = steady(startConversationAction);
 
 type Row = {
   key: string;
@@ -199,10 +202,27 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
     close();
     router.push(href);
   };
+  const [going, setGoing] = useState(false);
   const act = (action: () => Promise<unknown>) => () => {
-    close();
+    if (going) return;
+    setGoing(true);
     startTransition(async () => {
-      await action();
+      try {
+        await action();
+      } catch (error) {
+        setGoing(false);
+        try {
+          // Going to another page is how these actions end.
+          unstable_rethrow(error);
+        } catch (elsewhere) {
+          close();
+          throw elsewhere;
+        }
+        setProblem("That did not work. Check your connection and try again.");
+        return;
+      }
+      setGoing(false);
+      close();
     });
   };
 
@@ -265,7 +285,7 @@ function Finder({ timeZone, close }: { timeZone: string; close: () => void }) {
             : async () => {
                 const data = new FormData();
                 data.set("to", h.id);
-                const r = await startConversationAction({}, data);
+                const r = await messageSomeone({}, data);
                 if (r?.error) setProblem(r.error);
                 else close();
               },

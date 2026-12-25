@@ -1,5 +1,5 @@
 "use client";
-import { startTransition, useOptimistic } from "react";
+import { startTransition, useOptimistic, useState } from "react";
 import { cn } from "@/lib/cn";
 import type { Theme } from "@/lib/theme";
 
@@ -18,6 +18,7 @@ export function ThemePicker({
   save: (value: string) => Promise<void>;
 }) {
   const [chosen, choose] = useOptimistic(theme);
+  const [failed, setFailed] = useState(false);
   return (
     <fieldset>
       <legend className="mb-3 font-semibold">Colors</legend>
@@ -39,8 +40,13 @@ export function ThemePicker({
               checked={chosen === c.value}
               onChange={() =>
                 startTransition(async () => {
+                  setFailed(false);
                   choose(c.value);
-                  await save(c.value);
+                  try {
+                    await save(c.value);
+                  } catch {
+                    setFailed(true);
+                  }
                 })
               }
               className="sr-only"
@@ -55,6 +61,9 @@ export function ThemePicker({
           </label>
         ))}
       </div>
+      <p role="status" className="mt-2 text-sm text-danger empty:hidden">
+        {failed ? "Not saved. Check your connection." : ""}
+      </p>
     </fieldset>
   );
 }

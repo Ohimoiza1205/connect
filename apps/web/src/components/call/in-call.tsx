@@ -57,6 +57,7 @@ import {
   timeLeft,
   type CallMessage,
 } from "./layout";
+import { KeepPlace } from "@/components/app/keep-place";
 import { AskingLine } from "./asking-line";
 import { HandsLine, myHandText, type Hand } from "./hands-line";
 import { watchMutedTalk } from "./muted-talk";
@@ -1682,6 +1683,7 @@ export function InCall(props: {
       <p role="status" aria-live="polite" className="sr-only">
         {announce}
       </p>
+      <KeepPlace />
       <AudioRenderer room={room} />
       {audioBlocked ? (
         <div className="flex items-center justify-center gap-3 bg-[#2a4478] px-4 py-2 text-sm">
@@ -1697,6 +1699,7 @@ export function InCall(props: {
       ) : null}
       <div className="flex min-h-0 flex-1 gap-3 p-3">
         <main
+          id="main"
           ref={main}
           tabIndex={-1}
           className="relative flex min-w-0 flex-1 flex-col outline-none"

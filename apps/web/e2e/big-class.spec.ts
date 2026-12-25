@@ -66,8 +66,22 @@ test("a big class: let in together, found by name, and all hands lowered at once
     await board.click();
     await expect(host.getByRole("button", { name: "Together" })).toBeVisible({ timeout: 30_000 });
   }
-  await host.getByRole("button", { name: "Admit all" }).first().click();
-  if (!isMobile) await host.getByRole("button", { name: "Close whiteboard" }).click();
+  await host.getByRole("button", { name: "Admit all" }).focus();
+  await host.keyboard.press("Enter");
+  // The question is gone, and the keyboard is in the call, not at the top of the page.
+  await expect(host.getByRole("main", { name: "Video" })).toBeFocused();
+  if (!isMobile) {
+    // A switch that never reaches the server goes back, says so, and can be pressed again.
+    await host.route("**/board", (route) => route.abort());
+    const everyone = host.getByRole("checkbox", { name: "Everyone can draw" });
+    const was = await everyone.isChecked();
+    await everyone.click();
+    await expect(host.getByText("That change did not save. Try again.")).toBeVisible();
+    await expect(everyone).toBeEnabled();
+    expect(await everyone.isChecked()).toBe(was);
+    await host.unroute("**/board");
+    await host.getByRole("button", { name: "Close whiteboard" }).click();
+  }
   let places = asked;
   await expect
     .poll(async () => {

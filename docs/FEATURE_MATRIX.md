@@ -49,10 +49,10 @@
 | Video and audio | HD adaptive video | AV-01 | P0 | 08 | Built (720p, simulcast, adaptive stream) |
 | Video and audio | Device selection | AV-02 | P0 | 08 | Built (before joining and during the call, under Effects) |
 | Video and audio | Noise suppression | AV-03 | P1 | 14 | Built (browser noise suppression, on by default, switch in Effects) |
-| Video and audio | Background blur and images, on device (D-026) | AV-04 | P0 | 08 | Built (slight blur, blur, 4 built-in images; own uploads later) |
+| Video and audio | Background blur and images, on device (D-026) | AV-04 | P0 | 08 | Built (slight blur, blur, 4 built-in images; before joining too, D-098; own uploads later) |
 | Video and audio | Gallery and speaker views | AV-05 | P0 | 08 | Built (gallery, speaker view on computers, presenter layout with a video strip) |
 | Video and audio | Connection quality, reconnection | AV-06 | P0 | 08 | Built (plain-words warnings, automatic reconnect, rejoin) |
-| Video and audio | Mute, raise hand, reactions | AV-07 | P0 | 08 | Built |
+| Video and audio | Mute, raise hand, reactions | AV-07 | P0 | 08 | Built ("Lower all" from three hands, D-098) |
 | Screen sharing | Screen, window, tab | SHARE-01 | P0 | 10 | Built (screen, window or tab on computer browsers; one presenter at a time, a new share replaces the old; phones cannot share, so no button there) |
 | Screen sharing | Tab audio | SHARE-02 | P1 | 10 | Built (tab or system sound where the browser offers it, shown as "with sound") |
 | Screen sharing | Annotations | SHARE-03 | P2 | 10 | Built (pen in 5 colours over the shared screen for everyone in the call; presenter and host always, others when the presenter allows; not saved; not drawn on the presenter's real screen) |
@@ -99,7 +99,7 @@
 | Communication | Voice messages | COM-04 | P2 | App round 13 | Built (3 minutes at most, played in the page, D-083). Not tried on a real iPhone |
 | Communication | Send a message later | COM-03 | P2 | App round 13 | Built (needs the worker; contact rules are asked again when it goes out, D-083) |
 | Communication | Report and block | COM-05 | P0 | 13 | Built (D-033): block, report with optional message excerpt, Admin report queue |
-| Host controls | Waiting room | HOST-01 | P0 | 08 | Built (lobby with admit, deny, admit all) |
+| Host controls | Waiting room | HOST-01 | P0 | 08 | Built (lobby with admit, deny, admit all; a line above the controls, D-098) |
 | Host controls | Mute, stop video, remove | HOST-02 | P0 | 08 / 14 | Built (mute, mute all, stop video, remove) |
 | Host controls | Lock meeting | HOST-03 | P0 | 08 | Built (plus end for everyone) |
 | Host controls | Co-hosts | HOST-04 | P0 | 14 | Built (host picks co-hosts; class teachers are co-hosts in class meetings) |

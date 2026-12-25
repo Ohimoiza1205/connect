@@ -68,9 +68,9 @@ export function BoardStage(props: {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ attendeesCanDraw: value }),
-    });
+    }).catch(() => null);
     setSaving(false);
-    if (!res.ok) {
+    if (!res?.ok) {
       setTicket(before);
       setNote("That change did not save. Try again.");
     }
