@@ -138,7 +138,7 @@ export async function expireCalls(now = new Date()) {
     },
     take: 200,
   });
-  for (const m of left) await endMeeting(m);
+  for (const m of left) await endMeeting(m, "left");
 }
 
 async function tellMissed(c: {
@@ -171,7 +171,7 @@ export async function hangUp(meetingId: string, userId: string): Promise<boolean
     data: { state: "missed" },
   });
   if (rang.count > 0) await tellMissed(call);
-  if (meeting.status !== "ended") await endMeeting(meeting);
+  if (meeting.status !== "ended") await endMeeting(meeting, "hangup");
   return true;
 }
 

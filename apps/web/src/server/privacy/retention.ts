@@ -25,6 +25,9 @@ export const RETENTION = {
   lessonDays: 365,
   /** Direct call records, with the meeting details. */
   callDays: 365,
+  /** Records of calls: "12 months". How each minute of them was: "90 days". */
+  callRecordDays: 365,
+  callMinuteDays: 90,
   /** Abuse reports, and feedback as a support request: "24 months". */
   reportDays: 730,
 } as const;
@@ -122,6 +125,13 @@ export async function runRetention(now = new Date()) {
     },
   });
 
+  const callRecords = await prisma.callRecord.deleteMany({
+    where: { startedAt: { lt: cutoff(now, RETENTION.callRecordDays) } },
+  });
+  await prisma.callPulse.deleteMany({
+    where: { at: { lt: cutoff(now, RETENTION.callMinuteDays) } },
+  });
+
   const errors = await prisma.errorCount.deleteMany({
     where: { hour: { lt: cutoff(now, RETENTION.errorCountDays) } },
   });
@@ -175,6 +185,7 @@ export async function runRetention(now = new Date()) {
     audits: audits.count,
     reports: reports.count,
     calls: calls.count,
+    callRecords: callRecords.count,
     staffSessions: staffSessions.count,
     staffCodes: staffCodes.count,
     emails: emails.count,

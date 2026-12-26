@@ -82,6 +82,9 @@ Infrastructure spend by service (compute, media, bandwidth, storage, email) from
 ### 3.18 Reports (P1)
 Export aggregate analytics and authorized operational data as CSV. Exports containing personal data require Owner role, are logged, and expire.
 
+### 3.19 Calls (P1)
+Every call with its start, length, people and how it ended, trends, findings and one call minute by minute (D-100). Never content, never the names of the people in a call apart from the host, and no list or ranking of people.
+
 ## 4. Acceptance criteria (examples)
 
 - An Administrator without Owner role cannot change staff roles (server returns 403, attempt logged).

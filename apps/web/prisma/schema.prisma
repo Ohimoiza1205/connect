@@ -91,6 +91,9 @@ model User {
   /// SHA-256 of the secret in the person's private calendar feed address (CAL-03). Null when off.
   calendarTokenHash String? @unique
 
+  callsHosted CallRecord[] @relation("callsHosted")
+  callStays   CallStay[]
+
   @@index([createdAt])
   @@index([deletionRequestedAt])
   @@map("user")
@@ -1470,6 +1473,106 @@ model CallMinutes {
   minutes Int      @default(0)
 
   @@map("call_minutes")
+}
+
+/// One call from the first person coming in until everyone has gone (D-100). A weekly meeting has one
+/// for each week. Numbers and times only: never a title, a name or what was said. Outlives its
+/// meeting, so it has no link to one that the database follows.
+model CallRecord {
+  id         String    @id
+  meetingId  String
+  /// "instant", "scheduled", "class" or "call".
+  kind       String
+  hostId     String?
+  host       User?     @relation("callsHosted", fields: [hostId], references: [id], onDelete: SetNull)
+  /// The end of the meeting code, as on Live calls.
+  codeEnd    String
+  repeats    Boolean   @default(false)
+  plannedAt  DateTime?
+  plannedMin Int?
+  startedAt  DateTime
+  /// Null while someone is in it.
+  endedAt    DateTime?
+  /// "left" (everyone went), "host", "hangup" or "staff".
+  ending     String?
+  /// Ended for everyone: whoever comes next starts another call.
+  closed     Boolean   @default(false)
+  people     Int       @default(0)
+  guests     Int       @default(0)
+  phones     Int       @default(0)
+  /// Most people at the same time.
+  peak       Int       @default(0)
+  /// Everyone's time in it together.
+  personSec  Int       @default(0)
+  /// How long others were there before the host came. Null when the host never did.
+  hostWait   Int?
+  /// People whose connection was bad, and how often connections broke.
+  troubled   Int       @default(0)
+  lost       Int       @default(0)
+  /// Minutes in which each of these was used, seen once a minute.
+  seenMin    Int       @default(0)
+  peopleMin  Int       @default(0)
+  cameraMin  Int       @default(0)
+  boardMin   Int       @default(0)
+  screenMin  Int       @default(0)
+  recordMin  Int       @default(0)
+  roomsMin   Int       @default(0)
+
+  stays  CallStay[]
+  pulses CallPulse[]
+
+  @@index([startedAt])
+  @@index([endedAt])
+  @@index([hostId])
+  @@index([meetingId, startedAt])
+  @@map("call_record")
+}
+
+/// One person's time in one call. Admin gets counts out of these and never who it was.
+model CallStay {
+  id       String     @id
+  callId   String
+  call     CallRecord @relation(fields: [callId], references: [id], onDelete: Cascade)
+  /// Their place in the meeting (meeting_attendee), to find them again when they come back.
+  placeId  String
+  userId   String?
+  user     User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  role     String
+  joinedAt DateTime
+  leftAt   DateTime?
+  seenAt   DateTime
+  /// "computer", "phone" or "tablet", and "Safari 18". From the browser's own name for itself.
+  device   String?
+  browser  String?
+  /// From pressing Join until connected.
+  joinMs   Int?
+  lost     Int        @default(0)
+  weakSec  Int        @default(0)
+
+  @@index([callId])
+  @@index([userId, joinedAt])
+  @@index([joinedAt])
+  @@map("call_stay")
+}
+
+/// How a call was going, once a minute. Counts only: nobody's camera or microphone in particular.
+model CallPulse {
+  callId    String
+  call      CallRecord @relation(fields: [callId], references: [id], onDelete: Cascade)
+  at        DateTime
+  people    Int
+  cameras   Int        @default(0)
+  mics      Int        @default(0)
+  screens   Int        @default(0)
+  rooms     Int        @default(1)
+  board     Boolean    @default(false)
+  recording Boolean    @default(false)
+  /// People who reported a bad connection in this minute.
+  weak      Int        @default(0)
+
+  @@id([callId, at])
+  @@index([at])
+  @@map("call_pulse")
 }
 
 /// Something staff should look at (SEC-42, ADM 3.8). One open alert per key; repeats count up.

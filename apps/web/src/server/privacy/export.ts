@@ -399,6 +399,19 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
     orderBy: { day: "desc" },
     select: { day: true, meeting: { select: { title: true } } },
   });
+  const callTimes = await prisma.callStay.findMany({
+    where: { userId },
+    orderBy: { joinedAt: "desc" },
+    select: {
+      role: true,
+      joinedAt: true,
+      leftAt: true,
+      device: true,
+      browser: true,
+      lost: true,
+      weakSec: true,
+    },
+  });
   yield* [
     { path: "README.txt", data: new TextEncoder().encode(README) },
     {
@@ -425,6 +438,11 @@ export async function* exportEntries(userId: string): AsyncGenerator<ZipEntry> {
         joined: attended,
         recordingsYouMade: recordings,
         calls,
+        timesInCalls: callTimes.map(({ lost, weakSec, ...t }) => ({
+          ...t,
+          connectionBroke: lost,
+          secondsOfWeakConnection: weakSec,
+        })),
         yourBookingPage: bookingPage,
         pollsYouAsked: pollsAsked,
         pollsYouAnswered: pollAnswers.map((v) => ({

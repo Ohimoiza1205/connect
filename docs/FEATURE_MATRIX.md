@@ -142,6 +142,7 @@
 | Admin | Pause new accounts or guests for everyone | D-050 | P0 | 18 | Built |
 | Admin | Legal compliance view | ADM 3.16 | P0 | 06 | Built (read-only; publishing policy versions from Admin comes in Phase 16) |
 | Admin | Operations: services, job history, alerts, live meetings with emergency end, class counts, use, storage | ADM 3.5 to 3.9 | P0 / P1 | 17 | Built (D-038). CPU, memory and bandwidth need the hosting provider |
+| Admin | Calls: history, length, trends, findings, one call minute by minute, CSV (D-100) | ADM 3.19 | P1 | 17 | Built |
 | Admin | Usage report download (CSV, daily counts) | ADM 3.18 | P1 | 17 | Built |
 | Admin | Cost management | ADM 3.17 | P1 | 17 | Not started: needs hosting provider billing exports |
 | Admin | Support inbox and email management | ADM 3.12, 3.15 | P1 | 19 | Planned |

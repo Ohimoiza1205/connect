@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { Meeting } from "@/generated/prisma/client";
 import { normaliseEmail, randomToken, sha256 } from "../crypto";
 import { brakeOn } from "../brakes";
+import { errorText, log } from "../ops/log";
 import { db } from "../db";
 import { closeSubjectConnections } from "../boards/collab";
 import { tellClass } from "../classes/live";
@@ -15,6 +16,7 @@ import { GUESTS_PER_NETWORK } from "../limits";
 import { consume } from "../rate";
 import { closeMeeting, disconnectAttendee, isConnected } from "./live";
 import { notify } from "../notify/service";
+import { endCallRecord, type Ending } from "./history";
 import { whoIsHere } from "./presence";
 import { mediaToken, publishSources, roomService, serverMessage } from "./media";
 import {
@@ -554,7 +556,7 @@ export async function takePensBack(meeting: MeetingForRoles) {
 const ONCE = ["instant", "call", "practice"];
 
 /** The call is over for everyone in it. */
-export async function endMeeting(meeting: Meeting) {
+export async function endMeeting(meeting: Meeting, by: Ending = "host") {
   const prisma = db();
   // Everyone leaves every room.
   await prisma.$transaction(async (tx) => {
@@ -569,6 +571,10 @@ export async function endMeeting(meeting: Meeting) {
     });
   });
   if (meeting.recordingSince && meeting.recordingKind === "lesson") await lessonEnded(meeting.id);
+  // A history with a gap is better than a call that cannot be ended.
+  await endCallRecord(meeting.id, by).catch((error) =>
+    log("warn", "call_history_failed", { error: errorText(error) }),
+  );
   // After the database says it is over, so nobody can slip back in between.
   await closeMeeting(meeting);
 }
@@ -578,6 +584,7 @@ export async function moderate(
   meeting: MeetingForRoles,
   action: ModerateAction,
   target?: { identity: string; trackSid?: string },
+  by: Ending = "host",
 ): Promise<boolean> {
   const prisma = db();
   const rooms = roomService();
@@ -596,7 +603,7 @@ export async function moderate(
     return true;
   }
   if (action === "end") {
-    await endMeeting(meeting);
+    await endMeeting(meeting, by);
     return true;
   }
 

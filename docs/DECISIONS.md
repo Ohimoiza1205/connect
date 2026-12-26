@@ -1235,6 +1235,26 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 - Handwriting on the website falls back to a plain font, not to the phone's own cursive.
 - No class feature was removed.
 
+## D-100: A history of every call in Admin, and what stands out in it
+
+2026-12-26, owner: "there's no way to see how much calls have been made and history and length and stuff when it ends... I need insane analytics", clean, professional, not AI-looking.
+
+**What is written down.** `call_record` (one row for each call: when, how long, how it ended, how many people, kind, host), `call_stay` (one row for each time someone was in it: from, to, computer or phone, browser, breaks) and `call_pulse` (one row a minute: how many people, cameras, microphones, screens, whether the whiteboard was open). Written by `apps/web/src/server/calls/history.ts` from three sides: the browser says that it came or left (`POST /api/meetings/[code]/connection`), the video server is asked who is there, and the worker looks once a minute. A gap of 15 minutes makes a new call. Practice calls do not count.
+
+**What is never written down.** What was said, written, shown or drawn. No sound, no picture, no chat.
+
+**Pages** (`/admin/calls`, for roles that may see analytics): Overview (numbers against the time before, what stands out, days, patterns), History (every call, filters, CSV), one call minute by minute, One day (all calls drawn through the day), Compare (any number for each of anything, split by anything), Who comes back. Every bar and every finding leads to the calls behind it, because all pages read the same address (`call-filter.ts`).
+
+**What stands out** (`call-findings.ts`) is rules with thresholds, not a guess by a model: the day the free video minutes run out, a browser that does worse than the others, days unlike the same day in other weeks, regular meetings that stopped, waiting for the host, a few hosts carrying most of the time, and more. A rule stays silent while there are too few calls.
+
+**Names.** Only the host has one, for staff who may open accounts. Everyone else is "Person 1" or "Guest 1", also for the owner. CSV files hold no names. Opening a page is in the audit log.
+
+**Turned down.** A map of who talks with whom and lists of the busiest people: that is watching people, many of them from 12 years on, not running a service (D-058 stands: no usage for each person). D-058 also turned down counting who comes back, for want of a reason and a policy change: the owner's request is the reason, the policy says so now, and only counts of people are shown. One score for the health of everything: nobody can say what 73 means. Rebuilding calls from before today: only days and counts were kept, so lengths would be invented. The pages say since when there is a history.
+
+**Changed in the privacy policy** (0.23, draft): times in calls, device kind, browser and breaks are named, kept 12 months, the minutes 90 days. Everyone is asked to accept it again. A person's download holds their own times in calls. Erasing an account takes the name off its calls.
+
+**Measured** with 69,000 calls and 289,000 stays in a year: the overview opens in 3.5 seconds for the whole year, every other page in under 2. With 700 calls all are around one second. More than 100,000 calls in one period are not read, and the page says so.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |
