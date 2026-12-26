@@ -416,7 +416,7 @@ export async function endEmptyMeetings(ids: string[]) {
     where: { id: { in: shown.data }, hostId: user.id, kind: "instant", status: "scheduled" },
   });
   for (const m of open) {
-    if (!(await occupied(m))) await endMeeting(m);
+    if (!(await occupied(m))) await endMeeting(m, "left");
   }
   revalidatePath("/", "layout");
 }

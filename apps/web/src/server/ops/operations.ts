@@ -202,6 +202,6 @@ export async function endMeetingById(meetingId: string): Promise<boolean> {
     where: { id: meetingId },
     data: { closedUntil: new Date(Date.now() + STAFF_CLOSE_HOURS * 3_600_000) },
   });
-  await moderate(meeting, "end");
+  await moderate(meeting, "end", undefined, "staff");
   return true;
 }

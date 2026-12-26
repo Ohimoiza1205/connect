@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { serverEnv } from "@/lib/env";
 import { json } from "@/server/calls/http";
+import { watchCalls } from "@/server/calls/history";
 import { reconcileRooms } from "@/server/calls/live";
 import { db } from "@/server/db";
 import { giveOutWhatIsDue } from "@/server/classes/later";
@@ -57,6 +58,7 @@ export async function POST(req: Request) {
     }
   };
   await run("access", async () => ({ disconnected: await reconcileRooms() }));
+  await run("call_history", () => watchCalls(now));
   await run("call_minutes", async () => ({ minutes: await countCallMinute(now) }));
   await run("class_later", () => giveOutWhatIsDue(now));
   await run("message_later", () => sendWhatIsDue(now));

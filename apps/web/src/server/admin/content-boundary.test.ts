@@ -100,6 +100,11 @@ const MODELS: Record<string, "metadata" | "content" | "secret"> = {
   // Phase 17: job runs and alerts hold counts and rule messages only.
   JobRun: "metadata",
   CallMinutes: "metadata",
+  // Times, counts and the host of a call (D-100).
+  CallRecord: "metadata",
+  CallPulse: "metadata",
+  // Who was in a call with whom. Counted in src/server/ops/calls.ts, never listed.
+  CallStay: "content",
   OpsAlert: "metadata",
   // D-048: an error's place and class. The email outbox holds sealed messages, so only
   // src/server/email may read it; Admin gets counts from there.
@@ -118,6 +123,7 @@ const OPS_EXCEPTIONS: Record<string, string> = {
   "operations.ts: meeting.findMany": "live meeting list selects ids and flags only",
   // Emergency end loads the meeting to run the host's own "end".
   "operations.ts: meeting.findUnique": "emergency end",
+  "calls.ts: callStay.findMany": "the times in one call, without who it was",
   "operations.ts: meeting.update": "emergency end sets when the link opens again",
   // Daily usage report: creation times only, counted per day.
   "reports.ts: meeting.findMany": "createdAt only",
@@ -201,11 +207,23 @@ describe("admin content boundary (ADM-AC-07)", () => {
       "reports.ts: meeting": ["createdAt"],
       "reports.ts: board": ["createdAt"],
       "reports.ts: classroom": ["createdAt"],
+      "calls.ts: callStay": [
+        // To tell two visits of one person from two people. It does not leave the file.
+        "placeId",
+        "role",
+        "joinedAt",
+        "leftAt",
+        "device",
+        "browser",
+        "joinMs",
+        "lost",
+        "weakSec",
+      ],
     };
     const seen: string[] = [];
     for (const file of filesUnder(path.join(root, "server", "ops"))) {
       const source = readFileSync(file, "utf8");
-      for (const m of source.matchAll(/\b(meeting|board|classroom)\s*\.findMany\(/g)) {
+      for (const m of source.matchAll(/\b(meeting|board|classroom|callStay)\s*\.findMany\(/g)) {
         const key = `${path.basename(file)}: ${m[1]}`;
         seen.push(key);
         const from = source.indexOf("select:", m.index);
@@ -225,6 +243,16 @@ describe("admin content boundary (ADM-AC-07)", () => {
       }
     }
     expect(new Set(seen)).toEqual(new Set(Object.keys(allowed)));
+  });
+
+  it("never lets out who was in a call", () => {
+    const source = readFileSync(path.join(root, "server", "ops", "calls.ts"), "utf8");
+    // What each query answers with.
+    const queries = [...source.matchAll(/\$queryRaw<([\s\S]*?)>`/g)].map((m) => m[1]!);
+    expect(queries.length).toBeGreaterThan(8);
+    for (const columns of queries) expect(columns).not.toMatch(/\b(userId|placeId|who|name)\b/);
+    const people = source.slice(source.indexOf("const people = [...Map.groupBy(stays"));
+    expect(people.slice(0, people.indexOf("}));"))).not.toMatch(/placeId:|userId/);
   });
 
   it("never selects tokens, codes or secrets about people", () => {

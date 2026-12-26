@@ -335,6 +335,7 @@ const LABELS: Record<AuditAction, string> = {
   admin_viewed_people: "Looked at the list of people",
   admin_viewed_reports: "Read the reports",
   admin_viewed_live: "Looked at live calls",
+  admin_viewed_calls: "Looked at the history of calls",
   admin_viewed_feedback: "Read the feedback",
   photo_added: "Added a photo",
   photo_removed: "Removed their photo",

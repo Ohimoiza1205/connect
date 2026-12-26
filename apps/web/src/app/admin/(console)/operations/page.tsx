@@ -43,6 +43,7 @@ const JOB_NAMES: Record<string, string> = {
   access: "Every minute: check who is in calls",
   email: "Every minute: send waiting email",
   erasure: "Every minute: delete accounts that are due",
+  call_history: "Every minute: write down which calls go on",
   call_minutes: "Every minute: add up video minutes",
   file_scan: "Every minute: virus scan of older files",
   backup: "Every day: database backup (production server)",

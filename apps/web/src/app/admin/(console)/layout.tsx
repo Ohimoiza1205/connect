@@ -29,6 +29,7 @@ const NAV: { items: Entry[] }[] = [
   },
   {
     items: [
+      { href: "/admin/calls", label: "Calls", icon: "calls", needs: "view_analytics" },
       { href: "/admin/live", label: "Live calls", icon: "live", needs: "view_operations" },
       {
         href: "/admin/operations",

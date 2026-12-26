@@ -13,6 +13,7 @@ import {
   type LocalVideoTrack,
   type Participant,
 } from "livekit-client";
+import { ConnectionNews } from "./connection-news";
 import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
 import { askFeedback } from "@/lib/feedback";
 import { firstName } from "@/lib/names";
@@ -335,6 +336,7 @@ export function InCall(props: {
   useEffect(() => {
     let alive = true;
     let joined = false;
+    const news = new ConnectionNews(props.code);
     const early = new Map<string, Uint8Array<ArrayBuffer>[]>();
     const update = () => alive && refresh();
     room
@@ -452,7 +454,9 @@ export function InCall(props: {
       })
       .on(RoomEvent.ConnectionQualityChanged, (q, p) => {
         if (p.isLocal) {
-          setBanner(q === ConnectionQuality.Poor || q === ConnectionQuality.Lost ? WEAK : null);
+          const weak = q === ConnectionQuality.Poor || q === ConnectionQuality.Lost;
+          news.weak(weak);
+          setBanner(weak ? WEAK : null);
         }
         update();
       })
@@ -607,6 +611,8 @@ export function InCall(props: {
         }
       })
       .on(RoomEvent.Disconnected, (reason) => {
+        // Here on another device or in another tab now: that is not leaving.
+        if (reason !== DisconnectReason.DUPLICATE_IDENTITY) news.stop();
         if (!alive) return;
         if (reason === DisconnectReason.PARTICIPANT_REMOVED) onLeave("removed");
         else if (reason === DisconnectReason.ROOM_DELETED) onLeave("ended");
@@ -674,6 +680,7 @@ export function InCall(props: {
     let awaySince = 0;
     function lost() {
       if (!alive) return;
+      if (!awaySince) news.broke();
       awaySince ||= Date.now();
       setBanner("Connection lost. Reconnecting...");
     }
@@ -704,8 +711,10 @@ export function InCall(props: {
 
     async function start() {
       try {
+        news.start();
         await room.connect(props.admitted.url, props.admitted.token);
         joined = true;
+        news.connected();
         setConnected(true);
         if (room.remoteParticipants.size > 0) setHadCompany(true);
         if (!inBreakout && boardIsOpen(room.metadata)) setBoardOpen((boardKnown = true));
@@ -767,6 +776,7 @@ export function InCall(props: {
         });
       }
       handDown();
+      news.stop();
       void room.disconnect();
     };
     // Leaving with a hand up in a breakout room: nobody waits for it any more.

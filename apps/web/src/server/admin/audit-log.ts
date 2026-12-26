@@ -20,6 +20,7 @@ const LOOKS: AuditAction[] = [
   "admin_viewed_people",
   "admin_viewed_reports",
   "admin_viewed_live",
+  "admin_viewed_calls",
   "admin_viewed_feedback",
 ];
 

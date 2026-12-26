@@ -31,6 +31,7 @@
 | Authentication | Sessions, device class, IP address, MFA factors | Security | Legitimate interest | Sessions 90 days; security logs 12 months |
 | Consent records | Policy version, timestamp | Legal compliance | Legal obligation | Life of account plus limitation period (to confirm) |
 | Meeting metadata | Meeting IDs, host, participant IDs, join and leave times | Service, host history, operations | Contract / legitimate interest | 12 months |
+| Calls (D-100) | When a call began and ended, who was in it from when to when, computer or phone, browser, breaks in the connection, people, cameras and microphones counted each minute. Never content | Operations, finding faults, planning capacity | Legitimate interest | 12 months; the minutes 90 days |
 | Meeting notes | Plan, notes, to-dos, who wrote them | Service, chosen by people in the meeting | Contract | 12 months after the day they belong to |
 | Days in a meeting | Which days an account was in a meeting (no times, no durations) | Decides which days' notes the person can read (D-049) | Contract | 12 months |
 | Polls and questions in calls | Question, choices, who chose what, questions and votes (D-083) | Service, chosen by people in the meeting | Contract | With the meeting |

@@ -1,6 +1,7 @@
 import { WebhookReceiver } from "livekit-server-sdk";
 import { mediaEnv } from "@/lib/env";
 import { readBytes } from "@/server/body";
+import { noteCall } from "@/server/calls/history";
 import { json } from "@/server/calls/http";
 import { reconcileRoom } from "@/server/calls/live";
 import { meetingIdOfRoom } from "@/server/calls/rules";
@@ -36,6 +37,10 @@ export async function POST(req: Request) {
   }
   if (event.event === "participant_left" && event.room?.name) {
     await sawLive(meetingIdOfRoom(event.room.name)).catch(() => undefined);
+  }
+  if (/^participant_(joined|left)$/.test(event.event ?? "") && event.room?.name) {
+    // Only when to look: someone who leaves one room may be on the way to another.
+    await noteCall(meetingIdOfRoom(event.room.name)).catch(() => undefined);
   }
   return json({ ok: true });
 }

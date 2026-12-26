@@ -50,7 +50,7 @@ git -C connect config core.sshCommand "ssh -i ~/.ssh/connect_deploy"   # so late
 
 1. Sign up at cloud.livekit.io and create a project on the free **Build** plan.
 2. Settings, Keys: create a key. Keep the **URL** (`wss://...livekit.cloud`), **API key** and **API secret** for step 6.
-3. Optional: Settings, Webhooks: add `https://<your app address>/api/livekit/webhook`, signed with the same key. Connect then checks each person the moment they connect, instead of within a minute.
+3. Optional: Settings, Webhooks: add `https://<your app address>/api/livekit/webhook`, signed with the same key. Connect then checks each person the moment they connect, instead of within a minute, and the history of calls knows to the second when someone left.
 
 ## 5. Email (Owner, about 5 minutes)
 

@@ -37,6 +37,7 @@ export type AuditAction =
   | "admin_viewed_people"
   | "admin_viewed_reports"
   | "admin_viewed_live"
+  | "admin_viewed_calls"
   | "admin_viewed_feedback"
   | "admin_removed_photo"
   | "admin_allowed_photo"
@@ -141,7 +142,11 @@ const VIEW_MINUTES = 15;
  */
 export async function auditView(
   action:
-    "admin_viewed_people" | "admin_viewed_reports" | "admin_viewed_live" | "admin_viewed_feedback",
+    | "admin_viewed_people"
+    | "admin_viewed_reports"
+    | "admin_viewed_live"
+    | "admin_viewed_calls"
+    | "admin_viewed_feedback",
   staffId: string,
   headers: Headers,
 ): Promise<void> {

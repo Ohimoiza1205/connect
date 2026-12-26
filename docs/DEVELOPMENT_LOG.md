@@ -619,3 +619,11 @@ The owner chose to see a hosting plan before anything goes live.
 - Website: new headline, products in the order meetings, whiteboard, messages, classroom; facts on Home, the list on About and the to-do sample on Meetings removed; sample call opens with a team; link preview and app pictures made again.
 - App: menu, first steps on Home, Whiteboards page and "Add" in the same order. No migration, no new dependency.
 - Found while filming: a whiteboard stopped with "This page did not load" after a frame was drawn around something, then something else was added and moved. Two things with the same or a wrong sort key (`packages/whiteboard-sync/src/diff.ts`). Fixed, with tests that failed before.
+
+## 2026-12-26: Calls in Admin (D-100)
+
+- New: a history of every call from now on, and `/admin/calls` with Overview, History, One day, Compare, Who comes back and one call minute by minute. Migration `20261226100000_call_history` (three new tables). No new dependency.
+- Worker: the job `call_history` runs every minute and shows in Operations.
+- Privacy policy 0.23 (draft), everyone is asked again. Retention 12 months, minutes 90 days. The data download holds the times in calls.
+- Tests: `e2e/call-history.spec.ts` (a real call with a guest, a direct call, a practice call, a role without access), unit tests for the rules, the new pages in the accessibility sweep, the new addresses in the access suite.
+- Found by looking at it with 700 and with 69,000 made-up calls: days before the history began counted as "quiet", short calls drawn as long as half an hour, a table cut off at the side, a call over midnight missing on the second day. All fixed.
