@@ -114,8 +114,13 @@ test("a call is in the history as soon as it ends, with its length and without n
   const text = await csv.text();
   expect(text.trim().split("\n")).toHaveLength(2);
   expect(text).not.toMatch(/Hanna|Gwen/);
-  await admin.goto("/admin/audit");
-  await expect(admin.getByText(/call/i).first()).toBeVisible();
+  // Looking and downloading are both in the audit log, under the name of who did it.
+  const logged = await sql<{ action: string }>(
+    `SELECT DISTINCT e.action FROM audit_event e JOIN audit_event mine ON mine."actorId" = e."actorId"
+     WHERE mine.action = 'admin_exported_report' AND mine.meta->>'report' = 'calls'
+       AND mine."createdAt" > now() - interval '1 minute' AND e.action LIKE 'admin_%calls'`,
+  );
+  expect(logged).toEqual([{ action: "admin_viewed_calls" }]);
 });
 
 test("a direct call says that somebody hung up, and a practice call is no call", async ({

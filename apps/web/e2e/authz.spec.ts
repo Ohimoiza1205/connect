@@ -174,7 +174,10 @@ test("strangers and students cannot reach a teacher's things", async ({ browser 
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/practice`, { do: "enter" });
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/missing`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/connection`, { lost: 3 });
-  await apiRefused(x.page, "GET", "/admin/calls/export");
+  // Admin sends anyone who is not staff to its own sign-in, and nothing else.
+  const calls = await x.page.request.get("/admin/calls/export", { maxRedirects: 0 });
+  expect(calls.status()).toBe(307);
+  expect(calls.headers().location).toMatch(/\/admin\/sign-in/);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/missing`);
   await apiRefused(x.page, "GET", `/api/meetings/${meetingCode}/notes`);
   await apiRefused(x.page, "POST", `/api/meetings/${meetingCode}/notes`, {
