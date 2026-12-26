@@ -80,6 +80,8 @@ test("the camera on the back of a phone can be used", async ({ browser }) => {
           ? ((v as { exact?: string; ideal?: string }).exact ?? (v as { ideal?: string }).ideal)
           : v;
       const back = read(want.facingMode) === "environment" || read(want.deviceId) === "back";
+      // A phone takes a moment, and people press before it is ready.
+      await new Promise((ready) => setTimeout(ready, 700));
       const stream = await real({ ...how, video: true });
       const track = (now = stream.getVideoTracks()[0]!);
       const settings = track.getSettings.bind(track);

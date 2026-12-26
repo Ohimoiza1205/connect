@@ -74,6 +74,7 @@ export function PreJoin(props: {
   /** Which camera of a phone is on, and which one it was turned to. */
   const turnedTo = useRef<string | undefined>(undefined);
   const [side, setSide] = useState<Side>("user");
+  const turnSoon = useRef(false);
   const [turning, setTurning] = useState(false);
   const [canTurn, setCanTurn] = useState(false);
   useEffect(() => setCanTurn(matchMedia("(pointer: coarse)").matches), []);
@@ -114,12 +115,16 @@ export function PreJoin(props: {
   });
   async function turn() {
     const track = videoTrack.current;
-    if (!track || turning) return;
+    if (turning) return;
+    // Pressed before the camera has started: done as soon as it has.
+    turnSoon.current = !track;
+    if (!track) return;
     setTurning(true);
     if (await turnAround(track)) turnedTo.current = cameraId(track);
     setSide(sideOf(track));
     setTurning(false);
   }
+  const turnNow = useEffectEvent(() => void turn());
   function chooseBackground(id: EffectId) {
     setBackground(id);
     saveEffect(props.code, id, savedEffect(props.code).everyCall);
@@ -140,7 +145,10 @@ export function PreJoin(props: {
     async function start() {
       videoTrack.current?.stop();
       videoTrack.current = null;
-      if (!camOn) return;
+      if (!camOn) {
+        turnSoon.current = false;
+        return;
+      }
       try {
         const both = await asked;
         if (cancelled) return;
@@ -163,6 +171,7 @@ export function PreJoin(props: {
         }
         if (videoRef.current) track.attach(videoRef.current);
         setFailed((f) => ({ ...f, cam: undefined }));
+        if (turnSoon.current) turnNow();
       } catch (error) {
         if (cancelled) return;
         setFailed((f) => ({ ...f, cam: explain(error, "camera") }));
