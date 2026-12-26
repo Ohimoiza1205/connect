@@ -34,6 +34,7 @@ import {
   watchSlow,
   type EffectId,
 } from "./effects";
+import { cameraId, sideOf, turnAround } from "./camera";
 import { Countdown } from "./countdown";
 import { FloatingCall, canFloat, openFloating } from "./floating";
 import { PollCard } from "./poll-parts";
@@ -141,6 +142,10 @@ function savedNoise(): boolean {
 function sendMessage(room: Room, m: CallMessage) {
   return room.localParticipant.publishData(encodeCallMessage(m), { reliable: true });
 }
+
+const localCamera = (room: Room) =>
+  room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack as
+    LocalVideoTrack | undefined;
 
 /** Something that is said again after a break in the connection, or not worth saying twice. */
 const say = (room: Room, m: CallMessage) => void sendMessage(room, m).catch(() => undefined);
@@ -621,8 +626,11 @@ export function InCall(props: {
         else if (reason === DisconnectReason.DUPLICATE_IDENTITY) onLeave("elsewhere");
         else {
           if (joined) reportFailure("call_dropped");
-          if (joined) onLeave("error", { ...props.choices, ...heardAndSeen.current });
-          else onLeave("unreached");
+          if (joined) {
+            // With the camera they had turned to, not the one they began with.
+            const camId = cameraId(localCamera(room)) ?? props.choices.camId;
+            onLeave("error", { ...props.choices, ...heardAndSeen.current, camId });
+          } else onLeave("unreached");
         }
       });
 
@@ -671,7 +679,7 @@ export function InCall(props: {
           camOn: lp.isCameraEnabled,
           soundOnly: soundOnlyRef.current,
           micId: room.getActiveDevice("audioinput") ?? props.choices.micId,
-          camId: room.getActiveDevice("videoinput") ?? props.choices.camId,
+          camId: cameraId(localCamera(room)) ?? props.choices.camId,
         },
         closed ? "Breakout rooms have closed. You are back in the main room." : null,
       );
@@ -1108,16 +1116,20 @@ export function InCall(props: {
     if (!res?.ok) setNotice("Something went wrong. Check your connection and try again.");
   }
   /** The other side of the phone: to show what you see. */
+  const turning = useRef(false);
   async function turnCamera() {
-    const track = local.getTrackPublication(Track.Source.Camera)?.videoTrack as
-      LocalVideoTrack | undefined;
-    const now = track?.mediaStreamTrack.getSettings().facingMode;
-    await track
-      ?.restartTrack({
-        facingMode: now === "environment" ? "user" : "environment",
-        resolution: { width: 1280, height: 720 },
-      })
-      .catch(() => setNotice("The other camera could not start."));
+    const track = localCamera(room);
+    if (!track || turning.current) return;
+    turning.current = true;
+    // While one camera stops and the other starts, nobody turned anything off.
+    own.current.cam = true;
+    const done = await turnAround(track);
+    own.current.cam = false;
+    turning.current = false;
+    if (!done) setNotice("The other camera could not start.");
+    else if (effect !== "none" && sideOf(track) === "environment") {
+      setNotice("Your background is still on. Choose None to show what is around you.");
+    }
     refresh();
   }
   /** False when it was not done. The person is told, and what the screen showed goes back. */
@@ -1577,6 +1589,7 @@ export function InCall(props: {
   const direct = props.direct !== null;
   // Phones and tablets have a camera on each side.
   const canTurn = camOn && typeof window !== "undefined" && matchMedia("(pointer: coarse)").matches;
+  const onTurn = canTurn ? () => void turnCamera() : undefined;
   const keepsNotes = !props.direct && role !== "guest";
   /** Like putting down a phone: over for both. */
   async function hangUp() {
@@ -1912,6 +1925,7 @@ export function InCall(props: {
                   local={local}
                   hands={hands}
                   onMore={() => setPanel("people")}
+                  onTurn={onTurn}
                 />
               ) : (
                 // Other video moves to a strip beside the stage, or above it on small screens.
@@ -1934,7 +1948,7 @@ export function InCall(props: {
             </div>
           ) : props.direct && remotes.length === 0 ? (
             <Calling {...props.direct} left={hadCompany} cutOff={cutOff}>
-              {camOn ? <Tile participant={local} hand={false} small /> : null}
+              {camOn ? <Tile participant={local} hand={false} small onTurn={onTurn} /> : null}
             </Calling>
           ) : (
             <div className="flex min-h-0 flex-1 gap-3 max-md:flex-col">
@@ -1943,6 +1957,7 @@ export function InCall(props: {
                 local={local}
                 hands={hands}
                 onMore={() => setPanel("people")}
+                onTurn={onTurn}
               />
               {remotes.length === 0 && panel === "none" && !inBreakout && !props.practice ? (
                 <div className="max-h-full shrink-0 self-center overflow-y-auto rounded-lg max-md:w-full md:w-80">
@@ -2529,6 +2544,7 @@ function AudioRenderer({ room }: { room: Room }) {
     if (!host) return;
     const attach = (track: Track) => {
       if (track.kind !== Track.Kind.Audio) return;
+      if (track.attachedElements.some((el) => host.contains(el))) return;
       const el = track.attach();
       host.appendChild(el);
     };
@@ -2536,6 +2552,11 @@ function AudioRenderer({ room }: { room: Room }) {
       if (track.kind === Track.Kind.Audio) track.detach().forEach((el) => el.remove());
     };
     room.on(RoomEvent.TrackSubscribed, attach).on(RoomEvent.TrackUnsubscribed, detach);
+    // Whoever was here first: their sound can arrive before this is on the page, and is not
+    // announced again (D-101).
+    for (const p of room.remoteParticipants.values()) {
+      for (const pub of p.trackPublications.values()) if (pub.track) attach(pub.track);
+    }
     return () => {
       room.off(RoomEvent.TrackSubscribed, attach).off(RoomEvent.TrackUnsubscribed, detach);
     };

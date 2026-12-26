@@ -1,7 +1,8 @@
 "use client";
-import { ConnectionQuality, Track, type Participant } from "livekit-client";
+import { ConnectionQuality, LocalVideoTrack, Track, type Participant } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
 import { PersonPhoto } from "@/components/app/person-photo";
+import { sideOf } from "./camera";
 import { CallIcon } from "./icons";
 import { fitVideo } from "./fit-video";
 import { initials } from "./layout";
@@ -33,19 +34,18 @@ export function CallAvatar({ participant, size }: { participant: Participant; si
   );
 }
 
-/** The camera on the back of a phone shows the world, which must not be mirrored. */
-const facesAway = (track: Track) =>
-  track.mediaStreamTrack.getSettings().facingMode === "environment";
-
 /** One person: their video, or their initials when the camera is off. */
 export function Tile({
   participant,
   hand,
   small = false,
+  onTurn,
 }: {
   participant: Participant;
   hand: boolean;
   small?: boolean;
+  /** On your own picture, on a phone or tablet: the camera on the other side. */
+  onTurn?: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -56,6 +56,9 @@ export function Tile({
   const micPub = participant.getTrackPublication(Track.Source.Microphone);
   const muted = !micPub || micPub.isMuted;
   const name = participant.isLocal ? "You" : (participant.name ?? "Guest");
+  // The camera on the back of a phone shows the world, which must not be mirrored.
+  const mirrored =
+    participant.isLocal && !(track instanceof LocalVideoTrack && sideOf(track) === "environment");
   const poor = participant.connectionQuality === ConnectionQuality.Poor;
 
   useEffect(() => {
@@ -91,7 +94,7 @@ export function Tile({
           <video
             ref={videoRef}
             // Heads are near the top, so what has to go goes mostly from the bottom.
-            className={`object-cover object-[50%_20%] ${participant.isLocal && !facesAway(track) ? "-scale-x-100" : ""}`}
+            className={`object-cover object-[50%_20%] ${mirrored ? "-scale-x-100" : ""}`}
             style={{ width: `${part.width * 100}%`, height: `${part.height * 100}%` }}
             muted
             playsInline
@@ -113,6 +116,18 @@ export function Tile({
           <CallIcon name="hand" size={small ? 14 : 20} />
           <span className="sr-only">Hand raised</span>
         </span>
+      ) : null}
+      {onTurn && track ? (
+        <button
+          type="button"
+          aria-label="Turn camera around"
+          onClick={onTurn}
+          className={`absolute grid size-11 place-items-center rounded-full text-white ${small ? "top-0 right-0" : "top-2 right-2"}`}
+        >
+          <span className="grid size-9 place-items-center rounded-full bg-black/60">
+            <CallIcon name="turn" size={20} />
+          </span>
+        </button>
       ) : null}
       <span
         className={`absolute flex max-w-[calc(100%-1rem)] items-center gap-1 rounded-md bg-black/60 font-medium text-white ${small ? "bottom-1 left-1 px-1.5 py-0.5 text-xs" : "bottom-2 left-2 px-2.5 py-1 text-sm"}`}

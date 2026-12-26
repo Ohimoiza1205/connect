@@ -20,6 +20,7 @@ import {
   watchSlow,
   type EffectId,
 } from "./effects";
+import { cameraId, sideOf, turnAround, type Side } from "./camera";
 import { Begins, type BeginsAt } from "./begins";
 import { problemText } from "./device-problem";
 import { cn } from "@/lib/cn";
@@ -70,6 +71,12 @@ export function PreJoin(props: {
   const [devices, setDevices] = useState<Devices>({ mics: [], cams: [] });
   const [micId, setMicId] = useState<string>();
   const [camId, setCamId] = useState<string>();
+  /** Which camera of a phone is on, and which one it was turned to. */
+  const turnedTo = useRef<string | undefined>(undefined);
+  const [side, setSide] = useState<Side>("user");
+  const [turning, setTurning] = useState(false);
+  const [canTurn, setCanTurn] = useState(false);
+  useEffect(() => setCanTurn(matchMedia("(pointer: coarse)").matches), []);
   /** Why a device did not start. Its switch then shows "off", because nobody would hear or see. */
   const [failed, setFailed] = useState<{ mic?: string; cam?: string }>({});
   const problem = problemText(failed);
@@ -105,6 +112,14 @@ export function PreJoin(props: {
     setFailed((f) => ({ ...f, cam: why }));
     setCamOn(false);
   });
+  async function turn() {
+    const track = videoTrack.current;
+    if (!track || turning) return;
+    setTurning(true);
+    if (await turnAround(track)) turnedTo.current = cameraId(track);
+    setSide(sideOf(track));
+    setTurning(false);
+  }
   function chooseBackground(id: EffectId) {
     setBackground(id);
     saveEffect(props.code, id, savedEffect(props.code).everyCall);
@@ -131,11 +146,12 @@ export function PreJoin(props: {
         if (cancelled) return;
         if (attempt === 0 && both?.refused) throw both.refused;
         const track = await createLocalVideoTrack({
-          deviceId: camId,
+          deviceId: turnedTo.current ?? camId,
           resolution: { width: 1280, height: 720 },
         });
         if (cancelled) return track.stop();
         videoTrack.current = track;
+        setSide(sideOf(track));
         if (wanted.current !== "none" && effectsSupported()) {
           try {
             await applyEffect(track, wanted.current);
@@ -259,7 +275,10 @@ export function PreJoin(props: {
       return;
     }
     if (props.isGuest) keepName(name.trim());
-    if (!props.busy && nameOk) props.onJoin({ micOn, camOn, micId, camId, name: name.trim() });
+    if (!props.busy && nameOk) {
+      const now = turnedTo.current ?? camId;
+      props.onJoin({ micOn, camOn, micId, camId: now, name: name.trim() });
+    }
   };
   const who = props.hostName ? firstName(props.hostName) : "the others";
   const blocked = /blocking|did not let/.test(problem ?? "");
@@ -275,7 +294,7 @@ export function PreJoin(props: {
         {camOn ? (
           <video
             ref={videoRef}
-            className="size-full -scale-x-100 object-cover"
+            className={`size-full object-cover ${side === "user" ? "-scale-x-100" : ""}`}
             muted
             playsInline
             aria-label="Your camera preview"
@@ -309,6 +328,17 @@ export function PreJoin(props: {
           icon={camOn ? "cam" : "camOff"}
           onClick={() => setCamOn((v) => !v)}
         />
+        {canTurn && camOn ? (
+          <button
+            type="button"
+            aria-label="Turn camera around"
+            aria-disabled={turning}
+            onClick={() => void turn()}
+            className="grid size-12 place-items-center rounded-lg border border-border-strong"
+          >
+            <CallIcon name="turn" />
+          </button>
+        ) : null}
         <details className="group ml-auto max-sm:w-full">
           <summary className="flex h-12 cursor-pointer list-none items-center rounded-md px-3 text-text-2 underline-offset-4 hover:underline max-sm:px-0 [&::-webkit-details-marker]:hidden">
             Change<span className="flat:sr-only">&nbsp;devices or background</span>
@@ -339,7 +369,15 @@ export function PreJoin(props: {
               onChange={setMicId}
               devices={devices.mics}
             />
-            <DeviceSelect label="Camera" value={camId} onChange={setCamId} devices={devices.cams} />
+            <DeviceSelect
+              label="Camera"
+              value={camId}
+              onChange={(id) => {
+                turnedTo.current = undefined;
+                setCamId(id);
+              }}
+              devices={devices.cams}
+            />
           </div>
         </details>
       </div>

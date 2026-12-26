@@ -627,3 +627,8 @@ The owner chose to see a hosting plan before anything goes live.
 - Privacy policy 0.23 (draft), everyone is asked again. Retention 12 months, minutes 90 days. The data download holds the times in calls.
 - Tests: `e2e/call-history.spec.ts` (a real call with a guest, a direct call, a practice call, a role without access), unit tests for the rules, the new pages in the accessibility sweep, the new addresses in the access suite.
 - Found by looking at it with 700 and with 69,000 made-up calls: days before the history began counted as "quiet", short calls drawn as long as half an hour, a table cut off at the side, a call over midnight missing on the second day. All fixed.
+
+## 2026-12-26: Sound after coming back, and the back camera (D-101)
+
+- Fixed: whoever came into a call could miss the voices of the people already there. A button turns the camera of a phone around, in the call and before it. No migration, no new dependency.
+- Tests: `e2e/rejoin.spec.ts`, `src/components/call/camera.test.ts`. A real phone is still to be tried.
