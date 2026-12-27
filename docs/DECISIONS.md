@@ -1255,6 +1255,16 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Measured** with 69,000 calls and 289,000 stays in a year: the overview opens in 3.5 seconds for the whole year, every other page in under 2. With 700 calls all are around one second. More than 100,000 calls in one period are not read, and the page says so.
 
+## D-101: Everyone hears who was there before them, and the camera on the back
+
+2026-12-26, owner, after real calls: one person could not hear the other after leaving and coming back, and the back camera did not work.
+
+**Sound.** A call plays a voice when the video server announces it. While someone comes in the page shows "Connecting", and the part that plays sound was not there yet when the voices of the people already in the call were announced. So whoever came in last could miss them, and coming in again only moved the problem to the other person. `AudioRenderer` (`in-call.tsx`) now also takes up the voices that are already there. `e2e/rejoin.spec.ts` checks that sound really plays, not only that it arrives, and failed before.
+
+**Back camera.** One button, on your own picture and before joining, on phones and tablets. `camera.ts` asks for the other side, then for the other camera by name, tries again for phones that open one camera at a time, and brings the first one back when nothing works. Before, a failed try left a frozen picture, and with a background on it could not turn back. The chosen camera is kept in breakout rooms and after a lost connection. Not tried on a real phone.
+
+**Length of a call.** There is no limit in Connect: a call goes on until everyone leaves or the host ends it, as the website says. The free video plan allows 5,000 minutes a month, counted for each person.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

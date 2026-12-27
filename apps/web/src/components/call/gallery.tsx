@@ -16,12 +16,14 @@ export function Gallery({
   local,
   hands,
   onMore,
+  onTurn,
 }: {
   /** Other people, in the order they should appear. */
   remotes: Participant[];
   local: Participant;
   hands: ReadonlySet<string>;
   onMore: () => void;
+  onTurn?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -36,7 +38,12 @@ export function Gallery({
   }, []);
 
   const tile = (p: Participant, small = false) => (
-    <Tile participant={p} hand={hands.has(p.identity)} small={small} />
+    <Tile
+      participant={p}
+      hand={hands.has(p.identity)}
+      small={small}
+      onTurn={p.isLocal ? onTurn : undefined}
+    />
   );
   const narrow = size.width < 640;
   const cap = narrow ? ROOM_FOR.narrow : ROOM_FOR.wide;
