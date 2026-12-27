@@ -14,7 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "fractional-indexing": "3.2.0"
+    "fractional-indexing": "3.4.0"
   },
   "peerDependencies": {
     "@excalidraw/excalidraw": "0.18.1",
