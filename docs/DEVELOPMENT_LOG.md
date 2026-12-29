@@ -639,3 +639,9 @@ The owner chose to see a hosting plan before anything goes live.
 - The worker calls the app at `WEB_INTERNAL_URL` when that is set.
 - Privacy policy 0.24 (draft), everyone is asked again.
 - Tests: `e2e/front.spec.ts` (sign-in, a form, a whiteboard and Google's button at both addresses), `src/lib/front.test.ts`.
+
+## 2026-12-29: Visits to the public pages (D-103)
+
+- New: Vercel Web Analytics for the website and the sign-in screens, at the main address only. No migration, no new dependency.
+- Privacy policy 0.25 and cookie policy 0.4 (drafts). The Security page no longer says "no trackers or third-party scripts".
+- Tests: `src/lib/visits.test.ts`, and in `e2e/front.spec.ts` that no page of the app, meeting code or query is ever sent.

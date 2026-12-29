@@ -15,7 +15,7 @@ This review checks the built product against `SECURITY.md` (SEC-xx) and `PRIVACY
 | PRIV-05 | Built | Profile settings (Phase 05). |
 | PRIV-06 | Partial | Self-service download and deletion answer most requests at once. Admin, Legal shows download and erasure counts. Requests that arrive by email are tracked by the owner by hand for now. |
 | PRIV-07 | Built | Recording notices and records (Phase 15, D-035). |
-| PRIV-08 | Built | Essential cookies only; no analytics. |
+| PRIV-08 | Built | Essential cookies only. Visits to public pages are counted without cookies (D-103). |
 | PRIV-09 | Built (draft) | Sub-processor page; lists providers as "to be chosen" until hosting exists. |
 | PRIV-10 | Owner | Data processing agreements, once providers are picked. |
 | PRIV-11 | Owner | Cross-border transfer mechanisms, with counsel. |

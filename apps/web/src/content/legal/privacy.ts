@@ -4,9 +4,10 @@ export const privacyPolicy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
   summary: "What we collect, why, how long we keep it, and your rights.",
-  version: "0.24 (draft)",
+  version: "0.25 (draft)",
   reacceptFrom: "0.24",
   changes: [
+    "We count visits to the public pages and the sign-in screens with Vercel Web Analytics, without cookies and without names. Pages of the app are never counted.",
     "Connect has a new web address. What you open and send there passes through Vercel, a company in the United States, on its way to our server. Video, sound and live drawing do not.",
     "We now keep a record of each call for 12 months: when it began and ended, how many people were in it and how good the connections were. Our staff see its host, times and numbers. They never see its title, who else was in it, or anything that was said or shown.",
     "A teacher or host can keep a lesson: the whiteboard as it was drawn, with their own voice. Everyone in the call is told. Your voice is kept only if you are 18 or over and allow it, and you can remove it at any time. Only the people of that lesson can open it, for up to 12 months.",
@@ -40,7 +41,8 @@ export const privacyPolicy: LegalDoc = {
       heading: "What this website collects today",
       blocks: [
         "Connect is not open to the public yet, so we hold no personal data from members of the public.",
-        "Reading this website sets no cookies, runs no analytics, shows no ads and loads nothing from other companies. Its fonts are served from our own server. If a page of it fails in your browser, your browser sends us the short problem report described in the next section.",
+        "Reading this website sets no cookies and shows no ads. Its fonts are served from our own server. If a page of it fails in your browser, your browser sends us the short problem report described in the next section.",
+        "At our main address we count visits to the public pages and the sign-in screens with Vercel Web Analytics. For each visit Vercel records the page, the website you came from, the time, your rough location (country, region and city), and the kind of device, browser and system. It uses no cookies. To count a visitor once, it makes a code from the request, which it says it discards after 24 hours. We see totals only. We never send the rest of an address, such as a meeting code, and we do not count any page of the app. If your browser asks not to be tracked (Global Privacy Control or Do Not Track), nothing is counted.",
         "The camera and sound check uses your camera and microphone only after you press Start. The picture and sound stay on that page, and are never sent to us or saved.",
         "When the website is hosted publicly, the hosting provider will keep standard technical logs (such as the address of the device that made a request and the time). We will shorten or scramble those addresses where the full address is not needed, and keep security logs for no more than 12 months.",
       ],
@@ -112,7 +114,7 @@ export const privacyPolicy: LegalDoc = {
       id: "sharing",
       heading: "Who we share it with",
       blocks: [
-        "We will use a small number of service providers (sub-processors) to run the app. While Connect is tested by invitation they are: Vercel (United States), which passes pages, messages, files and sign-in codes between you and our server and keeps technical logs of requests; LiveKit (United States), which carries the video and sound of meetings; and Google (United States), which sends our emails. The full list for the public service, with what each one does and where it is based, will be published here before Connect opens to the public, and kept up to date.",
+        "We will use a small number of service providers (sub-processors) to run the app. While Connect is tested by invitation they are: Vercel (United States), which passes pages, messages, files and sign-in codes between you and our server, keeps technical logs of requests and counts visits to the public pages; LiveKit (United States), which carries the video and sound of meetings; and Google (United States), which sends our emails. The full list for the public service, with what each one does and where it is based, will be published here before Connect opens to the public, and kept up to date.",
         "If you turn on call alerts, the company that makes your browser (Google, Apple, Mozilla or Microsoft) delivers them, possibly from another country. Which company it is depends on the browser you choose.",
         "We will share data with authorities only when the law requires it, and will tell you when we are allowed to.",
         "Inside a meeting or class, other participants see what you share with them, such as your name, video and messages.",
