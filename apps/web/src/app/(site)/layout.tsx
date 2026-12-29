@@ -3,6 +3,7 @@ import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader, SiteNotice } from "@/components/site/header";
 import { SkipLink } from "@/components/site/skip-link";
 import "@/components/site/site.css";
+import { Visits } from "@/components/visits/visits";
 import { serverEnv } from "@/lib/env";
 
 /** Link previews and search basics. Every page is its own canonical address. */
@@ -40,6 +41,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <SiteFooter />
+      <Visits />
     </div>
   );
 }

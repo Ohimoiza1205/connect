@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 /** Only measures that exist in the code today. Update as phases add more (docs/SECURITY.md). */
 const inPlace = [
-  "No trackers, ads or third-party scripts",
+  "No ads, no tracking cookies",
   "No passwords: a one-time code by email",
   "Every request is checked by our server",
   "Sign out any device from any other",

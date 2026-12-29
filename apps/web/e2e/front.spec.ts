@@ -13,8 +13,34 @@ const APP = 3199;
 const FRONT = 3200;
 const SECRET = "front-secret-for-tests-".padEnd(40, "x");
 
-function frontDoor() {
+/** Stands in for Vercel's counter, which does not run in automated browsers. */
+const COUNTER = `(() => {
+  let gate = (v) => v;
+  window.va = (name, what) => {
+    if (name === "beforeSend") return void (gate = what);
+    const url = new URL(location.href);
+    url.pathname = what.path;
+    const sent = gate({ type: "pageview", url: url.href });
+    if (sent) fetch("/_vercel/insights/view", { method: "POST", body: sent.url });
+  };
+  window.vaq.forEach((said) => window.va(...said));
+})()`;
+
+function frontDoor(visits: string[]) {
   const server = http.createServer((req, res) => {
+    if (req.url === "/_vercel/insights/script.js") {
+      res.writeHead(200, { "content-type": "application/javascript" }).end(COUNTER);
+      return;
+    }
+    if (req.url === "/_vercel/insights/view") {
+      let body = "";
+      req.on("data", (d: Buffer) => (body += d.toString()));
+      req.on("end", () => {
+        visits.push(body);
+        res.writeHead(200).end();
+      });
+      return;
+    }
     const onward = http.request(
       {
         host: "127.0.0.1",
@@ -50,7 +76,8 @@ test("Connect works at the front door's address and at its own", async ({
   test.skip(info.project.name === "phone", "The same server code; one copy of the app is enough.");
   const front = `http://localhost:${FRONT}`;
   const own = `http://127.0.0.1:${APP}`;
-  const door = await frontDoor();
+  const visits: string[] = [];
+  const door = await frontDoor(visits);
   try {
     await withOwnApp(
       request,
@@ -93,6 +120,29 @@ test("Connect works at the front door's address and at its own", async ({
         await a.mouse.move(box.x + 420, box.y + 280, { steps: 5 });
         await a.mouse.up();
         await expect(drawn(b)).toHaveAttribute("data-elements", "1", { timeout: 15_000 });
+
+        // Visits (D-103): public pages only, without what comes after them, and never the app.
+        // So far one person opened the sign-in page, then welcome, Home and a whiteboard.
+        expect([...new Set(visits)]).toEqual([`${front}/sign-in`]);
+        visits.length = 0;
+        const v = await (await browser.newContext({ baseURL: front })).newPage();
+        await v.goto("/about?from=anna#team");
+        await expect.poll(() => visits.at(-1)).toBe(`${front}/about`);
+        await v.getByRole("contentinfo").getByRole("link", { name: "Cookie Policy" }).click();
+        await expect.poll(() => visits.at(-1)).toBe(`${front}/legal/cookies`);
+        await v.goto("/m/abc-defg-hij");
+        await v.goto("/no-such-page");
+        await b.goto("/about");
+        const quiet = await browser.newContext({ baseURL: front });
+        await quiet.addInitScript(() =>
+          Object.defineProperty(navigator, "globalPrivacyControl", { value: true }),
+        );
+        const q = await quiet.newPage();
+        await q.goto("/about");
+        await q.waitForLoadState("networkidle");
+        expect(visits).toEqual([`${front}/about`, `${front}/legal/cookies`]);
+        for (const p of [b, q]) await expect(p.locator('script[src*="insights"]')).toHaveCount(0);
+        expect(await v.context().cookies()).toEqual([]);
 
         // The other address of a page is not enough: another site is still refused.
         const post = (origin: string) =>

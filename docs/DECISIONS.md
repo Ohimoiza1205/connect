@@ -1281,6 +1281,22 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Limits.** The free plan is for non-commercial use and pauses at 100 GB a month, for all projects of the account together. A domain of our own (about $10 a year) needs none of this and stays the better end state.
 
+## D-103: Visits to the public pages, counted by Vercel
+
+2026-12-29, owner: "setup analytics properly for free on Vercel".
+
+**What.** Vercel Web Analytics on the project `meetconnect`, free plan: 50,000 visits a month across all projects of the account, one month to look back. Above that, counting pauses; it can never cost anything. Replaces "no analytics" in D-020.
+
+**Only public pages.** An address in the app can hold a meeting code, an invitation or a board. So there is a list of what counts (`apps/web/src/lib/visits.ts`: the pages of the website's own menus, `/sign-in`, `/sign-up`), everything else is never sent, and whatever follows the page in the address is dropped. Vercel's script would follow people into the app by itself; that is switched off and we say which pages count.
+
+**No package.** `@vercel/analytics` only adds the same script. Ours is about 50 lines in `apps/web/src/components/visits`. The script comes through our own address, so the CSP is unchanged.
+
+**Only at the main address.** Vercel serves the script only there, so at the laptop's own address nothing is loaded or counted. The site keeps working when the script is blocked.
+
+**Privacy.** No cookies and nothing stored on the device. Browsers that ask not to be tracked are not counted. Privacy policy 0.25 and cookie policy 0.4 (drafts) say so. Nobody is asked to accept again: it concerns the public website, and the app itself is not counted. A lawyer should look at this, because people from 12 use Connect and city-level location is part of it.
+
+**Not done.** Custom events (a paid feature) and Speed Insights.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |
