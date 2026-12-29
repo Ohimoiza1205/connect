@@ -632,3 +632,10 @@ The owner chose to see a hosting plan before anything goes live.
 
 - Fixed: whoever came into a call could miss the voices of the people already there. A button turns the camera of a phone around, in the call and before it. No migration, no new dependency.
 - Tests: `e2e/rejoin.spec.ts`, `src/components/call/camera.test.ts`. A real phone is still to be tried.
+
+## 2026-12-29: A nicer address (D-102)
+
+- New: `https://meetonconnect.vercel.app` in front of the laptop (`deploy/front/vercel.json`). Settings `OTHER_APP_URL` and `FRONT_SECRET`. No migration, no new dependency.
+- The worker calls the app at `WEB_INTERNAL_URL` when that is set.
+- Privacy policy 0.24 (draft), everyone is asked again.
+- Tests: `e2e/front.spec.ts` (sign-in, a form, a whiteboard and Google's button at both addresses), `src/lib/front.test.ts`.

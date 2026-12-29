@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SignInFlow } from "@/components/auth/sign-in-flow";
-import { googleEnv } from "@/lib/env";
+import { googleHere } from "@/server/google-here";
 import { safeNext } from "@/lib/safe-next";
 import { inviteOnly } from "@/server/admission";
 import { getSession } from "@/server/session";
@@ -23,7 +23,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
       ) : null}
       <SignInFlow
         mode="sign-in"
-        googleEnabled={googleEnv() !== null}
+        googleEnabled={await googleHere()}
         next={next}
         problem={typeof params.error === "string" ? params.error : undefined}
       />

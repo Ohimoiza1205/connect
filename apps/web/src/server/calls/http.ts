@@ -1,5 +1,5 @@
 import "server-only";
-import { serverEnv } from "@/lib/env";
+import { appOrigins } from "@/lib/front";
 
 /** JSON reply that is never cached and cannot be framed or run (SEC-30). */
 export function json(body: unknown, status = 200, extra?: HeadersInit): Response {
@@ -15,12 +15,12 @@ export function json(body: unknown, status = 200, extra?: HeadersInit): Response
 
 /**
  * Cross-site request check for JSON endpoints that change state: the browser's Origin header
- * must be this app's own origin. Forms from other sites cannot send JSON with our origin.
+ * must be one of this app's own addresses. Forms from other sites cannot send JSON with our origin.
  */
 export function sameOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");
   if (!origin) return false;
-  return origin === new URL(serverEnv().APP_URL).origin;
+  return appOrigins().includes(origin);
 }
 
 export const guestCookieName = (meetingId: string) => `connect_mg_${meetingId.slice(0, 12)}`;

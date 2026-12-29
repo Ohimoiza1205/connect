@@ -22,6 +22,7 @@ const appUrl = required("APP_URL");
 const server = createCollabServer({
   secret,
   appOrigin: new URL(appUrl).origin,
+  otherOrigin: process.env.OTHER_APP_URL ? new URL(process.env.OTHER_APP_URL).origin : undefined,
   store,
   port: Number(process.env.COLLAB_PORT ?? 1234),
   address: process.env.COLLAB_HOST ?? "127.0.0.1",

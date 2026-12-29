@@ -4,9 +4,10 @@ export const privacyPolicy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
   summary: "What we collect, why, how long we keep it, and your rights.",
-  version: "0.23 (draft)",
-  reacceptFrom: "0.23",
+  version: "0.24 (draft)",
+  reacceptFrom: "0.24",
   changes: [
+    "Connect has a new web address. What you open and send there passes through Vercel, a company in the United States, on its way to our server. Video, sound and live drawing do not.",
     "We now keep a record of each call for 12 months: when it began and ended, how many people were in it and how good the connections were. Our staff see its host, times and numbers. They never see its title, who else was in it, or anything that was said or shown.",
     "A teacher or host can keep a lesson: the whiteboard as it was drawn, with their own voice. Everyone in the call is told. Your voice is kept only if you are 18 or over and allow it, and you can remove it at any time. Only the people of that lesson can open it, for up to 12 months.",
     "You can choose to be alerted on a device when someone calls you and Connect is closed. The alert travels through the company that makes your browser (Google, Apple, Mozilla or Microsoft). It is off until you turn it on.",
@@ -15,7 +16,7 @@ export const privacyPolicy: LegalDoc = {
     "Search looks through your own things. What you search for is not kept.",
   ],
   effective: null,
-  updated: "2026-12-26",
+  updated: "2026-12-29",
   reviewed: false,
   sections: [
     {
@@ -111,7 +112,7 @@ export const privacyPolicy: LegalDoc = {
       id: "sharing",
       heading: "Who we share it with",
       blocks: [
-        "We will use a small number of service providers (sub-processors) to host the app, store files, send email and, at first, run meeting media servers. None have been chosen yet. The full list, with what each one does and where it is based, will be published here before anyone can sign up, and kept up to date.",
+        "We will use a small number of service providers (sub-processors) to run the app. While Connect is tested by invitation they are: Vercel (United States), which passes pages, messages, files and sign-in codes between you and our server and keeps technical logs of requests; LiveKit (United States), which carries the video and sound of meetings; and Google (United States), which sends our emails. The full list for the public service, with what each one does and where it is based, will be published here before Connect opens to the public, and kept up to date.",
         "If you turn on call alerts, the company that makes your browser (Google, Apple, Mozilla or Microsoft) delivers them, possibly from another country. Which company it is depends on the browser you choose.",
         "We will share data with authorities only when the law requires it, and will tell you when we are allowed to.",
         "Inside a meeting or class, other participants see what you share with them, such as your name, video and messages.",

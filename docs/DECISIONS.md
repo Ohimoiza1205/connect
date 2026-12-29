@@ -1265,6 +1265,22 @@ Date: 2026-12-23. Status: accepted (technical); the owner chooses in Admin when 
 
 **Length of a call.** There is no limit in Connect: a call goes on until everyone leaves or the host ends it, as the website says. The free video plan allows 5,000 minutes a month, counted for each person.
 
+## D-102: A nicer address, with Vercel as the front door
+
+2026-12-29, owner: "Is there a way to fix the name and make it better instead of these numbers", then "what about vercel?" and yes to the offer.
+
+**What.** `https://meetonconnect.vercel.app` (`meetconnect`, `joinconnect`, `meet-connect` and `connectmeet` were taken). A Vercel project named `meetconnect` with one file, `deploy/front/vercel.json`, hands every request on to the laptop. Connect itself still runs on the laptop: when that is off, so is the link.
+
+**How the app knows.** `APP_URL` is the new address, `OTHER_APP_URL` the server's own one, and `FRONT_SECRET` is added to each request by Vercel (`apps/web/src/lib/front.ts`). Only with the secret does the app believe what Vercel says about the visitor's address, so limits count people and not Vercel's machines, and nobody can make an address up.
+
+**Both addresses work.** Links that are sent out always use the new one. Being signed in counts for one address only, so moving on inside the app never changes it (`originInUse`). "Continue with Google" shows only at the new one, because Google sends people back there.
+
+**Not through Vercel.** Live drawing goes straight to the sync server at the old name, and video and sound straight to LiveKit. The worker calls the app directly.
+
+**Nothing is kept at Vercel.** Its cache is turned off for this project. But it can see what passes through, so the privacy policy (0.24, draft) names it, with LiveKit and Google, and everyone is asked again.
+
+**Limits.** The free plan is for non-commercial use and pauses at 100 GB a month, for all projects of the account together. A domain of our own (about $10 a year) needs none of this and stays the better end state.
+
 ## Open decisions (owner input needed)
 
 | ID        | Question                                                                                  | Recommendation                                                                                                                                                                                                                                                                                                                                 |

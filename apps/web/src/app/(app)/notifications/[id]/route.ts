@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { serverEnv } from "@/lib/env";
+import { originInUse } from "@/lib/front";
 import { safeNext } from "@/lib/safe-next";
 import { db } from "@/server/db";
 import { getActiveSession } from "@/server/session";
 
 /** Opens a notification: marks it read and goes to its page (paths inside Connect only). */
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getActiveSession();
   const { id } = await ctx.params;
-  const base = serverEnv().APP_URL;
+  const base = originInUse(req.headers);
   const home = new URL("/notifications", base);
   if (!session || !/^[0-9a-f-]{36}$/.test(id)) return NextResponse.redirect(home);
   const n = await db().notification.findFirst({ where: { id, userId: session.user.id } });

@@ -3,13 +3,13 @@ import { NextResponse } from "next/server";
 import { auth } from "@/server/auth";
 import { destinationFor } from "@/server/session";
 import { safeNext } from "@/lib/safe-next";
-import { serverEnv } from "@/lib/env";
+import { originInUse } from "@/lib/front";
 
 /** After sign-in: send the person to onboarding, the waiting page, or where they were going. */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  // Behind a proxy (Tailscale Funnel) request.url says localhost, so the way back is built from APP_URL.
-  const base = serverEnv().APP_URL;
+  // Behind a proxy (Tailscale Funnel) request.url says localhost, so the way back is built from ours.
+  const base = originInUse(request.headers);
   const session = await auth().api.getSession({ headers: await headers() });
   if (!session) return NextResponse.redirect(new URL("/sign-in", base));
   const next = safeNext(url.searchParams.get("next"));

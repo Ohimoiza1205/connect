@@ -1,3 +1,5 @@
+import { frontIp } from "@/lib/front";
+
 /**
  * Shorten an IP address before storing it (PRIV-12): keep the network part, drop the device part.
  * IPv4 keeps 3 of 4 parts (a.b.c.0). IPv6 keeps the first 3 groups (/48).
@@ -46,9 +48,15 @@ export function trustedProxies(): number {
  * The visitor's address from X-Forwarded-For. Each proxy adds the address it saw at the end, so
  * only the last `proxies` entries were written by our own servers. Anything before them was typed
  * by the visitor and is ignored: otherwise a made-up header would get round every limit and the
- * Admin address list.
+ * Admin address list. A request through our front door brings the address with it (lib/front.ts).
  */
-export function clientIp(headers: Headers, proxies = trustedProxies()): string | null {
+export function clientIp(
+  headers: Headers,
+  proxies = trustedProxies(),
+  env: Record<string, string | undefined> = process.env,
+): string | null {
+  const seen = frontIp(headers, env);
+  if (seen) return seen;
   const chain = (headers.get("x-forwarded-for") ?? "")
     .split(",")
     .map((p) => p.trim())
