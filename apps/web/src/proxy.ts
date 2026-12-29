@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { adminIpAllowed } from "@/lib/admin-ip";
 import { buildCsp } from "@/lib/csp";
+import { throughFront } from "@/lib/front";
 import { clientIp } from "@/server/ip";
 
 /** Optional ADMIN_IP_ALLOWLIST (ADM-AC-05): when set, Connect Admin answers only those addresses. */
@@ -31,6 +32,11 @@ export function proxy(request: NextRequest) {
   // The page asked for, so sign-in can bring people back to it (F2). Always set here, so a
   // value sent by the browser is never trusted.
   requestHeaders.set("x-connect-path", request.nextUrl.pathname + request.nextUrl.search);
+  // Proxies on the way write their own name here, and a server action is refused unless it matches
+  // the page it came from. Through our front door that page is at APP_URL.
+  if (process.env.APP_URL && throughFront(request.headers)) {
+    requestHeaders.set("x-forwarded-host", new URL(process.env.APP_URL).host);
+  }
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);

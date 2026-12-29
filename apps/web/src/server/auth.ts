@@ -5,6 +5,7 @@ import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { accountsEnv, googleEnv } from "@/lib/env";
+import { appOrigins } from "@/lib/front";
 import { audit } from "./audit";
 import { admission } from "./admission";
 import { db } from "./db";
@@ -39,7 +40,7 @@ function createAuth() {
     appName: "Connect",
     baseURL: env.APP_URL,
     secret: env.BETTER_AUTH_SECRET,
-    trustedOrigins: [env.APP_URL],
+    trustedOrigins: appOrigins(),
     database: prismaAdapter(db(), { provider: "postgresql" }),
     // No passwords by default (D-016). Optional passwords arrive with ACC-04.
     emailAndPassword: { enabled: false },

@@ -13,6 +13,12 @@ const serverEnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     APP_URL: z.url().default("http://localhost:3000"),
+    /**
+     * A front door (D-102): a service that hands requests on to this server under the address in
+     * APP_URL. OTHER_APP_URL is this server's own address, which keeps working. Read by front.ts.
+     */
+    OTHER_APP_URL: optional(z.url()),
+    FRONT_SECRET: optional(z.string().min(32)),
     APP_VERSION: z.string().min(1).default("0.1.0"),
     // Public contact addresses shown on the website (D-OPEN-16 resolved: the project's own
     // mailbox). SECURITY_EMAIL falls back to CONTACT_EMAIL. An empty value counts as unset.
@@ -93,6 +99,13 @@ const serverEnvSchema = z
         code: "custom",
         path: ["LIVEKIT_URL"],
         message: "set LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET together, or none",
+      });
+    }
+    if (Boolean(env.FRONT_SECRET) !== Boolean(env.OTHER_APP_URL)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["OTHER_APP_URL"],
+        message: "set both OTHER_APP_URL and FRONT_SECRET, or neither",
       });
     }
     if (Boolean(env.COLLAB_URL) !== Boolean(env.COLLAB_SECRET)) {

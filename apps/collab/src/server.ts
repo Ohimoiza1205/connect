@@ -8,6 +8,8 @@ export interface CollabConfig {
   secret: string;
   /** The web app's origin; WebSocket connections from any other page are refused. */
   appOrigin: string;
+  /** A second address of the same web app, when it has one (D-102). */
+  otherOrigin?: string;
   store: BoardStore;
   port?: number;
   address?: string;
@@ -109,7 +111,10 @@ export function createCollabServer(config: CollabConfig) {
     async onConnect({ requestHeaders }) {
       // Browsers always send Origin on WebSocket upgrades. Stops other sites using a visitor's
       // browser to connect (cross-site WebSocket hijacking); the ticket is checked next anyway.
-      if (requestHeaders.get("origin") !== config.appOrigin) throw new Error("origin");
+      const origin = requestHeaders.get("origin");
+      if (!origin || ![config.appOrigin, config.otherOrigin].includes(origin)) {
+        throw new Error("origin");
+      }
     },
 
     async onAuthenticate({ token, documentName: name, connectionConfig }) {
